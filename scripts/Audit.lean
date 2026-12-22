@@ -9,6 +9,9 @@ open Lean in
 run_cmd do
   let env ← getEnv
   let checkpoints := #[
+    ``Noel.Carol.loop_spec, ``Noel.Ghost.component_valid, ``Noel.Ghost.component_op,
+    ``Noel.Cell.Memory.agree, ``Noel.Cell.Memory.replace, ``Noel.Cell.Memory.exclusive,
+    ``Noel.Shared.Counter.spend, ``Noel.Shared.singleWord,
     ``Noel.Ghost.SubG.thenInto, ``Noel.Ghost.SubG.valid_iff, ``Noel.Ghost.Bank.single_valid,
     ``Noel.Ghost.Bank.join_at, ``Noel.Ghost.own_op, ``Noel.Ghost.own_persist,
     ``Noel.Ghost.own_valid, ``Noel.Ghost.own_update, ``Noel.Ghost.own_alloc,
@@ -36,7 +39,7 @@ run_cmd do
     ``Noel.Shared.SpinLock.spinBody, ``Noel.Shared.SpinLock.acquire,
     ``Noel.Shared.SpinLock.release, ``Noel.Shared.LockClient.roundTrip,
     ``Noel.Shared.LockClient.register, ``Noel.Shared.LockClient.invoke,
-    ``Noel.Vault.storableRep, ``Noel.Shared.userRA, ``Noel.Shared.casAtomic,
+    ``Noel.Vault.storableRep, ``Noel.Ghost.ownUser_op, ``Noel.Shared.casAtomic,
     ``Noel.Shared.splitOwn, ``Noel.Shared.safe, ``Noel.Shared.Landin.applyLoaded,
     ``Noel.Shared.Landin.representable, ``Noel.Shared.Landin.install,
     ``Noel.Shared.Landin.readCell, ``Noel.Shared.Landin.fetch, ``Noel.Shared.Landin.checkBody,

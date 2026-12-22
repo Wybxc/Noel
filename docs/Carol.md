@@ -134,7 +134,7 @@ The [context rules](../Noel/Program/Rules.lean) for nested WP and TWP use checke
 
 ## Supplying the environment
 
-Most clients use the environment provided by a language. In the [shared machine](../Examples/Shared/Machine.lean) a program selects a code table. The following file uses the public interface of [Landin’s knot](../Examples/Landin/Interface.lean).
+Most clients use the environment provided by a language. In the [shared machine](../Examples/Shared/Machine.lean) a model selects a resource layout and a program selects a code table. The following file uses the public interface of [Landin’s knot](../Examples/Landin/Interface.lean).
 
 ```lean
 import Examples.Landin.Interface
@@ -142,7 +142,7 @@ open Noel.Shared Noel.Shared.Landin Noel.Cell
 open Noel.Carol Iris.BI
 open scoped Noel.Carol.Local
 
-variable [p : Program]
+variable [m : Model] [p : Program]
 
 abbrev RunLoaded (n : Nat) : PropS :=
   { WP Expr.load { f => ReturnsZero f } } (dispatch n) { v => ⌜v = 0⌝ }
@@ -177,7 +177,7 @@ example : uniform w =>
 
 The closed premise can enter the current stage by `Stage.known`. The reverse would leak an unfinished assumption. The [stage tests](../Tests/Stage.lean) reject it. TWP always denotes total correctness in the underlying world. An unfinished safety hypothesis provides no decreasing argument for a recursive total proof.
 
-For a recursive family, `recursive_spec` checks the physical entry step and accepts the uniform body directly. See [map](../Examples/Map/Client.lean) and [Landin's knot](../Examples/Landin.lean). In a body proof, `iapply wp_update` lets `imod` perform a same-mask update. No stage selection is needed inside the script.
+For a recursive family, `recursive_spec` checks the physical entry step and accepts the uniform body directly. See [map](../Examples/Map/Client.lean) and [Landin's knot](../Examples/Landin.lean). For a single entry, [the spin loop](../Examples/Shared/SpinLock.lean) and [the CAS retry](../Examples/Counter/Retry.lean) use `loop_spec`. Their induction hypothesis is one boxed triple. Use `iapply IH` without producing a dummy argument. In a body proof, `iapply wp_update` lets `imod` perform a same-mask update. No stage selection is needed inside the script.
 
 ## How Lean chooses a reading
 

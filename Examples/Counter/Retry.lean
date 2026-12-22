@@ -22,11 +22,10 @@ structure Protocol (w : World (lang ρ) A) (R : A) (Q : Nat → A) : Prop where
   snapshot : letI := Local.ofWorld w; R ⊢ WP Expr.load { R }
   attempt : letI := Local.ofWorld w; ∀ n, R ⊢ WP (Expr.cas n (n + 1)) { v => outcome R Q n v }
 
-theorem checkBody (p : Protocol w R Q) (tag : Nat) : uniform w => ∀ _ : Unit,
-    (□ ∀ _u : Unit, { R } (tag 0) { r => Q r }) ∗ R ⊢
+theorem checkBody (p : Protocol w R Q) (tag : Nat) : uniform w =>
+    (□ { R } (tag 0) { r => Q r }) ∗ R ⊢
       WP (loop tag) { v => Q v } := by
   wp_library
-  intro _
   unfold loop
   iintro ⟨#IH, H⟩
   wp_apply p.snapshot using [H] as n H
@@ -38,13 +37,12 @@ theorem checkBody (p : Protocol w R Q) (tag : Nat) : uniform w => ∀ _ : Unit,
     iexact H
   · rw [ite_eq_right h]
     isimp only [outcome, ite_eq_right h] at H
-    iapply IH $$ %()
+    iapply IH
     iexact H
 
 theorem increment (p : Protocol w R Q) (code : ρ tag 0 = some (loop tag)) :
     letI := Local.ofWorld w
     R ⊢ WP (tag 0) { v => Q v } :=
-  recursive_spec w ⊤ (fun _ : Unit => .call tag 0) (fun _ => loop tag)
-    (fun _ => R) (fun _ => Q) (fun _ => entry code) (checkBody p tag) ()
+  loop_spec w ⊤ (.call tag 0) (loop tag) R Q (entry code) (checkBody p tag)
 
 end Noel.Shared.Counter

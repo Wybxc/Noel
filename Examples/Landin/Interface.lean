@@ -6,7 +6,7 @@ namespace Noel.Shared.Landin
 open Cell Iris.BI Iris.Std Noel.Carol
 open scoped Noel.Carol.Local
 
-variable [p : Program]
+variable [m : Model] [p : Program]
 
 abbrev ReturnsZero (f : Nat) : PropS :=
   □ ∀ n, { emp } (f n) { v => ⌜v = 0⌝ }

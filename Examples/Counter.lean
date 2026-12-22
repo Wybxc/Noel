@@ -3,14 +3,14 @@ import Examples.Counter.Protocol
 /-! A detached child and the main thread each increment the same word.
 The main result describes its own successful CAS, with no implicit join. -/
 namespace Noel.Shared.Counter
-open Cell Iris.Std Iris.BI Noel.Carol
-open scoped Noel.Carol.Local
+open Cell Ghost Iris.Std Iris.BI Noel.Carol
+open scoped Noel.Carol.Local Noel.Logic
 
 def race (tag : Nat) : Expr :=
   .seq (.fork (.call tag 0)) fun _ => .call tag 0
 
 section
-variable [p : Program] {tag : Nat}
+variable [m : Model] [InG User Contribution Memory] [p : Program] {tag : Nat}
 
 theorem child (code : p.code tag 0 = some (loop tag)) :
     shared ∗ ticket true ⊢ WP (Expr.fork (.call tag 0)) { v => ⌜v = 0⌝ } := by
@@ -29,24 +29,24 @@ theorem parallel (code : p.code tag 0 = some (loop tag)) :
   ipureintro
   exact h
 
-def initial : User :=
-  RA.op (frag .word 0) (RA.op
-    (RA.op (auth (.worker false) 0) (auth (.worker true) 0))
-    (RA.op (frag (.worker true) 0) (frag (.worker false) 0)))
-
-omit p in
-theorem valid : RA.valid (RA.op (auth .word 0) initial) := by
-  intro i
-  cases i with
-  | word => exact ⟨0,Or.inr rfl,Or.inr rfl⟩
-  | worker b => cases b <;> exact ⟨0,Or.inr rfl,Or.inr rfl⟩
-  | _ => exact ⟨0,Or.inl rfl,Or.inl rfl⟩
+def contribution (i : Bool) : User := component (workerName i) (Memory.both 0)
+def initial : User := RA.op (wordView 0) (RA.op (contribution true) (contribution false))
 
 omit p in
 theorem splitInitial :
-    V.own initial ⊢ pt 0 ∗ bits 0 0 ∗ ticket true ∗ ticket false :=
-  Complete.trans (splitOwn _ _) (Noel.BI.sep_right (Complete.trans (splitOwn _ _)
-    (Noel.BI.sep_mono (splitOwn _ _) (splitOwn _ _))))
+    V.own initial ⊢ pt 0 ∗ bits 0 0 ∗ ticket true ∗ ticket false := by
+  have divide (i : Bool) : V.own (contribution i) ⊢ part i 0 ∗ ticket i := by
+    change own (U := User) (workerName i) (Memory.both 0) ⊢ₙ
+      own (workerName i) (Memory.owner 0) ∗ₙ own (workerName i) (Memory.fragment 0)
+    rw [own_op]
+    exact Complete.refl
+  have split : V.own initial ⊢ pt 0 ∗ (part true 0 ∗ ticket true) ∗ (part false 0 ∗ ticket false) :=
+    Complete.trans (splitOwn _ _) (Noel.BI.sep_right (Complete.trans (splitOwn _ _)
+      (Noel.BI.sep_mono (divide true) (divide false))))
+  iintro H
+  icases split $$ H with ⟨Hp,⟨Hb,Ht⟩,Ha,Hf⟩
+  iunfold bits
+  iframe
 
 theorem run (code : p.code tag 0 = some (loop tag)) :
     V.own initial ⊢ WP (race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
@@ -63,6 +63,27 @@ end
 
 def table (tag : Nat) : Code :=
   fun f x => if f = tag ∧ x = 0 then some (loop tag) else none
+
+/-- A counter needs just the word bank and a bank of worker contributions. -/
+local instance layout : Model where
+  carrier := Bank Memory ⊗ᵍ Bank Memory
+  word := ⟨SubG.left _ _⟩
+local instance : InG User Contribution Memory := ⟨SubG.right _ _⟩
+
+theorem valid : RA.valid (RA.op (authority 0) initial) := by
+  let a := Bank.single 0 (Memory.owner 0)
+  let b := Bank.single 0 (Memory.fragment 0)
+  let x := Bank.single 1 (Memory.both 0)
+  let y := Bank.single 0 (Memory.both 0)
+  change RA.valid (RA.op a (RA.op b (RA.op RA.unit RA.unit))) ∧
+    RA.valid (RA.op RA.unit (RA.op RA.unit (RA.op x y)))
+  rw [RA.unit_r, RA.unit_r, unit_left, unit_left]
+  constructor
+  · rw [← Bank.single_op, Bank.single_valid]
+    exact Memory.full_valid 0
+  · have vy : RA.valid y := (Bank.single_valid _ _).mpr (Memory.full_valid 0)
+    apply (Bank.join_at vy).mpr
+    exact Memory.full_valid 0
 
 theorem linked (tag : Nat) :
     (lang (table tag)).Safe (race tag) 0 (fun v => 1 ≤ v ∧ v ≤ 2) :=

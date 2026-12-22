@@ -12,7 +12,7 @@ This repository contains a buildable research mechanization. A successful build 
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | None in this snapshot |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 0 proof holes in 0 declarations. The 314 named audit checkpoints comprise 314 clean declarations and 0 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 0 proof holes in 0 declarations. The 322 named audit checkpoints comprise 322 clean declarations and 0 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 

@@ -2,7 +2,7 @@
 
 A client should be able to strengthen the guarantee of a contract without learning a different assertion language. Noel keeps one resource model, one open one-step transformer and one program semantics for each language. A theorem about executions must specify **what finishes**, **which runs count** and **what the machine can observe**. These choices are independent.
 
-[Design](Design.md) describes the common foundation. [Proof status](ProofStatus.md) distinguishes checked proofs from the obligations below. [The finite experiments](../scripts/progress.py) are executable examples of the distinctions in this document. The [modular library work](ModularLibraries.md#promotion-order) runs alongside this roadmap. It changes how a program selects resources and proves reusable rules while retaining the execution semantics.
+[Design](Design.md) describes the common foundation. [Proof status](ProofStatus.md) distinguishes checked proofs from the obligations below. [The finite experiments](../scripts/progress.py) are executable examples of the distinctions in this document. The [modular library work](ModularLibraries.md#integration-checks) runs alongside this roadmap. It changes how a program selects resources and proves reusable rules while retaining the execution semantics.
 
 ## The guarantees
 

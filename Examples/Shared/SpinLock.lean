@@ -3,14 +3,19 @@ import Examples.Shared.Machine
 /-! A generic spin lock over the one-word machine. Sharing chooses a payload
 once. Neither acquiring nor releasing requires a representation argument. -/
 namespace Noel.Shared.SpinLock
-open Cell Iris.Std Iris.BI Noel.Carol Noel.Canon
+open Cell Ghost Iris.Std Iris.BI Noel.Carol Noel.Canon
 open scoped Noel.Logic Noel.Carol.Local
 
 def ns : Namespace := nroot.@(10 : Nat)
-abbrev locked : PropS := V.own (frag .ticket 1)
+inductive Ticket
+def ticketName : Name Ticket := ⟨0⟩
+
+variable [m : Model] [tickets : InG User Ticket Memory]
+
+abbrev locked : PropS := own ticketName (Memory.fragment 1)
 
 def body (c : Vault.Formula User) : Vault.Formula User :=
-  .disj (.sep (ptCode 0) (.sep (.own (frag .ticket 1)) c)) (ptCode 1)
+  .disj (.sep (ptCode 0) (.sep (.own (component ticketName (Memory.fragment 1))) c)) (ptCode 1)
 
 abbrev isLock (P : PropS) : PropS :=
   □ V.withCode P (fun c => V.token ns (body c))
@@ -37,6 +42,7 @@ theorem make [pack : V.Storable P] :
 abbrev acquired (seen : Nat) : PropS :=
   if seen = 0 then (locked ∗ P) else emp
 
+omit tickets in
 theorem codec_denote_elim {c : Vault.Formula User} :
     V.denote c ∗ₙ V.codec P c ⊢ₙ P := by
   let D := V.denote c
@@ -48,6 +54,7 @@ theorem codec_denote_elim {c : Vault.Formula User} :
     Complete.trans BI.sep_symm (BI.wand_elim Complete.refl)
   exact Complete.trans h1 (Complete.trans h2 h3)
 
+omit tickets in
 theorem codec_denote_intro {c : Vault.Formula User} :
     P ∗ₙ V.codec P c ⊢ₙ V.denote c := by
   let D := V.denote c
@@ -154,11 +161,10 @@ theorem tryAcquire : isLock P ⊢ WP (Expr.cas 0 1) { v => acquired P v } := by
 def spin (tag : Nat) : Expr :=
   .seq (.cas 0 1) fun v => if v = 0 then .ret 0 else .call tag 0
 
-theorem spinBody (tag : Nat) : uniform => ∀ _ : Unit,
-    (□ ∀ _u : Unit, { isLock P } (tag 0) { locked ∗ P }) ∗ isLock P ⊢
+theorem spinBody (tag : Nat) : uniform =>
+    (□ { isLock P } (tag 0) { locked ∗ P }) ∗ isLock P ⊢
       WP (spin tag) { locked ∗ P } := by
   wp_library
-  intro _
   unfold spin
   iintro ⟨#IH,#HL⟩
   wp_apply (tryAcquire P) using [] as v Hv
@@ -168,14 +174,13 @@ theorem spinBody (tag : Nat) : uniform => ∀ _ : Unit,
     isimp only [acquired, ite_eq_left h] at Hv
     iexact Hv
   · rw [ite_eq_right h]
-    iapply IH $$ %()
+    iapply IH
     iframe #
 
 theorem acquire {tag : Nat} (code : p.code tag 0 = some (spin tag)) :
     isLock P ⊢ WP (tag 0) { locked ∗ P } :=
-  recursive_spec (world p.code) ⊤ (fun _ : Unit => .call tag 0) (fun _ => spin tag)
-    (fun _ => isLock P) (fun _ _ => locked ∗ P) (fun _ => entry code)
-    (spinBody P tag) ()
+  loop_spec (world p.code) ⊤ (.call tag 0) (spin tag) (isLock P)
+    (fun _ => locked ∗ P) (entry code) (spinBody P tag)
 
 /-- The free branch contradicts exclusive ticket ownership. In the held
 branch, encode P and put both the ticket and the payload back. -/
@@ -199,7 +204,7 @@ theorem putStep (c : Vault.Formula User) (E : CoPset)
       ac_rfl
     have hContr : (locked ∗ₙ locked) ∗ₙ other ⊢ₙ (Connectives.pure False : PropS) :=
       Complete.trans
-        (BI.sep_left (frag_frag_conflict .ticket 1 1) (R := other))
+        (BI.sep_left (Memory.exclusive ticketName 1 1) (R := other))
         (BI.sep_left_affine _ _)
     exact Complete.trans (BI.entails_of_eq hEq)
       (Complete.trans hContr (BI.false_elim _))

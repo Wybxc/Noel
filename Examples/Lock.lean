@@ -3,10 +3,10 @@ import Examples.Shared.SpinLock
 /-! Client code imports the lock API. The protected assertion is a semantic
 parameter. A concrete client keeps data and the right to run a callback. -/
 namespace Noel.Shared.LockClient
-open Cell SpinLock Iris.BI Iris.Std Noel.Carol
+open Cell Ghost SpinLock Iris.BI Iris.Std Noel.Carol
 open scoped Noel.Carol.Local
 
-variable [p : Program] {tag : Nat}
+variable [m : Model] [InG User Ticket Memory] [p : Program] {tag : Nat}
 
 theorem roundTrip (P : PropS) (code : p.code tag 0 = some (spin tag)) :
     isLock P ⊢ WP (Expr.seq (.call tag 0) fun _ => .store 0) { emp } := by
@@ -15,7 +15,11 @@ theorem roundTrip (P : PropS) (code : p.code tag 0 = some (spin tag)) :
   iapply (release P)
   iframe ∗ #
 
-abbrev dataWord : PropS := V.own (frag .payload 1)
+inductive Payload
+def payloadName : Name Payload := ⟨0⟩
+variable [InG User Payload Memory]
+
+abbrev dataWord : PropS := own payloadName (Memory.fragment 1)
 abbrev payload [c : Local.Logic] (P : Local.Assertion) (f : Local.Expr) : Local.Assertion :=
   P ∗ □ { P } f { P }
 

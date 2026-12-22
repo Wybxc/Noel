@@ -4,10 +4,11 @@ import Examples.Recursion
 /-! Compose higher-order storage, a completed recursive specification and
 a fork. The callback theorem is the only dependency on the callback code. -/
 namespace Noel.Shared.LinkedLock
-open Cell SpinLock LockClient Iris.Std Iris.BI Noel.Carol
+open Cell Ghost SpinLock LockClient Iris.Std Iris.BI Noel.Carol
 open scoped Noel.Carol.Local
 
 section
+variable [m : Model] [InG User Ticket Memory] [InG User Payload Memory]
 variable [p : Program] {tag : Nat}
 
 def race (tag : Nat) (f : Expr) : Expr :=
@@ -26,15 +27,8 @@ theorem parallel (f : Expr) (code : p.code tag 0 = some (spin tag)) :
   ipureintro
   trivial
 
-def initial : User := RA.op (frag .word 0) (RA.op (frag .ticket 1) (frag .payload 1))
-
-omit p in
-theorem valid : RA.valid (RA.op (auth .word 0) initial) := by
-  intro i
-  cases i with
-  | word => exact ⟨0,Or.inr rfl,Or.inr rfl⟩
-  | worker _ => exact ⟨0,Or.inl rfl,Or.inl rfl⟩
-  | _ => exact ⟨1,Or.inl rfl,Or.inr rfl⟩
+def initial : User := RA.op (wordView 0)
+  (RA.op (component ticketName (Memory.fragment 1)) (component payloadName (Memory.fragment 1)))
 
 theorem run (f : Expr) (code : p.code tag 0 = some (spin tag))
     (callback : dataWord ⊢ WP f { dataWord }) :
@@ -70,7 +64,27 @@ def table : Code
   | 1, n+1 => some (.seq (.call 1 n) Cell.increment)
   | _, _ => none
 
+/-- This linker chooses three independent banks. No worker component is present. -/
+local instance layout : Model where
+  carrier := Bank Memory ⊗ᵍ Bank Memory ⊗ᵍ Bank Memory
+  word := ⟨SubG.left _ _⟩
+local instance : InG User Ticket Memory :=
+  ⟨(SubG.left _ _).thenInto (SubG.right _ _)⟩
+local instance : InG User Payload Memory :=
+  ⟨(SubG.right _ _).thenInto (SubG.right _ _)⟩
 local instance : Program := ⟨table⟩
+
+theorem valid : RA.valid (RA.op (authority 0) initial) := by
+  let a := Bank.single 0 (Memory.owner 0)
+  let b := Bank.single 0 (Memory.fragment 0)
+  let x := Bank.single 0 (Memory.fragment 1)
+  change RA.valid (RA.op a (RA.op b (RA.op RA.unit RA.unit))) ∧
+    RA.valid (RA.op RA.unit (RA.op RA.unit (RA.op x RA.unit))) ∧
+    RA.valid (RA.op RA.unit (RA.op RA.unit (RA.op RA.unit x)))
+  rw [RA.unit_r, RA.unit_r, unit_left, unit_left, RA.unit_r,
+    unit_left, unit_left, unit_left]
+  have hv : RA.valid x := (Bank.single_valid _ _).mpr ⟨1, Or.inl rfl, Or.inr rfl⟩
+  exact ⟨by rw [← Bank.single_op, Bank.single_valid]; exact Memory.full_valid 0, hv, hv⟩
 
 theorem callback (n : Nat) :
     dataWord ⊢ WP (Expr.call 1 n) { dataWord } := by

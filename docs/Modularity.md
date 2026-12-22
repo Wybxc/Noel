@@ -64,9 +64,10 @@ There are three distinct obligations.
 A represented assertion supplies its usual code. For a boxed specification we choose truth, keeping the reusable fact in the converter. Separating conjunction combines these choices. This distinction matters for the [client](../Examples/Lock.lean).
 
 ```lean
-variable [p : Program]
+variable [m : Model] [InG User Ticket Memory] [p : Program]
+variable [InG User Payload Memory]
 
-abbrev dataWord : PropS := V.own (frag .payload 1)
+abbrev dataWord : PropS := own payloadName (Memory.fragment 1)
 abbrev payload [c : Local.Logic] (P : Local.Assertion) (f : Local.Expr) : Local.Assertion :=
   P ∗ □ { P } f { P }
 

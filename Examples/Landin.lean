@@ -7,10 +7,10 @@ open Cell Iris.Std Iris.BI Noel.Carol Noel.Canon
 open scoped Noel.Carol.Local
 
 def ns : Namespace := nroot.@(20 : Nat)
-def cell (f : Nat) : Vault.Formula User :=
-  .ex fun g => .sep (ptCode g) (.pure (g = f))
+variable [m : Model]
 
-abbrev ref (f : Nat) : PropS := □ V.token ns (cell f)
+abbrev cell (f : Nat) : PropS := ∃ g, pt g ∗ ⌜g = f⌝
+abbrev ref (f : Nat) : PropS := □ V.inv ns (cell f)
 abbrev Desc (f g : Nat) : PropS := ⌜g = f⌝ ∗ ref f
 
 theorem representable (f g : Nat) : Nonempty (V.Rep (Desc f g)) := ⟨inferInstance⟩
@@ -22,14 +22,14 @@ theorem install (f : Nat) : pt f ⊢ |={⊤}=> ref f := by
     iframe
     ipureintro
     rfl
-  exact Complete.trans pack (S.install (Vault.store_valid User) ⊤ ns (cell f))
+  exact Complete.trans pack (S.share (Vault.store_valid User) ⊤ ns (cell f))
 
 section
 variable [p : Program] {f : Nat}
 
 theorem readCell (f : Nat) (E : CoPset) :
-    V.denote (cell f) ∗ emp ⊢
-      WP Expr.load @ E { g => V.denote (cell f) ∗ ⌜g = f⌝ } := by
+    cell f ∗ emp ⊢
+      WP Expr.load @ E { g => cell f ∗ ⌜g = f⌝ } := by
   change (∃ g, pt g ∗ ⌜g = f⌝) ∗ emp ⊢
     WP Expr.load @ E { v => (∃ g, pt g ∗ ⌜g = f⌝) ∗ ⌜v = f⌝ }
   iintro ⟨⟨%g,Hg,%hg⟩,_⟩
@@ -47,7 +47,8 @@ theorem readCell (f : Nat) (E : CoPset) :
 /-- Reclose the same row before any recursive use. -/
 theorem fetch (f : Nat) : ref f ⊢ WP Expr.load { g => ⌜g = f⌝ } := by
   iintro #Hr
-  iapply (openAtomic ns (cell f) loadAtomic emp (fun g => ⌜g = f⌝)
+  iapply (S.atomicInv (world p.code) (Vault.store_valid User) CoPset.subseteq_top
+    (cell f) loadAtomic emp (fun g => ⌜g = f⌝)
     (readCell f _))
   iframe #
   all_goals iempintro
@@ -120,17 +121,19 @@ theorem run (code : ∀ n, p.code f n = some (rhs next n)) (s n : Nat) :
 
 theorem closed (code : ∀ n, p.code f n = some (rhs next n)) (s n : Nat) :
     (lang p.code).Safe (knot f n) s (fun v => v = 0) :=
-  safe (frag .word s) (initWord s) (run code s n)
+  safe (wordView s) (initWord s) (run code s n)
 
 end
 
 def table (f : Nat) (next : Nat → Nat) : Code :=
   fun g n => if g = f then some (rhs next n) else none
 
+omit m in
 /-- Use `id` on the predecessor to count down. With `Nat.succ` a positive
 argument repeats forever. Both satisfy the same partial contract. -/
 theorem linked (f s n : Nat) (next : Nat → Nat) :
     (lang (table f next)).Safe (knot f n) s (fun v => v = 0) :=
+  letI : Model := singleWord
   letI : Program := ⟨table f next⟩
   closed (f := f) (next := next) (fun j => by
     change table f next f j = _

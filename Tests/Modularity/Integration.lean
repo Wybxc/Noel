@@ -1,6 +1,9 @@
 import Lean.Util.CollectAxioms
 import Examples.Directory.Link
 import Examples.Lock
+import Examples.Counter
+import Examples.Landin
+import Examples.Map.Client
 import Tests.Modularity.Uniform
 import Tests.Modularity.Reorder
 
@@ -21,6 +24,12 @@ run_cmd do
       (``Noel.Registry.Reorder.readCollection, #[``Noel.Vault.readInject]),
       (``Noel.Canon.sound, #[``Noel.Canon.Compatible.sound,
         ``Noel.Canon.Compatible.merge, ``Noel.Canon.bindLayer_step]),
+      (``Noel.Shared.Counter.mark, #[``Noel.Shared.Counter.spend, ``Noel.Ghost.own_update]),
+      (``Noel.Shared.SpinLock.putStep, #[``Noel.Cell.Memory.exclusive]),
+      (``Noel.Shared.Landin.fetch, #[``Noel.Vault.Store.atomicInv]),
+      (``Noel.Shared.Counter.increment, #[``Noel.Carol.loop_spec]),
+      (``Noel.Shared.SpinLock.acquire, #[``Noel.Carol.loop_spec]),
+      (``Noel.Traversal.copy, #[``Noel.Carol.recursive_spec]),
       (``Noel.Shared.LockClient.invokeAt, #[``Noel.Shared.SpinLock.acquire,
         ``Noel.Shared.SpinLock.release]),
       (``Noel.Tests.Uniformity.noUnfold, #[``Noel.Tests.Uniformity.noExport, ``Noel.adequacy])] do

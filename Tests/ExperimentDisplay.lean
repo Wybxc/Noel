@@ -8,7 +8,7 @@ local elab "show_goal" : tactic => withMainContext do
 namespace Noel.Shared
 open Cell SpinLock LockClient Iris.BI Iris.Std Noel.Carol
 open scoped Noel.Carol.Local
-variable [p : Program] {tag : Nat}
+variable [m : Model] [p : Program] {tag : Nat}
 
 /--
 info:
@@ -19,7 +19,8 @@ info:
 ⊢ WP (f.seq fun x => Expr.store 0) { emp }
 -/
 #guard_msgs in
-example (f : Expr) (code : p.code tag 0 = some (spin tag)) :
+example [Ghost.InG User Ticket Memory] [Ghost.InG User Payload Memory]
+    (f : Expr) (code : p.code tag 0 = some (spin tag)) :
     isLock (content f) ⊢ WP (withLock tag f) { emp } := by
   unfold withLock
   iintro #HL
@@ -54,7 +55,7 @@ info:
 ⊢ WP (tag 0) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ }
 -/
 #guard_msgs in
-example (code : p.code tag 0 = some (loop tag)) :
+example [Ghost.InG User Contribution Memory] (code : p.code tag 0 = some (loop tag)) :
     shared ∗ ticket true ∗ ticket false ⊢
       WP (Counter.race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
   unfold Counter.race

@@ -40,14 +40,14 @@ theorem own_valid (γ : Name Role) (x : M) :
   exact (Bank.single_valid γ.index x).mp
     (((port U Role M).valid_iff _).mp (valid_fragment (r := r) hr))
 
-theorem own_op (γ : Name Role) (x y : M) :
-    (own (U := U) γ x ∗ₙ own γ y) = own γ (op x y) := by
-  let p := port U Role M
-  let a := p.put (Bank.single γ.index x)
-  let b := p.put (Bank.single γ.index y)
-  change (Assertion.own a ∗ₙ Assertion.own b) =
-    Assertion.own (p.put (Bank.single γ.index (op x y)))
-  rw [Bank.single_op,p.put_op]
+/-- Split a linker-supplied resource independently of its product layout. -/
+theorem ownUser_op (x y : U) :
+    ((Vault.vault U).own x ∗ₙ (Vault.vault U).own y) = (Vault.vault U).own (op x y) := by
+  let p := userPart U
+  let a := p.put x
+  let b := p.put y
+  change (Assertion.own a ∗ₙ Assertion.own b) = Assertion.own (p.put (op x y))
+  rw [p.put_op]
   apply Complete.antisymm
   · rintro r ⟨s,t,⟨k,hk⟩,⟨f,hf⟩,⟨g,hg⟩⟩
     refine ⟨op (op f g) k,?_⟩
@@ -56,6 +56,11 @@ theorem own_op (γ : Name Role) (x y : M) :
     have hab : valid (op a b) := valid_fragment (r := r) hr
     exact ⟨⟨a,valid_left hab⟩,⟨b,valid_left (by rw [comm]; exact hab)⟩,hr,
       extends_refl _,extends_refl _⟩
+
+theorem own_op (γ : Name Role) (x y : M) :
+    (own (U := U) γ x ∗ₙ own γ y) = own γ (op x y) := by
+  change ((Vault.vault U).own (component γ x) ∗ₙ (Vault.vault U).own (component γ y)) = _
+  rw [ownUser_op,component_op]
 
 theorem own_persist (γ : Name Role) (x : M) (h : core x = x) :
     own (U := U) γ x ⊢ₙ box (own γ x) := by

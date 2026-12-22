@@ -339,7 +339,7 @@ def masks (U : Type) [RA U] : Enabled (Res U) where
         rw [RA.comm]
       exact extends_trans hb (extends_trans hba hab)
 
-def store (U : Type) [RA U] : Store U (Res U) where
+@[instance_reducible] def store (U : Type) [RA U] : Store U (Res U) where
   vault := vault U
   masks := masks U
   dis i := Assertion.own { empty with disabled := fun j => if i = j then 1 else 0 }

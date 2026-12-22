@@ -82,7 +82,9 @@ This law is what lets a local update survive an unknown global frame. `thenInto`
 
 Freshness here concerns the allocated bank at this update. Permanent non-reuse requires keeping a reservation. Roles prevent accidentally passing a ticket name where a counter name is expected. A linker can still deliberately route both roles to the same bank. Where separation matters, check the actual projections as in `sameIndex`. Provide one scoped route per requirement at assembly and keep product search out of library code.
 
-The names are inspired by [Iris ownership](https://plv.mpi-sws.org/coqdoc/iris/iris.base_logic.lib.own.html), where `inG` expresses membership of a CMRA and `subG` compares functor signatures. Noel's `SubG` here is an explicit embedding of discrete resource algebras. The prototype checks counter updates and ticket exclusion independently of `Shared.Slot`. The existing complete [CAS](../Examples/Counter.lean) and [lock](../Examples/Shared/SpinLock.lean) examples still use that layout.
+The names are inspired by [Iris ownership](https://plv.mpi-sws.org/coqdoc/iris/iris.base_logic.lib.own.html), where `inG` expresses membership of a CMRA and `subG` compares functor signatures. Noel's `SubG` here is an explicit embedding of discrete resource algebras.
+
+The [machine](../Examples/Shared/Machine.lean) depends on one bank for the physical word. [Landin](../Examples/Landin.lean) links that minimal model. The [CAS counter](../Examples/Counter.lean) adds a bank with two worker names. The [lock client](../Examples/Shared/LinkedLock.lean) adds separate ticket and payload banks, both at index zero. All four roles use the same [agreement, replacement and exclusivity rules](../Examples/Shared/Memory.lean). Only the physical word enters the state interpretation. The [tree traversal](../Examples/Map/Client.lean) has no ghost requirement.
 
 ## Extensible ownership of formulas
 
@@ -157,14 +159,11 @@ The second premise says that the rule can advance its conclusion when each recur
 
 `Compatible.merge` combines independently justified rules by pointwise disjunction. Closure under the union implies closure under each summand. `checkedClosure` reconstructs the existing Canon closure from completed WP, same-mask update, bind and the physical step, with exactly the existing progress premise. `Canon.sound` uses this combined certificate directly. If two proposed rules need each other's closure assumptions, verify the package as one operator. Failure of this sufficient test alone proves no impossibility result.
 
-## Promotion order
+## Integration checks
 
-| Order | Work | Acceptance condition |
-|---|---|---|
-| 1 | Move the banks and ownership lemmas into a library above Vault. Migrate worker receipts and lock tickets first. | Existing client statements survive. Add a second instance of the same algebra without editing either library. Keep the physical word in the state interpretation. |
-| 2 | Use the lexical binder and uniform rules in Carol. Keep stage selection at entry checking and final linking. | Both map and lock providers use ordinary triples and `wp_apply`. Test masking, shadowing and failure of invalid export. |
-| 3 | Use the checked signature inclusion and emitter laws. Keep the compiler as the sole route into Vault. | Retain the third operation and both checked assemblies. Run the whole registry client under the second layout. |
-| 4 | Give two forked clients the same registry handle with separately owned input resources. | Check the physical pool theorem. Reject a mismatched key, lost input or attempt to hold the invariant open across the callback. |
+[Proof dependency tests](../Tests/Modularity/Integration.lean) trace the new ownership rules through the counter and the lock. They also check the recursive entry rules used by the map, lock and counter, invariant access in Landin's knot, and the path from the directory client to adequacy. See [the library guide](Modularity.md) for the four client interfaces.
+
+The [second layout](../Tests/Modularity/Reorder.lean) checks signature inclusion, interpretation and installation independently. The full traversal client currently uses the first layout. A physical fork sharing a stored contract is the next integration check.
 
 **Effort** includes auxiliary lemmas, instance generation for explicit layouts, code organization, migrations and tactic refinements for these decisions. **Research** remains in characterizing which semantic protocols have a positive presentation, which additional recursive rules preserve progress, and what stronger storage semantics would retain the same client interface. A general equivalence in expressive power with Iris would require separate evidence.
 

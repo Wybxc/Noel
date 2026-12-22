@@ -27,7 +27,7 @@ example (P : A) : V.Storable P → V.Storable P := by
 open scoped Noel.Carol.Local
 
 open Shared Shared.SpinLock Cell in
-example [p : Program] (P : PropS) :
+example [m : Model] [Ghost.InG User Ticket Memory] [p : Program] (P : PropS) :
     isLock P ∗ locked ∗ P ⊢ WP (Expr.store 0) { emp } := by
   iintro ⟨#HL,Ht,HP⟩
   fail_if_success wp_apply (release P) using [HP] as v Hv
@@ -35,7 +35,8 @@ example [p : Program] (P : PropS) :
   iexact Hv
 
 open Shared Shared.SpinLock Shared.LockClient Cell in
-example [p : Program] {tag : Nat} (code : p.code tag 0 = some (spin tag)) :
+example [m : Model] [Ghost.InG User Ticket Memory] [Ghost.InG User Payload Memory]
+    [p : Program] {tag : Nat} (code : p.code tag 0 = some (spin tag)) :
     uniform => ∀ f : Expr, isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
   wp_library
   intro f
@@ -43,5 +44,9 @@ example [p : Program] {tag : Nat} (code : p.code tag 0 = some (spin tag)) :
   fail_if_success wp_apply (invoke f code) using [] as v H
   wp_apply (invokeAt code f) using [] as v H
   iexact H
+
+open Shared Cell Ghost in
+example [m : Model] {Role : Type} [InG User Role Memory] (γ : Name Role) (n : Nat) :
+    Shared.V.Storable (own γ (Memory.fragment n)) := inferInstance
 
 end Noel.Tests.Storage

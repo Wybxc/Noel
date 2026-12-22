@@ -1,4 +1,4 @@
-import Noel.Core.BI.Base
+import Noel.Core.Update
 import Iris.Std.CoPset
 
 /-! The mask protocol is independent of both the store and the program logic. -/
@@ -28,4 +28,25 @@ theorem intro : P ⊢ₙ shift E E P :=
     (Complete.trans (mono frame_right) (Complete.trans trans (mono BI.emp_sep.mp)))
 
 end MaskedUpdate
+namespace Fiber
+variable {Γ A : Type} [BI A] [MaskedUpdate A]
+
+/-- Extend the existing model dictionary to varying mask pairs. -/
+def masked (A : Type) [BI A] [MaskedUpdate A] : Update CoPset A where
+  run E F P x := MaskedUpdate.shift (E x) (F x) (P x)
+  subst := fun _ _ _ _ => rfl
+  mono := fun h x => MaskedUpdate.mono (h x)
+  trans := fun _ => MaskedUpdate.trans
+  frame := fun _ => MaskedUpdate.frame_right
+
+theorem mask_subset {E F : Γ → CoPset} (h : ∀ x, F x ⊆ E x) :
+    Below emp ((masked A).run E F ((masked A).run F E emp)) :=
+  fun x => MaskedUpdate.subset (h x)
+
+theorem mask_frame {E F D : Γ → CoPset} (P : Pred Γ A) (h : ∀ x, E x ## D x) :
+    Below ((masked A).run E F (fun x => Connectives.pure (F x ## D x) →ₙ P x))
+      ((masked A).run (fun x => E x ∪ D x) (fun x => F x ∪ D x) P) :=
+  fun x => MaskedUpdate.mask_frame_right_strong (h x)
+
+end Fiber
 end Noel

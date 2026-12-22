@@ -43,6 +43,20 @@ inContext W Φ ∗ R ≤ inContext W (Φ ∗ pull π R)
 
 [The program theorem](../Noel/Program/Rules.lean) specializes this statement to `W x = wp w (mask x) (expr x)`. The type of `R` forbids dependence on a future return. Physical state changes still require program steps and update laws. Reindexing alone cannot allocate a name or open an invariant.
 
+## Indexed updates
+
+[Core/Update](../Noel/Core/Update.lean) takes a world-index type `M` and an assertion type `A`. The endpoints `E F : Γ → M` may vary independently. The update `U.run E F` maps predicates in the current fiber to predicates in that same fiber. Reindexing acts simultaneously on both masks, the updated assertion and its frame.
+
+```text
+f* (U.run E F P) = U.run (E ∘ f) (F ∘ f) (f* P)
+U.run E F (U.run F G P) ≤ U.run E G P
+U.run E F P ∗ R ≤ U.run E F (P ∗ R)
+```
+
+A constant mask pair per context would lose information as soon as a Boolean argument selects between the empty and full mask. [The test](../Tests/Updates.lean) swaps those branches, checks the masks differ, and checks restoration after the change of parameter. Substitution along each point `Unit → Γ` proves that every natural update is determined by its closed action. A model implementing the usual `MaskedUpdate A` therefore needs no additional typeclass instance.
+
+The [Vault implementation](../Noel/Vault/Update.lean) constructs the action in the entire fiber first. For a family of pools `pool : M → A` its formula is `E* pool -∗ update (F* pool ∗ P)`. The inner update is the pointwise basic update. The closed action defines `Store.shift`. `Store.indexed_eq` proves that lifting the closed dictionary recovers the original indexed operation. Reservation and extension are the only mask-specific proofs, both using the enabled-token split. This separates the generic update reasoning from the concrete obligations for constructing the pool.
+
 ## Indexed fixed points
 
 The abstract [BI interface](../Noel/Core/BI/Base.lean) has no dependency on resource semantics. The [resource instance](../Noel/Core/BI.lean) and the family construction both implement that interface. Joins and meets in the fiber over the recursive indices now define [both fixed points](../Noel/Core/FixedPoint.lean).

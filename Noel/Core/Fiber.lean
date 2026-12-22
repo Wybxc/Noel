@@ -77,6 +77,12 @@ theorem pull_binary (f : Δ → Γ) (op : A → A → A) (P Q : Pred Γ A) :
 
 theorem pull_const (f : Δ → Γ) (a : A) : pull f (fun _ => a) = fun _ => a := rfl
 
+theorem pull_sep [Connectives A] (f : Δ → Γ) (P Q : Pred Γ A) :
+    pull f (P ∗ₙ Q) = (pull f P ∗ₙ pull f Q) := rfl
+
+theorem pull_wand [Connectives A] (f : Δ → Γ) (P Q : Pred Γ A) :
+    pull f (P -∗ₙ Q) = (pull f P -∗ₙ pull f Q) := rfl
+
 section Quantification
 variable [Complete A]
 

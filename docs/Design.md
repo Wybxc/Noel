@@ -670,11 +670,12 @@ For countably branching codes use well-founded labelled trees with children inde
 | [Core/BI/Base](../Noel/Core/BI/Base.lean) | Abstract complete BI and capabilities | No model dependency |
 | [Core/BI](../Noel/Core/BI.lean) | Interpretation, persistence and basic updates | Checked for any RA |
 | [Core/Fiber](../Noel/Core/Fiber.lean) | Contexts and frame-preserving core | Checked |
+| [Core/Update](../Noel/Core/Update.lean) | Indexed world updates | Substitution and closed view checked |
 | [Core/Mask](../Noel/Core/Mask.lean) | Abstract masked updates | Mask reservation and identity-mask introduction |
 | [Vault/Formula](../Noel/Vault/Formula.lean) | Storage grammar | No semantic carrier parameter |
 | [Vault/Representation](../Noel/Vault/Representation.lean) | Code, interpretation, witnesses, world rows | Generic over token operations |
 | [Vault/Resource](../Noel/Vault/Resource.lean) | Resource carrier, concrete provider and startup | C1–C11 |
-| [Vault/Update](../Noel/Vault/Update.lean) | Masks, concrete shift, storage provider laws | U1–U5, I1–I2 |
+| [Vault/Update](../Noel/Vault/Update.lean) | Masks, concrete shift, storage provider laws | Update laws checked, I1–I2 pending |
 | [Core/FixedPoint](../Noel/Core/FixedPoint.lean) | Extremal solutions in a fiber | Unfolding and [change of parameters](Fibered.md#indexed-fixed-points) |
 | [Program/Language](../Noel/Program/Language.lean) | Language and context laws | Instantiated by the one-cell example |
 | [Program/WP](../Noel/Program/WP.lean) | Open WP and TWP | Shared transformer and two unfoldings |
@@ -690,7 +691,7 @@ For countably branching codes use well-founded labelled trees with children inde
 ### Sequence of work
 
 1. **Make the model trustworthy.** Complete C1–C11. The concrete operations and validity clauses are already defined. The initialization proof must exhibit the split of `Vault.start` specified by `start_pool`.
-2. **Finish world updates.** Prove U1–U5, basic-to-masked lifting and I1–I2. Check the same representation instance passes through nested opening and closing. Test exclusivity against a second open of the same name.
+2. **Finish world updates.** Use the [indexed update laws](Fibered.md#indexed-updates) to prove I1–I2. Check the same representation instance passes through nested opening and closing. Test exclusivity against a second open of the same name.
 3. **Finish program reasoning.** Prove R4 and R5. Prove the local closure argument G1, then R2 by empty-seed specialization. Verify that the example clients become independent of `sorryAx` without changing their contracts or scripts.
 4. **Connect to physical execution.** Prove A1 and check that `Cell.closed` now has no admitted dependency. Add load, store, choice and fork lifting rules. The test for an unresolved entry is already checked.
 5. **Scale the data model.** Retain the one-cell example and add a finite heap language including allocation, load, store, CAS, named closure values and threads. Give values a countable encoding. Reuse the same `Language`, `World` and `wp`. Establish the cyclic descriptor example, then the shared callback example and the retrying counter.

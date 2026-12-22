@@ -1,6 +1,7 @@
 import Noel.Core.Resource
 import Noel.Core.BI
 import Noel.Core.Fiber
+import Noel.Core.Update
 import Noel.Core.Mask
 import Noel.Core.FixedPoint
 import Noel.Vault.Formula

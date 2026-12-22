@@ -24,16 +24,70 @@ variable (S : Store U R)
 def pool (E : CoPset) : Assertion R :=
   (S.vault.wsat S.masks.en S.dis ∗ₙ S.masks.en E)
 
-def shift (E F : CoPset) (P : Assertion R) : Assertion R :=
-  (S.pool E -∗ₙ BasicUpdate.upd (S.pool F ∗ₙ P))
+/-- The concrete update is constructed in every fiber before closing it. -/
+def indexed : Fiber.Update CoPset (Assertion R) := Fiber.Update.world S.pool
+
+def shift (E F : CoPset) (P : Assertion R) : Assertion R := S.indexed.eval E F P
+
+theorem shift_eq (E F : CoPset) (P : Assertion R) :
+    S.shift E F P = (S.pool E -∗ₙ BasicUpdate.upd (S.pool F ∗ₙ P)) := rfl
+
+private theorem pool_merge (E D : CoPset) :
+    S.pool E ∗ₙ S.masks.en D ⊣⊢ₙ Connectives.pure (E ## D) ∗ₙ S.pool (E ∪ D) := by
+  apply BI.equiv_iff.mp
+  unfold pool
+  rw [BI.assoc, BI.equiv_iff.mpr (S.masks.combine E D), ← BI.assoc,
+    BI.comm (Q := Connectives.pure (E ## D)), BI.assoc]
+
+private theorem pool_split {E D : CoPset} (h : E ## D) :
+    (S.pool E ∗ₙ S.masks.en D) = S.pool (E ∪ D) := by
+  rw [BI.equiv_iff.mpr (S.pool_merge E D)]
+  have e : (Connectives.pure (E ## D) : Assertion R) = emp :=
+    Complete.antisymm Affine.drop (BI.pure_intro h)
+  rw [e, BI.unit]
+
+/-- Reserve the difference once and pass it to the restoring wand. -/
+theorem restrictMask {E F : CoPset} (h : F ⊆ E) :
+    emp ⊢ₙ S.shift E F (S.shift F E emp) := by
+  have split := S.pool_split (E := F) (D := E \ F) LawfulSet.disjoint_diff_right
+  rw [LawfulSet.subset_union_diff h] at split
+  rw [shift_eq, shift_eq]
+  apply BI.wand_intro
+  refine Complete.trans BI.emp_sep.mp (Complete.trans ?_ BasicUpdate.intro)
+  rw [← split]
+  apply BI.sep_right
+  apply BI.wand_intro
+  rw [BI.comm, split]
+  exact Complete.trans BI.sep_emp.mpr BasicUpdate.intro
+
+/-- The restored pool and the reserved piece themselves witness disjointness. -/
+theorem extendMask {E F D : CoPset} {P : Assertion R} (h : E ## D) :
+    S.shift E F (Connectives.pure (F ## D) →ₙ P) ⊢ₙ S.shift (E ∪ D) (F ∪ D) P := by
+  rw [shift_eq, shift_eq]
+  apply BI.wand_intro
+  rw [← S.pool_split h, ← BI.assoc]
+  refine Complete.trans (BI.sep_left (BI.wand_elim Complete.refl)) ?_
+  refine Complete.trans BasicUpdate.frame_right (BasicUpdate.mono ?_)
+  rw [BI.assoc, BI.comm (Q := S.masks.en D), ← BI.assoc,
+    BI.equiv_iff.mpr (S.pool_merge F D), BI.assoc]
+  refine BI.wand_elim (BI.pure_spec.mpr fun hd _ => BI.wand_intro ?_)
+  refine Complete.trans (BI.sep_left Affine.drop) (Complete.trans BI.emp_sep.mp (BI.sep_right ?_))
+  exact Complete.trans (BI.and_intro Complete.refl (BI.pure_intro hd)) (BI.imp_elim Complete.refl)
 
 @[instance_reducible] def updates : MaskedUpdate (Assertion R) where
   shift := S.shift
-  subset := by sorry -- GAP U1
-  mono := by sorry -- GAP U2
-  trans := by sorry -- GAP U3
-  mask_frame_right_strong := by sorry -- GAP U4
-  frame_right := by sorry -- GAP U5
+  subset := S.restrictMask
+  mono := S.indexed.eval_mono
+  trans := S.indexed.eval_trans
+  mask_frame_right_strong := S.extendMask
+  frame_right := S.indexed.eval_frame
+
+/-- The closed class used by clients recovers the native indexed update. -/
+theorem indexed_eq {Γ : Type} (E F : Γ → CoPset) (P : Fiber.Pred Γ (Assertion R)) :
+    letI := S.updates
+    (Fiber.masked (Assertion R)).run E F P = S.indexed.run E F P := by
+  letI := S.updates
+  exact funext fun x => (S.indexed.point E F P x).symm
 
 /-- Exchange one closed row for its token and the linear close wand. -/
 theorem access (ok : S.Valid) {E : CoPset} {N : Namespace} (h : nclose N ⊆ E)

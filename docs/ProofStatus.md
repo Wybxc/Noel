@@ -12,13 +12,14 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, concurrency benchmarks and richer tactics |
 
-There are 24 proof holes in 13 declarations. The 119 named audit checkpoints comprise 94 clean declarations and 25 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 19 proof holes in 12 declarations. The 133 named audit checkpoints comprise 110 clean declarations and 23 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
 * [Resource semantics](../Noel/Core/Resource.lean) defines a unital discrete RA interface, extension, the valid carrier and increasing assertions. Reflexivity and transitivity of extension and preservation of increasingness are proved. The fields of `RA` are specifications for each algebra.
 * [Native BI](../Noel/Core/BI.lean) proves the resource interpretation of the complete order, both residuals, the separating monoid, persistence, weakening and basic updates. B1–B8 are retired. [Carol](../Noel/Carol/Bridge.lean) derives the additional interface laws for the proof mode.
 * [Fibered predicates](../Noel/Core/Fiber.lean) prove pointwise BI, classification, substitution, three adjunctions and their base-change laws. The frame-preserving core has checked strength, refinement, universality and idempotence proofs. The ordinary frame and wand rules, their TWP counterparts, and removal of the frame quantifier for each WP are checked. Contextual framing permits a frame that depends on the current parameter. [The wipe test](../Tests/Fiber.lean) proves that framing strictly changes a transformer that erases an owned resource. R1 is retired.
+* [Indexed updates](../Noel/Core/Update.lean) establish substitution, composition, framing and basic-to-world lifting. [The store](../Noel/Vault/Update.lean) proves the two mask-specific laws, giving a checked `Store.updates` for any supplied store. U1–U5 are retired. The concrete provider and its invariant operations still have separate obligations.
 * [Fixed points](../Noel/Core/FixedPoint.lean) defines both extrema in entailment order. It proves induction, coinduction, unfolding for both fixed points and the comparison of the least and greatest solutions. These results require only a complete order.
 * [Storage](../Noel/Vault/Representation.lean) defines the code datatype, denotation, composition of representation witnesses and world satisfaction. For example `repEx` proves preservation of a natural-number existential. `Tests.storedContract` checks inference for a composite stored assertion, with no manually chosen code. A dictionary supplies the tokens. Constructing and validating those tokens is separate work.
 * [WP](../Noel/Program/WP.lean) proves monotonicity for the thread list and the full transformer, then derives `wp_unfold` and `wp_value`. [The return rule](../Noel/Program/Rules.lean) and its [proof-mode test](../Tests/Carol.lean) are clean. These statements use arbitrary `Noel.BI` and `MaskedUpdate` instances. Contextual substitution, `twp_unfold`, `twp_value`, `twp_implies_wp`, `twp_pure_step` and `Cell.identityTotal` are clean. The physical termination theorem is stated with gap A2.
@@ -46,11 +47,6 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 | C9 | `Vault.store_valid` | Exclude two disabled counts at the same name. |
 | C10 | `Vault.store_valid` | Extend inside the namespace off the finite table and disabled supports. |
 | C11 | `Vault.start_pool` | Split the initial resource into the empty world, full mask and user resource. |
-| U1 | `Vault.Store.updates` | Set aside the mask difference and return its restoration update. |
-| U2 | `Vault.Store.updates` | Map an entailment under the world update. |
-| U3 | `Vault.Store.updates` | Thread world satisfaction through consecutive mask changes. |
-| U4 | `Vault.Store.updates` | Establish strong mask framing using exclusivity of enabled names. |
-| U5 | `Vault.Store.updates` | Frame a disjoint resource through a world update. |
 | I1 | `Vault.Store.access` | Use lookup, a unique row and mask splitting to return the body and its close wand. |
 | I2 | `Vault.Store.alloc` | Extend the authoritative table, package a closed row and return a handle. |
 | R2 | `wp_bind` | Lift and reflect all active-context steps, preserving all children. |
@@ -74,12 +70,11 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Cell.client` | Applies `wp_seq_cut` to a real evaluation context |
 | via | `Cell.linked` | Composes the client and identity provider |
 | via | `Cell.nonTail` | Applies G1 through `wp_group` to the checked body |
-| via | `forgetTotal` | Specializes the checked comparison to `Vault.Store.updates` |
 | via | `Cell.totalIdentity` | Uses C11 and total adequacy on the checked total identity provider |
 | via | `Cell.closed` | Specializes the model, uses C11, the linked client and A1 |
 | via | `Canon.wp_group` | Applies G1 to a group of named entries |
 
-These rows describe the selected checkpoints. `Initial` uses `Vault.Store.updates`. Finishing A1 alone would leave a dependency on its masked update laws. When a direct proof is filled in and the declaration still depends on other holes, keep a `via` row for it.
+These rows describe the selected checkpoints. When a direct proof is filled in and the declaration still depends on other holes, keep a `via` row for it.
 
 ## What has no implementation yet
 

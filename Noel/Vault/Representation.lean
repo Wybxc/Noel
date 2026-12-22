@@ -37,8 +37,16 @@ class Rep (P : A) where
   code : Formula U
   correct : V.denote code = P
 
+/-- Reuse the selected code when rewriting its meaning. Equality of the
+meanings of two independently inferred codes gives no code equality. -/
+@[instance_reducible] def Rep.transport {V : Vault U A} {P Q : A} (r : V.Rep P) (h : P = Q) : V.Rep Q :=
+  ⟨r.code, r.correct.trans h⟩
+
 def inv (N : Namespace) (P : A) [r : V.Rep P] : A :=
   V.token N r.code
+
+theorem inv_transport (N : Namespace) {P Q : A} (r : V.Rep P) (h : P = Q) :
+    V.inv N P (r := r) = V.inv N Q (r := r.transport h) := rfl
 
 instance repPure (p : Prop) : V.Rep (Connectives.pure p) :=
   ⟨.pure p, rfl⟩

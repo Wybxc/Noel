@@ -25,6 +25,13 @@ theorem subst {Γ Δ : Type} (f : Δ → Γ) (name : Γ → Nat)
       fun y => savedPred V (name (f y))
         (fun n => Fiber.pull (Fiber.extend f) P (y,n)) (r := r (f y)) := rfl
 
+open scoped Noel.Logic in
+/-- Rewriting a saved family by BI equivalence keeps the original token. -/
+theorem rewriteSaved (name : Nat) (P Q : Nat → A) [r : ∀ n, V.Rep (P n)]
+    (h : ∀ n, P n ⊣⊢ₙ Q n) :
+    savedPred V name P =
+      savedPred V name Q (r := fun n => (r n).transport (Noel.BI.equiv_iff.mpr (h n))) := rfl
+
 example {L : Language} [MaskedUpdate A] (w : World L A) (e : Nat → L.Expr)
     (Φ : L.Val → A) : (∀ n, V.Rep (WP[w] (e n) {{ Φ }})) → A := by
   let P : Nat → A := fun n => WP[w] (e n) {{ Φ }}

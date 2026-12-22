@@ -30,6 +30,7 @@ run_cmd do
     ``Noel.twp_unfold, ``Noel.twp_value, ``Noel.twp_implies_wp,
     ``Noel.twp_pure_step, ``Noel.twp_return, ``Noel.Cell.identityTotal,
     ``Noel.Carol.bridge, ``Noel.Carol.basic, ``Noel.Carol.masked, ``Noel.Tests.BI.swap,
+    ``Noel.Vault.Rep.transport, ``Noel.Vault.inv_transport, ``Noel.Tests.Indirection.rewriteSaved,
     ``Noel.Tests.Indirection.savedContract, ``Noel.Tests.Indirection.subst,
     ``Noel.Tests.storedContract, ``Noel.Vault.denote, ``Noel.Vault.repSep, ``Noel.Vault.repEx,
     ``Noel.Fiber.Update.world, ``Noel.Fiber.Update.basic_world, ``Noel.Fiber.Update.point,

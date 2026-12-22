@@ -30,3 +30,30 @@ A pre-existing opaque library exposing only an ordinary WP theorem cannot be use
 ### Proof status
 
 The stage definitions, the local assumption, its reusable packaging and the abstract body of `copy` are checked. The provider uses R2 for the closed case of sequencing. Export of the recursive specification uses G1. See the [proof ledger](ProofStatus.md) for the dependencies of each instance.
+
+## A spin lock with an abstract payload
+
+The [lock](../Examples/Shared/SpinLock.lean) is parameterized by a semantic assertion `P`. Its free branch owns the physical word at zero, one exclusive ticket and the stored payload. Its held branch owns the word at one. The successful CAS hands the caller the ticket and `P`. A failed CAS leaves both with the current holder and retries by an actual call step. Release requires the ticket even for `P = emp`.
+
+There are three distinct obligations.
+
+| Operation | Caller provides | Caller receives |
+|---|---|---|
+| `make P` | Free word, ticket, `P` and inferred `V.Storable P` | A persistent `isLock P` after allocation |
+| `acquire P code` | `isLock P` and the linked entry equation | Ticket and `P` on return |
+| `release P` | `isLock P`, ticket and `P` | `emp` on return |
+
+[Vault.Storage](../Noel/Vault/Storage.lean) makes the choice once. `V.Storable P` supplies a logical packing entailment from `P` to `∃ c, V.codec P c ∗ V.denote c`. The codec is a boxed pair of linear implications in opposite directions. The invariant contains the denotation. The handle keeps the codec paired with the token for that very code, under the same existential. Reopening never asks typeclass search to choose a code again. This also supports two independent allocations at equivalent assertions with different codes.
+
+A represented assertion supplies its usual code. For a boxed specification we choose truth, keeping the reusable fact in the converter. Separating conjunction combines these choices. This distinction matters for the [client](../Examples/Lock.lean).
+
+```lean
+abbrev content (ρ : Code) (f : Expr) : PropS :=
+  iprop(dataWord ∗ □ SPEC[world ρ] { dataWord } f {{ _, dataWord }})
+```
+
+The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spends that data and obtains it back. The client retains the ticket for release. The callback can be an arbitrary expression with this contract. The callback assertion itself never enters the syntax of stored formulas. Its reusable meaning is attached to the handle, so this design does not enforce secrecy of the boxed fact.
+
+[Regression tests](../Tests/Storage.lean) require automatic packing of ownership paired with a boxed WP. They reject synthesis for an unknown assertion and a bare WP, and reject a release that omits the ticket. A library can expose a lock over any semantic `P`. Constructing one requires packing evidence. Noel supplies no blanket instance for arbitrary linear higher-order state.
+
+[Atomic access](../Noel/Program/Invariant.lean) consumes a closing capability in the same physical step. The [machine](../Examples/Shared/Machine.lean) instantiates this interface with load, store and CAS. These rules, packing and the two internal resource transfers have [tracked gaps](ProofStatus.md). The lock client, retry loop and public API are connected Lean terms. A build checks the interface even while those proofs are open.

@@ -1,5 +1,5 @@
 import Noel.Core.Mask
-import Noel.Vault.Representation
+import Noel.Vault.Storage
 import Iris.ProofMode
 
 /-! Open Noel.Carol to use the upstream proof mode on native assertions.
@@ -160,5 +160,24 @@ scoped instance storedAll {P : Nat → A} [∀ n, V.Rep (P n)] :
     V.Rep iprop(∀ n, P n) := V.repAll (P := P)
 scoped instance storedExists {P : Nat → A} [∀ n, V.Rep (P n)] :
     V.Rep iprop(∃ n, P n) := V.repEx (P := P)
+
+scoped instance unpackCode (P : A) (F : Vault.Formula U → A) :
+    IntoExists (V.withCode P F) (fun c => iprop(V.codec P c ∗ F c)) :=
+  ⟨Complete.refl⟩
+
+scoped instance packCode (P : A) (F : Vault.Formula U → A) :
+    FromExists (V.withCode P F) (fun c => iprop(V.codec P c ∗ F c)) :=
+  ⟨Complete.refl⟩
+
+scoped instance keepCodec (P : A) (c : Vault.Formula U) :
+    Iris.BI.Persistent (V.codec P c) :=
+  inferInstanceAs (Iris.BI.Persistent iprop(□ ((P -∗ V.denote c) ∧ (V.denote c -∗ P))))
+
+/-- Carol syntax also participates in allocation-time packing. -/
+scoped instance storeBox [Noel.Affine A] (P : A) :
+    V.Storable iprop(□ P) := V.storableBox P
+
+scoped instance storeSep [Noel.Affine A] {P Q : A} [V.Storable P] [V.Storable Q] :
+    V.Storable iprop(P ∗ Q) := V.storableSep (P := P) (Q := Q)
 
 end Noel.Carol

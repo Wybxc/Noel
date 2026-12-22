@@ -12,7 +12,7 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, concurrency benchmarks and richer tactics |
 
-There are 19 proof holes in 12 declarations. The 177 named audit checkpoints comprise 146 clean declarations and 31 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 26 proof holes in 19 declarations. The 202 named audit checkpoints comprise 149 clean declarations and 53 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -50,6 +50,13 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 | C11 | `Vault.start_pool` | Split the initial resource into the empty world, full mask and user resource. |
 | I1 | `Vault.Store.access` | Use lookup, a unique row and mask splitting to return the body and its close wand. |
 | I2 | `Vault.Store.alloc` | Extend the authoritative table, package a closed row and return a handle. |
+| S1 | `Vault.packBox` | Derive the two boxed conversions for a persistent assumption and truth. |
+| S2 | `Vault.packSep` | Reassociate the conversions for two payloads, once in each direction. |
+| S3 | `Vault.Store.token_persistent` | Use handle_copy under the existential name and the namespace fact. |
+| R6 | `wp_access` | Consume the closing wand at the same physical atomic step and restore the original mask. |
+| M1 | `Shared.primitive` | Agree on the physical state and update the authority and fragment together. |
+| L1 | `Shared.SpinLock.takeStep` | Perform CAS and decode the payload on success. Restore the occupied branch on failure. |
+| L2 | `Shared.SpinLock.putStep` | Exclude a second ticket and re-encode the payload on release. |
 | R2 | `lift_bind` | Prove operational sequencing for both extrema at varying parameters. Lift and reflect every active-context step, preserving all children. |
 | R4 | `fupd_wp` | Absorb a same-mask update into a WP. |
 | R5 | `wp_atomic` | Change masks around a non-value whose every successor is a value. |
@@ -69,6 +76,21 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Traversal.ordinary` | Instantiates the provider at the closed stage |
 | via | `Traversal.copy` | Uses G1 and a supplied uniform map theorem |
 | via | `Traversal.linked` | Combines G1 with the provider using R2 |
+| via | `Vault.Store.install` | I2 and S3. |
+| via | `Vault.Store.atomic` | I1 and R6. |
+| via | `Tests.Storage.callback` | The packing instances use S1 and S2. |
+| via | `Shared.read` | M1 with a concrete physical step. |
+| via | `Shared.write` | M1 with a concrete physical step. |
+| via | `Shared.cas` | M1 with a concrete physical step. |
+| via | `Shared.openAtomic` | Concrete store validity and the atomic access rule. |
+| via | `Shared.SpinLock.make` | Installation with the initializer’s chosen code. |
+| via | `Shared.SpinLock.tryAcquire` | Atomic access, CAS and L1. |
+| via | `Shared.SpinLock.spinBody` | Staged sequencing and tryAcquire. |
+| via | `Shared.SpinLock.acquire` | The retry body and G1. |
+| via | `Shared.SpinLock.release` | Atomic access, store and L2. |
+| via | `Shared.LockClient.roundTrip` | Both public lock operations and sequencing. |
+| via | `Shared.LockClient.register` | Storage composition, boxed callback and lock creation. |
+| via | `Shared.LockClient.invoke` | Acquire, apply a stored callback and release. |
 | via | `wp_bind` | Unit specialization of R2 at the greatest fixed point |
 | via | `twp_bind` | Unit specialization of R2 at the least fixed point |
 | via | `wp_cut` | R2 |

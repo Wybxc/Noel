@@ -7,12 +7,14 @@ import Noel.Core.FixedPoint
 import Noel.Core.Lifting
 import Noel.Vault.Formula
 import Noel.Vault.Representation
+import Noel.Vault.Storage
 import Noel.Vault.Resource
 import Noel.Vault.Update
 import Noel.Program.Language
 import Noel.Program.Step
 import Noel.Program.WP
 import Noel.Program.Rules
+import Noel.Program.Invariant
 import Noel.Program.Adequacy
 import Noel.Program.Progress
 import Noel.Canon.Closure

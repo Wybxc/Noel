@@ -1,7 +1,7 @@
 import Lean.Util.CollectAxioms
 import Noel.Program.Adequacy
 import Noel.Program.Progress
-import Noel.Program.Rules
+import Noel.Program.Invariant
 import Noel.Canon.Stage
 
 /-! Regression test for semantic dependencies. This file deliberately imports

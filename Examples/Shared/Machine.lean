@@ -1,0 +1,100 @@
+import Examples.Closed
+import Noel.Program.Invariant
+import Noel.Vault.Storage
+import Noel.Canon.Stage
+
+/-! A one-word machine with compare-exchange. Separate ghost slots model
+the physical word, a lock ticket, client data and two worker contributions. -/
+namespace Noel.Shared
+open Cell Iris.Std
+open scoped Noel.Logic
+
+inductive Slot where
+  | word
+  | ticket
+  | payload
+  | worker (i : Bool)
+  deriving DecidableEq
+
+abbrev User := Slot → Memory
+
+instance userRA : RA User where
+  unit _ := RA.unit
+  op a b i := RA.op (a i) (b i)
+  valid a := ∀ i, RA.valid (a i)
+  core a i := RA.core (a i)
+  assoc a b c := funext fun i => RA.assoc (a i) (b i) (c i)
+  comm a b := funext fun i => RA.comm (a i) (b i)
+  unit_r a := funext fun i => RA.unit_r (a i)
+  unit_ok _ := RA.unit_ok
+  valid_left := fun h i => RA.valid_left (h i)
+  core_left a := funext fun i => RA.core_left (a i)
+  core_idem a := funext fun i => RA.core_idem (a i)
+  core_mono := by
+    intro a b
+    have h := fun i => RA.core_mono (a i) (b i)
+    exact ⟨fun i => Classical.choose (h i), funext fun i => Classical.choose_spec (h i)⟩
+
+abbrev PropS := Assertion (Vault.Res User)
+abbrev S := Vault.store User
+abbrev V := S.vault
+
+scoped instance updates : MaskedUpdate PropS := S.updates
+
+def single (i : Slot) (m : Memory) : User :=
+  fun j => if j = i then m else RA.unit
+
+def full (i : Slot) (n : Nat) := single i ⟨.one n,.one n⟩
+def auth (i : Slot) (n : Nat) := single i ⟨.one n,.unit⟩
+def frag (i : Slot) (n : Nat) := single i ⟨.unit,.one n⟩
+
+abbrev pt (n : Nat) : PropS := V.own (frag .word n)
+abbrev ptCode (n : Nat) : Vault.Formula User := .own (frag .word n)
+
+def world (ρ : Code) : World (lang ρ) PropS where
+  state n := V.own (auth .word n)
+  forkPost _ := Connectives.emp
+
+variable {ρ : Code} {E : CoPset}
+
+theorem loadAtomic : (lang ρ).Atomic .load where
+  nonvalue := rfl
+  returns := by intro _ _ _ _ h; cases h; exact ⟨_,rfl⟩
+
+theorem storeAtomic (n : Nat) : (lang ρ).Atomic (.store n) where
+  nonvalue := rfl
+  returns := by intro _ _ _ _ h; cases h; exact ⟨_,rfl⟩
+
+theorem casAtomic (old new : Nat) : (lang ρ).Atomic (.cas old new) where
+  nonvalue := rfl
+  returns := by intro _ _ _ _ h; cases h; exact ⟨_,rfl⟩
+
+/-- Physical ownership for a deterministic, non-forking transition.
+The state authority and the client view must be updated together. -/
+theorem primitive {e : Expr} {s t v : Nat}
+    (step : Step ρ e s (.ret v) t [])
+    (only : ∀ e' t' fs, Step ρ e s e' t' fs → e' = .ret v ∧ t' = t ∧ fs = []) :
+    pt s ⊢ₙ wp (world ρ) E e (fun r => Connectives.pure (r = v) ∗ₙ pt t) := by
+  sorry -- GAP M1
+
+theorem read (s : Nat) :
+    pt s ⊢ₙ wp (world ρ) E .load (fun r => Connectives.pure (r = s) ∗ₙ pt s) :=
+  primitive .load (by intro _ _ _ h; cases h; exact ⟨rfl,rfl,rfl⟩)
+
+theorem write (s v : Nat) :
+    pt s ⊢ₙ wp (world ρ) E (.store v) (fun r => Connectives.pure (r = 0) ∗ₙ pt v) :=
+  primitive .store (by intro _ _ _ h; cases h; exact ⟨rfl,rfl,rfl⟩)
+
+theorem cas (s old new : Nat) :
+    pt s ⊢ₙ wp (world ρ) E (.cas old new)
+      (fun r => Connectives.pure (r = s) ∗ₙ pt (if s = old then new else s)) :=
+  primitive .cas (by intro _ _ _ h; cases h; exact ⟨rfl,rfl,rfl⟩)
+
+/-- Open exactly one registered row for one atomic machine instruction. -/
+theorem openAtomic (N : Namespace) (c : Vault.Formula User) {e : Expr}
+    (a : (lang ρ).Atomic e) (R : PropS) (Q : Nat → PropS)
+    (body : V.denote c ∗ₙ R ⊢ₙ wp (world ρ) (⊤ \ nclose N) e (fun v => V.denote c ∗ₙ Q v)) :
+    V.token N c ∗ₙ R ⊢ₙ wp (world ρ) ⊤ e Q :=
+  S.atomic (world ρ) (Vault.store_valid User) CoPset.subseteq_top c a R Q body
+
+end Noel.Shared

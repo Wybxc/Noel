@@ -102,6 +102,17 @@ theorem alloc (ok : S.Valid) (E : CoPset) (N : Namespace)
     P ⊢ₙ S.shift E E (S.vault.inv N P) := by
   sorry -- GAP I2
 
+theorem token_persistent (ok : S.Valid) (N : Namespace) (c : Formula U) :
+    S.vault.token N c ⊢ₙ box (S.vault.token N c) := by
+  sorry -- GAP S3
+
+/-- Install a body whose representation has already been chosen. -/
+theorem install (ok : S.Valid) (E : CoPset) (N : Namespace) (c : Formula U) :
+    S.vault.denote c ⊢ₙ S.shift E E (box (S.vault.token N c)) := by
+  letI : S.vault.Rep (S.vault.denote c) := ⟨c,rfl⟩
+  exact Complete.trans (S.alloc ok E N (S.vault.denote c))
+    (S.indexed.eval_mono (S.token_persistent ok N c))
+
 end Store
 
 variable [RA U]

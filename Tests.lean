@@ -8,3 +8,4 @@ import Tests.Updates
 import Tests.Lifting
 import Tests.Indirection
 import Tests.Stage
+import Tests.Storage

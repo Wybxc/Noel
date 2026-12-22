@@ -10,6 +10,7 @@ inductive Expr where
   | call (address argument : Nat)
   | load
   | store (v : Nat)
+  | cas (expected desired : Nat)
   | choose (left right : Expr)
   | fork (child : Expr)
   | seq (e : Expr) (k : Nat → Expr)
@@ -24,6 +25,8 @@ inductive Step (ρ : Code) : Expr → Nat → Expr → Nat → List Expr → Pro
   | enter {f x b s} : ρ f x = some b → Step ρ (.call f x) s b s []
   | load {s} : Step ρ .load s (.ret s) s []
   | store {s v} : Step ρ (.store v) s (.ret 0) v []
+  /-- Compare-exchange returns the observed value, including on failure. -/
+  | cas {s old new} : Step ρ (.cas old new) s (.ret s) (if s = old then new else s) []
   | left {l r s} : Step ρ (.choose l r) s l s []
   | right {l r s} : Step ρ (.choose l r) s r s []
   | fork {e s} : Step ρ (.fork e) s (.ret 0) s [e]

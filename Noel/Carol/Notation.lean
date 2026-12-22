@@ -3,18 +3,18 @@ import Noel.Carol.Bridge
 
 /-! A world is explicit. SPEC is a linear wand. Add □ at the call site for reuse. -/
 namespace Noel.Carol
-open Iris Iris.BI Iris.Std
+open Lean Iris Iris.BI Iris.Std
 
-/-- Only the notation depends on the argument type. Passing a world still
-selects ordinary WP. A reusable higher-order provider can pass a proof stage. -/
-class Target (T : Type) (L : outParam Language) (A : outParam Type) where
-  goal : T → CoPset → L.Expr → (L.Val → A) → A
-
-instance {L : Language} {A : Type} [Noel.BI A] [MaskedUpdate A] :
-    Target (World L A) L A := ⟨wp⟩
-
-instance {L : Language} {A : Type} [Noel.BI A] [MaskedUpdate A] {w : World L A} :
-    Target (Canon.Stage w) L A := ⟨Canon.Stage.run⟩
+/- Elaborate the world first, so the binder in a postcondition has the
+machine's value type even before overloaded numerals are processed. -/
+open Lean.Elab.Term Lean.Meta in
+elab "noel_wp% " w:term:max : term => do
+  let arg ← elabTerm w none
+  let ty ← whnf (← inferType arg)
+  if ty.isAppOf ``Canon.Stage then
+    mkAppM ``Canon.Stage.run #[arg]
+  else
+    mkAppM ``Noel.wp #[arg]
 
 syntax:max "WP[" term "]" ppSpace term:max ppSpace "{{ " ident ", " term " }}" : term
 syntax:max "WP[" term "]" ppSpace term:max ppSpace "{{ " term " }}" : term
@@ -22,10 +22,10 @@ syntax:max "WP[" term "," term "]" ppSpace term:max ppSpace "{{ " ident ", " ter
 syntax:max "WP[" term "," term "]" ppSpace term:max ppSpace "{{ " term " }}" : term
 
 macro_rules
-  | `(WP[$w] $e {{ $v:ident, $q }}) => `(Target.goal $w ⊤ $e (fun $v => iprop($q)))
-  | `(WP[$w] $e {{ $q }}) => `(Target.goal $w ⊤ $e $q)
-  | `(WP[$w, $m] $e {{ $v:ident, $q }}) => `(Target.goal $w $m $e (fun $v => iprop($q)))
-  | `(WP[$w, $m] $e {{ $q }}) => `(Target.goal $w $m $e $q)
+  | `(WP[$w] $e {{ $v:ident, $q }}) => `((noel_wp% $w) ⊤ $e (fun $v => iprop($q)))
+  | `(WP[$w] $e {{ $q }}) => `((noel_wp% $w) ⊤ $e $q)
+  | `(WP[$w, $m] $e {{ $v:ident, $q }}) => `((noel_wp% $w) $m $e (fun $v => iprop($q)))
+  | `(WP[$w, $m] $e {{ $q }}) => `((noel_wp% $w) $m $e $q)
 
 syntax:max "TWP[" term "]" ppSpace term:max ppSpace "{{ " ident ", " term " }}" : term
 syntax:max "TWP[" term "]" ppSpace term:max ppSpace "{{ " term " }}" : term
@@ -45,8 +45,20 @@ macro_rules
   | `(SPEC[$w, $m] { $p } $e {{ $v:ident, $q }}) =>
     `(iprop($p -∗ WP[$w, $m] $e {{ $v, $q }}))
 
-open Lean in
-@[app_unexpander wp, app_unexpander Target.goal, app_unexpander Canon.Stage.run]
+macro:max "WP[" w:term "]" e:term:max "{{" "_" "," q:term "}}" : term =>
+  `(WP[$w] $e {{ _result, $q }})
+macro:max "WP[" w:term "," m:term "]" e:term:max "{{" "_" "," q:term "}}" : term =>
+  `(WP[$w, $m] $e {{ _result, $q }})
+macro:max "TWP[" w:term "]" e:term:max "{{" "_" "," q:term "}}" : term =>
+  `(TWP[$w] $e {{ _result, $q }})
+macro:max "TWP[" w:term "," m:term "]" e:term:max "{{" "_" "," q:term "}}" : term =>
+  `(TWP[$w, $m] $e {{ _result, $q }})
+macro:max "SPEC[" w:term "]" "{" p:term "}" e:term:max "{{" "_" "," q:term "}}" : term =>
+  `(SPEC[$w] { $p } $e {{ _result, $q }})
+macro:max "SPEC[" w:term "," m:term "]" "{" p:term "}" e:term:max "{{" "_" "," q:term "}}" : term =>
+  `(SPEC[$w, $m] { $p } $e {{ _result, $q }})
+
+@[app_unexpander wp, app_unexpander Canon.Stage.run]
 meta def unexpandWP : PrettyPrinter.Unexpander
   | `($_ $w $m $e $q) => do
     match m, q with
@@ -56,7 +68,6 @@ meta def unexpandWP : PrettyPrinter.Unexpander
     | _, _ => `(WP[$w, $m] $e {{ $q }})
   | _ => throw ()
 
-open Lean in
 @[app_unexpander twp]
 meta def unexpandTWP : PrettyPrinter.Unexpander
   | `($_ $w $m $e $q) => do

@@ -63,13 +63,13 @@ The [one-cell model](../Examples/Closed.lean) has a fully checked user RA. Its t
 |---|---|
 | Named resources | Migrate worker contributions and tickets to [typed names](ModularLibraries.md#named-first-order-ownership). Keep client contracts independent of the product layout. |
 | Recursive providers | Promote the [lexical stage binder](ModularLibraries.md#uniform-partial-correctness) and derived rules. Keep the existing closed interpretation and progress check. |
-| Stored operations | Package [signature sums and emitters](ModularLibraries.md#extensible-ownership-of-formulas). Keep [the two checked assemblies](../Studies/Modularity/Reorder.lean) working as more operations are added. |
+| Stored operations | Package [signature sums and emitters](ModularLibraries.md#extensible-ownership-of-formulas). Keep [the two checked assemblies](../Tests/Modularity/Reorder.lean) working as more operations are added. |
 | Concurrent examples | Extend the [integrated registry](ModularLibraries.md#the-combined-experiment) to two forked callers. Reuse the existing physical safety theorem. |
 | Strong termination | Expose a decreasing measure for recursive groups. Use the existing total-adequacy theorem on terminating forked clients. |
 | Language engineering | Generalize the one-cell load, store, fork and CAS rules to the selected heap. The language implements the same reduction interface. No new WP is needed. |
 | User experience | Improve contract elaboration and context selection as concrete libraries motivate them. The names and heuristics of future tactics are not semantic commitments. |
 
-The [promotion criteria](ModularLibraries.md#promotion-order) distinguish these engineering steps from research on more general presentations and stronger recursive rules. Run `lake build` and `python3 scripts/check.py --strict` for the foundation, then `lake build Studies` for the new interfaces. Existing client statements must keep the same logical premises.
+The [promotion criteria](ModularLibraries.md#promotion-order) distinguish these engineering steps from research on more general presentations and stronger recursive rules. Run `lake build` and `python3 scripts/check.py --strict` for the library and all examples. Existing client statements must keep the same logical premises.
 
 ## Scope of the decision
 

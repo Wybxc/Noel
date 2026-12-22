@@ -1,0 +1,39 @@
+import Lean.Util.CollectAxioms
+import Examples.Directory.Link
+import Examples.Lock
+import Tests.Modularity.Uniform
+import Tests.Modularity.Reorder
+
+/-! Check that linking uses the intended public interfaces in proof bodies. -/
+open Lean in
+run_cmd do
+  let env ← getEnv
+  -- Traverse proof bodies only. Mentioning a dependency in a type is insufficient.
+  for (root, required) in #[
+      (``Noel.Registry.Catalog.closed, #[
+        ``Noel.adequacy, ``Noel.Canon.sound, ``Noel.Ghost.own_alloc,
+        ``Noel.Ghost.publish, ``Noel.Registry.Catalog.allocate, ``Noel.Ghost.unique,
+        ``Noel.Registry.Catalog.agrees, ``Noel.Registry.Catalog.save, ``Noel.Registry.Catalog.read,
+        ``Noel.Vault.packBox, ``Noel.Vault.Store.install, ``Noel.Vault.Store.access,
+        ``Noel.Registry.serviceBody, ``Noel.Registry.dispatch, ``Noel.Traversal.traverse_spec,
+        ``Noel.Canon.Stage.absorb]),
+      (``Noel.Registry.Reorder.install, #[``Noel.Vault.Store.install]),
+      (``Noel.Registry.Reorder.readCollection, #[``Noel.Vault.readInject]),
+      (``Noel.Canon.sound, #[``Noel.Canon.Compatible.sound,
+        ``Noel.Canon.Compatible.merge, ``Noel.Canon.bindLayer_step]),
+      (``Noel.Shared.LockClient.invokeAt, #[``Noel.Shared.SpinLock.acquire,
+        ``Noel.Shared.SpinLock.release]),
+      (``Noel.Tests.Uniformity.noUnfold, #[``Noel.Tests.Uniformity.noExport, ``Noel.adequacy])] do
+    let mut todo := [root]
+    let mut seen : NameSet := {}
+    repeat
+      let name :: rest := todo | break
+      todo := rest
+      if seen.contains name then continue
+      seen := seen.insert name
+      let some decl := env.find? name | continue
+      let some body := decl.value? (allowOpaque := true) | continue
+      for dep in body.getUsedConstants do
+        if (`Noel).isPrefixOf dep then todo := dep :: todo
+    for dep in required do
+      unless seen.contains dep do throwError "{root} no longer uses {dep}"

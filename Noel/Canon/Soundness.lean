@@ -1,5 +1,4 @@
-import Noel.Canon.Closure
-import Noel.Program.Rules
+import Noel.Canon.Compatibility
 
 /-! Close a productive recursive group into ordinary specifications. -/
 namespace Noel.Canon
@@ -24,12 +23,6 @@ private theorem use_pure_and {p : Prop} {P Q : A} (h : p → P ⊢ₙ Q) :
   · exact Complete.trans BI.and_elim_l
       (BI.pure_spec.mpr (fun hp' _ => False.elim (hp hp')))
 
-private theorem into_left {P Q R : A} (h : P ⊢ₙ Q) : P ⊢ₙ Q ∨ₙ R :=
-  Complete.trans h BI.or_intro_l
-
-private theorem into_right {P Q R : A} (h : P ⊢ₙ Q) : P ⊢ₙ R ∨ₙ Q :=
-  Complete.trans h BI.or_intro_r
-
 /-- Monotonicity of the context rule, usable independently of the other layers. -/
 theorem bindLayer_mono {X Y : Family L A} (h : FP.Below X Y) :
     FP.Below (bindLayer X) (bindLayer Y) := by
@@ -45,21 +38,6 @@ theorem bindLayer_mono {X Y : Family L A} (h : FP.Below X Y) :
         (BI.all_mono fun v => BI.wand_right (h ⟨q'.mask, K (L.ofVal v), q'.post⟩))))
 
 variable [MaskedUpdate A] (w : World L A)
-
-private theorem layer_mono (S : Family L A) : FP.Mono (layer w S) := by
-  intro X Y hXY q
-  unfold layer
-  refine BI.or_elim BI.or_intro_l ?_
-  refine BI.or_elim ?_ ?_
-  · exact into_right (into_left (Complete.refl (P := wp w q.mask q.expr q.post)))
-  refine BI.or_elim ?_ ?_
-  · refine into_right (into_right (into_left ?_))
-    exact MaskedUpdate.mono (hXY q)
-  refine BI.or_elim ?_ ?_
-  · refine into_right (into_right (into_right (into_left ?_)))
-    exact bindLayer_mono hXY q
-  · refine into_right (into_right (into_right (into_right ?_)))
-    exact step_mono w hXY q
 
 /-- A family closed under bind can advance a bind whose premises can each advance. -/
 theorem bindLayer_step {C : Family L A}
@@ -201,72 +179,26 @@ theorem bindLayer_step {C : Family L A}
             (BI.sep_mono (hBind e') Complete.refl)
       exact Complete.trans (BI.sep_mono BI.and_elim_r Complete.refl) hsim
 
-/-- Use the pre-fixed family sat ∧ stepWP sat, then coinduct. -/
+theorem bindOK : Compatible (stepWP w) bindLayer :=
+  ⟨fun _ _ h => bindLayer_mono h, fun _ h => bindLayer_step w h⟩
+
+/-- The combined layer with the seed added back is definitionally Canon.layer.
+All four component proofs are independent of the choice of seed. -/
+theorem checkedClosure (S : Family L A)
+    (progress : FP.Below S (stepWP w (sat w S))) :
+    FP.Below (sat w S) (FP.greatest (stepWP w)) :=
+  ((knownOK w).merge ((maskOK w).merge
+    ((bindOK w).merge (stepRule (step_mono w))))).sound S progress
+
+/-- Every seed belongs to the saturated family. The four compatible rules
+then justify export from a group that has established progress. -/
 theorem sound (S : Family L A) (h : FP.Below S (stepWP w (sat w S))) :
     FP.Below S (FP.greatest (stepWP w)) := by
-  let C : Family L A := sat w S
-  have hroll : FP.Below (layer w S C) C := FP.rollLeast (layer_mono w S)
-  have hroll' (q : Query L A) :
-      (S q ∨ₙ wp w q.mask q.expr q.post ∨ₙ
-        (Fiber.masked A).run Query.mask Query.mask C q ∨ₙ
-        bindLayer C q ∨ₙ stepWP w C q) ⊢ₙ C q := hroll q
-  have hS_C : FP.Below S C := fun q =>
-    Complete.trans (into_left (Complete.refl (P := S q))) (hroll' q)
-  have hwp_C (q : Query L A) :
-      wp w q.mask q.expr q.post ⊢ₙ C q :=
-    Complete.trans
-      (into_right (into_left (Complete.refl (P := wp w q.mask q.expr q.post))))
-      (hroll' q)
-  have hshift_C (q : Query L A) :
-      shift q.mask q.mask (C q) ⊢ₙ C q :=
-    Complete.trans
-      (into_right (into_right
-        (into_left (Complete.refl (P := shift q.mask q.mask (C q))))))
-      (hroll' q)
-  have hbind_C : FP.Below (bindLayer C) C := fun q =>
-    Complete.trans
-      (into_right (into_right (into_right
-        (into_left (Complete.refl (P := bindLayer C q))))))
-      (hroll' q)
-  have hstep_C : FP.Below (stepWP w C) C := fun q =>
-    Complete.trans
-      (into_right (into_right (into_right (into_right
-        (Complete.refl (P := stepWP w C q))))))
-      (hroll' q)
-  have hX_C : FP.Below (FP.greatest (stepWP w)) C := fun q =>
-    Complete.trans (BI.entails_of_eq (wp_eq w q.mask q.expr q.post).symm)
-      (hwp_C q)
-  let D : Family L A := fun q => C q ∧ₙ stepWP w C q
-  have hD : FP.Below (layer w S D) D := by
-    intro q
-    change (S q ∨ₙ wp w q.mask q.expr q.post ∨ₙ
-      (Fiber.masked A).run Query.mask Query.mask D q ∨ₙ
-      bindLayer D q ∨ₙ stepWP w D q) ⊢ₙ C q ∧ₙ stepWP w C q
-    refine BI.or_elim ?_ ?_
-    · exact BI.and_intro (hS_C q) (h q)
-    refine BI.or_elim ?_ ?_
-    · refine BI.and_intro (hwp_C q) ?_
-      exact Complete.trans (wp_unfold w q.mask q.expr q.post).mp
-        (step_mono w hX_C q)
-    refine BI.or_elim ?_ ?_
-    · refine BI.and_intro ?_ ?_
-      · exact Complete.trans (MaskedUpdate.mono BI.and_elim_l) (hshift_C q)
-      · exact Complete.trans (MaskedUpdate.mono BI.and_elim_r)
-          (absorb_stepWP w C q)
-    refine BI.or_elim ?_ ?_
-    · refine BI.and_intro ?_ ?_
-      · exact Complete.trans
-          (bindLayer_mono (fun r => BI.and_elim_l) q) (hbind_C q)
-      · exact bindLayer_step w hbind_C q
-    · have hs : stepWP w D q ⊢ₙ stepWP w C q :=
-        step_mono w (fun r => BI.and_elim_l) q
-      exact BI.and_intro (Complete.trans hs (hstep_C q)) hs
-  have hC_D : FP.Below C D := FP.induct (F := layer w S) hD
-  have hC_FC : FP.Below C (stepWP w C) := fun q =>
-    Complete.trans (hC_D q) BI.and_elim_r
-  have hC_X : FP.Below C (FP.greatest (stepWP w)) :=
-    FP.coinduct (F := stepWP w) hC_FC
-  exact fun q => Complete.trans (hS_C q) (hC_X q)
+  intro q
+  refine Complete.trans ?_ (checkedClosure w S h q)
+  apply BI.sForall_intro
+  rintro _ ⟨Y,pf,rfl⟩
+  exact Complete.trans BI.or_intro_l (pf q)
 
 theorem wp_group (d : I → Entry L A)
     (body : ∀ i, (d i).pre ⊢ₙ stepWP w (Canon.sat w (Canon.seed d)) (d i).query)

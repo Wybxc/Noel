@@ -1,16 +1,16 @@
-import Studies.Modularity.Map
+import Examples.Map.Interface
 
 /-! A separately compiled recursive client. It imports neither a traversal
 implementation nor a concrete store or layout. -/
-namespace Noel.Study
+namespace Noel.Registry
 open Carol Canon Traversal Iris.BI Iris.Std
 open scoped Carol.Local
 
 open Lean in
 run_cmd do
   for m in (← getEnv).header.moduleNames do
-    for forbidden in #[`Examples.Map.Provider, `Studies.Modularity.Provider,
-        `Studies.Modularity.Bank, `Studies.Modularity.Catalog, `Noel.Vault.Resource] do
+    for forbidden in #[`Examples.Map.Provider, `Examples.Directory.Registry,
+        `Noel.Ghost.Bank, `Examples.Directory.Catalog, `Noel.Vault.Resource] do
       if forbidden.isPrefixOf m then throwError "Client depends on {m}"
 
 /-- A key identifies an assertion. The service stores a name and a reusable
@@ -41,7 +41,7 @@ abbrev package [c : Local.Logic] (b : Directory Local.Assertion)
 variable {m : MapOp} {w : World (lang m) A} (b : Directory A)
 
 /-- Without agreement, the callback would require an unrelated Q. -/
-theorem dispatch (law : MapLaw m w) : uniform w =>
+theorem dispatch (law : MapSpec m w) : uniform w =>
     ∀ (k : b.Key) (f : Tree → Expr) (g : Tree → Tree) (P : A) (xs : List Tree),
       package b k f g ∗ permit b k P ⊢
         WP (m f xs) { y => ⌜y = Tree.node (xs.map g)⌝ ∗ permit b k P } := by
@@ -58,7 +58,7 @@ theorem dispatch (law : MapLaw m w) : uniform w =>
   iunfold permit
   iframe ∗ #
 
-theorem serviceBody (law : MapLaw m w) (k : b.Key) (P : A) :
+theorem serviceBody (law : MapSpec m w) (k : b.Key) (P : A) :
     uniform w => ∀ t : Tree,
       Callback Expr.copy id (permit b k P) ∗ permit b k P ⊢
         WP (m Expr.copy t.children) { y => ⌜y = t⌝ ∗ permit b k P } := by
@@ -81,12 +81,12 @@ theorem serviceBody (law : MapLaw m w) (k : b.Key) (P : A) :
     iunfold permit
     iframe ∗ #
 
-theorem service (w : World (lang m) A) (law : MapLaw m w)
+theorem service (w : World (lang m) A) (law : MapSpec m w)
     (k : b.Key) (P : A) (t : Tree) :
     letI := Local.ofWorld w
     permit b k P ⊢ WP (Expr.copy t) { y => ⌜y = t⌝ ∗ permit b k P } :=
-  recursive w ⊤ Expr.copy (fun x => m .copy x.children) (fun _ => permit b k P)
+  recursive_spec w ⊤ Expr.copy (fun x => m .copy x.children) (fun _ => permit b k P)
     (fun x y => ⌜y = x⌝ ∗ permit b k P) (entry m)
-    (fun σ => letI : Ambient w := ⟨σ⟩; serviceBody b law k P) t
+    (serviceBody b law k P) t
 
-end Noel.Study
+end Noel.Registry

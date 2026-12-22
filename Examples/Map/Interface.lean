@@ -1,4 +1,4 @@
-import Noel.Carol.Tactics
+import Noel.Carol.Uniform
 
 /-! The machine takes a separately provided map implementation. Copy enters
 that operation in one physical step. No assumption relates map to its result. -/
@@ -86,9 +86,8 @@ abbrev Callback [c : Local.Logic] (f : Local.Val → Local.Expr)
 variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 
 /-- The provider can be used in any stage. Both calls use that stage. -/
-def MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
-  ∀ (σ : Stage w) (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
-    letI := Local.ofStage σ
+abbrev MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
+  uniform w => ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
     Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
 
 end Noel.Traversal

@@ -1,9 +1,9 @@
-import Studies.Modularity.Bank
+import Noel.Ghost.Bank
 import Noel.Vault.Storage
 
-/-! Test the ownership API in the current concrete Vault. Generic libraries
+/-! Named ownership inside the concrete Vault. Generic libraries
 can ask for a single InG. The selected route is fixed at assembly. -/
-namespace Noel.Study
+namespace Noel.Ghost
 open RA Connectives BasicUpdate
 open scoped Noel.Logic
 
@@ -12,8 +12,22 @@ variable {U Role M : Type} [RA U] [RA M] [InG U Role M]
 abbrev port (U Role M : Type) [RA U] [RA M] [p : InG U Role M] :=
   p.route.thenInto (userPart U)
 
+/-- The raw user component at one name. Used when assembling a world or a formula. -/
+abbrev component (γ : Name Role) (a : M) : U :=
+  InG.route (Role := Role) |>.put (Bank.single γ.index a)
+
+/-- At a specification boundary, the result type selects U and the name selects the role. -/
 abbrev own (γ : Name Role) (a : M) : Assertion (Vault.Res U) :=
-  (Vault.vault U).own (InG.route (Role := Role) |>.put (Bank.single γ.index a))
+  (Vault.vault U).own (component γ a)
+
+theorem component_op (γ : Name Role) (x y : M) :
+    op (component (U := U) γ x) (component γ y) = component γ (op x y) := by
+  unfold component
+  rw [Bank.single_op, SubG.put_op]
+
+theorem component_valid (γ : Name Role) (x : M) :
+    valid (component (U := U) γ x) ↔ valid x :=
+  (SubG.valid_iff _ _).trans (Bank.single_valid γ.index x)
 
 private theorem valid_fragment {R : Type} [RA R] {r : Good R} {x : R}
     (h : Extends x r.val) : valid x := by
@@ -92,8 +106,4 @@ theorem own_alloc (U Role : Type) [RA U] [InG U Role M] (x : M)
   let γ : Name Role := ⟨i⟩
   exact ⟨⟨a,valid_left v⟩,v,_,⟨γ,rfl⟩,Nat.le_max_right n lower,extends_refl a⟩
 
-/-- An ordinary assertion stores directly using the existing representation. -/
-example (γ : Name Role) (a : M) :
-    (Vault.vault U).Storable (own γ a) := inferInstance
-
-end Noel.Study
+end Noel.Ghost

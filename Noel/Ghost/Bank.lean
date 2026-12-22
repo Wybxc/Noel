@@ -2,14 +2,14 @@ import Noel.Vault.Resource
 
 /-! A finite heterogeneous product of named resources. A bank records
 presence independently of its payload, including the unit. -/
-namespace Noel.Study
+namespace Noel.Ghost
 open RA
 
 @[ext] structure Pair (X Y : Type) where
   left : X
   right : Y
 
-infixr:35 " ⊗ᵍ " => Pair
+scoped infixr:35 " ⊗ᵍ " => Pair
 
 variable {X Y Z : Type} [RA X] [RA Y] [RA Z]
 
@@ -247,4 +247,4 @@ structure Name (Role : Type) where
 def Changes {M : Type} [RA M] (a b : M) : Prop :=
   ∀ f, valid (op a f) → valid (op b f)
 
-end Noel.Study
+end Noel.Ghost

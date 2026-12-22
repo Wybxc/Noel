@@ -15,6 +15,3 @@ name = "Examples"
 
 [[lean_lib]]
 name = "Tests"
-
-[[lean_lib]]
-name = "Studies"

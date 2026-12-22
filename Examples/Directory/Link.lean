@@ -1,9 +1,10 @@
-import Studies.Modularity.Provider
-import Studies.Modularity.Client
-import Studies.Modularity.Registry
+import Examples.Map.Provider
+import Examples.Directory.Client
+import Examples.Directory.Registry
 
 /-! Assemble the resources, storage protocol and recursive client. -/
-namespace Noel.Study.Catalog
+namespace Noel.Registry.Catalog
+open Ghost
 open Carol Traversal Iris.BI Iris.Std
 open scoped Noel.Logic Carol.Local
 
@@ -52,7 +53,7 @@ theorem client (t : Tree) :
     ready ⊢ WP (Expr.copy t) { y => ⌜y = t⌝ } := by
   letI := Local.ofWorld world
   iintro ⟨%g,%k,H⟩
-  wp_apply (service directory world (traversal world) k (own g (view 1)) t)
+  wp_apply (service directory world (traverse_spec world) k (own g (view 1)) t)
     using [H] as y ⟨%eq,_⟩
   ipureintro
   exact eq
@@ -77,4 +78,4 @@ theorem closed (t : Tree) : (lang traverse).Safe (.copy t) () (fun y => y = t) :
   exact Noel.BI.sep_right (Complete.trans Noel.BI.sep_emp.mpr (Noel.BI.sep_right (run t)))
     _ (Vault.start_pool valid)
 
-end Noel.Study.Catalog
+end Noel.Registry.Catalog

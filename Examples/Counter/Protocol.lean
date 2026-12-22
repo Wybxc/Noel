@@ -290,8 +290,8 @@ theorem casRow (E : CoPset) (i : Bool) (n : Nat) :
     imodintro
     wp_apply (cas (a+b) (a+b) (a+b+1)) using [Hp] as v ⟨%hv,Hp⟩
     subst v
-    isimp only [ite_true, if_pos (rfl : a+b = a+b)] at Hp
-    isimp only [exchange, ite_true, if_pos (rfl : a+b = a+b)]
+    isimp only [ite_true, ite_eq_left (rfl : a+b = a+b)] at Hp
+    isimp only [exchange, ite_true, ite_eq_left (rfl : a+b = a+b)]
     obtain ⟨hx,hy,sum,upper,_⟩ := facts
     isplitl [Hp Hb]
     · iexists x, y
@@ -305,8 +305,8 @@ theorem casRow (E : CoPset) (i : Bool) (n : Nat) :
     exact ⟨Nat.succ_pos _,upper⟩
   · wp_apply (cas (a+b) n (n+1)) using [Hp] as v ⟨%hv,Hp⟩
     subst v
-    isimp only [if_neg he] at Hp
-    isimp only [exchange, if_neg he]
+    isimp only [ite_eq_right he] at Hp
+    isimp only [exchange, ite_eq_right he]
     isplitl [Hp Hb]
     · iexists a, b
       iframe
@@ -322,11 +322,11 @@ theorem attempt (i : Bool) (n : Nat) :
   iintro ⟨#Hs,Ht⟩
   wp_apply step using [Ht] as v H
   by_cases he : v = n
-  · isimp only [outcome, if_pos he]
-    isimp only [exchange, if_pos he] at H
+  · isimp only [outcome, ite_eq_left he]
+    isimp only [exchange, ite_eq_left he] at H
     iexact H
-  · isimp only [outcome, if_neg he, ready]
-    isimp only [exchange, if_neg he] at H
+  · isimp only [outcome, ite_eq_right he, ready]
+    isimp only [exchange, ite_eq_right he] at H
     iframe ∗ #
 
 theorem worker (i : Bool) (code : p.code tag 0 = some (loop tag)) :

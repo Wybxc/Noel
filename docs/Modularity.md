@@ -15,7 +15,7 @@ The design separates **what may enter a shared row** from **when a recursive spe
 
 Consider `copy (node xs)`. Its only entry step invokes `map copy xs`. To prove the call by a library theorem, the theorem must accept a specification of `copy` before that specification has been exported. Feeding a local recursive assumption to a theorem demanding the final WP would be circular.
 
-The [library interface](../Examples/Map/Interface.lean) quantifies over one proof stage `σ : Stage w`. The callback and the library conclusion use the same stage. The single `letI` selects the interpretation of every contract in the statement.
+The [library interface](../Examples/Map/Interface.lean) uses `uniform w =>` once. The callback and the map result share the same interpretation. The caller writes `map_spec Expr.copy id R xs` even inside the recursive body.
 
 ```lean
 /-- The callback is reusable. Its input R remains linear. -/
@@ -26,9 +26,8 @@ abbrev Callback [c : Local.Logic] (f : Local.Val → Local.Expr)
 variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 
 /-- The provider can be used in any stage. Both calls use that stage. -/
-def MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
-  ∀ (σ : Stage w) (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
-    letI := Local.ofStage σ
+abbrev MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
+  uniform w => ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
     Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
 ```
 
@@ -36,7 +35,7 @@ def MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
 
 [The provider](../Examples/Map/Provider.lean) recurses on the list spine. Its two `wp_apply` calls transfer the same resource through the head and the tail. The first call returns the resource required by the second. Carol frames persistent premises from the intuitionistic context and splits off only the named spatial arguments.
 
-[The client](../Examples/Map/Client.lean) imports the interface alone. Its proof is parametric in the code of `map`. It specializes the theorem to the identity function and uses `List.map_id`. No induction on the recursive tree is involved. `Canon.recursive` checks the physical entry step, supplies a reusable callback contract with the original spatial precondition and discharges the entire group through `wp_group`. [Linking](../Examples/Map.lean) supplies the concrete traversal theorem. An ordinary caller sees no stage parameter.
+[The client](../Examples/Map/Client.lean) imports the interface alone. Its proof is parametric in the code of `map`. It specializes the theorem to the identity function and uses `List.map_id`. No induction on the recursive tree is involved. `Carol.recursive_spec` checks the physical entry step, supplies a reusable callback contract with the original spatial precondition and discharges the entire group through `wp_group`. [Linking](../Examples/Map.lean) supplies the concrete traversal theorem. An ordinary caller sees no stage parameter.
 
 ### Why the extra quantifier matters
 
@@ -68,11 +67,10 @@ A represented assertion supplies its usual code. For a boxed specification we ch
 variable [p : Program]
 
 abbrev dataWord : PropS := V.own (frag .payload 1)
-abbrev contentAt (σ : Canon.Stage (world p.code)) (f : Expr) : PropS :=
-  letI := Local.ofStage σ
-  dataWord ∗ □ { dataWord } f { dataWord }
+abbrev payload [c : Local.Logic] (P : Local.Assertion) (f : Local.Expr) : Local.Assertion :=
+  P ∗ □ { P } f { P }
 
-abbrev content (f : Expr) : PropS := contentAt .closed f
+abbrev content (f : Expr) : PropS := payload dataWord f
 ```
 
 The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spends that data and obtains it back. The client retains the ticket for release. The callback can be an arbitrary expression with this contract. The callback assertion itself never enters the syntax of stored formulas. Its reusable meaning is attached to the handle, so this design does not enforce secrecy of the boxed fact.
@@ -83,9 +81,9 @@ The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spe
 
 ### Passing a local callback through storage
 
-The two boundaries compose. In [the lock client](../Examples/Lock.lean), `registerAt σ` packages `dataWord ∗ □ { dataWord } f { dataWord }` at any stage. `invokeAt σ` uses ordinary acquire and release contracts and invokes the protected callback at `σ`. Its conclusion `WP (withLock tag f) { emp }` is interpreted at the same stage. The ordinary `register` and `invoke` specialize these theorems at `closed` by reduction.
+The two boundaries compose. In [the lock client](../Examples/Lock.lean), `registerAt f` packages `dataWord ∗ □ { dataWord } f { dataWord }` at any stage. `invokeAt code f` uses ordinary acquire and release contracts and invokes the protected callback at the current stage. Its conclusion `WP (withLock tag f) { emp }` is interpreted at the same stage. The ordinary `register` and `invoke` specialize these theorems at `closed` by reduction.
 
-[The negative case](../Tests/Storage.lean) supplies an arbitrary stage, including a possible local hypothesis. Using the completed `invoke` theorem fails on that handle. Using `invokeAt σ` succeeds. Boxing grants repeatability at the same stage. It cannot establish the callback's progress premise.
+[The negative case](../Tests/Storage.lean) supplies an arbitrary stage, including a possible local hypothesis. Using the completed `invoke` theorem fails on that handle. Using `invokeAt code f` succeeds. Boxing grants repeatability at the same stage. It cannot establish the callback's progress premise.
 
 The choice of code has a lifetime. A codec must accept **every** future value satisfying its public `P`. Packing one observed witness of `∃ f, P f` would in general yield only a converter for that particular `f`. Hence there is no blanket lifting of `Storable` through existential quantification. Represented families can still use `repEx`. A replaceable callback cell needs a uniform representation or an explicit protocol justifying changes of descriptor.
 

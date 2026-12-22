@@ -1,8 +1,8 @@
-import Studies.Modularity.Ambient
+import Noel.Carol.Uniform
 import Examples.Closed
 
 /-! Which uses of an ambient WP would be unsound? -/
-namespace Noel.Study
+namespace Noel.Tests.Uniformity
 open Canon Carol Iris.Std
 open scoped Carol.Local
 
@@ -28,6 +28,20 @@ example {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
   show_library_goal
   wp_apply Hf using [HP] as v HP
   iexact HP
+
+variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+
+/- A local Logic already in scope must not capture either the callback
+or the goal under the new binder. Both worlds have identical carriers. -/
+example {L : Language} (w u : World L A) (e : L.Expr) (P : A) (Q : L.Val → A) :
+    (letI := Local.ofWorld u
+     uniform w => ({ P } e { y => Q y }) ∗ P ⊢ WP e { y => Q y }) =
+    (∀ [c : Ambient w], iprop((P -∗ c.stage.run ⊤ e Q) ∗ P) ⊢ c.stage.run ⊤ e Q) := by
+  fail_if_success
+    have _ : (letI := Local.ofWorld u
+              uniform w => ({ P } e { y => Q y }) ∗ P ⊢ WP e { y => Q y }) =
+        (∀ [Ambient w], iprop((P -∗ wp u ⊤ e Q) ∗ P) ⊢ wp u ⊤ e Q) := rfl
+  rfl
 
 end Display
 
@@ -63,7 +77,7 @@ theorem noExport :
 theorem noUnfold :
     letI := (store Memory).updates
     let w := model emptyCode
-    ¬ (∀ σ : Stage w, FP.Below (interpretation σ) (stepWP w (interpretation σ))) := by
+    ¬ (∀ σ : Stage w, FP.Below (Canon.Stage.interpretation σ) (stepWP w (Canon.Stage.interpretation σ))) := by
   letI := (store Memory).updates
   intro w unfoldAll
   apply noExport
@@ -72,4 +86,4 @@ theorem noUnfold :
   exact FP.coinduct (unfoldAll σ) ⟨⊤,.ret 0,absurdPost⟩
 
 end Counterexample
-end Noel.Study
+end Noel.Tests.Uniformity

@@ -10,6 +10,11 @@ import Noel.Vault.Representation
 import Noel.Vault.Storage
 import Noel.Vault.Resource
 import Noel.Vault.Update
+import Noel.Ghost.Bank
+import Noel.Ghost.Ownership
+import Noel.Ghost.Agreement
+import Noel.Vault.Descriptor
+import Noel.Vault.Signature
 import Noel.Program.Language
 import Noel.Program.Context
 import Noel.Program.Step
@@ -19,6 +24,7 @@ import Noel.Program.Invariant
 import Noel.Program.Adequacy
 import Noel.Program.Progress
 import Noel.Canon.Closure
+import Noel.Canon.Compatibility
 import Noel.Canon.Soundness
 import Noel.Canon.Stage
 import Noel.Carol.Bridge
@@ -29,3 +35,4 @@ import Noel.Carol.Display
 import Noel.Carol.Notation
 import Noel.Carol.Focus
 import Noel.Carol.Tactics
+import Noel.Carol.Uniform

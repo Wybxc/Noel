@@ -17,7 +17,7 @@ def require(test, message):
 
 def sources():
     yield from ROOT.glob("*.lean")
-    for subdir in ("Noel", "Examples", "Tests", "Studies", "scripts"):
+    for subdir in ("Noel", "Examples", "Tests", "scripts"):
         yield from (ROOT / subdir).rglob("*.lean")
 
 

@@ -131,5 +131,37 @@ theorem wand :
   Complete.trans (BI.sep_right (BI.all_mono fun v => BI.wand_right (σ.ret v)))
     (σ.cut (K := id) ⟨fun h => h,fun h => h,fun _ h => ⟨_,rfl,h⟩⟩)
 
+/-- The family named by the ambient stage. -/
+abbrev interpretation : Family L A := fun q => σ.run q.mask q.expr q.post
+
+/-- A one-way introduction rule. In a local proof the converse fails. -/
+theorem introduce (q : Query L A) :
+    stepWP w (interpretation σ) q ⊢ₙ interpretation σ q := by
+  cases σ with
+  | closed =>
+    have eq : interpretation (.closed : Stage w) = FP.greatest (stepWP w) :=
+      funext fun t => wp_eq w t.mask t.expr t.post
+    rw [eq]
+    exact (FP.unfoldGreatest (step_mono w) q).mpr
+  | under S =>
+    apply BI.sForall_intro
+    rintro _ ⟨Y,h,rfl⟩
+    exact Complete.trans (BI.or_right (BI.or_right (BI.or_right
+      (BI.or_right (step_mono w (FP.induct h) q))))) (h q)
+
+theorem absorb :
+    MaskedUpdate.shift E E (σ.run E e Q) ⊢ₙ σ.run E e Q := by
+  cases σ with
+  | closed => exact fupd_wp w
+  | under S =>
+    apply BI.sForall_intro
+    rintro _ ⟨Y,h,rfl⟩
+    exact Complete.trans (BI.or_right (BI.or_right (BI.or_left
+      (MaskedUpdate.mono (FP.induct h ⟨E,e,Q⟩))))) (h ⟨E,e,Q⟩)
+
+theorem frame (R : A) : σ.run E e Q ∗ₙ R ⊢ₙ σ.run E e (fun v => Q v ∗ₙ R) :=
+  Complete.trans (BI.sep_right
+    (BI.all_intro fun _ => BI.wand_intro BI.sep_symm)) σ.wand
+
 end Stage
 end Noel.Canon

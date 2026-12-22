@@ -1,8 +1,12 @@
-import Studies.Modularity.Signature
+import Noel.Vault.Signature
+import Noel.Ghost.Agreement
 
 /-! A third extension. The endpoints are descriptors of the source and
 target of a transition. A receipt fixes both, without supplying either. -/
-namespace Noel.Study.Transition
+namespace Noel.Registry.Transition
+
+open Ghost
+open Vault (Signature Desc Emitter Backend InSig inject combine readInject)
 
 inductive Key
 def syntaxOf : Signature := ⟨Name Key, fun _ => Bool⟩
@@ -15,4 +19,4 @@ def emit (D U : Type) [RA U] [InG U Key (Agreement (D × D))] : Emitter syntaxOf
   fun k ds => InG.route (Role := Key) |>.put
     (Bank.single (Name.index (Role := Key) k) (Agreement.single (ds false, ds true)))
 
-end Noel.Study.Transition
+end Noel.Registry.Transition

@@ -1,8 +1,9 @@
-import Studies.Modularity.Catalog
+import Examples.Directory.Catalog
 import Noel.Carol.Tactics
 
 /-! A registry implemented by an actual shared invariant. -/
-namespace Noel.Study.Catalog
+namespace Noel.Registry.Catalog
+open Ghost
 open Carol Iris.BI Iris.Std
 open scoped Noel.Logic Carol.Local
 
@@ -78,4 +79,4 @@ theorem read (k : Name Entry) (P X : A) :
   ipureintro
   exact eq
 
-end Noel.Study.Catalog
+end Noel.Registry.Catalog

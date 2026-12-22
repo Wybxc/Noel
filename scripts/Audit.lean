@@ -9,6 +9,20 @@ open Lean in
 run_cmd do
   let env ← getEnv
   let checkpoints := #[
+    ``Noel.Ghost.SubG.thenInto, ``Noel.Ghost.SubG.valid_iff, ``Noel.Ghost.Bank.single_valid,
+    ``Noel.Ghost.Bank.join_at, ``Noel.Ghost.own_op, ``Noel.Ghost.own_persist,
+    ``Noel.Ghost.own_valid, ``Noel.Ghost.own_update, ``Noel.Ghost.own_alloc,
+    ``Noel.Ghost.publish, ``Noel.Ghost.unique, ``Noel.Ghost.reusable,
+    ``Noel.Vault.Backend.compile, ``Noel.Vault.readInject, ``Noel.Canon.Compatible.sound,
+    ``Noel.Canon.Compatible.merge, ``Noel.Canon.checkedClosure, ``Noel.Canon.Stage.introduce,
+    ``Noel.Canon.Stage.absorb, ``Noel.Canon.Stage.frame, ``Noel.Carol.recursive_spec,
+    ``Noel.Carol.wp_update, ``Noel.Registry.sameIndex, ``Noel.Registry.cancellation,
+    ``Noel.Registry.increment, ``Noel.Registry.exclusive, ``Noel.Registry.Catalog.readNote,
+    ``Noel.Registry.Catalog.readBook, ``Noel.Registry.Catalog.install, ``Noel.Registry.Catalog.differentSyntax,
+    ``Noel.Registry.Catalog.save, ``Noel.Registry.Catalog.read, ``Noel.Registry.Catalog.agrees,
+    ``Noel.Registry.Catalog.allocate, ``Noel.Registry.dispatch, ``Noel.Registry.serviceBody,
+    ``Noel.Registry.service, ``Noel.Registry.Catalog.closed, ``Noel.Registry.Reorder.install,
+    ``Noel.Registry.Reorder.readCollection, ``Noel.Tests.Uniformity.noExport, ``Noel.Tests.Uniformity.noUnfold,
     ``Noel.Canon.assumeEntry, ``Noel.Canon.callbacks, ``Noel.Canon.Stage.known,
     ``Noel.Traversal.entry, ``Noel.Traversal.MapSpec, ``Noel.Traversal.copyBody,
     ``Noel.Tests.Stage.closed, ``Noel.Canon.recursive, ``Noel.Canon.Stage.seqCut,

@@ -1,7 +1,7 @@
 import Examples.Closed
 import Noel.Program.Invariant
 import Noel.Vault.Storage
-import Noel.Canon.Stage
+import Noel.Carol.Uniform
 
 /-! A one-word machine with compare-exchange. Separate ghost slots model
 the physical word, a lock ticket, client data and two worker contributions. -/

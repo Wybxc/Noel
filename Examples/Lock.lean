@@ -16,40 +16,43 @@ theorem roundTrip (P : PropS) (code : p.code tag 0 = some (spin tag)) :
   iframe ∗ #
 
 abbrev dataWord : PropS := V.own (frag .payload 1)
-abbrev contentAt (σ : Canon.Stage (world p.code)) (f : Expr) : PropS :=
-  letI := Local.ofStage σ
-  dataWord ∗ □ { dataWord } f { dataWord }
+abbrev payload [c : Local.Logic] (P : Local.Assertion) (f : Local.Expr) : Local.Assertion :=
+  P ∗ □ { P } f { P }
 
-abbrev content (f : Expr) : PropS := contentAt .closed f
+abbrev content (f : Expr) : PropS := payload dataWord f
 
-theorem registerAt (σ : Canon.Stage (world p.code)) (f : Expr) :
-    pt 0 ∗ locked ∗ contentAt σ f ⊢ |={⊤}=> isLock (contentAt σ f) :=
-  make (contentAt σ f)
+theorem registerAt : uniform => ∀ f : Expr,
+    pt 0 ∗ locked ∗ payload dataWord f ⊢ |={⊤}=> isLock (payload dataWord f) := by
+  wp_library
+  intro f
+  exact make (payload dataWord f)
 
 theorem register (f : Expr) :
-    pt 0 ∗ locked ∗ content f ⊢ |={⊤}=> isLock (content f) :=
-  registerAt .closed f
+    pt 0 ∗ locked ∗ content f ⊢ |={⊤}=> isLock (content f) := by
+  letI := inWorld (world p.code)
+  exact registerAt f
 
 def withLock (tag : Nat) (f : Expr) : Expr :=
   .seq (.call tag 0) fun _ => .seq f fun _ => .store 0
 
-/-- An unfinished callback can travel through a lock. Its stage remains
-part of the protected payload and of the result after invocation. -/
-theorem invokeAt (σ : Canon.Stage (world p.code)) (f : Expr) (code : p.code tag 0 = some (spin tag)) :
-    letI := Local.ofStage σ
-    isLock (contentAt σ f) ⊢ WP (withLock tag f) { emp } := by
-  letI := Local.ofStage σ
+/-- Acquire and release use completed contracts. Hf belongs to the caller's stage. -/
+theorem invokeAt (code : p.code tag 0 = some (spin tag)) :
+    uniform => ∀ f : Expr,
+      isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
+  wp_library
+  intro f
   unfold withLock
   iintro #HL
-  wp_apply (acquire (contentAt σ f) code) using [] as v ⟨Ht,HR,#Hf⟩
+  wp_apply (acquire (payload dataWord f) code) using [] as v ⟨Ht,HR,#Hf⟩
   wp_apply Hf using [HR] as x HR
-  have put := release (contentAt σ f)
-  unfold contentAt at put
+  have put := release (payload dataWord f)
+  unfold payload at put
   wp_apply put using [Ht HR] as z Hz
   iexact Hz
 
 theorem invoke (f : Expr) (code : p.code tag 0 = some (spin tag)) :
-    isLock (content f) ⊢ WP (withLock tag f) { emp } :=
-  invokeAt .closed f code
+    isLock (content f) ⊢ WP (withLock tag f) { emp } := by
+  letI := inWorld (world p.code)
+  exact invokeAt code f
 
 end Noel.Shared.LockClient

@@ -1,9 +1,11 @@
-import Studies.Modularity.Catalog
-import Studies.Modularity.Transition
+import Examples.Directory.Catalog
+import Examples.Directory.Transition
 
 /-! Recompile a description after changing both signature and resource
 layout. No descriptor or allocated name is cast between the two models. -/
-namespace Noel.Study.Reorder
+namespace Noel.Registry.Reorder
+open Ghost
+open Vault (Signature Desc Emitter Backend InSig inject combine readInject)
 open Iris.Std Connectives
 open scoped Noel.Logic
 
@@ -61,4 +63,4 @@ theorem install (E : CoPset) (N : Namespace) (k : Name Transition.Key)
   (Vault.store U).install (Vault.store_valid U) E N
     (backend.compile (Transition.edge k (Catalog.note h (ds 0)) (collection g h ds)))
 
-end Noel.Study.Reorder
+end Noel.Registry.Reorder

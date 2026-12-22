@@ -6,7 +6,7 @@ The primary test is whether a library author can write a contract once and a cli
 
 The initial safety target is partial correctness of higher-order, concurrent programs with sequentially consistent memory. The semantics is expressible in classical higher-order logic. Lean supplies the implementation, notation and interactive tooling. The first release has no step index in resources or assertions, no later obligations, no global contract-registration phase and no general Löb rule.
 
-**Status.** The [proof ledger](ProofStatus.md) covers the concrete Vault, both fixed points, derived program rules, recursive closure, concurrent safety, strong termination and the linked examples. All current checkpoints pass the strict audit. [Modular libraries](ModularLibraries.md) describes the next interfaces and their separate Lean studies. Full expressive equivalence with Iris remains an open question.
+**Status.** The [proof ledger](ProofStatus.md) covers the concrete Vault, both fixed points, derived program rules, recursive closure, concurrent safety, strong termination and the linked examples. All current checkpoints pass the strict audit. [Modular libraries](ModularLibraries.md) describes the integrated library interfaces and Lean examples. Full expressive equivalence with Iris remains an open question.
 
 The companion [design and implementation boundary](DesignAndEffort.md) distinguishes the fixed mathematical choices from work that can proceed within those choices. The latter includes designing intermediate lemmas.
 
@@ -726,14 +726,14 @@ For countably branching codes use well-founded labelled trees with children inde
 | [Carol](../Noel/Carol) | Notation and thin IPM tactics | Explicit call and return |
 | [Examples](../Examples) | Library interfaces and clients | Generic and concrete-language examples |
 | [Tests](../Tests) | Boundary regressions | Adapter, resource selection and storage |
-| [Studies](../Studies.lean) | Optional modular library interfaces | Linked registry and dependency checks |
+| [Ghost](../Noel/Ghost), [Vault signatures](../Noel/Vault/Signature.lean) and [uniform rules](../Noel/Carol/Uniform.lean) | Modular libraries | Linked registry and dependency checks |
 
 ### Sequence of work
 
 1. **Preserve the verified foundation.** Keep the store, both bind proofs, recursive closure and both adequacy theorems in the strict audit.
 2. **Separate resource requirements.** Move ghost tickets and worker contributions to [named banks](ModularLibraries.md#named-first-order-ownership). Check the two existing protocols against a shared layout.
 3. **Generalize the library proof surface.** Promote the [lexical binder](ModularLibraries.md#uniform-partial-correctness). Keep physical progress at recursive boundaries and the usual application rule in clients.
-4. **Extend stored protocols.** Package the checked [descriptor compiler](ModularLibraries.md#extensible-ownership-of-formulas). Retain the [three-operation assembly](../Studies/Modularity/Reorder.lean) and test a registry with concurrent callers.
+4. **Extend stored protocols.** Package the checked [descriptor compiler](ModularLibraries.md#extensible-ownership-of-formulas). Retain the [three-operation assembly](../Tests/Modularity/Reorder.lean) and test a registry with concurrent callers.
 5. **Scale the data model.** Retain the one-cell example and add a finite heap language including allocation, load, store, CAS, named closure values and threads. Give values a countable encoding. Reuse the same `Language`, `World` and `wp`. Port the existing cyclic descriptor, shared callback and retrying counter to that language.
 
 The proof-mode slice stays usable during these steps. Each tactic enhancement should remove a concrete burden from an existing client. Completing a large interactive tactic language is not a prerequisite for evaluating the logic.

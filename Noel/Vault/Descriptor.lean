@@ -1,9 +1,9 @@
-import Studies.Modularity.Ownership
+import Noel.Ghost.Ownership
 
 /-! Positivity belongs to the syntax of an ownership operation. Its backing
 algebra is selected only after the type of its payloads is fixed. -/
-namespace Noel.Study
-open RA
+namespace Noel.Vault
+open RA Ghost
 
 /-- Each symbol has a small type of recursively supplied arguments.
 The type of backing resources is deliberately absent. -/
@@ -70,35 +70,4 @@ scoped instance represented (d : Desc B s) :
 
 end Backend
 
-/-- A resource using its parameter in negative position. A fragment is
-a graph. Validity requires that the graph have at most one member. -/
-@[ext] structure Agreement (D : Type) where
-  mem : D → Prop
-
-namespace Agreement
-variable {D : Type}
-
-def single (d : D) : Agreement D := ⟨fun a => a = d⟩
-
-instance : RA (Agreement D) where
-  unit := ⟨fun _ => False⟩
-  op x y := ⟨fun d => x.mem d ∨ y.mem d⟩
-  valid x := ∀ a b, x.mem a → x.mem b → a = b
-  core x := x
-  assoc _ _ _ := Agreement.ext (funext fun _ => propext or_assoc)
-  comm _ _ := Agreement.ext (funext fun _ => propext or_comm)
-  unit_r _ := Agreement.ext (funext fun _ => or_false _)
-  unit_ok := fun _ _ h => h.elim
-  valid_left h := fun a b ha hb => h a b (.inl ha) (.inl hb)
-  core_left _ := Agreement.ext (funext fun _ => or_self _)
-  core_idem _ := rfl
-  core_mono _ b := ⟨b,rfl⟩
-
-theorem single_ok (a : D) : valid (single a) := fun _ _ h k => h.trans k.symm
-
-theorem unique {a b : D} (v : valid (op (single a) (single b))) : a = b :=
-  v a b (.inl rfl) (.inr rfl)
-
-end Agreement
-
-end Noel.Study
+end Noel.Vault

@@ -15,7 +15,8 @@ theorem linked (t : Tree) :
 /-- Ordinary clients see the original WP on both sides. -/
 theorem ordinary (f : Tree → Expr) (g : Tree → Tree) (xs : List Tree) :
     letI := Local.ofWorld w
-    Callback f g R ∗ R ⊢ WP (traverse f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R } :=
-  traverse_spec w .closed f g R xs
+    Callback f g R ∗ R ⊢ WP (traverse f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R } := by
+  letI := inWorld w
+  exact traverse_spec w f g R xs
 
 end Noel.Traversal

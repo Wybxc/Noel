@@ -3,6 +3,8 @@ import Noel.Program.Adequacy
 import Noel.Program.Progress
 import Noel.Program.Invariant
 import Noel.Canon.Stage
+import Noel.Ghost.Agreement
+import Noel.Vault.Signature
 
 /-! Regression test for semantic dependencies. This file deliberately imports
 the full semantic stack without opening Carol. Check the transitive imports. -/

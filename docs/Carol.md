@@ -130,7 +130,7 @@ example (x : Val) :
 
 `wp_apply H using [H₁ H₂] as v pat` selects the contract and its spatial inputs. Use `[]` when only reusable hypotheses or `emp` are needed. Use `⟨%h, HR⟩` to unpack a returned pure fact and a resource. Each continuation keeps the goal's mode and mask. A different mask needs a justified mask change. A safety contract cannot prove termination.
 
-The [context rules](../Noel/Program/Rules.lean) for nested WP and TWP use checked bind theorems for both fixed points. The [optional library binder](ModularLibraries.md#uniform-partial-correctness) preserves the same goal and hypothesis display inside a recursive proof.
+The [context rules](../Noel/Program/Rules.lean) for nested WP and TWP use checked bind theorems for both fixed points. The [library binder](ModularLibraries.md#uniform-partial-correctness) preserves the same goal and hypothesis display inside a recursive proof.
 
 ## Supplying the environment
 
@@ -157,7 +157,7 @@ example (n : Nat) : ⊢ RunLoaded n := by
 
 Use `open scoped Noel.Carol.Local` when a language already provides concrete names such as `Expr` and `PropS`. The unqualified `Assertion` in the generic examples is the local carrier. Inside `namespace Noel` write `Local.Assertion` to distinguish it from the model constructor `Noel.Assertion R`.
 
-At a provider boundary, `ofWorld w` selects ordinary safety and `ofStage σ` selects the interpretation of an unfinished recursive proof. Both choices are lexical. In a theorem, a `letI` in the type scopes over that type. Repeat it inside the proof when writing or displaying new local judgments there.
+Use `uniform =>` when the machine already supplies a logic, or `uniform w =>` for a world parameter. Start the proof with `wp_library`. The callback and the result then use the same interpretation. A completed specification remains usable inside this proof. Here the premise is deliberately closed.
 
 ```lean
 import Noel
@@ -165,18 +165,19 @@ open Noel hiding Assertion
 open Noel.Carol Noel.Carol.Local Iris.BI Iris.Std
 
 variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
-variable (w : World L A) (σ : Canon.Stage w) (E : CoPset) (e : L.Expr) (Q : L.Val → A)
+variable (w : World L A) (E : CoPset) (e : L.Expr) (Q : L.Val → A)
 
-example :
-    letI := ofStage σ
+example : uniform w =>
     (letI := ofWorld w; WP e @ E { v => Q v }) ⊢ WP e @ E { v => Q v } := by
-  letI := ofStage σ
+  wp_library
   iintro H
   wp_apply H using [] as v Hv
   iexact Hv
 ```
 
 The closed premise can enter the current stage by `Stage.known`. The reverse would leak an unfinished assumption. The [stage tests](../Tests/Stage.lean) reject it. TWP always denotes total correctness in the underlying world. An unfinished safety hypothesis provides no decreasing argument for a recursive total proof.
+
+For a recursive family, `recursive_spec` checks the physical entry step and accepts the uniform body directly. See [map](../Examples/Map/Client.lean) and [Landin's knot](../Examples/Landin.lean). In a body proof, `iapply wp_update` lets `imod` perform a same-mask update. No stage selection is needed inside the script.
 
 ## How Lean chooses a reading
 

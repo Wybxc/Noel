@@ -1,10 +1,10 @@
-import Noel.Canon.Soundness
+import Noel.Canon.Closure
+import Noel.Program.Rules
 
 /-! A sufficient, compositional test for adding rules to a least closure
 used inside a greatest fixed point. No change to the definition of WP. -/
-namespace Noel.Study
+namespace Noel.Canon
 open scoped Noel.Logic
-open Canon
 variable {I A : Type} [BI A]
 
 abbrev Operator (I A : Type) := (I → A) → I → A
@@ -77,15 +77,4 @@ theorem maskOK : Compatible (stepWP w) (maskRule L A) where
   advance C _ q :=
     Complete.trans (MaskedUpdate.mono BI.and_elim_r) (absorb_stepWP w C q)
 
-theorem bindOK : Compatible (stepWP w) bindLayer :=
-  ⟨fun _ _ h => bindLayer_mono h, fun _ h => bindLayer_step w h⟩
-
-/-- The combined layer with the seed added back is definitionally Canon.layer.
-All four component proofs are independent of the choice of seed. -/
-theorem checkedClosure (S : Family L A)
-    (progress : FP.Below S (stepWP w (sat w S))) :
-    FP.Below (sat w S) (FP.greatest (stepWP w)) :=
-  ((knownOK w).merge ((maskOK w).merge
-    ((bindOK w).merge (stepRule (step_mono w))))).sound S progress
-
-end Noel.Study
+end Noel.Canon

@@ -12,7 +12,7 @@ This repository contains a buildable research mechanization. A successful build 
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | None in this snapshot |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 0 proof holes in 0 declarations. The 272 named audit checkpoints comprise 272 clean declarations and 0 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 0 proof holes in 0 declarations. The 314 named audit checkpoints comprise 314 clean declarations and 0 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -34,9 +34,9 @@ There are 0 proof holes in 0 declarations. The 272 named audit checkpoints compr
 * [Modularity](Modularity.md) links a recursive map client, a packed lock, a recursive reference and a concurrent counter. Public client terms are present. The operational [negative tests](../Tests/Modularity.lean) and [executable transitions](../Tests/Execution.lean) have no transitive proof holes. The recursive closure theorem and both safety and strong-termination adequacy are checked.
 * [Adapter probe](../Tests/BI.lean) refutes `BILoeb (Assertion R)` for every `RA R`. [Boundary tests](../Tests/Vault.lean) exercise representation synthesis and check that automatic instances for arbitrary WP, Löb and later contractiveness are absent. Failure of instance search only tests the current instance environment.
 
-## Optional modular library checks
+## Modular library checks
 
-`lake build Studies` checks the [modular library experiments](ModularLibraries.md) separately from the 272 default checkpoints. [Studies.lean](../Studies.lean) checks the axiom dependencies of declarations under `Noel.Study` and traverses proof bodies for the combined registry client, the reordered signature, the lock, the closure theorem and the failure of unrestricted unfolding. In particular, `Catalog.closed` uses concrete Vault installation and access. The [positivity rejection](../scripts/StudyNegative.lean) runs in a separate Lean process so error recovery cannot contribute a declaration to the library.
+The [modular library interfaces](ModularLibraries.md) and their [linked regression tests](../Tests/Modularity/Integration.lean) run in the default build. They check the combined registry client, a reordered signature, lock callbacks, the actual Canon compatibility argument and the failure of unrestricted unfolding. The [positivity rejection](../scripts/Positivity.lean) runs separately so error recovery cannot introduce a declaration into the library.
 
 ## Direct gaps
 
@@ -66,8 +66,7 @@ The [design and effort boundary](DesignAndEffort.md) classifies the open work. T
 
 ```sh
 lake build
-lake build Studies
-lake env lean -DwarningAsError=true scripts/StudyNegative.lean
+lake env lean -DwarningAsError=true scripts/Positivity.lean
 python3 scripts/check.py
 lake env lean scripts/Audit.lean
 python3 scripts/check.py --strict

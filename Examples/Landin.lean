@@ -57,11 +57,11 @@ def rhs (next : Nat → Nat) : Nat → Expr
   | 0 => .ret 0
   | n + 1 => dispatch (next n)
 
-theorem checkBody (σ : Stage (world p.code)) (next : Nat → Nat) (f x : Nat) :
-    letI := Local.ofStage σ
+theorem checkBody (next : Nat → Nat) (f : Nat) : uniform => ∀ x : Nat,
     (□ ∀ n, { ref f } (f n) { v => ⌜v = 0⌝ }) ∗ ref f ⊢
       WP (rhs next x) { v => ⌜v = 0⌝ } := by
-  letI := Local.ofStage σ
+  wp_library
+  intro x
   iintro ⟨#IH,#Hr⟩
   cases x with
   | zero =>
@@ -80,9 +80,9 @@ variable {next : Nat → Nat}
 
 theorem call (code : ∀ n, p.code f n = some (rhs next n)) (n : Nat) :
     ref f ⊢ WP (f n) { v => ⌜v = 0⌝ } :=
-  recursive (world p.code) ⊤ (Expr.call f) (rhs next) (fun _ => ref f)
+  recursive_spec (world p.code) ⊤ (Expr.call f) (rhs next) (fun _ => ref f)
     (fun _ v => ⌜v = 0⌝) (fun j => entry (code j))
-    (fun σ => checkBody σ next f) n
+    (checkBody next f) n
 
 /-- Only the closed entry theorem can realize a descriptor as a contract. -/
 theorem realize (code : ∀ n, p.code f n = some (rhs next n)) (g : Nat) :

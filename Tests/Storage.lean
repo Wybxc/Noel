@@ -35,14 +35,13 @@ example [p : Program] (P : PropS) :
   iexact Hv
 
 open Shared Shared.SpinLock Shared.LockClient Cell in
-example [p : Program] {tag : Nat} (σ : Canon.Stage (world p.code)) (f : Expr)
-    (code : p.code tag 0 = some (spin tag)) :
-    letI := Local.ofStage σ
-    isLock (contentAt σ f) ⊢ WP (withLock tag f) { emp } := by
-  letI := Local.ofStage σ
+example [p : Program] {tag : Nat} (code : p.code tag 0 = some (spin tag)) :
+    uniform => ∀ f : Expr, isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
+  wp_library
+  intro f
   iintro #HL
   fail_if_success wp_apply (invoke f code) using [] as v H
-  wp_apply (invokeAt σ f code) using [] as v H
+  wp_apply (invokeAt code f) using [] as v H
   iexact H
 
 end Noel.Tests.Storage

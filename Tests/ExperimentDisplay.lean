@@ -27,7 +27,7 @@ example (f : Expr) (code : p.code tag 0 = some (spin tag)) :
   show_goal
   wp_apply Hf using [HR] as x HR
   have put := release (content f)
-  unfold content contentAt at put
+  unfold content payload at put
   wp_apply put using [Ht HR] as z Hz
   iexact Hz
 
@@ -80,10 +80,10 @@ info:
 ⊢ WP (f x) { y => ⌜y = g x⌝ ∗ R }
 -/
 #guard_msgs in
-example (σ : Stage w) (f : Tree → Expr) (g : Tree → Tree) (x : Tree) :
-    letI := Local.ofStage σ
+example : uniform w => ∀ (f : Tree → Expr) (g : Tree → Tree) (x : Tree),
     Callback f g R ∗ R ⊢ WP (f x) { y => ⌜y = g x⌝ ∗ R } := by
-  letI := Local.ofStage σ
+  wp_library
+  intro f g x
   iintro ⟨#Hf, HR⟩
   show_goal
   iapply Hf

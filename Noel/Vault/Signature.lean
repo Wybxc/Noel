@@ -1,8 +1,8 @@
-import Studies.Modularity.Presentation
+import Noel.Vault.Descriptor
 
 /-! An extension defines its syntax once. Each assembly selects its
 position in a finite sum, preserving the argument types by construction. -/
-namespace Noel.Study
+namespace Noel.Vault
 
 inductive Position (s : Signature) : Signature → Type 1 where
   | here : Position s s
@@ -38,4 +38,4 @@ theorem readInject [RA B] [RA U] (b : Backend B t U) (s : Signature)
     | right _ ih => exact ih _ _ fun x xs => h (.inr x) xs
   exact go i.position b.emit (fun x xs => Desc.atom x xs) (fun _ _ => rfl)
 
-end Noel.Study
+end Noel.Vault

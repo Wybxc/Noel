@@ -44,7 +44,7 @@ theorem run (f : Expr) (code : p.code tag 0 = some (spin tag))
   have pack : dataWord ⊢ content f := by
     iintro Hd
     iunfold content
-    iunfold contentAt
+    iunfold payload
     iframe
     imodintro
     iintro H

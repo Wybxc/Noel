@@ -1,37 +1,15 @@
-import Studies.Modularity.Signature
-import Studies.Modularity.Roles
+import Noel.Vault.Signature
+import Examples.Directory.Roles
 import Noel.Vault.Update
 
 /-! Two independent publishers, one for a descriptor and one for a
 Nat-indexed family. The latter can publish ownership of the former.
 Neither one extends the fields of the Vault resource. -/
-namespace Noel.Study
+namespace Noel.Registry
+open Ghost
+open Vault (Signature Desc Emitter Backend InSig inject combine readInject)
 open RA Connectives Iris.Std
 open scoped Noel.Logic
-
-section Publisher
-variable {U Role D : Type} [RA U] [InG U Role (Agreement D)]
-
-abbrev announce (γ : Name Role) (d : D) : Assertion (Vault.Res U) :=
-  own γ (Agreement.single d)
-
-theorem unique (γ : Name Role) (x y : D) :
-    announce (U := U) γ x ∗ₙ announce γ y ⊢ₙ Connectives.pure (x = y) := by
-  unfold announce
-  rw [own_op]
-  exact Complete.trans (own_valid _ _)
-    (BI.pure_spec.mpr fun h _ => BI.pure_intro (Agreement.unique h))
-
-theorem reusable (γ : Name Role) (x : D) :
-    announce (U := U) γ x ⊢ₙ box (announce γ x) :=
-  own_persist γ _ rfl
-
-theorem publish (U Role : Type) [RA U] [InG U Role (Agreement D)] (d : D) :
-    (emp : Assertion (Vault.Res U)) ⊢ₙ BasicUpdate.upd (someOf fun γ : Name Role =>
-      announce γ d) :=
-  Complete.trans (own_alloc U Role _ (Agreement.single_ok d) 0)
-    (BasicUpdate.mono (BI.some_elim fun i => Complete.trans BI.and_elim_r (BI.some_intro (F := fun γ : Name Role => announce (U := U) γ d) i)))
-end Publisher
 
 namespace Catalog
 inductive Entry
@@ -113,4 +91,4 @@ theorem differentSyntax :
   exact Complete.antisymm (BI.and_intro Complete.refl Complete.refl) BI.and_elim_l
 
 end Catalog
-end Noel.Study
+end Noel.Registry

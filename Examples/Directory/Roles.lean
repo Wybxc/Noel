@@ -1,9 +1,10 @@
-import Studies.Modularity.Ownership
+import Noel.Ghost.Agreement
 import Examples.Closed
 
 /-! Exercise two equal carriers at the same numeric name. Each library
 mentions its own role. Neither library imports an instance for a layout. -/
-namespace Noel.Study
+namespace Noel.Registry
+open Ghost
 open Cell RA Connectives BasicUpdate
 open scoped Noel.Logic
 
@@ -91,4 +92,4 @@ theorem cancellation :
   rintro ⟨n,h⟩
   exact Bool.noConfusion (h n (Nat.le_refl n))
 
-end Noel.Study
+end Noel.Registry

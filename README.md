@@ -7,7 +7,7 @@ Noel is a Lean research project for writing Iris-style contracts without a later
 > [!NOTE]
 > This mechanization includes 0 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, sequence, frame, wand and bind rules are checked, as are the concrete physical and lock protocol steps, the recursive closure and soundness theorems, both safety and strong-termination adequacy, and the closed recursive and concurrent examples.
 
-[The modular library study](docs/ModularLibraries.md) combines named ghost resources, extensible formulas and recursive callbacks. Its [closed example](Studies/Modularity/Link.lean) proves that copying a tree through a separate map library is safe and returns the input tree if it terminates. These interfaces are experimental and live outside the default import.
+[Modular libraries](docs/ModularLibraries.md) combine named ghost resources, extensible formulas and uniform recursive callbacks. The [closed example](Examples/Directory/Link.lean) proves that copying a tree through a separate map library is safe and returns the input tree if it terminates. All three interfaces ship with `import Noel`.
 
 ## A contract you can use twice
 
@@ -56,8 +56,7 @@ git clone https://github.com/Wybxc/Noel.git
 cd Noel
 lake build
 python3 scripts/check.py --strict
-lake build Studies
-lake env lean -DwarningAsError=true scripts/StudyNegative.lean
+lake env lean -DwarningAsError=true scripts/Positivity.lean
 lake env lean --run scripts/Modularity.lean
 python3 scripts/decision.py
 python3 scripts/progress.py
@@ -68,7 +67,7 @@ The first build fetches dependencies. The default Lake targets build the library
 * `lake env lean scripts/Audit.lean` prints the axiom dependencies of named checkpoints.
 * `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports. It compiles the complete examples in this README and the Carol guide. For the callback above, it checks the contract and the theorem against the underlying semantic definitions.
 * `python3 scripts/check.py --strict` is the release gate. It checks that no proof holes remain and that all audited checkpoints are clean.
-* `lake build Studies` checks the optional interfaces and audits the proof dependencies of the combined experiment. `scripts/StudyNegative.lean` runs separately to check the kernel's rejection of an invalid recursive type.
+* `lake env lean -DwarningAsError=true scripts/Positivity.lean` checks the kernel's rejection of an invalid recursive type in isolation.
 * `lake env lean --run scripts/Modularity.lean` runs the [four higher-order and concurrency experiments](docs/Modularity.md#running-the-programs) and checks that deliberately broken variants are detected.
 * `python3 scripts/decision.py` compares a greatest fixed point with exhaustive reachability on 2,304 closed queries and checks 384 open-client queries against all compatible implementations in a finite language.
 * `python3 scripts/progress.py` separates scheduling fairness from propagation, checks a detached worker and a reactive server, and enumerates message-passing outcomes.

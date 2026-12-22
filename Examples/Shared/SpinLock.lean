@@ -154,28 +154,28 @@ theorem tryAcquire : isLock P ⊢ WP (Expr.cas 0 1) { v => acquired P v } := by
 def spin (tag : Nat) : Expr :=
   .seq (.cas 0 1) fun v => if v = 0 then .ret 0 else .call tag 0
 
-theorem spinBody (tag : Nat) (σ : Stage (world p.code)) :
-    letI := Local.ofStage σ
+theorem spinBody (tag : Nat) : uniform => ∀ _ : Unit,
     (□ ∀ _u : Unit, { isLock P } (tag 0) { locked ∗ P }) ∗ isLock P ⊢
       WP (spin tag) { locked ∗ P } := by
-  letI := Local.ofStage σ
+  wp_library
+  intro _
   unfold spin
   iintro ⟨#IH,#HL⟩
   wp_apply (tryAcquire P) using [] as v Hv
   by_cases h : v = 0
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     wp_ret
-    isimp only [acquired, if_pos h] at Hv
+    isimp only [acquired, ite_eq_left h] at Hv
     iexact Hv
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     iapply IH $$ %()
     iframe #
 
 theorem acquire {tag : Nat} (code : p.code tag 0 = some (spin tag)) :
     isLock P ⊢ WP (tag 0) { locked ∗ P } :=
-  recursive (world p.code) ⊤ (fun _ : Unit => .call tag 0) (fun _ => spin tag)
+  recursive_spec (world p.code) ⊤ (fun _ : Unit => .call tag 0) (fun _ => spin tag)
     (fun _ => isLock P) (fun _ _ => locked ∗ P) (fun _ => entry code)
-    (fun σ _ => spinBody P tag σ) ()
+    (spinBody P tag) ()
 
 /-- The free branch contradicts exclusive ticket ownership. In the held
 branch, encode P and put both the ticket and the payload back. -/

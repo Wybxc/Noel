@@ -1,5 +1,16 @@
 # Modular higher-order specifications
 
+The design separates **what may enter a shared row** from **when a recursive specification may be used**. Only the provider that crosses one of these boundaries needs the corresponding evidence. The public form of a completed specification remains `SPEC[w] { P } e {{ v, Q v }}`.
+
+| Boundary | Provider writes | Client receives |
+|---|---|---|
+| [Map](#recursive-callbacks-through-a-separate-map-library) | One theorem uniform in `σ` for both callback and result | A normal WP at `closed`, or a theorem usable inside a recursive proof |
+| [Lock](#a-spin-lock-with-an-abstract-payload) | `Storable P` at creation and a fixed code on the handle | The same assertion `P` on every successful acquire |
+| [Recursive pointer](#a-recursive-pointer-stored-in-a-reference) | A finite descriptor and a guarded realization theorem | The loaded callback specification |
+| [CAS](#two-workers-and-a-retrying-counter) | Read and attempt contracts for a linear resource | A retrying increment and a fork rule with an explicit child obligation |
+
+The [executable checks](#running-the-programs) exercise both successful paths and deliberate mistakes. The [ledger](ProofStatus.md) tracks the separate mechanization work.
+
 ## Recursive callbacks through a separate map library
 
 Consider `copy (node xs)`. Its only entry step invokes `map copy xs`. To prove the call by a library theorem, the theorem must accept a specification of `copy` before that specification has been exported. Feeding a local recursive assumption to a theorem demanding the final WP would be circular.
@@ -57,6 +68,14 @@ The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spe
 [Regression tests](../Tests/Storage.lean) require automatic packing of ownership paired with a boxed WP. They reject synthesis for an unknown assertion and a bare WP, and reject a release that omits the ticket. A library can expose a lock over any semantic `P`. Constructing one requires packing evidence. Noel supplies no blanket instance for arbitrary linear higher-order state.
 
 [Atomic access](../Noel/Program/Invariant.lean) consumes a closing capability in the same physical step. The [machine](../Examples/Shared/Machine.lean) instantiates this interface with load, store and CAS. These rules, packing and the two internal resource transfers have [tracked gaps](ProofStatus.md). The lock client, retry loop and public API are connected Lean terms. A build checks the interface even while those proofs are open.
+
+### Passing a local callback through storage
+
+The two boundaries compose. In [the lock client](../Examples/Lock.lean), `registerAt σ` packages `dataWord ∗ □ SPEC[σ] …` at any stage. `invokeAt σ` uses ordinary acquire and release contracts and invokes the protected callback at `σ`. Its conclusion is `WP[σ]`. The ordinary `register` and `invoke` specialize these theorems at `closed` by reduction.
+
+[The negative case](../Tests/Storage.lean) supplies an arbitrary stage, including a possible local hypothesis. Using the completed `invoke` theorem fails on that handle. Using `invokeAt σ` succeeds. Boxing grants repeatability at the same stage. It cannot establish the callback's progress premise.
+
+The choice of code has a lifetime. A codec must accept **every** future value satisfying its public `P`. Packing one observed witness of `∃ f, P f` would in general yield only a converter for that particular `f`. Hence there is no blanket lifting of `Storable` through existential quantification. Represented families can still use `repEx`. A replaceable callback cell needs a uniform representation or an explicit protocol justifying changes of descriptor.
 
 ### Combining the lock and a recursive callback
 

@@ -244,20 +244,21 @@ This is a concrete version of the cycle tested by Nola's Landin example. The sol
 
 ### Reading a shared dispatch cell
 
-The following sketch illustrates how a library helper could return a callback contract. Its tactic names are illustrative. `readSlot` is an atomic load. `slotInv` stores the data body above. `realize` has just been proved.
+Here is the [reference provider](../Examples/Landin.lean) in its file context. `fetch` is the atomic read that restores the row. `realize` uses the already closed recursive specification. `loadCallback` unifies the returned address with that descriptor.
 
 ```lean
-theorem load_callback :
-    slotInv s r ⊢ WP[w] (readSlot s) {{ f, Zero w f }} := by
-  iintro #Hs
-  iinv Hs with ⟨%f, Hcell, #Hd⟩ Hclose
-  wp_load Hcell as Hcell
-  wp_close Hclose using [Hcell Hd] with f
-  iapply realize
-  iexact Hd
+theorem loadCallback (code : ∀ n, ρ f n = some (rhs next n)) :
+    ref f ⊢ WP[world ρ] Expr.load {{ Zero ρ }} := by
+  iintro #Hr
+  wp_apply (fetch f) using [] as g %hg
+  iapply (realize code g)
+  iunfold Desc
+  iframe #
+  ipureintro
+  exact hg
 ```
 
-`wp_close` specializes the close wand, supplies the existential witness `f`, and returns the mask to its previous value. `Hd` is reusable, so it can be both returned and used to establish the result. A second call with the callback now uses precisely the rule in Section 3. A mutable cell that accepts multiple implementations stores a sum of descriptors with a case proof of the same `realize` statement.
+The [dispatch client](../Examples/Landin/Interface.lean) depends on the returned `Zero` contract alone. A mutable cell that accepts multiple implementations would need a uniform family of descriptors and a realization theorem valid for every allowed replacement.
 
 ### Where a real restriction remains
 
@@ -303,7 +304,7 @@ At fixed mask and expression the transformer `W` admits a frame-preserving refin
 
 The project adds two tactics in [Tactics.lean](../Noel/Carol/Tactics.lean). `wp_ret` introduces the postcondition of a returned value. `wp_apply H using [Hx HR] as v pat` handles an explicit sequence or final call. It materializes the supplied proof-mode term once, applies `wp_seq_cut` or `wp_wand` at the corresponding focus, splits off the named inputs, frames the precondition, and introduces the return binder and an IPM pattern.
 
-The macro reuses `ihave`, `iapply`, `isplitl`, `iframe` and `iintro`. A spatial contract is consumed once. A persistent specification can be specialized twice. The user can always apply the individual lemmas instead. This is enough to evaluate the choice of proof mode. It also leaves the mathematical API independent of a particular tactic parser.
+The macro reuses `ihave`, `iapply`, `isplitl`, `iframe`, `iintro` and `icases`. It tries the cut together with the actual precondition before committing. This permits a contract for the whole sequence to apply at the same focus. `WP[σ]` uses the corresponding `Stage.seqCut` and `Stage.wand`. A completed contract can enter the stage through `Stage.known`. Empty premises and pure result patterns need no manual conversions. A spatial contract is consumed once. A persistent specification can be specialized twice. The user can always apply the individual lemmas instead. This is enough to evaluate the choice of proof mode. It also leaves the mathematical API independent of a particular tactic parser.
 
 ### Direction for later work
 
@@ -429,7 +430,7 @@ For extension, keep the user algebra `U` fixed, form `Formula U`, then instantia
 
 Keep three operations distinct. `Fiber.pull` substitutes an input. The paper's `map` transports a resource along a change of payload type. `Vault.denote` interprets one code. Reindexing an input never ages the world, and equal interpretations do not identify the underlying codes. A membership interface alone cannot supply unrestricted storage of same-world predicates.
 
-Two [benchmark programs from §5.6](https://arxiv.org/pdf/2610.41202#page=10) test different claims. Parallel increment with a one-shot and fractional protocol tests extension of ghost resources without changing the client. Landin's knot tests the stored descriptor and its elimination into a recursive specification, as in [Section 4](#4-stored-callbacks). Neither benchmark is proved here.
+Two [benchmark programs from §5.6](https://arxiv.org/pdf/2610.41202#page=10) test different claims. Parallel increment with a one-shot and fractional protocol tests extension of ghost resources without changing the client. Landin's knot tests the stored descriptor and its elimination into a recursive specification, as in [Section 4](#4-stored-callbacks). Noel now has an executable [private-reference example](Modularity.md#a-recursive-pointer-stored-in-a-reference) and a [two-worker counter](Modularity.md#two-workers-and-a-retrying-counter) with exclusive contributions. These are smaller programs with tracked proof gaps. The counter does not implement the paper's fractional protocol.
 
 ### One finite table and two tokens
 
@@ -710,9 +711,9 @@ For countably branching codes use well-founded labelled trees with children inde
 
 1. **Make the model trustworthy.** Complete C1–C11. The concrete operations and validity clauses are already defined. The initialization proof must exhibit the split of `Vault.start` specified by `start_pool`.
 2. **Finish world updates.** Use the [indexed update laws](Fibered.md#indexed-updates) to prove I1–I2. Check the same representation instance passes through nested opening and closing. Test exclusivity against a second open of the same name.
-3. **Finish program reasoning.** Prove R4 and R5. Prove the local closure argument G1, then R2 by empty-seed specialization for WP and induction for TWP. Verify that the example clients become independent of `sorryAx` without changing their contracts or scripts.
-4. **Connect to physical execution.** Prove A1 and check that `Cell.closed` now has no admitted dependency. Add load, store, choice and fork lifting rules. The test for an unresolved entry is already checked.
-5. **Scale the data model.** Retain the one-cell example and add a finite heap language including allocation, load, store, CAS, named closure values and threads. Give values a countable encoding. Reuse the same `Language`, `World` and `wp`. Establish the cyclic descriptor example, then the shared callback example and the retrying counter.
+3. **Finish program reasoning.** Prove R4–R7 for updates, atomicity, access and fork. Prove the local closure argument G1, then R2 by empty-seed specialization for WP and induction for TWP. Verify that the example clients become independent of `sorryAx` without changing their contracts or scripts.
+4. **Connect to physical execution.** Prove A1 and check that `Cell.closed` now has no admitted dependency. Discharge M1–M2, S1–S3, L1–L2 and K1 for the existing lock, recursive reference and counter. Add a choice lifting rule. The test for an unresolved forked child is already checked.
+5. **Scale the data model.** Retain the one-cell example and add a finite heap language including allocation, load, store, CAS, named closure values and threads. Give values a countable encoding. Reuse the same `Language`, `World` and `wp`. Port the existing cyclic descriptor, shared callback and retrying counter to that language.
 
 The proof-mode slice stays usable during these steps. Each tactic enhancement should remove a concrete burden from an existing client. Completing a large interactive tactic language is not a prerequisite for evaluating the logic.
 
@@ -734,7 +735,7 @@ A baseline build is a skeleton check. Use the following cases to decide when str
 
 ### Comparison with Iris
 
-The target is similar day-to-day ergonomics for higher-order calls, framing, invariants and concurrent program proofs. The first two client scripts and the single-language adapter are evidence of feasibility. Equal expressiveness or equal proof effort has not been established.
+The target is similar day-to-day ergonomics for higher-order calls, framing, invariants and concurrent program proofs. The [four modularity experiments](Modularity.md) exercise these interfaces in two small languages. Equal expressiveness or equal proof effort has not been established.
 
 | Iris capability | Treatment in this design |
 |---|---|

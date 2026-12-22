@@ -1,4 +1,4 @@
-import Examples.Shared.SpinLock
+import Examples.Lock
 
 namespace Noel.Tests.Storage
 open Iris.BI Iris.Std Noel.Carol
@@ -9,6 +9,15 @@ theorem callback (x : U) (f : L.Expr) (Q : L.Val → A) :
     V.Storable iprop(V.own x ∗ □ WP[w] f {{ Q }}) := by
   fail_if_success have _ : V.Rep iprop(V.own x ∗ □ WP[w] f {{ Q }}) := inferInstance
   fail_if_success have _ : V.Storable (WP[w] f {{ Q }}) := inferInstance
+  exact inferInstance
+
+/- Being able to pack the current witness does not justify replacing it
+with an arbitrary new witness on the next release. -/
+example (x : Nat → U) (f : Nat → L.Expr) (Q : L.Val → A) :
+    ∀ n, V.Storable iprop(V.own (x n) ∗ □ WP[w] (f n) {{ Q }}) := by
+  fail_if_success
+    have _ : V.Storable iprop(∃ n : Nat, V.own (x n) ∗ □ WP[w] (f n) {{ Q }}) := inferInstance
+  intro n
   exact inferInstance
 
 example (P : A) : V.Storable P → V.Storable P := by
@@ -22,5 +31,14 @@ example {ρ : Code} (P : PropS) :
   fail_if_success wp_apply (release P) using [HP] as v Hv
   wp_apply (release P) using [Ht HP] as v Hv
   iexact Hv
+
+open Shared Shared.SpinLock Shared.LockClient Cell in
+example {ρ : Code} {tag : Nat} (σ : Canon.Stage (world ρ)) (f : Expr)
+    (code : ρ tag 0 = some (spin tag)) :
+    isLock (contentAt σ f) ⊢ WP[σ] (withLock tag f) {{ _, emp }} := by
+  iintro #HL
+  fail_if_success wp_apply (invoke f code) using [] as v H
+  wp_apply (invokeAt σ f code) using [] as v H
+  iexact H
 
 end Noel.Tests.Storage

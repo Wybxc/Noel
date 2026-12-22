@@ -44,6 +44,7 @@ run_cmd do
     ``Noel.Shared.LinkedLock.child, ``Noel.Shared.LinkedLock.parallel,
     ``Noel.Shared.LinkedLock.run, ``Noel.Shared.LinkedLock.callback,
     ``Noel.Shared.LinkedLock.linked, ``Noel.Shared.LinkedLock.valid,
+    ``Noel.Shared.LockClient.registerAt, ``Noel.Shared.LockClient.invokeAt,
     ``Noel.extends_trans, ``Noel.Assertion.persist,
     ``Noel.Assertion.base, ``Noel.Assertion.ext,
     ``Noel.Assertion.complete, ``Noel.Assertion.bi, ``Noel.Assertion.basic,

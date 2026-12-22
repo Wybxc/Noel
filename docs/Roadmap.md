@@ -8,7 +8,7 @@ A client should be able to strengthen the guarantee of a contract without learni
 
 | Goal | Quantification | Proof object | Current state |
 |---|---|---|---|
-| Concurrent safety | Every finite prefix of every schedule | `wp = ν stepWP` | Checked generic unfolding, frame and wand. Physical safety A1 is pending. |
+| Concurrent safety | Every finite prefix of every schedule | `wp = ν stepWP` | Checked generic unfolding, frame and wand. The [shared lock and CAS counter](Modularity.md) include forked clients. Their rules and physical safety A1 are pending. |
 | Strong total correctness | No infinite pool execution, including forked work | `twp = μ stepWP` and safety | Checked unfolding, comparison, frame, wand and an identity provider. Accessibility A2 is pending. |
 | Fair return of a particular call or main | All admissible maximal runs reach the selected return or an explicitly allowed exit | Safety plus a request-specific progress certificate | Checked conditional rank lemma for one continuously enabled worker on an infinite run. General certification is planned. |
 | Every thread eventually returns | For each created thread, eventual return under the stated assumptions | One certificate for each thread and completion policy | Planned. New threads may continue to appear. |
@@ -91,7 +91,7 @@ Publication is a safety property of an observation. Eventual observation of a wr
 | Milestone | Evidence required |
 |---|---|
 | 1. Shared foundation | The semantic import test, proof-mode examples and both framing proofs stay clean. No client has to specify a distance, a later rule, a category or a scheduler to prove a plain WP. |
-| 2. Concurrent safety | Complete the Vault obligations, bind, update absorption, atomicity, Canon and A1. Check the linked example and a forked invariant client without placeholders. |
+| 2. Concurrent safety | Complete the Vault obligations, bind, update absorption, atomicity, Canon and A1. Recheck the linked reference, shared lock and two-worker counter without placeholders. |
 | 3. Strong termination | Complete A2, total bind and decreasing recursive groups. Check positive and negative pool examples, including a program with unbounded finite execution lengths. |
 | 4. Conditional progress | Prove fair-extension existence, finite maximal-run coverage, debt preservation and the waiting rule. Verify a polling handoff and a server that answers requests forever. Reject circular waits. |
 | 5. Visibility and composition | Mechanize the two-location example, prove the latest-write projection and verify a fair producer/consumer protocol. Removing the visibility assumption must invalidate its progress proof while preserving safety. |

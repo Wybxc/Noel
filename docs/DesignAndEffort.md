@@ -61,14 +61,15 @@ The initial element in [Vault.start](../Noel/Vault/Resource.lean) is valid for a
 | Work | Fixed input and expected output |
 |---|---|
 | Vault resource proofs | Establish C1–C11 for the definitions already in Lean. Keep the code interpretation, token representation and initialization witness. |
-| Updates and access | Complete I1–I2 using the checked laws of `Store.shift`. The cut between opening and restoration is a physical atomic step. |
-| Recursion and composition | Prove G1 by the closure argument. For R2, specialize the closure to the empty seed for WP and use induction for TWP. The frame and wand rules already follow from one-step preservation. Discharge R4 and R5 by unfolding. |
+| Updates and access | Complete I1–I2 using the checked laws of `Store.shift`. For S1 keep a boxed fact in the converter and store truth. For S2 combine the converters in both directions. For S3 use `handle_copy`. R6 closes the row after one atomic instruction. |
+| Recursion and composition | Prove G1 by the closure argument. For R2, specialize the closure to the empty seed for WP and use induction for TWP. The frame and wand rules already follow from one-step preservation. Discharge R4 and R5 by unfolding. For R7 use the exact singleton child list in `ForkStep`. |
 | Safety | Establish A1 with the finite-prefix pool invariant. Recheck `Cell.closed` and the callback examples with a strict audit. |
+| Concrete examples | For M1–M2 split ownership and update the agreeing word components. L1 chooses the CAS branch. L2 uses exclusivity before encoding the returned payload. K1 updates one worker coordinate and leaves the other fixed. Recheck the [four linked examples](Modularity.md). |
 | Strong termination | Prove A2 using the multiset of residual thread derivations and recheck `Cell.totalIdentity`. |
 | Language engineering | Generalize the one-cell load, store, fork and CAS rules to the selected heap. The language implements the same reduction interface. No new WP is needed. |
 | User experience | Improve contract elaboration and context selection as concrete libraries motivate them. The names and heuristics of future tactics are not semantic commitments. |
 
-The first four rows cover the safety core, including operations that the identity client does not use. The remaining rows expand coverage. Finding and proving auxiliary lemmas in any row is implementation effort. The final gate including A2 is `lake build` followed by `python3 scripts/check.py --strict`. A separate usability gate is that the existing client statements still work with the same logical premises.
+The first four rows cover the safety core. The concrete examples instantiate it and test the boundary with client code. Finding and proving auxiliary lemmas in any row is implementation effort. The final gate including A2 is `lake build` followed by `python3 scripts/check.py --strict`. A separate usability gate is that the existing client statements still work with the same logical premises.
 
 ## Scope of the decision
 

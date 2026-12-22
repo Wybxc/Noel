@@ -2,10 +2,10 @@
 
 Noel is a Lean research skeleton for writing Iris-style contracts without a later obligation in client proofs. It defines **one open weakest precondition** for small-step languages. It uses the proof mode from [Iris-Lean](https://github.com/leanprover-community/iris-lean) and separates ordinary specifications from the codes used to store invariant bodies.
 
-**[Design and effort](docs/DesignAndEffort.md)** · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
+**[Design and effort](docs/DesignAndEffort.md)** · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
 
 > [!WARNING]
-> This is an incomplete mechanization. The Lean build includes 23 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, frame and wand rules are checked, as is the body of a non-tail recursive example. The concrete Vault resource, masked update laws, program rules, recursive group theorem and adequacy still have proof obligations. Examples using those rules are demonstrations of the interface.
+> This is an incomplete mechanization. The Lean build includes 24 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, frame and wand rules are checked, as is the body of a non-tail recursive example. The concrete Vault resource, masked update laws, program rules, recursive group theorem and adequacy still have proof obligations. Examples using those rules are demonstrations of the interface.
 
 ## A contract you can call twice
 
@@ -41,6 +41,7 @@ cd Noel
 lake build
 python3 scripts/check.py
 python3 scripts/decision.py
+python3 scripts/progress.py
 ```
 
 The first build fetches dependencies. Warnings for tracked proof holes are expected. The default Lake targets build the library, examples and negative tests. No Rattle installation or AnTT compiler is required.
@@ -49,6 +50,7 @@ The first build fetches dependencies. Warnings for tracked proof holes are expec
 * `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports.
 * `python3 scripts/check.py --strict` fails while holes remain. Use it as the eventual release check.
 * `python3 scripts/decision.py` compares a greatest fixed point with exhaustive reachability on 2,304 closed queries and checks 384 open-client queries against all compatible implementations in a finite language.
+* `python3 scripts/progress.py` separates scheduling fairness from propagation, checks a detached worker and a reactive server, and enumerates message-passing outcomes.
 
 ## What is fixed
 
@@ -97,6 +99,6 @@ The [source map](docs/Design.md#15-source-map) links individual implementation d
 
 ## Scope
 
-The first target is concurrent safety and partial correctness. The research roadmap also includes total correctness, liveness, fairness and weak memory. The [adapter test](Tests/BI.lean) refutes the general Löb rule for every concrete resource model. The design intentionally restricts same-world storage to represented data. It makes no claim of complete Iris expressiveness, termination, or a finished proof mode.
+The first target is concurrent safety and partial correctness. The [roadmap](docs/Roadmap.md) distinguishes strong total correctness, fair main return, per-request liveness and weak memory. The [execution layer](Noel/Program/Progress.lean) already proves a conditional response lemma for one worker. The whole-pool termination proof is pending. The [adapter test](Tests/BI.lean) refutes the general Löb rule for every concrete resource model. The design intentionally restricts same-world storage to represented data. It makes no claim of complete Iris expressiveness, termination, or a finished proof mode.
 
 The project does not yet declare a license for its original files. Dependencies retain their own licenses.

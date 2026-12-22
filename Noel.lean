@@ -11,6 +11,7 @@ import Noel.Program.Language
 import Noel.Program.WP
 import Noel.Program.Rules
 import Noel.Program.Adequacy
+import Noel.Program.Progress
 import Noel.Canon.Closure
 import Noel.Canon.Soundness
 import Noel.Carol.Bridge

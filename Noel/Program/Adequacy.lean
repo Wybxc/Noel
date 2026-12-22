@@ -23,6 +23,16 @@ structure Safe (e : L.Expr) (s : L.State) (φ : L.Val → Prop) : Prop where
   progress : ∀ {ts t}, L.Reach [e] s ts t → ∀ a ∈ ts, (∃ v, L.toVal a = some v) ∨ L.Reducible a t
   result : ∀ {a ts t v}, L.Reach [e] s (a :: ts) t → L.toVal a = some v → φ v
 
+abbrev Config := List L.Expr × L.State
+
+/-- The successor is the smaller argument for Lean's accessibility predicate. -/
+def Descends (next current : L.Config) : Prop :=
+  L.PoolStep current.1 current.2 next.1 next.2
+
+/-- Every schedule is safe and admits only finitely many pool steps. -/
+structure Total (e : L.Expr) (s : L.State) (φ : L.Val → Prop) : Prop extends L.Safe e s φ where
+  terminates : Acc L.Descends ([e], s)
+
 end Language
 
 variable {L : Language} {U R : Type} [RA R]
@@ -37,5 +47,23 @@ def Initial (e : L.Expr) (s : L.State) (φ : L.Val → Prop) : Prop :=
 theorem adequacy {e : L.Expr} {s : L.State} {φ : L.Val → Prop}
     (init : Initial S w e s φ) : L.Safe e s φ := by
   sorry -- GAP A1
+
+def TotalInitial (e : L.Expr) (s : L.State) (φ : L.Val → Prop) : Prop :=
+  letI := S.updates
+  ∃ r : Good R, (S.pool ⊤ ∗ₙ w.state s ∗ₙ
+    twp w ⊤ e (fun v => Connectives.pure (φ v))).holds r
+
+theorem forgetTotal {e : L.Expr} {s : L.State} {φ : L.Val → Prop}
+    (init : TotalInitial S w e s φ) : Initial S w e s φ := by
+  letI := S.updates
+  obtain ⟨r,h⟩ := init
+  exact ⟨r,BI.sep_right (BI.sep_right (twp_implies_wp w ⊤ e _)) r h⟩
+
+/-- The termination case needs a decreasing multiset of thread derivations.
+The partial-correctness case uses the existing finite-prefix simulation. -/
+theorem total_adequacy {e : L.Expr} {s : L.State} {φ : L.Val → Prop}
+    (init : TotalInitial S w e s φ) : L.Total e s φ where
+  toSafe := adequacy S w (forgetTotal S w init)
+  terminates := by sorry -- GAP A2
 
 end Noel

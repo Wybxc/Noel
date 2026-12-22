@@ -26,3 +26,5 @@ jobs:
         run: python3 scripts/check.py
       - name: Check finite programs and open contracts
         run: python3 scripts/decision.py
+      - name: Check scheduling and visibility examples
+        run: python3 scripts/progress.py

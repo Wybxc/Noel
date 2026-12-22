@@ -1,5 +1,6 @@
 import Lean.Util.CollectAxioms
 import Noel.Program.Adequacy
+import Noel.Program.Progress
 import Noel.Program.Rules
 import Noel.Canon.Soundness
 

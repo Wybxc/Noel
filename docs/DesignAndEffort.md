@@ -60,10 +60,10 @@ The initial element in [Vault.start](../Noel/Vault/Resource.lean) is valid for a
 | Language engineering | Add the selected heap, fork and CAS rules. The language implements the same reduction interface. No new WP is needed. |
 | User experience | Improve contract elaboration and context selection as concrete libraries motivate them. The names and heuristics of future tactics are not semantic commitments. |
 
-The first four rows cover the entire core, including operations that the identity client does not use. The remaining rows expand coverage. Finding and proving auxiliary lemmas in any row is implementation effort. A gate for the core is `lake build` followed by `python3 scripts/check.py --strict`. A separate usability gate is that the existing client statements still work with the same logical premises.
+The first four rows cover the safety core, including operations that the identity client does not use. The remaining rows expand coverage. Finding and proving auxiliary lemmas in any row is implementation effort. A gate for the core is `lake build` followed by `python3 scripts/check.py --strict`. A separate usability gate is that the existing client statements still work with the same logical premises.
 
 ## Scope of the decision
 
-The initial proof ledger targets concurrent safety. The longer-term research program includes total correctness, fairness, liveness and weak memory. They share the assertion language and the small-step interface. Each requires a precise execution property and a separate soundness argument. Arbitrary same-world semantic storage and unrestricted negative recursion remain outside the design. [Section 13](Design.md#comparison-with-iris) records the trade-offs for library authors.
+The initial proof ledger targets concurrent safety. The [longer-term research program](Roadmap.md) includes total correctness, fairness, liveness and weak memory. They share the assertion language and the small-step interface. Each requires a precise execution property and a separate soundness argument. Arbitrary same-world semantic storage and unrestricted negative recursion remain outside the design. [Section 13](Design.md#comparison-with-iris) records the trade-offs for library authors.
 
 Portability means that the specified constructions can be expressed with higher-order predicates, well-founded code trees and external fixed points. The current deliverable is a Lean skeleton. It includes no completed HOL port.

@@ -4,11 +4,13 @@
 
 The primary test is whether a library author can write a contract once and a client can apply it without knowing how the library is verified. The first release uses **one semantic weakest precondition over actual small steps**, **one contract eliminator** and **Iris-Lean's existing proof mode**. A closure passed as an argument, read from a cell or supplied by another module is called in exactly the same way.
 
-The target is partial correctness of higher-order, concurrent programs with sequentially consistent memory. The semantics is expressible in classical higher-order logic. Lean supplies the implementation, notation and interactive tooling. The first release has no step index in resources or assertions, no later obligations, no global contract-registration phase and no general Löb rule.
+The initial safety target is partial correctness of higher-order, concurrent programs with sequentially consistent memory. The semantics is expressible in classical higher-order logic. Lean supplies the implementation, notation and interactive tooling. The first release has no step index in resources or assertions, no later obligations, no global contract-registration phase and no general Löb rule.
 
 **Status.** [The client scripts](../Examples/Twice.lean), a [one-cell language](../Examples/Cell.lean), the [generic BI adapter test](../Tests/BI.lean) and a [finite experiment](../scripts/decision.py) run in this repository. The semantic WP, monotonicity and its unfolding and value rules are checked generically. Some Vault resource and update fields, derived program rules, recursive closure and adequacy have explicit proof holes. See the [proof ledger](ProofStatus.md) for their effects. This document specifies the remaining components of the same implementation. It makes no claim of full expressive equivalence with Iris.
 
 The companion [design and implementation boundary](DesignAndEffort.md) distinguishes the fixed mathematical choices from work that can proceed within those choices. The latter includes designing intermediate lemmas.
+
+The [roadmap](Roadmap.md) connects this first target to strong total correctness, fair scheduling, liveness and weak memory. The least solution of the same step operator is implemented as `twp`.
 
 ## Reading guide
 
@@ -632,7 +634,7 @@ The statement fixes the exact masked update instance `S_store.updates`, where `S
 * Each thread is a value or can step in that state.
 * Whenever the first thread is a value `v`, `φ v` holds, even if child threads are still running.
 
-There is no fairness assumption, termination theorem or guarantee of a returned resource after the scheduler stops. The theorem also gives no conclusion about a state whose logical interpretation cannot be initialized. A vacuous state predicate is therefore useless for verification. The initialization lemma of each concrete language must build a valid resource and distribute the physical authority, exclusive permissions, enabled mask, empty table and any client ghost data.
+The safety statement has no fairness assumption, termination conclusion or guarantee of a returned resource after the scheduler stops. The theorem also gives no conclusion about a state whose logical interpretation cannot be initialized. A vacuous state predicate is therefore useless for verification. The initialization lemma of each concrete language must build a valid resource and distribute the physical authority, exclusive permissions, enabled mask, empty table and any client ghost data.
 
 ### Proof plan for A1
 
@@ -677,7 +679,8 @@ For countably branching codes use well-founded labelled trees with children inde
 | [Program/Rules](../Noel/Program/Rules.lean) | Derived rules | R1, R2, R4, R5 and their clients |
 | [Canon/Closure](../Noel/Canon/Closure.lean) | Seed and least closure | Defined |
 | [Canon/Soundness](../Noel/Canon/Soundness.lean) | Group soundness | G1 |
-| [Program/Adequacy](../Noel/Program/Adequacy.lean) | Thread pools and physical safety | A1 |
+| [Program/Adequacy](../Noel/Program/Adequacy.lean) | Thread-pool safety and strong termination | A1 and A2 |
+| [Program/Progress](../Noel/Program/Progress.lean) | Labelled steps and conditional progress | Erasure and fair response checked |
 | [Carol](../Noel/Carol) | Notation and thin IPM tactics | Explicit call and return |
 | [Examples](../Examples) | Library interfaces and clients | Generic and concrete-language examples |
 | [Tests](../Tests) | Boundary regressions | Adapter, resource selection and storage |
@@ -686,7 +689,7 @@ For countably branching codes use well-founded labelled trees with children inde
 
 1. **Make the model trustworthy.** Complete C1–C11. The concrete operations and validity clauses are already defined. The initialization proof must exhibit the split of `Vault.start` specified by `start_pool`.
 2. **Finish world updates.** Prove U1–U5, basic-to-masked lifting and I1–I2. Check the same representation instance passes through nested opening and closing. Test exclusivity against a second open of the same name.
-3. **Finish program reasoning.** Prove R4 and R5. Prove the local closure argument G1, then R1 and R2 by empty-seed specialization. Verify that the example clients become independent of `sorryAx` without changing their contracts or scripts.
+3. **Finish program reasoning.** Prove R4 and R5. Prove the local closure argument G1, then R2 by empty-seed specialization. Verify that the example clients become independent of `sorryAx` without changing their contracts or scripts.
 4. **Connect to physical execution.** Prove A1 and check that `Cell.closed` now has no admitted dependency. Add load, store, choice and fork lifting rules. The test for an unresolved entry is already checked.
 5. **Scale the data model.** Retain the one-cell example and add a finite heap language including allocation, load, store, CAS, named closure values and threads. Give values a countable encoding. Reuse the same `Language`, `World` and `wp`. Establish the cyclic descriptor example, then the shared callback example and the retrying counter.
 
@@ -719,7 +722,7 @@ The target is similar day-to-day ergonomics for higher-order calls, framing, inv
 | Löb for recursive program specifications | Replaced by external coinduction with physical progress |
 | Semantic higher-order ghost state and unrestricted stored propositions | Restricted to an independently interpreted code fragment and proved descriptors |
 | Negative recursive predicates, later credits and rules depending on contractiveness | No general counterpart |
-| Total correctness, liveness, weak memory and fairness | Planned extensions sharing the operational semantics and assertion language. Each needs its own adequacy argument. |
+| Total correctness, liveness, weak memory and fairness | [One framework, separate execution guarantees](Roadmap.md). TWP and a fair response lemma are implemented. |
 
 For a serious comparison port one higher-order library and one concurrent algorithm with the same public preconditions on both sides. Record changes to client signatures, representation obligations at library boundaries, explicit frame and mask manipulations, and proofs needed only for linking. Count provider work separately from client work. A change from an arbitrary assertion parameter to a representable one is an observable loss even if the client proof has the same number of lines.
 
@@ -732,6 +735,7 @@ git clone https://github.com/Wybxc/Noel.git
 cd Noel
 lake build
 python3 scripts/decision.py
+python3 scripts/progress.py
 python3 scripts/check.py
 ```
 

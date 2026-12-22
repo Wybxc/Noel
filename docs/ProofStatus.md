@@ -12,7 +12,7 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, concurrency benchmarks and richer tactics |
 
-There are 23 proof holes in 12 declarations. The 99 named audit checkpoints comprise 77 clean declarations and 22 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 24 proof holes in 13 declarations. The 106 named audit checkpoints comprise 81 clean declarations and 25 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -21,7 +21,8 @@ There are 23 proof holes in 12 declarations. The 99 named audit checkpoints comp
 * [Fibered predicates](../Noel/Core/Fiber.lean) prove pointwise BI, classification, substitution, three adjunctions and their base-change laws. The frame-preserving core has checked strength, refinement, universality and idempotence proofs. The ordinary frame and wand rules, their TWP counterparts, and removal of the frame quantifier for each WP are checked. R1 is retired.
 * [Fixed points](../Noel/Core/FixedPoint.lean) defines both extrema in entailment order. It proves induction, coinduction, unfolding for both fixed points and the comparison of the least and greatest solutions. These results require only a complete order.
 * [Storage](../Noel/Vault/Representation.lean) defines the code datatype, denotation, composition of representation witnesses and world satisfaction. For example `repEx` proves preservation of a natural-number existential. A dictionary supplies the tokens. Constructing and validating those tokens is separate work.
-* [WP](../Noel/Program/WP.lean) proves monotonicity for the thread list and the full transformer, then derives `wp_unfold` and `wp_value`. [The return rule](../Noel/Program/Rules.lean) and its [proof-mode test](../Tests/Carol.lean) are clean. These statements use arbitrary `Noel.BI` and `MaskedUpdate` instances. Contextual substitution, `twp_unfold`, `twp_value`, `twp_implies_wp`, `twp_pure_step` and `Cell.identityTotal` are clean. The physical termination theorem is future work.
+* [WP](../Noel/Program/WP.lean) proves monotonicity for the thread list and the full transformer, then derives `wp_unfold` and `wp_value`. [The return rule](../Noel/Program/Rules.lean) and its [proof-mode test](../Tests/Carol.lean) are clean. These statements use arbitrary `Noel.BI` and `MaskedUpdate` instances. Contextual substitution, `twp_unfold`, `twp_value`, `twp_implies_wp`, `twp_pure_step` and `Cell.identityTotal` are clean. The physical termination theorem is stated with gap A2.
+* [Run observations](../Noel/Program/Progress.lean) prove that scheduling labels preserve and cover pool steps. `Run.response` derives completion of a request on an infinite weakly fair run from explicit enabledness and rank conditions. Establishing those premises for a particular program and handling finite maximal runs require further work.
 * [Client proof](../Examples/Twice.lean) `twiceUnder` has the sequencing rule as a visible parameter. No constant is declared to inhabit that parameter. The ordinary client `twice` applies the actual library rule and has the dependencies listed below.
 * [One-cell language](../Examples/Cell.lean) supplies concrete evaluation-context, sequencing and entry proofs. The theorem `unresolved` proves that a missing implementation is stuck. The identity provider is checked. The client and composition rely on the unfinished program rules.
 * [Concrete resources](../Noel/Vault/Resource.lean) include the full representation of the table, masks and saved families. `start_valid` checks validity of the initial resource without relying on the pending RA instance. The one-cell [memory algebra](../Examples/Closed.lean) implements every RA law. The proof that the resource splits into the initial assertions still needs C11.
@@ -57,6 +58,7 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 | R5 | `wp_atomic` | Change masks around a non-value whose every successor is a value. |
 | G1 | `Canon.sound` | Prove the least closure productive, then use external coinduction. |
 | A1 | `adequacy` | Maintain thread and state resources along arbitrary finite executions. |
+| A2 | `total_adequacy` | Prove accessibility of the pool from the least fixed point. The safety field also uses A1. |
 
 The [update interface](../Noel/Vault/Update.lean) records the required provider laws. [Resource.lean](../Noel/Vault/Resource.lean) supplies the operations, a proof of initial validity and pending proof terms for the remaining laws. None of the admitted terms chooses a resource, update, formula interpreter or WP.
 
@@ -72,6 +74,8 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Cell.client` | Applies `wp_seq_cut` to a real evaluation context |
 | via | `Cell.linked` | Composes the client and identity provider |
 | via | `Cell.nonTail` | Applies G1 through `wp_group` to the checked body |
+| via | `forgetTotal` | Specializes the checked comparison to `Vault.Store.updates` |
+| via | `Cell.totalIdentity` | Uses C11 and total adequacy on the checked total identity provider |
 | via | `Cell.closed` | Specializes the model, uses C11, the linked client and A1 |
 | via | `Canon.wp_group` | Applies G1 to a group of named entries |
 

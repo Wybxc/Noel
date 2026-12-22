@@ -71,6 +71,7 @@ The first build fetches dependencies. Warnings for tracked proof holes are expec
 | What replaces Löb induction for recursive code? | [Named entries and the progress argument](docs/Design.md#10-recursion-and-linking) |
 | What can a shared cell store? | [Stored callbacks](docs/Design.md#4-stored-callbacks) and [formula codes](Noel/Vault/Representation.lean) |
 | What is actually checked? | [Proof ledger](docs/ProofStatus.md) and [named checkpoints](scripts/Audit.lean) |
+| How could Noel work in HOL? | [Dependent data, evidence and the HOL4 experiment](docs/HOL.md) |
 | How do I fill in the skeleton? | [Implementation order](docs/Design.md#12-implementation-order) |
 
 ## What a client imports
@@ -96,6 +97,7 @@ A contract author writes `SPEC`, `WP` and, for the least fixed point, `TWP`. The
 * [Program Logics à la Carte](https://maxv.dk/program_logics_a_la_carte.pdf) informs linear continuations. [XCAP](https://flint.cs.yale.edu/flint/publications/xcap.pdf) motivates the code-pointer example.
 * [Fibered Separation Logic](https://arxiv.org/abs/2611.08685) motivates indexed predicates and a universal property for framing.
 * [Iris on Indirection Theory](https://arxiv.org/abs/2610.41202) motivates the [experiment with represented ghost cells](docs/Design.md#extensible-ghost-cells).
+* [Dependently Typed Higher-Order Logic](https://doi.org/10.1145/3771725) informs the [HOL exploration](docs/HOL.md) and how Vault retains witnesses through equality.
 * [Lilo](https://iris-project.org/pdfs/2025-oopsla-lilo.pdf) and [Cosmo](https://iris-project.org/pdfs/2020-icfp-cosmo-final.pdf) inform our longer-term goals for liveness and weak memory.
 
 The [source map](docs/Design.md#15-source-map) links individual implementation decisions to their sources.

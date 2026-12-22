@@ -83,6 +83,10 @@ These rows describe the selected checkpoints. When a direct proof is filled in a
 
 The [design and effort boundary](DesignAndEffort.md) classifies the open work. The [implementation order](Design.md#12-implementation-order) covers general finite-heap support, heap and fork lifting rules, client benchmarks and possible future proof-mode extensions. There is no theorem lifting an arbitrary semantic predicate into storage. The design rules out that operation. Future work on storage consists of representations for specific data and proofs of their elimination lemmas.
 
+## Separate HOL4 experiment
+
+[The optional script](HOL.md#reproduce-the-probe) reconstructs a general equality rule and checks five finite examples. It supplies no Lean proof or axiom and does not enter the counts above.
+
 ## Reproduce the audit
 
 ```sh

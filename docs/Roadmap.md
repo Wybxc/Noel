@@ -26,7 +26,7 @@ A total claim in this roadmap always names its observation. A main that returns 
 4. **Canon** justifies named cyclic specifications. For safety, prove one physical entry step before a recursive edge and discharge the group using the least proof closure and greatest semantic fixed point. For strong termination, use well-founded induction on a measure of the entry and its logical inputs. A call to a member of the same group must decrease the measure. A physical step alone permits divergence.
 5. **Carol** exposes ordinary predicates, `SPEC`, `WP` and `TWP`. Current call automation handles WP. The intended total call rule will select the matching total continuation and display any decrease obligation as a Lean goal. No conversion from ordinary WP to TWP is available.
 
-The HOL transfer uses predicates, products, quantification over families, fixed points and well-founded relations. The only upstream Lean dependencies of the semantic stack are standard data utilities. IPM, typeclass search and the discrete compatibility interpretation live in [Carol](../Noel/Carol/Bridge.lean).
+[The HOL transfer plan](HOL.md#next-experiments-and-exit-criteria) starts with domain predicates and Fiber, then moves through indexed updates and fixed points to WP, stored representations and client proofs. The only upstream Lean dependencies of the semantic stack are standard data utilities. IPM, typeclass search and the discrete compatibility interpretation live in [Carol](../Noel/Carol/Bridge.lean).
 
 ## Strong total correctness
 

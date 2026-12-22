@@ -116,7 +116,51 @@ theorem spawn (child : Expr) :
 /-- A composed user resource can be split between the state and the caller. -/
 theorem splitOwn (a b : User) :
     V.own (RA.op a b) ⊢ₙ V.own a ∗ₙ V.own b := by
-  sorry -- GAP M2
+  let ua : Vault.Res User := { Vault.empty with user := a }
+  let ub : Vault.Res User := { Vault.empty with user := b }
+  let uab : Vault.Res User := { Vault.empty with user := RA.op a b }
+  have validUser : ∀ u : User, RA.valid u → Vault.Valid
+      ({ Vault.empty with user := u } : Vault.Res User) := by
+    intro u hu
+    simp only [Vault.Valid, Vault.empty]
+    refine ⟨hu, Vault.agrees_empty, Vault.agrees_empty, ?_, ?_, ?_, ?_⟩
+    · intro i; simp
+    · intro i; simp
+    · refine ⟨[], ?_⟩
+      intro i hi
+      simp at hi
+    · trivial
+  intro r hr
+  change Extends uab r.val at hr
+  obtain ⟨f, hf⟩ := hr
+  have huab : Vault.Valid uab := by
+    have hv : RA.valid (RA.op uab f) := by
+      rw [hf]
+      exact r.property
+    exact @RA.valid_left (Vault.Res User) _ _ f hv
+  simp only [Vault.Valid, Vault.empty, uab] at huab
+  have ha : RA.valid a := RA.valid_left huab.1
+  have hb : RA.valid b := by
+    apply RA.valid_left (b := a)
+    rw [RA.comm]
+    exact huab.1
+  have hua : Vault.Valid ua := by
+    dsimp only [ua]
+    exact validUser a ha
+  have hub : Vault.Valid ub := by
+    dsimp only [ub]
+    exact validUser b hb
+  have hjoin : RA.op ua ub = uab := by
+    change Vault.join ua ub = uab
+    apply Vault.Res.ext <;>
+      simp [ua, ub, uab, Vault.join, Vault.empty, Vault.Exclusive.merge]
+  have hown : V.own (RA.op a b) = (V.own a ∗ₙ V.own b) := by
+    change Assertion.own uab = (Assertion.own ua ∗ₙ Assertion.own ub)
+    rw [← hjoin]
+    exact (Vault.own_sep hua hub).symm
+  rw [← hown]
+  change Extends uab r.val
+  exact ⟨f, hf⟩
 
 /-- Close an execution with its actual starting cell and ghost resources. -/
 theorem safe (u : User) {e : Expr} {s : Nat} {φ : Nat → Prop}

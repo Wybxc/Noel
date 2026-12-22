@@ -176,6 +176,14 @@ class BasicUpdate (A : Type) [BI A] where
   trans {P : A} : upd (upd P) ⊢ₙ upd P
   frame_right {P R : A} : upd P ∗ₙ R ⊢ₙ upd (P ∗ₙ R)
 
+instance sepAssociative (A : Type) [BI A] :
+    Std.Associative (fun P Q : A => Connectives.sep P Q) where
+  assoc := fun _ _ _ => BI.assoc
+
+instance sepCommutative (A : Type) [BI A] :
+    Std.Commutative (fun P Q : A => Connectives.sep P Q) where
+  comm := fun _ _ => BI.comm
+
 namespace BI
 variable {A : Type} [BI A]
 

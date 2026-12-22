@@ -6,14 +6,6 @@ namespace Noel.Vault
 open Iris.Std Connectives
 open scoped Noel.Logic
 
-local instance sepAssociative {A : Type} [BI A] :
-    Std.Associative (fun P Q : A => Connectives.sep P Q) where
-  assoc := fun _ _ _ => BI.assoc
-
-local instance sepCommutative {A : Type} [BI A] :
-    Std.Commutative (fun P Q : A => Connectives.sep P Q) where
-  comm := fun _ _ => BI.comm
-
 section
 variable {U A : Type} [BI A] [Persistence A] (V : Vault U A)
 

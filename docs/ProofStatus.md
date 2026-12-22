@@ -12,7 +12,7 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 13 proof holes in 13 declarations. The 272 named audit checkpoints comprise 191 clean declarations and 81 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 10 proof holes in 10 declarations. The 272 named audit checkpoints comprise 195 clean declarations and 77 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -30,7 +30,7 @@ There are 13 proof holes in 13 declarations. The 272 named audit checkpoints com
 * [Client proof](../Examples/Twice.lean) `twiceUnder` has the sequencing rule as a visible parameter. No constant is declared to inhabit that parameter. The ordinary clients `twice` and `twice_frame` apply the library rule and have the dependencies listed below. The independent [trace theorem](../Tests/Execution.lean) `twiceTrace` checks the two calls and their result for a concrete successor callback by computation.
 * [One-cell language](../Examples/Cell.lean) supplies concrete evaluation-context, sequencing and entry proofs. The theorem `unresolved` proves that a missing implementation is stuck. The identity provider is checked. The client and composition rely on the unfinished program rules.
 * [Concrete resources](../Noel/Vault/Resource.lean) include the full representation of the table, masks and saved families. C1 is checked: restricting a valid product resource preserves every validity clause, including finite support, single-valuedness, counts, and authority agreement. C2 and C3 are checked: the mask indicators satisfy their identity and additive splitting laws, including disjointness forced by validity. `store_valid` checks persistent handles and saved families, saved-family agreement, fresh saved allocation, authority lookup, single-use disabled names, and extension inside a namespace off the finite table and disabled supports. `start_valid` checks validity of the initial resource without relying on the pending RA instance, and `start_pool` splits it into the empty world, full mask and initial user component. The one-cell [memory algebra](../Examples/Closed.lean) implements every RA law.
-* [Non-tail recursion](../Examples/Recursion.lean) proves `nonTailBody` without `sorryAx`. It builds the group premise for a concrete recursive function with a continuation. The physical lifting rules `step_pure` and `wp_pure_step` are also checked. The original gap label R3 is retired.
+* [Non-tail recursion](../Examples/Recursion.lean) proves `nonTailBody` without `sorryAx`. It builds the group premise for a concrete recursive function with a continuation. The physical lifting rules `step_pure` and `wp_pure_step`, same-mask absorption (`fupd_wp`), the atomic access rule `wp_atomic`, and the fork rule `wp_fork` are also checked. The original gap label R3 is retired.
 * [Modularity](Modularity.md) links a recursive map client, a packed lock, a recursive reference and a concurrent counter. Public client terms are present. The operational [negative tests](../Tests/Modularity.lean) and [executable transitions](../Tests/Execution.lean) have no transitive proof holes. Each linked WP example uses at least one pending rule.
 * [Adapter probe](../Tests/BI.lean) refutes `BILoeb (Assertion R)` for every `RA R`. [Boundary tests](../Tests/Vault.lean) exercise representation synthesis and check that automatic instances for arbitrary WP, Löb and later contractiveness are absent. Failure of instance search only tests the current instance environment.
 
@@ -45,11 +45,8 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 | L1 | `Shared.SpinLock.takeStep` | Perform CAS and decode the payload on success. Restore the occupied branch on failure. |
 | L2 | `Shared.SpinLock.putStep` | Exclude a second ticket and re-encode the payload on release. |
 | M2 | `Shared.splitOwn` | Split ownership at the user component of the concrete product resource. |
-| R7 | `wp_fork` | Restore the parent state and transfer the child WP into the singleton child list. |
 | K1 | `Shared.Counter.mark` | Use worker agreement to update the zero bit and its fragment to one. Preserve the other worker and prove the sum bound. |
 | R2 | `lift_bind` | Prove operational sequencing for both extrema at varying parameters. Lift and reflect every active-context step, preserving all children. |
-| R4 | `fupd_wp` | Absorb a same-mask update into a WP. |
-| R5 | `wp_atomic` | Change masks around a non-value whose every successor is a value. |
 | G1 | `Canon.sound` | Prove the least closure productive, then use external coinduction. |
 | A1 | `adequacy` | Maintain thread and state resources along arbitrary finite executions. |
 | A2 | `total_adequacy` | Prove accessibility of the pool from the least fixed point. The safety field also uses A1. |
@@ -89,7 +86,6 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Shared.Landin.closed` | Use the concrete starting resource and A1. |
 | via | `Shared.Landin.linked` | Supply the concrete code table. |
 | via | `Vault.Store.atomicInv` | I1 and R6 for a represented assertion. |
-| via | `Shared.spawn` | Specialize R7 to the concrete child and parent result. |
 | via | `Shared.Counter.checkBody` | Use staged sequencing with the two protocol operations. |
 | via | `Shared.Counter.increment` | Check the loop entry and export its recursive specification. |
 | via | `Shared.Counter.readRow` | Reassemble the row after a physical load. |

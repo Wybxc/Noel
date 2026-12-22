@@ -79,16 +79,181 @@ theorem twp_pure_step (h : L.PureStep e e') :
 The parent learns only the immediate return value of the spawn instruction. -/
 theorem wp_fork {child : L.Expr} {v : L.Val} (h : L.ForkStep e child v) :
     wp w ⊤ child w.forkPost ⊢ₙ wp w E e (fun r => Connectives.pure (r = v)) := by
-  sorry -- GAP R7
+  refine Complete.trans ?_ (wp_unfold w E e (fun r => Connectives.pure (r = v))).mpr
+  rw [wp_eq w ⊤ child w.forkPost]
+  simp only [stepWP_eq, h.nonvalue]
+  refine BI.all_intro fun s => BI.wand_intro (Complete.trans BI.sep_symm ?_)
+  refine Complete.trans (reserve (LawfulSet.empty_subset (s := E))) (MaskedUpdate.mono ?_)
+  refine BI.and_intro (BI.pure_intro ⟨L.ofVal v, s, [child], h.progress s⟩) ?_
+  refine BI.all_intro fun e' => BI.all_intro fun s' => BI.all_intro fun fs =>
+    BI.pure_imp fun hs => ?_
+  obtain ⟨he', hs', hfs⟩ := h.unique hs
+  subst e'
+  subst s'
+  subst fs
+  have hVal : (emp : A) ⊢ₙ
+      FP.greatest (stepWP w) ⟨E, L.ofVal v, fun r => Connectives.pure (r = v)⟩ := by
+    rw [← wp_eq w E (L.ofVal v) (fun r => Connectives.pure (r = v))]
+    refine Complete.trans (BI.pure_intro (p := v = v) rfl) ?_
+    refine Complete.trans (MaskedUpdate.intro (E := E)
+      (P := Connectives.pure (v = v))) ?_
+    exact (wp_value w E v (fun r => Connectives.pure (r = v))).mpr
+  have hStateWp : w.state s ∗ₙ
+        FP.greatest (stepWP w) ⟨⊤, child, w.forkPost⟩ ⊢ₙ
+      w.state s ∗ₙ
+        (FP.greatest (stepWP w) ⟨⊤, child, w.forkPost⟩ ∗ₙ emp) :=
+    BI.sep_right BI.sep_emp.mpr
+  have hInside : emp ∗ₙ (w.state s ∗ₙ
+        FP.greatest (stepWP w) ⟨⊤, child, w.forkPost⟩) ⊢ₙ
+      w.state s ∗ₙ
+        FP.greatest (stepWP w) ⟨E, L.ofVal v, fun r => Connectives.pure (r = v)⟩ ∗ₙ
+        children w (FP.greatest (stepWP w)) [child] := by
+    refine Complete.trans (BI.sep_left hVal) ?_
+    refine Complete.trans (BI.sep_right hStateWp) ?_
+    have hEq : ((FP.greatest (stepWP w) ⟨E, L.ofVal v,
+          fun r => Connectives.pure (r = v)⟩) ∗ₙ
+        (w.state s ∗ₙ (FP.greatest (stepWP w) ⟨⊤, child, w.forkPost⟩ ∗ₙ emp))) =
+        (w.state s ∗ₙ
+          (FP.greatest (stepWP w) ⟨E, L.ofVal v, fun r => Connectives.pure (r = v)⟩ ∗ₙ
+            children w (FP.greatest (stepWP w)) [child])) := by
+      change ((FP.greatest (stepWP w) ⟨E, L.ofVal v,
+            fun r => Connectives.pure (r = v)⟩) ∗ₙ
+        (w.state s ∗ₙ (FP.greatest (stepWP w) ⟨⊤, child, w.forkPost⟩ ∗ₙ emp))) =
+        (w.state s ∗ₙ
+          (FP.greatest (stepWP w) ⟨E, L.ofVal v, fun r => Connectives.pure (r = v)⟩ ∗ₙ
+            (FP.greatest (stepWP w) ⟨⊤, child, w.forkPost⟩ ∗ₙ emp)))
+      ac_rfl
+    exact BI.entails_of_eq hEq
+  exact Complete.trans frame_right (MaskedUpdate.mono hInside)
+
+private theorem shift_all {E F : CoPset} {ι : Sort _} (G : ι → A) :
+    shift E F (all G) ⊢ₙ all fun i => shift E F (G i) :=
+  BI.all_intro fun i => MaskedUpdate.mono (BI.all_elim i)
+
+private theorem shift_pull {A0 B C : CoPset} {P R : A} :
+    shift A0 B (shift B C P ∗ₙ R) ⊢ₙ shift A0 C (P ∗ₙ R) :=
+  Complete.trans
+    (MaskedUpdate.mono (MaskedUpdate.frame_right (E := B) (F := C) (P := P) (R := R)))
+    MaskedUpdate.trans
+
+private theorem absorb_stepWP (X : Family L A) (q : Query L A) :
+    shift q.mask q.mask (stepWP w X q) ⊢ₙ stepWP w X q := by
+  rw [stepWP_eq]
+  cases L.toVal q.expr with
+  | some v => exact MaskedUpdate.trans
+  | none =>
+      refine Complete.trans (shift_all (fun s =>
+        w.state s -∗ₙ shift q.mask ∅
+          (Connectives.pure (L.Reducible q.expr s) ∧ₙ
+            all fun e' => all fun s' => all fun fs =>
+              Connectives.pure (L.step q.expr s e' s' fs) →ₙ
+                shift ∅ q.mask
+                  (w.state s' ∗ₙ X ⟨q.mask, e', q.post⟩ ∗ₙ children w X fs)))) ?_
+      apply BI.all_intro
+      intro s
+      refine Complete.trans (BI.all_elim s) ?_
+      apply BI.wand_intro
+      refine Complete.trans MaskedUpdate.frame_right ?_
+      refine Complete.trans (MaskedUpdate.mono (BI.wand_elim Complete.refl)) ?_
+      exact MaskedUpdate.trans
 
 /-- Same-mask absorption. -/
 theorem fupd_wp : shift E E (wp w E e Q) ⊢ₙ wp w E e Q := by
-  sorry -- GAP R4
+  rw [wp_eq]
+  let q : Query L A := ⟨E, e, Q⟩
+  change shift E E (FP.greatest (stepWP w) q) ⊢ₙ FP.greatest (stepWP w) q
+  refine Complete.trans ?_ (FP.unfoldGreatest (step_mono w) q).mpr
+  refine Complete.trans (MaskedUpdate.mono (FP.unfoldGreatest (step_mono w) q).mp) ?_
+  exact absorb_stepWP w (FP.greatest (stepWP w)) q
 
 /-- Access to a different mask spans exactly one physical step. -/
 theorem wp_atomic {E' : CoPset} (h : L.Atomic e) :
     shift E E' (wp w E' e (fun v => shift E' E (Q v))) ⊢ₙ wp w E e Q := by
-  sorry -- GAP R5
+  let X : Family L A := FP.greatest (stepWP w)
+  let Q' : L.Val → A := fun v => shift E' E (Q v)
+  rw [wp_eq w E e Q, wp_eq w E' e Q']
+  change shift E E' (X ⟨E', e, Q'⟩) ⊢ₙ X ⟨E, e, Q⟩
+  refine Complete.trans ?_ (FP.unfoldGreatest (step_mono w) ⟨E, e, Q⟩).mpr
+  refine Complete.trans
+    (MaskedUpdate.mono (FP.unfoldGreatest (step_mono w) ⟨E', e, Q'⟩).mp) ?_
+  simp only [stepWP_eq, h.nonvalue]
+  let R' : L.State → A := fun s =>
+    Connectives.pure (L.Reducible e s) ∧ₙ
+        all fun e' => all fun s' => all fun fs =>
+          Connectives.pure (L.step e s e' s' fs) →ₙ
+            shift ∅ E'
+              (w.state s' ∗ₙ X ⟨E', e', Q'⟩ ∗ₙ children w X fs)
+  let R : L.State → A := fun s =>
+    Connectives.pure (L.Reducible e s) ∧ₙ
+        all fun e' => all fun s' => all fun fs =>
+          Connectives.pure (L.step e s e' s' fs) →ₙ
+            shift ∅ E
+              (w.state s' ∗ₙ X ⟨E, e', Q⟩ ∗ₙ children w X fs)
+  change shift E E' (all fun s => w.state s -∗ₙ shift E' ∅ (R' s)) ⊢ₙ
+    all fun s => w.state s -∗ₙ shift E ∅ (R s)
+  refine Complete.trans (shift_all (E := E) (F := E')
+    (fun s => w.state s -∗ₙ shift E' ∅ (R' s))) ?_
+  apply BI.all_intro
+  intro s
+  refine Complete.trans (BI.all_elim s) ?_
+  apply BI.wand_intro
+  refine Complete.trans MaskedUpdate.frame_right ?_
+  refine Complete.trans (MaskedUpdate.mono (BI.wand_elim Complete.refl)) ?_
+  refine Complete.trans MaskedUpdate.trans ?_
+  apply MaskedUpdate.mono
+  change R' s ⊢ₙ R s
+  dsimp only [R', R]
+  apply BI.and_intro
+  · exact BI.and_elim_l
+  · refine Complete.trans BI.and_elim_r ?_
+    apply BI.all_intro
+    intro e'
+    refine Complete.trans (BI.all_elim e') ?_
+    apply BI.all_intro
+    intro s'
+    refine Complete.trans (BI.all_elim s') ?_
+    apply BI.all_intro
+    intro fs
+    refine Complete.trans (BI.all_elim fs) ?_
+    apply BI.pure_imp
+    intro hs
+    refine Complete.trans (BI.and_intro Complete.refl (BI.pure_intro hs)) ?_
+    refine Complete.trans (BI.imp_elim Complete.refl) ?_
+    obtain ⟨v, hv⟩ := h.returns hs
+    have he : L.ofVal v = e' := L.of_to hv
+    subst e'
+    have hX' : X ⟨E', L.ofVal v, Q'⟩ ⊢ₙ shift E' E (Q v) := by
+      change FP.greatest (stepWP w) ⟨E', L.ofVal v, Q'⟩ ⊢ₙ shift E' E (Q v)
+      rw [← wp_eq w E' (L.ofVal v) Q']
+      exact Complete.trans (wp_value w E' v Q').mp MaskedUpdate.trans
+    have hX : shift E E (Q v) ⊢ₙ X ⟨E, L.ofVal v, Q⟩ := by
+      change shift E E (Q v) ⊢ₙ FP.greatest (stepWP w) ⟨E, L.ofVal v, Q⟩
+      rw [← wp_eq w E (L.ofVal v) Q]
+      exact (wp_value w E v Q).mpr
+    have hQev : Q v ⊢ₙ X ⟨E, L.ofVal v, Q⟩ :=
+      Complete.trans (MaskedUpdate.intro (E := E) (P := Q v)) hX
+    have hPayload : Q v ∗ₙ (w.state s' ∗ₙ children w X fs) ⊢ₙ
+        w.state s' ∗ₙ X ⟨E, L.ofVal v, Q⟩ ∗ₙ children w X fs := by
+      refine Complete.trans (BI.sep_left hQev) ?_
+      have hEq : (X ⟨E, L.ofVal v, Q⟩ ∗ₙ (w.state s' ∗ₙ children w X fs)) =
+          (w.state s' ∗ₙ (X ⟨E, L.ofVal v, Q⟩ ∗ₙ children w X fs)) := by ac_rfl
+      exact BI.entails_of_eq hEq
+    have hStep1 : w.state s' ∗ₙ X ⟨E', L.ofVal v, Q'⟩ ∗ₙ children w X fs ⊢ₙ
+        w.state s' ∗ₙ shift E' E (Q v) ∗ₙ children w X fs :=
+      BI.sep_right (BI.sep_mono hX' Complete.refl)
+    have hArr : (w.state s' ∗ₙ shift E' E (Q v) ∗ₙ children w X fs) =
+        (shift E' E (Q v) ∗ₙ (w.state s' ∗ₙ children w X fs)) := by ac_rfl
+    have hPull : shift ∅ E'
+          (shift E' E (Q v) ∗ₙ (w.state s' ∗ₙ children w X fs)) ⊢ₙ
+        shift ∅ E (Q v ∗ₙ (w.state s' ∗ₙ children w X fs)) :=
+      shift_pull
+    have hSrc : shift ∅ E'
+          (w.state s' ∗ₙ X ⟨E', L.ofVal v, Q'⟩ ∗ₙ children w X fs) ⊢ₙ
+        shift ∅ E' (shift E' E (Q v) ∗ₙ (w.state s' ∗ₙ children w X fs)) :=
+      Complete.trans (MaskedUpdate.mono hStep1)
+        (MaskedUpdate.mono (BI.entails_of_eq hArr))
+    exact Complete.trans hSrc
+      (Complete.trans hPull (MaskedUpdate.mono hPayload))
 
 theorem wp_frame (R : A) :
     wp w E e P ∗ₙ R ⊢ₙ wp w E e (fun v => (P v ∗ₙ R)) :=

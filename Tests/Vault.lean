@@ -22,11 +22,15 @@ example (P : A) : V.Rep P → V.Rep P := by
   fail_if_success have _ : V.Rep P := inferInstance
   exact id
 
+open scoped Carol.Local in
 example {L : Language} [MaskedUpdate A] (w : World L A) (e : L.Expr) (Φ : L.Val → A) :
-    V.Rep (WP[w] e {{ Φ }}) → V.Rep (WP[w] e {{ Φ }}) := by
-  fail_if_success have _ : V.Rep (WP[w] e {{ Φ }}) := inferInstance
-  fail_if_success have _ : V.Rep (TWP[w] e {{ Φ }}) := inferInstance
-  fail_if_success have _ : V.Rep iprop(⌜True⌝ ∧ WP[w] e {{ Φ }}) := inferInstance
+    letI := Local.ofWorld w
+    V.Rep (WP e { v => Φ v }) → V.Rep (WP e { v => Φ v }) := by
+  letI := Local.ofWorld w
+  fail_if_success have _ : V.Rep (WP e { v => Φ v }) := inferInstance
+  fail_if_success have _ : V.Rep (TWP e { v => Φ v }) := inferInstance
+  let nested : A := ⌜True⌝ ∧ WP e { v => Φ v }
+  fail_if_success have _ : V.Rep nested := inferInstance
   exact id
 
 example {R : Type} [RA R] : True := by

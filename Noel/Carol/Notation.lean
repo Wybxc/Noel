@@ -1,82 +1,99 @@
-import Noel.Carol.Display
+import Noel.Carol.Application
 
-/-! Public notation entry point. Open Noel.Carol.Local for client syntax.
-The explicit forms below remain available for semantic comparisons and
-older clients. In these forms a bare double-braced post takes a function. -/
+/-! Client notation in ordinary Lean declarations. A postcondition without
+a binder ignores the result. All four forms use the same mask and post syntax. -/
+namespace Noel.Carol.Local
+open Iris.BI Iris.Std
+
+/- These connectives have an unambiguous meaning in this scope.
+Leave the embedded program and pure predicates to Lean. -/
+scoped macro_rules
+  | `(□ $P) => `(iprop(□ $P))
+  | `($P ∗ $Q) => `(iprop($P ∗ $Q))
+  | `($P -∗ $Q) => `(iprop($P -∗ $Q))
+  | `(⌜$p⌝) => `(iprop(⌜$p⌝))
+
+section
+open Lean Elab Term
+/- Overloaded binders use the expected type. A Lean Prop keeps its
+ordinary interpretation even in the same section. -/
+private meta def isAssertionType (ty? : Option Lean.Expr) : TermElabM Bool := do
+  let some ty := ty? | return false
+  let ty ← instantiateMVars ty
+  if ty.isAppOf ``Assertion then return true
+  -- A language often gives its carrier a concrete name (e.g. PropS).
+  -- Never turn an unknown type, a Prop or a type signature into a BI goal.
+  if ty.isSort || ty.hasExprMVar then return false
+  let some c ← Meta.synthInstance? (mkConst ``Logic) | return false
+  Meta.withNewMCtxDepth <| Meta.withReducible <|
+    Meta.isDefEq ty (mkApp (mkConst ``Logic.carrier) c)
+
+@[scoped term_elab Lean.Parser.Term.«forall», scoped term_elab Lean.Parser.Term.arrow]
+meta def elabSharedBinder : TermElab := fun stx ty? => do
+  unless ← isAssertionType ty? do throwUnsupportedSyntax
+  let term : Term := ⟨stx⟩
+  elabTerm (← `(iprop($term))) ty?
+
+scoped elab "noel_choice% " obj:term:max ordinary:term:max : term <= ty => do
+  elabTerm (if ← isAssertionType ty then obj else ordinary) ty
+
+scoped macro_rules
+  | `($P ∧ $Q) => `(noel_choice% iprop($P ∧ $Q) (And $P $Q))
+  | `($P ∨ $Q) => `(noel_choice% iprop($P ∨ $Q) (Or $P $Q))
+end
+
+variable [c : Logic]
+
+abbrev safety (E : CoPset) (e : Expr) (q : Val → Assertion) : Assertion :=
+  c.stage.run E e q
+
+abbrev total (E : CoPset) (e : Expr) (q : Val → Assertion) : Assertion :=
+  twp c.world E e q
+
+abbrev triple (p : Assertion) (E : CoPset) (e : Expr) (q : Val → Assertion) : Assertion :=
+  iprop(p -∗ safety E e q)
+
+abbrev totalTriple (p : Assertion) (E : CoPset) (e : Expr) (q : Val → Assertion) : Assertion :=
+  iprop(p -∗ total E e q)
+
+/- An application argument has higher priority. In particular, the
+three arguments in k {1} 2 {3} keep their ordinary Lean reading. -/
+declare_syntax_cat noelPost
+syntax "{ " ident " => " term " }" : noelPost
+syntax "{ " term " }" : noelPost
+scoped syntax:90 "WP " term:max (" @ " term:max)? ppSpace noelPost : term
+scoped syntax:90 "TWP " term:max (" @ " term:max)? ppSpace noelPost : term
+scoped syntax:90 "{ " term " } " term:max (" @ " term:max)? ppSpace noelPost : term
+scoped syntax:90 "TOTAL " "{ " term " } " term:max (" @ " term:max)? ppSpace noelPost : term
+
+open Lean in
+private meta def specArgs (head e : Term) (mask : Option Term)
+    (post : TSyntax `noelPost) : MacroM Term := do
+  let E ← match mask with
+    | some m => pure m
+    | none => `(⊤)
+  match post with
+  | `(noelPost| { $v:ident => $q }) => `($head $E program($e) (fun $v => iprop($q)))
+  | `(noelPost| { $q }) => `($head $E program($e) (fun _result => iprop($q)))
+  | _ => Macro.throwUnsupported
+
+/- Resolve the environment before checking the operands. Otherwise the
+outer types of e and p can force the previous stage inside a nested letI. -/
+scoped macro_rules
+  | `(WP $e $[@ $m]? $q:noelPost) => do specArgs (← `(@safety inferInstance)) e m q
+  | `(TWP $e $[@ $m]? $q:noelPost) => do specArgs (← `(@total inferInstance)) e m q
+  | `({ $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@triple inferInstance iprop($p))) e m q
+  | `(TOTAL { $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@totalTriple inferInstance iprop($p))) e m q
+
+end Noel.Carol.Local
+
 namespace Noel.Carol
-open Lean Iris Iris.BI Iris.Std
 
-/- Elaborate the world first, so the binder in a postcondition has the
-machine's value type even before overloaded numerals are processed. -/
-open Lean.Elab.Term Lean.Meta in
-elab "noel_wp% " w:term:max : term => do
-  let arg ← elabTerm w none
-  let ty ← whnf (← inferType arg)
-  if ty.isAppOf ``Canon.Stage then
-    mkAppM ``Canon.Stage.run #[arg]
-  else
-    mkAppM ``Noel.wp #[arg]
+/-- Bind one ambient WP around the entire contract, including higher-order inputs. -/
+scoped macro "uniform " w:term:max " => " goal:term : term =>
+  `(∀ [ctx : Ambient $w], letI := ctx.context; $goal)
 
-syntax:max "WP[" term "]" ppSpace term:max ppSpace "{{ " ident ", " term " }}" : term
-syntax:max "WP[" term "]" ppSpace term:max ppSpace "{{ " term " }}" : term
-syntax:max "WP[" term "," term "]" ppSpace term:max ppSpace "{{ " ident ", " term " }}" : term
-syntax:max "WP[" term "," term "]" ppSpace term:max ppSpace "{{ " term " }}" : term
-
-macro_rules
-  | `(WP[$w] $e {{ $v:ident, $q }}) => `((noel_wp% $w) ⊤ $e (fun $v => iprop($q)))
-  | `(WP[$w] $e {{ $q }}) => `((noel_wp% $w) ⊤ $e $q)
-  | `(WP[$w, $m] $e {{ $v:ident, $q }}) => `((noel_wp% $w) $m $e (fun $v => iprop($q)))
-  | `(WP[$w, $m] $e {{ $q }}) => `((noel_wp% $w) $m $e $q)
-
-syntax:max "TWP[" term "]" ppSpace term:max ppSpace "{{ " ident ", " term " }}" : term
-syntax:max "TWP[" term "]" ppSpace term:max ppSpace "{{ " term " }}" : term
-syntax:max "TWP[" term "," term "]" ppSpace term:max ppSpace "{{ " ident ", " term " }}" : term
-syntax:max "TWP[" term "," term "]" ppSpace term:max ppSpace "{{ " term " }}" : term
-macro_rules
-  | `(TWP[$w] $e {{ $v:ident, $q }}) => `(twp $w ⊤ $e (fun $v => iprop($q)))
-  | `(TWP[$w] $e {{ $q }}) => `(twp $w ⊤ $e $q)
-  | `(TWP[$w, $m] $e {{ $v:ident, $q }}) => `(twp $w $m $e (fun $v => iprop($q)))
-  | `(TWP[$w, $m] $e {{ $q }}) => `(twp $w $m $e $q)
-
-syntax:max "SPEC[" term "]" "{" term "}" term:max "{{" ident "," term "}}" : term
-syntax:max "SPEC[" term "," term "]" "{" term "}" term:max "{{" ident "," term "}}" : term
-macro_rules
-  | `(SPEC[$w] { $p } $e {{ $v:ident, $q }}) =>
-    `(iprop($p -∗ WP[$w] $e {{ $v, $q }}))
-  | `(SPEC[$w, $m] { $p } $e {{ $v:ident, $q }}) =>
-    `(iprop($p -∗ WP[$w, $m] $e {{ $v, $q }}))
-
-macro:max "WP[" w:term "]" e:term:max "{{" "_" "," q:term "}}" : term =>
-  `(WP[$w] $e {{ _result, $q }})
-macro:max "WP[" w:term "," m:term "]" e:term:max "{{" "_" "," q:term "}}" : term =>
-  `(WP[$w, $m] $e {{ _result, $q }})
-macro:max "TWP[" w:term "]" e:term:max "{{" "_" "," q:term "}}" : term =>
-  `(TWP[$w] $e {{ _result, $q }})
-macro:max "TWP[" w:term "," m:term "]" e:term:max "{{" "_" "," q:term "}}" : term =>
-  `(TWP[$w, $m] $e {{ _result, $q }})
-macro:max "SPEC[" w:term "]" "{" p:term "}" e:term:max "{{" "_" "," q:term "}}" : term =>
-  `(SPEC[$w] { $p } $e {{ _result, $q }})
-macro:max "SPEC[" w:term "," m:term "]" "{" p:term "}" e:term:max "{{" "_" "," q:term "}}" : term =>
-  `(SPEC[$w, $m] { $p } $e {{ _result, $q }})
-
-@[app_unexpander wp, app_unexpander Canon.Stage.run]
-meta def unexpandWP : PrettyPrinter.Unexpander
-  | `($_ $w $m $e $q) => do
-    match m, q with
-    | `(⊤), `(fun $v:ident => $b) => `(WP[$w] $e {{ $v, $b }})
-    | `(⊤), _ => `(WP[$w] $e {{ $q }})
-    | _, `(fun $v:ident => $b) => `(WP[$w, $m] $e {{ $v, $b }})
-    | _, _ => `(WP[$w, $m] $e {{ $q }})
-  | _ => throw ()
-
-@[app_unexpander twp]
-meta def unexpandTWP : PrettyPrinter.Unexpander
-  | `($_ $w $m $e $q) => do
-    match m, q with
-    | `(⊤), `(fun $v:ident => $b) => `(TWP[$w] $e {{ $v, $b }})
-    | `(⊤), _ => `(TWP[$w] $e {{ $q }})
-    | _, `(fun $v:ident => $b) => `(TWP[$w, $m] $e {{ $v, $b }})
-    | _, _ => `(TWP[$w, $m] $e {{ $q }})
-  | _ => throw ()
+scoped macro "uniform" " => " goal:term : term =>
+  `(uniform currentWorld => $goal)
 
 end Noel.Carol

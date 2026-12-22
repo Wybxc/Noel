@@ -43,22 +43,24 @@ The prefixes on the left indicate reusable and spatial hypotheses. The name `y` 
 
 In a program position, `g (f x)` can run a computation before calling `g`. With `f g : Val → Expr`, it means `seq (f x) g`. Carol tries ordinary Lean application first. If `f x` already yields a value accepted by `g`, the program contains no extra sequencing step. Write `seq e k` explicitly when you want to show the continuation, especially when a language uses the same type for values and expressions.
 
-A language can also give meaning to a value in function position. In [Cell](../Examples/Cell.lean), a function address is a natural number. The following equalities check the code that Carol builds.
+A language can also give meaning to a value in function position. In [Cell](../Examples/Cell.lean), a function address is a natural number. The next proof calls two such addresses in sequence.
 
 ```lean
 import Examples.Cell
-open Noel Noel.Cell Noel.Carol
+open Noel Noel.Cell Noel.Carol Iris.BI
 open scoped Noel.Carol.Local
 
 variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 variable (w : World (lang ρ) A) (f g x : Nat) (P : Nat → A)
 
 example : letI := Local.ofWorld w
-    (WP (g (f x)) { r => P r }) =
-      WP (Expr.seq (.call f x) (.call g)) { r => P r } := rfl
-
-example : letI := Local.ofWorld w
-    program(f Expr.load) = Expr.seq .load (.call f) := rfl
+    ({ P x } (f x) { v => P v }) ∗ (∀ v, { P v } (g v) { r => P r }) ∗ P x ⊢
+      WP (g (f x)) { r => P r } := by
+  letI := Local.ofWorld w
+  iintro ⟨Hf,Hg,Hx⟩
+  wp_apply Hf using [Hx] as y Hy
+  iapply Hg
+  iexact Hy
 ```
 
 The four program forms below select this syntax automatically. Use `program(…)` to construct a program separately. The extension handles nested unary calls. It installs no coercion on naturals. In a precondition, a pure fact, or an ordinary Lean definition, `f x` still requires a Lean function.
@@ -183,17 +185,21 @@ For a recursive family, `recursive_spec` checks the physical entry step and acce
 
 `□`, `∗`, `-∗` and `⌜…⌝` enter assertion syntax in the local scope. The contents of preconditions, postconditions and entailments are assertions too. Write `: Assertion` or a transparent alias for the active carrier, such as `: PropS`, on a definition whose outermost connective has a Lean meaning, such as `∀`, `→`, `∧` or `∨`. A Lean proposition inside `⌜…⌝` retains its usual meaning. For example, `⌜1 ≤ v ∧ v ≤ 2⌝ ∗ receipt i` combines a pure bound with the worker's receipt.
 
-When switching stages inside a generic definition, the types of `f` and `P` may still mention the outer environment. Give a standalone use of a named contract an expected type, for example `let h : Assertion := Preserves f P`. Without that type, Lean can try to infer the old instance from the arguments and reject the application. The precondition and postcondition of a triple already supply this type. [The scope regression](../Tests/Local.lean) checks that the inner application really denotes the new stage.
+When switching stages inside a generic definition, the types of `f` and `P` may still mention the outer environment. Give a standalone use of a named contract an expected type, for example `let h : Assertion := Preserves f P`. Without that type, Lean can try to infer the old instance from the arguments and reject the application. The precondition and postcondition of a triple already supply this type. [The scope regression](../Tests/Notation.lean) checks that the inner application really denotes the new stage.
 
 The [printer](../Noel/Carol/Display.lean) shows nested calls in program positions, retains triples through proof-mode introductions and reconstructs the postcondition after a call. It omits a full mask and an unused result binder. It shows a lexical binding for a contract from another environment. An explicit semantic WP outside the current interpretation keeps its explicit form. Setting `pp.explicit` lets you inspect the underlying applications.
 
-## Migrating explicit specifications
+## Where to find a definition
 
-| Previous source | Local source |
+| Looking for | Source |
 |---|---|
-| `iprop(□ ∀ x, SPEC[w] { P x } (f x) {{ y, P y }})` | `□ ∀ x, { P x } (f x) { y => P y }` |
-| `WP[w,E] e {{ _, R }}` | `WP e @ E { R }` |
-| `WP[w] e {{ Q }}` for a function `Q` | `WP e { v => Q v }` |
-| `TWP[w,E] e {{ v, Q v }}` | `TWP e @ E { v => Q v }` |
+| `WP`, `TWP`, triples, `TOTAL`, masks, result binders, `uniform` | [Notation](../Noel/Carol/Notation.lean) |
+| `Logic`, `ofWorld`, `ofStage`, `Ambient`, `Val`, `Expr`, `Assertion` | [Logic](../Noel/Carol/Logic.lean) |
+| Calls and composition in a program position | [Application](../Noel/Carol/Application.lean) |
+| Proof state and nested calls | [Display](../Noel/Carol/Display.lean) |
+| Finding the next evaluation position | [Focus](../Noel/Carol/Focus.lean) |
+| `wp_apply`, `wp_ret`, `wp_library` and the `wp_update` rule | [Tactics](../Noel/Carol/Tactics.lean) |
+| `recursive_spec` and `loop_spec` | [Recursion](../Noel/Carol/Recursion.lean) |
+| Adapting Noel's BI to the proof mode | [Bridge](../Noel/Carol/Bridge.lean) |
 
-Select the environment once before translating a group of declarations. The [compatibility forms](../Noel/Carol/Notation.lean) remain available for older files and explicit semantic comparisons. [Definitional equality tests](../Tests/Local.lean) and [proof-state snapshots from each experiment](../Tests/ExperimentDisplay.lean) run in the default build. The documentation check compiles each Lean block in this guide as a separate file.
+[Scope tests](../Tests/Notation.lean) and [proof-state snapshots](../Tests/ExperimentDisplay.lean) run in the default build. The documentation check compiles each Lean block in this guide as a separate file.

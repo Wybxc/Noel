@@ -1,4 +1,4 @@
-import Noel.Carol.Uniform
+import Noel.Carol.Recursion
 import Examples.Closed
 
 /-! Which uses of an ambient WP would be unsound? -/
@@ -33,15 +33,16 @@ variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 
 /- A local Logic already in scope must not capture either the callback
 or the goal under the new binder. Both worlds have identical carriers. -/
-example {L : Language} (w u : World L A) (e : L.Expr) (P : A) (Q : L.Val → A) :
-    (letI := Local.ofWorld u
-     uniform w => ({ P } e { y => Q y }) ∗ P ⊢ WP e { y => Q y }) =
-    (∀ [c : Ambient w], iprop((P -∗ c.stage.run ⊤ e Q) ∗ P) ⊢ c.stage.run ⊤ e Q) := by
-  fail_if_success
-    have _ : (letI := Local.ofWorld u
-              uniform w => ({ P } e { y => Q y }) ∗ P ⊢ WP e { y => Q y }) =
-        (∀ [Ambient w], iprop((P -∗ wp u ⊤ e Q) ∗ P) ⊢ wp u ⊤ e Q) := rfl
-  rfl
+example {L : Language} [Noel.Affine A] (w u : World L A) (e : L.Expr) (P : A) (Q : L.Val → A) :
+    letI := Local.ofWorld u
+    uniform w => (letI := Local.ofWorld u; { P } e { y => Q y }) ∗
+      ({ P } e { y => Q y }) ∗ P ⊢ WP e { y => Q y } := by
+  letI := Local.ofWorld u
+  wp_library
+  iintro ⟨Hforeign,Hcurrent,HP⟩
+  fail_if_success wp_apply Hforeign using [HP] as v H
+  wp_apply Hcurrent using [HP] as v H
+  iexact H
 
 end Display
 

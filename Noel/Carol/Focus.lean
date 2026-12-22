@@ -1,4 +1,4 @@
-import Noel.Carol.Notation
+import Noel.Carol.Display
 
 /-! Search the evaluation path certified by the language. No traversal of
 arbitrary Lean subterms is involved. Only the selected rule changes the goal. -/

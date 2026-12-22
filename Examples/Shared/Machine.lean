@@ -1,7 +1,7 @@
 import Examples.Shared.Memory
 import Noel.Program.Invariant
 import Noel.Vault.Storage
-import Noel.Carol.Uniform
+import Noel.Carol.Recursion
 
 /-! A machine requests one named physical word. The library using it
 chooses all other components independently. -/

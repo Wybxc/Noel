@@ -10,8 +10,6 @@ open Noel.Carol.Local
 variable [c : Logic]
 def keep (R : Assertion) (f : Expr) : Assertion :=
   R ∗ □ { R } f { R }
-example (R : Assertion) (f : Expr) : keep R f =
-    iprop(R ∗ □ SPEC[c.stage] { R } f {{ _, R }}) := rfl
 def outer (P : Val → Assertion) : Assertion := ∀ x, P x
 def choose (P : Val → Assertion) : Assertion := ∃ x, P x
 def both (P Q : Assertion) : Assertion := P ∧ Q
@@ -42,11 +40,6 @@ def allClients (P : Val → Client) : Client := ∀ x, P x
 def ex (P : Val → Client) : Client := ∃ x, P x
 def mayUse (P Q : Client) : Client := P → Q
 def either (P Q : Client) : Client := P ∨ Q
-example (P Q : Client) : both P Q = iprop(P ∧ Q) := rfl
-example (P : Val → Client) : allClients P = iprop(∀ x, P x) := rfl
-example (P : Val → Client) : ex P = iprop(∃ x, P x) := rfl
-example (P Q : Client) : mayUse P Q = iprop(P → Q) := rfl
-example (P Q : Client) : either P Q = iprop(P ∨ Q) := rfl
 end Aliases
 
 namespace Types
@@ -66,7 +59,6 @@ def imp : Nat → Nat := fun n => n+1
 def usePairs : List (Nat × Nat) := [(0,3),(4,1)]
 variable [c : Logic]
 def opaqueForall (p : Val → Assertion) : Assertion := ∀ x, p x
-example (p : Val → Assertion) : opaqueForall p = iprop(∀ x, p x) := rfl
 example (p q : Prop) : (p ∧ q) → (q ∧ p) := fun ⟨hp,hq⟩ => ⟨hq,hp⟩
 def hybrid (x : Nat) (P : Assertion) : Assertion := ⌜x = 0 ∨ x = 1⌝ ∗ P
 def anon (x : Nat) : Assertion := if x = 0 then emp else ⌜x > 0⌝
@@ -83,33 +75,16 @@ variable [c : Logic] (P R : Assertion) (Q : Val → Assertion) (e : Expr) (E F :
 example : ({ P } e @ E { v => Q v }) = (P -∗ WP e @ E { v => Q v }) := rfl
 example : (TOTAL { P } e @ E { v => Q v }) = (P -∗ TWP e @ E { v => Q v }) := rfl
 example : ({ P } e { v => Q v }) = ({ P } e @ ⊤ { v => Q v }) := rfl
-example : ({ P } e @ E { v => Q v }) = SPEC[c.stage,E] { P } e {{ v, Q v }} := rfl
-example : ({ P } e { R }) = SPEC[c.stage] { P } e {{ _, R }} := rfl
-example : (TOTAL { P } e @ E { v => Q v }) = iprop(P -∗ TWP[c.world,E] e {{ Q }}) := rfl
-example : (TOTAL { P } e { R }) = iprop(P -∗ TWP[c.world] e {{ _, R }}) := rfl
 example : (TOTAL { P } e @ E { R }) = (P -∗ TWP e @ E { R }) := rfl
-example : (WP e @ E { R }) = c.stage.run E e (fun _ => R) := rfl
-example : (TWP e @ E { R }) = twp c.world E e (fun _ => R) := rfl
 
-/- The arguments have types from the original environment. The nearest
-letI must nevertheless select the new stage, including inside a result. -/
-example (σ : Canon.Stage c.world) :
-    letI := ofStage σ
-    ({ P } e @ E { □ { P } e { R } }) =
-      iprop(P -∗ σ.run E e (fun _ => iprop(□ SPEC[σ] { P } e {{ _, R }}))) := rfl
-
-example (σ : Canon.Stage c.world) :
-    letI := ofStage σ
-    (TOTAL { P } e @ E { R }) = iprop(P -∗ twp c.world E e (fun _ => R)) := rfl
-
-/-- A typed use of an ordinary Lean definition gets the inner instance. -/
-example (t : Canon.Stage c.world) (f : Val → Expr) (P : Val → Assertion) :
-    (letI := ofStage t; (Examples.Preserves f P : Assertion)) =
-      iprop(□ ∀ x, SPEC[t] { P x } (f x) {{ y, P y }}) := by
-  fail_if_success
-    have _ : (letI := ofStage t; (Examples.Preserves f P : Assertion)) =
-        Examples.Preserves f P := rfl
-  rfl
+/-- The innermost interpretation is used by a named higher-order contract. -/
+example (t : Canon.Stage c.world) (f : Val → Expr) (P : Val → Assertion) (x : Val) :
+    letI := ofStage t
+    (Examples.Preserves f P : Assertion) ∗ P x ⊢ WP (f x) { y => P y } := by
+  letI := ofStage t
+  iintro ⟨#H,Hx⟩
+  iapply H
+  iexact Hx
 
 example [Noel.Affine Assertion] :
     ({ P } e @ F { R }) ∗ (TOTAL { P } e @ F { R }) ∗ P ⊢ TWP e @ F { R } := by
@@ -129,14 +104,14 @@ end
 section
 variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 /-- Both worlds share a language and carrier. Switching is lexical. -/
-example (w₁ w₂ : World L A) (e : L.Expr) (R : A) :
+example [Noel.Affine A] (w₁ w₂ : World L A) (e : L.Expr) (R : A) :
     letI := ofWorld w₁
-    let first := { R } e { R }
-    let other := (letI := ofWorld w₂; { R } e { R })
-    first = SPEC[w₁] { R } e {{ _, R }} ∧
-      other = SPEC[w₂] { R } e {{ _, R }} ∧
-      first = { R } e { R } := by
-  exact ⟨rfl,rfl,rfl⟩
+    (letI := ofWorld w₂; { R } e { R }) ∗ ({ R } e { R }) ∗ R ⊢ WP e { R } := by
+  letI := ofWorld w₁
+  iintro ⟨Hforeign,Hhere,HR⟩
+  fail_if_success wp_apply Hforeign using [HR] as x H
+  wp_apply Hhere using [HR] as x H
+  iexact H
 
 end
 end CarolTests

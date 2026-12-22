@@ -1,38 +1,10 @@
 import Noel.Carol.Tactics
 
-/-! Bind the WP interpretation once at a library boundary. A nested binder
-always selects the specified world and its own stage. There is no default
-instance of Ambient that could silently export a pending callback. -/
+/-! Close a recursive group or a single loop using the uniform contract
+proved by its provider. The physical step belongs to the language. -/
 namespace Noel.Carol
 open Canon Iris.BI Iris.Std
 open scoped Local
-
-class Ambient {L : Language} {A : Type} (w : World L A) where
-  stage : Stage w
-
-abbrev Ambient.context {L : Language} {A : Type} {w : World L A}
-    [Noel.BI A] [Persistence A] [MaskedUpdate A] (c : Ambient w) : Local.Logic :=
-  Local.ofStage c.stage
-
-abbrev inWorld {L : Language} {A : Type} (w : World L A) : Ambient w := ⟨.closed⟩
-
-scoped macro "uniform " w:term:max " => " goal:term : term =>
-  `(∀ [ctx : Ambient $w], letI := ctx.context; $goal)
-
-/-- In a concrete language the surrounding Logic already fixes the world. -/
-abbrev currentWorld [c : Local.Logic] := c.world
-
-scoped macro "uniform" " => " goal:term : term =>
-  `(uniform currentWorld => $goal)
-
-scoped macro "wp_library" : tactic =>
-  `(tactic| (intro c; letI := Ambient.context c))
-
-/-- Expose same-mask updates using `iapply wp_update` after introducing resources. -/
-theorem wp_update [c : Local.Logic] {a : Local.Expr} {P : Local.Val → Local.Assertion}
-    {F : CoPset} :
-    (|={F}=> WP a @ F { v => P v }) ⊢ WP a @ F { v => P v } :=
-  c.stage.absorb
 
 /-- Close a family of library proofs after its physical entry steps.
 The body and its recursive callback share one ambient interpretation. -/

@@ -32,9 +32,13 @@ theorem rewriteSaved (name : Nat) (P Q : Nat → A) [r : ∀ n, V.Rep (P n)]
     savedPred V name P =
       savedPred V name Q (r := fun n => (r n).transport (Noel.BI.equiv_iff.mpr (h n))) := rfl
 
+open scoped Carol.Local in
 example {L : Language} [MaskedUpdate A] (w : World L A) (e : Nat → L.Expr)
-    (Φ : L.Val → A) : (∀ n, V.Rep (WP[w] (e n) {{ Φ }})) → A := by
-  let P : Nat → A := fun n => WP[w] (e n) {{ Φ }}
+    (Φ : L.Val → A) :
+    letI := Local.ofWorld w
+    (∀ n, V.Rep (WP (e n) { v => Φ v })) → A := by
+  letI := Local.ofWorld w
+  let P : Nat → A := fun n => WP (e n) { v => Φ v }
   fail_if_success have _ : ∀ n, V.Rep (P n) := inferInstance
   intro r
   exact savedPred V 0 P (r := r)

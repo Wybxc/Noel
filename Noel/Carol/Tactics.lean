@@ -33,4 +33,18 @@ macro "wp_apply " h:pmTerm " using " "[" rs:ident* "]" " as " v:ident hv:icasesP
 macro "wp_ret" : tactic =>
   `(tactic| first | iapply wp_return | iapply Canon.Stage.ret | iapply twp_return)
 
+section
+open Iris.Std
+open scoped Local
+
+scoped macro "wp_library" : tactic =>
+  `(tactic| (intro c; letI := Ambient.context c))
+
+/-- Expose same-mask updates using `iapply wp_update` after introducing resources. -/
+theorem wp_update [c : Local.Logic] {a : Local.Expr} {P : Local.Val → Local.Assertion}
+    {F : CoPset} :
+    (|={F}=> WP a @ F { v => P v }) ⊢ WP a @ F { v => P v } :=
+  c.stage.absorb
+
+end
 end Noel.Carol

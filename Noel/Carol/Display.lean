@@ -1,4 +1,4 @@
-import Noel.Carol.Local
+import Noel.Carol.Notation
 
 /-! Recover client notation both on the original abbreviations and after
 a rule has produced a semantic WP. Leave foreign judgments explicit. -/

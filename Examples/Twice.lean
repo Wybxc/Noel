@@ -12,21 +12,6 @@ abbrev Preserves (f : Val → Expr) (P : Val → Local.Assertion) : Local.Assert
 
 variable (f : Val → Expr) (P : Val → Local.Assertion) [c.lang.HasSeq]
 
-/-- This variant exposes the exact premise without using the unfinished rules. -/
-theorem twiceUnder
-    (cut : ∀ {e : Expr} {k : Val → Expr} {p q : Val → Local.Assertion},
-      WP e { v => p v } ∗ (∀ v, p v -∗ WP (k v) { r => q r }) ⊢ WP (seq e k) { v => q v })
-    (x : Val) :
-    Preserves f P ∗ P x ⊢ WP (f (f x)) { y => P y } := by
-  iintro ⟨#Hf, Hx⟩
-  iapply cut
-  isplitl [Hx]
-  · iapply Hf
-    iexact Hx
-  · iintro %y Hy
-    iapply Hf
-    iexact Hy
-
 /-- The ordinary client uses the proved bind rule through Stage.focus. -/
 theorem twice (x : Val) :
     Preserves f P ∗ P x ⊢ WP (f (f x)) { y => P y } := by

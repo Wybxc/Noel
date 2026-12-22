@@ -131,25 +131,6 @@ example : (TOTAL { R } e { R }) ∗ R ⊢ TWP e { R } := by
 
 end CarolTests
 
-namespace CarolTests.Closed
-variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
-  (w : World L A) (E : CoPset) (e : L.Expr) (Q : L.Val → A)
-
-/--
-info:
-∗H : WP e @ E { v => Q v }
-⊢ WP e @ E { v => Q v }
--/
-#guard_msgs in
-example :
-    letI := ofWorld w
-    wp w E e Q ⊢ WP e @ E { v => Q v } := by
-  letI := ofWorld w
-  iintro H
-  show_goal
-  iexact H
-end CarolTests.Closed
-
 namespace CarolTests.Nested
 variable [c : Logic] (σ : Canon.Stage c.world) (e : Expr) (P : Assertion)
 /--

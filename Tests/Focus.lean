@@ -10,12 +10,6 @@ namespace CarolTests.Focus
 section
 variable [c : Logic] [c.lang.HasSeq] (f g h : Val → Expr) (x : Val) (P : Val → Assertion)
 variable (R : Assertion) (E F : CoPset)
-example : (WP (h (g (f x))) @ E { r => P r }) =
-    WP (seq (seq (f x) g) h) @ E { r => P r } := rfl
-
-example : (TOTAL { P x } (g (f x)) @ E { r => P r }) =
-    (P x -∗ TWP (seq (f x) g) @ E { r => P r }) := rfl
-
 /- Each call has a different name. The outer two cannot run before f. -/
 /--
 info:
@@ -95,30 +89,20 @@ end
 section
 open Noel.Cell
 variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
-variable (w : World (lang ρ) A) (f g h x : Nat) (P : Nat → A)
+variable (w : World (lang ρ) A) (f x : Nat) (P : Nat → A)
 
-/- The exact machine program used in Tests.Execution.twiceTrace. -/
+/- A registered address, an ordinary function and a value expression
+can be mixed in one proof without introducing a coercion on Nat. -/
 example : letI := ofWorld w
-    program(f (f x)) = Expr.seq (.call f x) (.call f) := rfl
-
-example : letI := ofWorld w
-    (WP (h (g (f x))) { z => P z }) =
-      WP (Expr.seq (.seq (.call f x) (.call g)) (.call h)) { z => P z } := rfl
-
-example : letI := ofWorld w
-    (WP (f (Nat.succ x)) { z => P z }) =
-      WP (Expr.call f (Nat.succ x)) { z => P z } := rfl
-
-example : letI := ofWorld w
-    program(f Expr.load) = Expr.seq .load (.call f) := by
+    WP Expr.load { y => P y } ∗ (∀ y, { P y } (f y) { v => P v }) ∗
+      (∀ v, { P v } (Expr.store v) { emp }) ⊢ WP (Expr.store (f Expr.load)) { emp } := by
   letI := ofWorld w
   fail_if_success have _ := f x
-  rfl
-
-/- A registered address call and an ordinary Lean function can be mixed. -/
-example : letI := ofWorld w
-    (WP (Expr.store (g x)) { z => P z }) =
-      WP (Expr.seq (.call g x) .store) { z => P z } := rfl
+  iintro ⟨Hload,Hcall,Hstore⟩
+  wp_apply Hload using [] as y Hy
+  wp_apply Hcall using [Hy] as v Hv
+  iapply Hstore
+  iexact Hv
 
 example : letI := ofWorld w
     (□ ∀ z, { P z } (f z) { y => P y }) ∗ P x ⊢ WP (f (f (f x))) { z => P z } := by

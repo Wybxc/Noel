@@ -36,7 +36,7 @@ In this program position, `f (f x)` means `seq (f x) f`. Run `f x` first. If it 
 
 After the first `wp_apply`, the [proof state](Tests/Display.lean) contains `Hy : P y` and `HR : R`. The remaining goal is `WP (f y) { r => P r ∗ R }`. The second call uses `Hy`, and `iframe` combines `Hr : P r` with `HR`. The local instance `[c : Logic]` supplies `Val`, `Expr` and `Assertion`. [Cell](Examples/Cell.lean) gives a concrete instance.
 
-**Proof status.** This is a partial-correctness example. Neither call is required to terminate. The script compiles, and `#print axioms twice_frame` reports no `sorryAx` dependency. The [unframed variant](Examples/Twice.lean) `twiceUnder` takes sequencing as an explicit premise. An independent [execution test](Tests/Execution.lean) uses a callback that adds one. It checks both calls, on `x` and `x + 1`, and the final result `x + 2`. These two checks have no `sorryAx` dependency.
+**Proof status.** This is a partial-correctness example. Neither call is required to terminate. The script compiles, and `#print axioms twice_frame` reports no `sorryAx` dependency. The [unframed proof](Examples/Twice.lean) uses the same callback contract. An independent [execution test](Tests/Execution.lean) uses a callback that adds one. It checks both calls, on `x` and `x + 1`, and the final result `x + 2`. These two checks have no `sorryAx` dependency.
 
 | What to express | Safety | Strong termination |
 |---|---|---|
@@ -65,7 +65,7 @@ python3 scripts/progress.py
 The first build fetches dependencies. The default Lake targets build the library, examples and negative tests. No Rattle installation or AnTT compiler is required.
 
 * `lake env lean scripts/Audit.lean` prints the axiom dependencies of named checkpoints.
-* `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports. It compiles the complete examples in this README and the Carol guide. For the callback above, it checks the contract and the theorem against the underlying semantic definitions.
+* `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports. It compiles the complete examples in this README and the Carol guide.
 * `python3 scripts/check.py --strict` is the release gate. It checks that no proof holes remain and that all audited checkpoints are clean.
 * `lake env lean -DwarningAsError=true scripts/Positivity.lean` checks the kernel's rejection of an invalid recursive type in isolation.
 * `lake env lean --run scripts/Modularity.lean` runs the [four higher-order and concurrency experiments](docs/Modularity.md#running-the-programs) and checks that deliberately broken variants are detected.
@@ -103,17 +103,18 @@ The first build fetches dependencies. The default Lake targets build the library
 
 ## What a client imports
 
-Open [the local scope](Noel/Carol/Local.lean) to write contracts as ordinary Lean definitions. A [logic instance](Noel/Carol/Context.lean) supplies the current world and stage. The [one-cell example](Examples/Cell.lean) proves both return paths. The [native BI](Noel/Core/BI/Base.lean), [predicate families](Noel/Core/Fiber.lean) and [fixed points](Noel/Core/FixedPoint.lean) have no upstream logic dependency. [Carol](Noel/Carol/Bridge.lean) translates them for the proof mode when its scope is open. The rest of the semantic stack reuses Iris-Lean's set and namespace utilities. [The import test](Tests/Boundary.lean) guards this boundary.
+Open [the local scope](Noel/Carol/Notation.lean) to write contracts as ordinary Lean definitions. A [logic instance](Noel/Carol/Logic.lean) supplies the current world and stage. The [one-cell example](Examples/Cell.lean) proves both return paths. The [native BI](Noel/Core/BI/Base.lean), [predicate families](Noel/Core/Fiber.lean) and [fixed points](Noel/Core/FixedPoint.lean) have no upstream logic dependency. [Carol](Noel/Carol/Bridge.lean) translates them for the proof mode when its scope is open. The rest of the semantic stack reuses Iris-Lean's set and namespace utilities. [The import test](Tests/Boundary.lean) guards this boundary.
 
 ## Modules
 
 | Module | Role |
 |---|---|
 | [Core](Noel/Core) | Resources, native BI, predicate families, indexed updates, fixed points and lifting |
-| [Vault](Noel/Vault) | A representation for stored bodies, an interpretation and the invariant resource |
+| [Ghost](Noel/Ghost) | Typed names, resource embeddings, transport, ownership and agreement |
+| [Vault](Noel/Vault) | Stored formulas, extensible descriptors, interpretation and the invariant resource |
 | [Program](Noel/Program) | The language interface, open WP, rules and concurrent adequacy |
 | [Canon](Noel/Canon) | Named recursive specifications justified by actual steps and an external closure |
-| [Carol](Noel/Carol) | Contract notation and call tactics built on the Iris Proof Mode |
+| [Carol](Noel/Carol) | [Notation, printing and proof tactics](docs/Carol.md#where-to-find-a-definition) built on the Iris Proof Mode |
 
 ## Sources and influences
 

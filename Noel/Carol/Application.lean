@@ -1,4 +1,4 @@
-import Noel.Carol.Context
+import Noel.Carol.Logic
 
 /-! Applications in program positions. An ordinary Lean application wins.
 The extra cases use the selected language's call and sequencing operations. -/

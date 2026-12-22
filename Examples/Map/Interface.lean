@@ -1,4 +1,4 @@
-import Noel.Carol.Uniform
+import Noel.Carol.Recursion
 
 /-! The machine takes a separately provided map implementation. Copy enters
 that operation in one physical step. No assumption relates map to its result. -/

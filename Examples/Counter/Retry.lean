@@ -1,5 +1,5 @@
 import Examples.Cell
-import Noel.Carol.Uniform
+import Noel.Carol.Recursion
 
 /-! The retry algorithm is independent of the invariant representation.
 A protocol gives the two atomic operations their client-level contracts. -/

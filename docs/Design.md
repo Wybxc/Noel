@@ -52,7 +52,7 @@ theorem twice (x : Val) :
   iexact Hy
 ```
 
-The local environment `[c : Logic]` fixes the language, the assertion type and its laws, the interpretation of machine states and the proof stage. A particular language supplies `[c.lang.HasSeq]`, including the evaluation-context laws and a real step from a finished operand into its continuation. In this program position `f (f x)` elaborates to `seq (f x) f`. Carol applies `Stage.focus`. Its closed case uses the checked bind theorem. The companion proof `twiceUnder` takes the cut as a premise.
+The local environment `[c : Logic]` fixes the language, the assertion type and its laws, the interpretation of machine states and the proof stage. A particular language supplies `[c.lang.HasSeq]`, including the evaluation-context laws and a real step from a finished operand into its continuation. In this program position `f (f x)` elaborates to `seq (f x) f`. Carol applies `Stage.focus`. Its closed case uses the checked bind theorem.
 
 The first line opens the specification and separates its input. The second line chooses the first call, passes exactly `Hx` to it, and names its result. The remaining two lines reuse the same specification. An author never supplies a formula code, a contract ID, an execution bound or a proof that a functor is contractive.
 
@@ -132,7 +132,7 @@ The two answers agree on all 384 queries, including the 216 robust ones. Program
 
 ### Client effort
 
-The Lean experiment holds the specification fixed. In [Twice.lean](../Examples/Twice.lean), `twiceUnder` takes eight tactic lines, and `twice` takes four. The same commands work after eliminating a representation predicate. [Carol.lean](../Tests/Carol.lean) checks rollback on incorrect or duplicate selections, disappearance of consumed resources and a one-shot specification with two spatial inputs. In [Cell.lean](../Examples/Cell.lean), the same notation calls a natural-number address. The [execution check](../Tests/Execution.lean) verifies that a successor callback is invoked at `x` and `x + 1` and that the machine returns `x + 2`.
+In [Twice.lean](../Examples/Twice.lean), the proof of `twice` uses four tactic lines. The same commands work after eliminating a representation predicate. [Carol.lean](../Tests/Carol.lean) checks rollback on incorrect or duplicate selections, disappearance of consumed resources and a one-shot specification with two spatial inputs. In [Cell.lean](../Examples/Cell.lean), the same notation calls a natural-number address. The [execution check](../Tests/Execution.lean) verifies that a successor callback is invoked at `x` and `x + 1` and that the machine returns `x + 2`.
 
 **Decision.** Implement the direct WP. Eliminate registration from the call rule entirely. A descriptor in storage is ordinary data with a theorem about it. A cyclic collection of implementations needs a simultaneous proof of that theorem. An unverified table cannot produce a logical assumption.
 
@@ -143,7 +143,7 @@ This single choice also fixes the role of Program Logics à la Carte. Use its di
 
 ### A small public vocabulary
 
-The [client guide](Carol.md) gives executable examples. Use ordinary Lean declarations in the scope `Noel.Carol.Local`. A [local interpretation](../Noel/Carol/Context.lean) supplies a world `w` and a stage `σ`. A world chooses the language, the state interpretation and the postcondition for forked threads. At the closed stage, `σ.run` reduces to `wp w`. In a recursive body the same spelling uses the local closure. Total correctness always uses the least fixed point at `w`.
+The [client guide](Carol.md) gives executable examples. Use ordinary Lean declarations in the scope `Noel.Carol.Local`. A [local interpretation](../Noel/Carol/Logic.lean) supplies a world `w` and a stage `σ`. A world chooses the language, the state interpretation and the postcondition for forked threads. At the closed stage, `σ.run` reduces to `wp w`. In a recursive body the same spelling uses the local closure. Total correctness always uses the least fixed point at `w`.
 
 | User form | Meaning | Purpose |
 |---|---|---|
@@ -189,7 +189,7 @@ abbrev Maker (make : Expr) (P : Val → Assertion) : Assertion :=
 
 `Reader` preserves the cell on each call. `UseOnce` consumes the input ticket. `Maker` returns a function with a reusable semantic contract, even if the code was created dynamically. No storage witness is required for any of these first-class postconditions.
 
-The [scoped macros](../Noel/Carol/Local.lean) use transparent abbreviations so [Carol's printer](../Noel/Carol/Display.lean) can recognize a triple after introducing a boxed hypothesis. A wand written by hand stays a wand. The printer also recovers WP or TWP after a semantic rule has removed the abbreviation. It checks the active interpretation before hiding its arguments. The [four integration snapshots](../Tests/ExperimentDisplay.lean) exercise this path with a library callback, a stored contract, a loaded code pointer and a fork.
+The [scoped macros](../Noel/Carol/Notation.lean) use transparent abbreviations so [Carol's printer](../Noel/Carol/Display.lean) can recognize a triple after introducing a boxed hypothesis. A wand written by hand stays a wand. The printer also recovers WP or TWP after a semantic rule has removed the abbreviation. It checks the active interpretation before hiding its arguments. The [four integration snapshots](../Tests/ExperimentDisplay.lean) exercise this path with a library callback, a stored contract, a loaded code pointer and a fork.
 
 ### Authoring conventions
 
@@ -322,7 +322,7 @@ The [search](../Noel/Carol/Focus.lean) follows one chain of [language certificat
 
 For nested contexts `K (J a)` the proof combines both directions of both context laws. The continuation resumes the inner frame and keeps the outer one, yielding `K (j v)`. The [tests](../Tests/Focus.lean) cover the innermost program, an intermediate specification, and failure to find a legal position. Carol tries the deepest position first, works outward and finally tries the entire goal. No extra bind premise is generated for the client. The three sequence-specific rules remain specializations of the focus rules.
 
-The macro uses `ihave` to materialize its argument once, then tries `iapply`, `isplitl` and `iframe` together. It commits only after solving the chosen precondition. This permits a specification for the whole sequence when the head call does not match. A completed safety assertion may enter a local stage through `Stage.known`. There is no promotion to total correctness. The left premise receives exactly the named spatial inputs plus the selected contract. A linear contract is consumed. A reusable contract stays available under its original name. Carol clears any temporary copy before `iintro` and `icases` expose the result. Duplicate inputs, wrong masks and mixing safety with termination are covered by [negative tests](../Tests/Local.lean).
+The macro uses `ihave` to materialize its argument once, then tries `iapply`, `isplitl` and `iframe` together. It commits only after solving the chosen precondition. This permits a specification for the whole sequence when the head call does not match. A completed safety assertion may enter a local stage through `Stage.known`. There is no promotion to total correctness. The left premise receives exactly the named spatial inputs plus the selected contract. A linear contract is consumed. A reusable contract stays available under its original name. Carol clears any temporary copy before `iintro` and `icases` expose the result. Duplicate inputs, wrong masks and mixing safety with termination are covered by [negative tests](../Tests/Notation.lean).
 
 ### Direction for later work
 
@@ -726,7 +726,7 @@ For countably branching codes use well-founded labelled trees with children inde
 | [Carol](../Noel/Carol) | Notation and thin IPM tactics | Explicit call and return |
 | [Examples](../Examples) | Library interfaces and clients | Generic and concrete-language examples |
 | [Tests](../Tests) | Boundary regressions | Adapter, resource selection and storage |
-| [Ghost](../Noel/Ghost), [Vault signatures](../Noel/Vault/Signature.lean) and [uniform rules](../Noel/Carol/Uniform.lean) | Modular libraries | Linked registry and dependency checks |
+| [Ghost](../Noel/Ghost), [Vault signatures](../Noel/Vault/Signature.lean) and [uniform rules](../Noel/Carol/Recursion.lean) | Modular libraries | Linked registry and dependency checks |
 
 ### Sequence of work
 

@@ -5,3 +5,4 @@ import Tests.Boundary
 import Tests.Fiber
 import Tests.Indexed
 import Tests.Updates
+import Tests.Lifting

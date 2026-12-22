@@ -17,7 +17,9 @@ Li, Doenges and Azevedo de Amorim describe bunched fibrations, their relation to
 | Equality | `equalF`, the left adjoint of pullback along duplication | `equal_adj` and `equal_bc` |
 | Generic predicate | `id : A → A` | `classify` identifies its unique classifying map |
 | Framing | `Frame.core` and `Frame.Strong` | `refines`, `strong`, `universal`, `fixed_iff` and `idempotent` |
-| Open program | `Frame.inContext` applied to a varying mask and expression | `wp_subst` and `wp_contextual_frame` |
+| Masked update | `Fiber.Update` over two varying endpoints | `Store.indexed_eq` and `Store.shift_eq` |
+| Indexed recursion | `FP.solve` in the fiber over `Γ × I` | `over_subst` and `over_at` |
+| Open program | `Fiber.Equation.lifting` at either extremum | `lift_value`, `wp_subst` and `wp_contextual_frame` |
 
 The [implementation](../Noel/Core/Fiber.lean) places pointwise instances under a scope. A function in a client's Lean environment does not become a BI model merely because the client imports Noel. The abstract fixed-point arguments in [Core/FixedPoint](../Noel/Core/FixedPoint.lean) only use a complete order until they need to transport a resource.
 
@@ -68,6 +70,26 @@ For monotone operators `F` over Γ and `G` over Δ, require the square `f* (F X)
 In `FP.over` a parameter `γ` selects an equation over a complete query type `I`. The global operator acts in the fiber over `Γ × I` and can inspect all recursive queries at the current parameter. Substitution acts by `f × id` and satisfies the square by construction. `FP.over_at` recovers one equation from the global fixed point.
 
 [The regression experiment](../Tests/Indexed.lean) covers duplication, the empty context and failure when an edge is lost. The Boolean query `true` steps to `false`, whose result is a constant. Projecting to `true` and replacing that edge by a self-loop changes the greatest solution when the constant is false and the least solution when it is true. Monotonicity of both systems cannot repair a missing commuting square.
+
+## WP lifting
+
+The dependency starts with the [abstract order and BI](../Noel/Core/BI/Base.lean). [Fiber](../Noel/Core/Fiber.lean) equips families with that order and BI. [Updates](../Noel/Core/Update.lean) and [fixed points](../Noel/Core/FixedPoint.lean) use it independently. The [lifting](../Noel/Core/Lifting.lean) turns a recursive equation into a predicate transformer. [Program](../Noel/Program/WP.lean) supplies a small-step instance. [Canon](../Noel/Canon/Closure.lean) forms the seed of a group as the direct image of its preconditions along the map from entries to queries. [Boundary tests](../Tests/Boundary.lean) inspect the dependencies of definitions and proofs as well as imports.
+
+For computations `C` with results in `B`, one indexed lifting has the following interface. The frame `R` lives over the input context, while `P` and `Q` live over the extended context.
+
+```text
+run    (Γ → C) → Pred (Γ × B) A → Pred Γ A
+subst  f* (run c P) = run (c ∘ f) ((f × id)* P)
+linear P ∗ π* R ≤ Q  implies  run c P ∗ R ≤ run c Q
+```
+
+A computation selects a world, mask and expression. An equation supplies the recursive step, an entrance query, monotonicity and preservation of a linear relation on queries. The [one-step operator](../Noel/Program/Step.lean) quantifies over the initial state, residual expression, final state and fork list using `forallF`. Its opening update lives over queries and states. Its restoration update lives over the full transition context. `stepWP_eq` reduces to the original small-step formula by `rfl`.
+
+For `c : Γ → C`, solve the equation globally over `Γ × Query`. At `x` enter that solution with the selected mask, expression and `fun v => P (x,v)`. Here `Γ` is an external parameter. The residual expression, mask and postcondition are internal query coordinates and can change in a recursive call. A fork can therefore select the full mask and its own postcondition. Substitution follows from `FP.over_subst` and evaluation at one parameter from `FP.over_at`. Both proofs use change of base for fixed points.
+
+The [experiment](../Tests/Lifting.lean) swaps the two inputs of a family, varying the world, mask, expression and postcondition. Both solutions select the expected mask and result on return. An input-dependent frame is valid. A postcondition that chooses two distinct resources based on a future Boolean result cannot be such a frame.
+
+The public `wp` and `twp` evaluate the single lifting at `Unit`. The equations `wp_eq` and `twp_eq` recover the usual closed fixed points propositionally. Existing specifications and Carol tactics take no context, equation or naturality arguments. Returning gives the same-mask update of the chosen postcondition. Sequencing requires `Language.IsCtx`, since every step of the outer expression needs a matching inner step. `lift_bind` records this operational law for both extrema with one pending proof, R2. The lifting, substitution, return and frame theorems have no dependency on R2.
 
 ## Why the frame construction matters
 

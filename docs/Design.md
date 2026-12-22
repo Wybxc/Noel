@@ -493,7 +493,7 @@ The pure progress check uses additive conjunction. The pure transition premise u
 
 The order of obligations is significant. The update that opens the state comes before the universal choice of successor. The client must establish progress and cover every permitted step. Proving one convenient transition does not eliminate a demonic alternative. The update back to `E` returns the new state and splits the resources required by the residual expression and all children. The full mask on each child describes its next scheduled step. The scheduler owns only one concrete full mask at a time.
 
-[WP.lean](../Noel/Program/WP.lean) defines this operator once. The step case uses the same query postcondition on the residual main thread. A spawned expression receives `forkPost`. No caller continuation is transferred to a child. This is precisely where a naive duplication of a linear effect continuation would fail. [Program Logics à la Carte §6.1](https://maxv.dk/program_logics_a_la_carte.pdf#page=17) analyzes the analogous fork problem.
+[Step.lean](../Noel/Program/Step.lean) defines this operator once using indexed updates and quantifiers. [WP.lean](../Noel/Program/WP.lean) evaluates the [indexed lifting](Fibered.md#wp-lifting) at the unit context. The step case uses the same query postcondition on the residual main thread. A spawned expression receives `forkPost`. No caller continuation is transferred to a child. This is precisely where a naive duplication of a linear effect continuation would fail. [Program Logics à la Carte §6.1](https://maxv.dk/program_logics_a_la_carte.pdf#page=17) analyzes the analogous fork problem.
 
 ### Why this fixed point
 
@@ -515,7 +515,7 @@ The core interface has a single command for each proof obligation. [Rules.lean](
 | `fupd_wp` | Unfold once. At a value compose the updates. Otherwise frame the supplied state through the first update and compose with the opening update. |
 | `wp_pure_step` | Establish reducibility by the supplied step. Use mask restriction and restoration. Uniqueness gives the unchanged state, target expression and empty fork list. Checked first for any successor family, then specialized to WP. |
 | `wp_atomic` | Frame the state through the initial mask change. Unfold the inner WP. Every main successor is a value, so its return update restores the original mask before the next scheduling boundary. Fork resources are preserved. |
-| `wp_bind` | Use the context case of the closure argument in Section 10 with a known WP and its continuation. |
+| `wp_bind`, `twp_bind` | Specialize `lift_bind` at `Unit`. Its context simulation is pending for both extrema. |
 | `wp_wand` and `twp_wand` | Specialize postcondition transport to a linear continuation. Checked for both fixed points. |
 | `wp_frame` and `twp_frame` | Carry a resource through the main thread. The proof preserves the resources of all forked children. Both are checked. |
 | `wp_cut` and `wp_seq_cut` | Use `wp_wand` followed by the pending bind rule. |
@@ -591,7 +591,7 @@ The Lean definition and the reduction from `wp_group` to `Canon.sound` are prese
 5. For a non-value at the hole, lift progress. Reflect each outer step and use the corresponding inner transition. Carry the continuation through both updates as a frame. The next main-thread obligation is assembled with `B(C) ≤ C` using the residual hole and the continuation projected to `C`. Preserve the children's obligations exactly. Do not duplicate the continuation.
 6. Least-fixed-point induction yields `C ≤ D` and hence `C ≤ F(C)`. Greatest-fixed-point coinduction gives `C ≤ WP`. Conclude `S ≤ WP`.
 
-For R2 take the empty seed. Its premise is trivial. Use `WP ≤ C` and `B(C) ≤ C` and finish with `C ≤ WP`. Prove the closure lemma directly from BI, update and context laws before attempting those derived rules. This prevents a proof dependency cycle.
+For R2, specialize at one parameter using `Fiber.Lifting.point`. For the greatest solution the empty seed gives the closure argument above. For the least solution use induction on the inner computation with a fixed continuation. The value case absorbs the update into that continuation. The step case uses `IsCtx.lift` for progress and `IsCtx.reflect` for every outer step. Only the main residual carries the context.
 
 ### Checked non-tail boundary
 
@@ -678,7 +678,9 @@ For countably branching codes use well-founded labelled trees with children inde
 | [Vault/Update](../Noel/Vault/Update.lean) | Masks, concrete shift, storage provider laws | Update laws checked, I1–I2 pending |
 | [Core/FixedPoint](../Noel/Core/FixedPoint.lean) | Extremal solutions in a fiber | Unfolding and [change of parameters](Fibered.md#indexed-fixed-points) |
 | [Program/Language](../Noel/Program/Language.lean) | Language and context laws | Instantiated by the one-cell example |
-| [Program/WP](../Noel/Program/WP.lean) | Open WP and TWP | Shared transformer and two unfoldings |
+| [Core/Lifting](../Noel/Core/Lifting.lean) | Recursive predicate lifting | Substitution, point evaluation and frame transport |
+| [Program/Step](../Noel/Program/Step.lean) | Indexed physical step | Scalar formula by reduction |
+| [Program/WP](../Noel/Program/WP.lean) | Open WP and TWP | One lifting, two unfoldings and indexed return |
 | [Program/Rules](../Noel/Program/Rules.lean) | Derived rules | R2, R4, R5 and their clients |
 | [Canon/Closure](../Noel/Canon/Closure.lean) | Seed and least closure | Defined |
 | [Canon/Soundness](../Noel/Canon/Soundness.lean) | Group soundness | G1 |
@@ -692,7 +694,7 @@ For countably branching codes use well-founded labelled trees with children inde
 
 1. **Make the model trustworthy.** Complete C1–C11. The concrete operations and validity clauses are already defined. The initialization proof must exhibit the split of `Vault.start` specified by `start_pool`.
 2. **Finish world updates.** Use the [indexed update laws](Fibered.md#indexed-updates) to prove I1–I2. Check the same representation instance passes through nested opening and closing. Test exclusivity against a second open of the same name.
-3. **Finish program reasoning.** Prove R4 and R5. Prove the local closure argument G1, then R2 by empty-seed specialization. Verify that the example clients become independent of `sorryAx` without changing their contracts or scripts.
+3. **Finish program reasoning.** Prove R4 and R5. Prove the local closure argument G1, then R2 by empty-seed specialization for WP and induction for TWP. Verify that the example clients become independent of `sorryAx` without changing their contracts or scripts.
 4. **Connect to physical execution.** Prove A1 and check that `Cell.closed` now has no admitted dependency. Add load, store, choice and fork lifting rules. The test for an unresolved entry is already checked.
 5. **Scale the data model.** Retain the one-cell example and add a finite heap language including allocation, load, store, CAS, named closure values and threads. Give values a countable encoding. Reuse the same `Language`, `World` and `wp`. Establish the cyclic descriptor example, then the shared callback example and the retrying counter.
 

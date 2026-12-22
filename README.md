@@ -65,6 +65,7 @@ The first build fetches dependencies. Warnings for tracked proof holes are expec
 | Question | Start here |
 |---|---|
 | How does this compare with Iris and Rattle? | [Trade-offs](docs/Design.md#comparison-with-iris) and [source map](docs/Design.md#15-source-map) |
+| How is Fiber used by the logic? | [Indexed updates](docs/Fibered.md#indexed-updates), [fixed points](docs/Fibered.md#indexed-fixed-points) and [WP lifting](docs/Fibered.md#wp-lifting) |
 | How does the fibered model affect clients? | [A parameter-dependent frame and a destructive counterexample](docs/Fibered.md) |
 | Why keep WP open? | [Decision experiment](docs/Design.md#2-decision-experiment) and [WP](Noel/Program/WP.lean) |
 | What replaces Löb induction for recursive code? | [Named entries and the progress argument](docs/Design.md#10-recursion-and-linking) |
@@ -80,7 +81,7 @@ A contract author writes `SPEC`, `WP` and, for the least fixed point, `TWP`. The
 
 | Module | Role |
 |---|---|
-| [Core](Noel/Core) | Resources, assertions and external fixed points |
+| [Core](Noel/Core) | Resources, native BI, predicate families, indexed updates, fixed points and lifting |
 | [Vault](Noel/Vault) | A representation for stored bodies, an interpretation and the invariant resource |
 | [Program](Noel/Program) | The language interface, open WP, rules and concurrent adequacy |
 | [Canon](Noel/Canon) | Named recursive specifications justified by actual steps and an external closure |

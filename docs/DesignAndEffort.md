@@ -12,6 +12,9 @@ The intended completion criterion is a checked path from actual code to physical
 |---|---|---|
 | Which interface owns logical meaning? | A native complete BI. Persistence, weakening and updates are separate. Only Carol adapts the upstream proof mode. | [Native model](../Noel/Core/BI.lean) and [dependency test](../Tests/Boundary.lean) |
 | How do open predicates vary with context? | Use function spaces with pointwise BI and substitution by precomposition. | [Fibered predicates](../Noel/Core/Fiber.lean) and [WP substitution](../Noel/Program/WP.lean) |
+| How do masks vary? | Both endpoints live over the current context. The store supplies a world update in that fiber. | [Swapping branches](../Tests/Updates.lean) |
+| Which substitutions preserve recursion? | Require a commuting square. Use `FP.over` for automatic substitution on parameters while retaining every recursive query. | [Lost-edge counterexample](../Tests/Indexed.lean) |
+| How does a program act on predicates? | Use one natural lifting with linear postcondition transport, evaluated at `Unit` for both public WPs. | [Input-dependent frames and values](../Tests/Lifting.lean) |
 | What is a contract? | A BI assertion. `SPEC` expands to a wand into the open safety WP. Boxing is explicit. | [Two calls, a retained frame and a stored-data eliminator](../Examples/Twice.lean) |
 | What executes an unknown function? | The physical code environment supplies the step. A logical assumption appears only in a client proof. | [Missing-entry proof and provider/client composition](../Examples/Cell.lean) |
 | What replaces later for program recursion? | A greatest fixed point of the positive step operator, with a least closure internal to group proofs. Only a real step exposes a recursive hypothesis. | [Generic unfolding](../Noel/Program/WP.lean) and [checked non-tail body](../Examples/Recursion.lean) |
@@ -55,7 +58,7 @@ The initial element in [Vault.start](../Noel/Vault/Resource.lean) is valid for a
 |---|---|
 | Vault resource proofs | Establish C1–C11 for the definitions already in Lean. Keep the code interpretation, token representation and initialization witness. |
 | Updates and access | Complete I1–I2 using the checked laws of `Store.shift`. The cut between opening and restoration is a physical atomic step. |
-| Recursion and composition | Prove G1 by the closure argument. Instantiate it with the empty seed for R2. The frame and wand rules already follow from one-step preservation. Discharge R4 and R5 by unfolding. |
+| Recursion and composition | Prove G1 by the closure argument. For R2, specialize the closure to the empty seed for WP and use induction for TWP. The frame and wand rules already follow from one-step preservation. Discharge R4 and R5 by unfolding. |
 | Safety | Establish A1 with the finite-prefix pool invariant. Recheck `Cell.closed` and the callback examples with a strict audit. |
 | Strong termination | Prove A2 using the multiset of residual thread derivations and recheck `Cell.totalIdentity`. |
 | Language engineering | Add the selected heap, fork and CAS rules. The language implements the same reduction interface. No new WP is needed. |

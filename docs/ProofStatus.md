@@ -8,11 +8,11 @@ This repository contains a buildable research skeleton. A successful build check
 |---|---|---|
 | Clean | The declaration has no transitive dependency on `sorryAx`. Read the parameters to see the mathematical assumptions. | `wp_unfold` for an arbitrary BI and masked update |
 | Clean with an explicit client premise | A conditional proof is complete. A caller must provide the premise. | `twiceUnder cut` |
-| Direct gap | One or more proof bodies in the declaration are `sorry`. All fields that determine computation have definitions. | `wp_bind`, `Vault.resource` |
+| Direct gap | One or more proof bodies in the declaration are `sorry`. All fields that determine computation have definitions. | `lift_bind`, `Vault.resource` |
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, concurrency benchmarks and richer tactics |
 
-There are 19 proof holes in 12 declarations. The 133 named audit checkpoints comprise 110 clean declarations and 23 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 19 proof holes in 12 declarations. The 159 named audit checkpoints comprise 134 clean declarations and 25 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -22,7 +22,7 @@ There are 19 proof holes in 12 declarations. The 133 named audit checkpoints com
 * [Indexed updates](../Noel/Core/Update.lean) establish substitution, composition, framing and basic-to-world lifting. [The store](../Noel/Vault/Update.lean) proves the two mask-specific laws, giving a checked `Store.updates` for any supplied store. U1–U5 are retired. The concrete provider and its invariant operations still have separate obligations.
 * [Fixed points](../Noel/Core/FixedPoint.lean) defines both extrema in entailment order. It proves induction, coinduction, unfolding for both fixed points and the comparison of the least and greatest solutions. These results require only a complete order.
 * [Storage](../Noel/Vault/Representation.lean) defines the code datatype, denotation, composition of representation witnesses and world satisfaction. For example `repEx` proves preservation of a natural-number existential. `Tests.storedContract` checks inference for a composite stored assertion, with no manually chosen code. A dictionary supplies the tokens. Constructing and validating those tokens is separate work.
-* [WP](../Noel/Program/WP.lean) proves monotonicity for the thread list and the full transformer, then derives `wp_unfold` and `wp_value`. [The return rule](../Noel/Program/Rules.lean) and its [proof-mode test](../Tests/Carol.lean) are clean. These statements use arbitrary `Noel.BI` and `MaskedUpdate` instances. Contextual substitution, `twp_unfold`, `twp_value`, `twp_implies_wp`, `twp_pure_step` and `Cell.identityTotal` are clean. The physical termination theorem is stated with gap A2.
+* [The step equation](../Noel/Program/Step.lean) proves monotonicity and recovers the previous small-step clause by reduction. [The lifting](../Noel/Core/Lifting.lean) proves substitution and linear postcondition transport for both extrema. [WP](../Noel/Program/WP.lean) derives the closed equations `wp_eq` and `twp_eq`, the indexed value law `lift_value`, `wp_unfold` and `wp_value`. [The return rule](../Noel/Program/Rules.lean) and its [proof-mode test](../Tests/Carol.lean) are clean. These statements use arbitrary `Noel.BI` and `MaskedUpdate` instances. Contextual substitution, `twp_unfold`, `twp_value`, `twp_implies_wp`, `twp_pure_step` and `Cell.identityTotal` are clean. The physical termination theorem is stated with gap A2.
 * [Run observations](../Noel/Program/Progress.lean) prove that scheduling labels preserve and cover pool steps. `Run.response` derives completion of a request on an infinite weakly fair run from explicit enabledness and rank conditions. Establishing those premises for a particular program and handling finite maximal runs require further work.
 * [Client proof](../Examples/Twice.lean) `twiceUnder` has the sequencing rule as a visible parameter. No constant is declared to inhabit that parameter. The ordinary client `twice` applies the actual library rule and has the dependencies listed below.
 * [One-cell language](../Examples/Cell.lean) supplies concrete evaluation-context, sequencing and entry proofs. The theorem `unresolved` proves that a missing implementation is stuck. The identity provider is checked. The client and composition rely on the unfinished program rules.
@@ -49,7 +49,7 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 | C11 | `Vault.start_pool` | Split the initial resource into the empty world, full mask and user resource. |
 | I1 | `Vault.Store.access` | Use lookup, a unique row and mask splitting to return the body and its close wand. |
 | I2 | `Vault.Store.alloc` | Extend the authoritative table, package a closed row and return a handle. |
-| R2 | `wp_bind` | Lift and reflect all active-context steps, preserving all children. |
+| R2 | `lift_bind` | Prove operational sequencing for both extrema at varying parameters. Lift and reflect every active-context step, preserving all children. |
 | R4 | `fupd_wp` | Absorb a same-mask update into a WP. |
 | R5 | `wp_atomic` | Change masks around a non-value whose every successor is a value. |
 | G1 | `Canon.sound` | Prove the least closure productive, then use external coinduction. |
@@ -62,6 +62,8 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 
 | Kind | Declaration | Why the checkpoint is pending |
 |---|---|---|
+| via | `wp_bind` | Unit specialization of R2 at the greatest fixed point |
+| via | `twp_bind` | Unit specialization of R2 at the least fixed point |
 | via | `wp_cut` | R2 |
 | via | `wp_seq_cut` | R2, with the checked pure-step rule |
 | via | `Examples.twice` | Uses `wp_seq_cut` through `wp_apply` |

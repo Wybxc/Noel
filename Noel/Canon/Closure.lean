@@ -14,17 +14,19 @@ structure Entry (L : Language) (A : Type) where
 variable {L : Language} {A I : Type} [BI A] [MaskedUpdate A]
 variable (w : World L A)
 
-def seed (d : I → Entry L A) (q : Query L A) : A :=
-  OrderOps.join fun P => ∃ i, (d i).query = q ∧ (d i).pre = P
+/-- Entries with the same query contribute distinct alternative preconditions. -/
+def seed (d : I → Entry L A) : Family L A :=
+  Fiber.existsAlong (fun i => (d i).query) (fun i => (d i).pre)
 
 /-- A single context with a linear continuation. -/
-def bindLayer (Y : Family L A) (q : Query L A) : A :=
-  someOf fun K : L.Expr → L.Expr => someOf fun e : L.Expr => someOf fun P : L.Val → A =>
-    Connectives.pure (L.IsCtx K ∧ q.expr = K e) ∧ₙ Y ⟨q.mask, e, P⟩ ∗ₙ
-      all fun v => P v -∗ₙ Y ⟨q.mask, K (L.ofVal v), q.post⟩
+def bindLayer (Y : Family L A) : Family L A :=
+  Fiber.existsF (B := L.Expr → L.Expr) (Fiber.existsF (B := L.Expr)
+    (Fiber.existsF (B := L.Val → A) fun ⟨⟨⟨q,K⟩,e⟩,P⟩ =>
+      Connectives.pure (L.IsCtx K ∧ q.expr = K e) ∧ₙ Y ⟨q.mask, e, P⟩ ∗ₙ
+        all fun v => P v -∗ₙ Y ⟨q.mask, K (L.ofVal v), q.post⟩))
 
 def layer (S Y : Family L A) (q : Query L A) : A :=
-  S q ∨ₙ wp w q.mask q.expr q.post ∨ₙ MaskedUpdate.shift q.mask q.mask (Y q) ∨ₙ
+  S q ∨ₙ wp w q.mask q.expr q.post ∨ₙ (Fiber.masked A).run Query.mask Query.mask Y q ∨ₙ
     bindLayer Y q ∨ₙ stepWP w Y q
 
 /-- The least closure only supports proof construction inside the SCC. -/

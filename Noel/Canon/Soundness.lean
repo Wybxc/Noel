@@ -15,12 +15,9 @@ theorem wp_group (d : I → Entry L A)
     (body : ∀ i, (d i).pre ⊢ₙ stepWP w (Canon.sat w (Canon.seed d)) (d i).query)
     (i : I) :
     (d i).pre ⊢ₙ wp w (d i).query.mask (d i).query.expr (d i).query.post := by
-  have h : FP.Below (Canon.seed d) (stepWP w (Canon.sat w (Canon.seed d))) := by
-    intro q
-    apply BI.sExists_elim
-    rintro _ ⟨j, rfl, rfl⟩
-    exact body j
-  exact BI.entails_trans (BI.sExists_intro ⟨i, rfl, rfl⟩)
-    (Canon.sound w (Canon.seed d) h (d i).query)
+  rw [wp_eq]
+  have h : FP.Below (seed d) (stepWP w (sat w (seed d))) :=
+    (Fiber.existsAlong_adj _ _ _).mpr body
+  exact (Fiber.existsAlong_adj _ _ _).mp (sound w (seed d) h) i
 
 end Noel.Canon

@@ -106,6 +106,14 @@ theorem forall_adj (P : Pred Γ A) (Q : Pred (Γ × B) A) :
   ⟨fun h x => BI.all_intro fun y => h (x,y),
     fun h z => Complete.trans (h z.1) (BI.all_elim z.2)⟩
 
+theorem forall_mono {P Q : Pred (Γ × B) A} (h : P ⊢ₙ Q) : forallF P ⊢ₙ forallF Q :=
+  (forall_adj _ _).mp (Complete.trans
+    ((forall_adj (forallF P) P).mpr (fun _ => Complete.refl)) h)
+
+theorem exists_mono {P Q : Pred (Γ × B) A} (h : P ⊢ₙ Q) : existsF P ⊢ₙ existsF Q :=
+  (exists_adj _ _).mpr (Complete.trans h
+    ((exists_adj Q (existsF Q)).mp (fun _ => Complete.refl)))
+
 theorem equal_adj (P : Pred (Γ × B) A) (Q : Pred ((Γ × B) × B) A) :
     Below (equalF P) Q ↔ Below P (pull diagonal Q) := by
   refine ⟨fun h x => Complete.trans (BI.some_intro (F := fun _ : x.2 = x.2 => P x) rfl) (h (diagonal x)), ?_⟩
@@ -123,9 +131,22 @@ theorem forall_bc (f : Δ → Γ) (P : Pred (Γ × B) A) :
 theorem equal_bc (f : Δ → Γ) (P : Pred (Γ × B) A) :
     pull (extend (extend f)) (equalF P) = equalF (pull (extend f) P) := rfl
 
-/-- Direct image by the graph of a substitution, using equality and projection. -/
+/-- A single join keeps the witness and its graph equation together. -/
 def existsAlong (f : Δ → Γ) (P : Pred Δ A) : Pred Γ A :=
-  existsF (pull (fun z : Γ × Δ => ((z.2, f z.2), z.1)) (equalF (pull Prod.fst P)))
+  fun y => join fun a => ∃ x, f x = y ∧ P x = a
+
+/-- Factor direct image through equality and existential projection. -/
+theorem existsAlong_graph (f : Δ → Γ) (P : Pred Δ A) :
+    existsAlong f P =
+      existsF (pull (fun z : Γ × Δ => ((z.2, f z.2), z.1)) (equalF (pull Prod.fst P))) := by
+  funext y
+  change join (fun a => ∃ x, f x = y ∧ P x = a) = someOf (fun x => someOf fun _ : f x = y => P x)
+  apply Complete.antisymm
+  · apply BI.sExists_elim
+    rintro _ ⟨x,h,rfl⟩
+    exact Complete.trans (BI.some_intro (F := fun _ : f x = y => P x) h)
+      (BI.some_intro (F := fun t => someOf fun _ : f t = y => P t) x)
+  · exact BI.some_elim fun x => BI.some_elim fun h => BI.sExists_intro ⟨x,h,rfl⟩
 
 /-- The right adjoint uses a meet over all witnesses for the graph equation. -/
 def forallAlong (f : Δ → Γ) (P : Pred Δ A) : Pred Γ A :=
@@ -133,8 +154,7 @@ def forallAlong (f : Δ → Γ) (P : Pred Δ A) : Pred Γ A :=
 
 theorem existsAlong_adj (f : Δ → Γ) (P : Pred Δ A) (Q : Pred Γ A) :
     Below (existsAlong f P) Q ↔ Below P (pull f Q) := by
-  unfold existsAlong
-  rw [exists_adj]
+  rw [existsAlong_graph, exists_adj]
   constructor
   · intro h x
     exact Complete.trans (BI.some_intro (F := fun _ : f x = f x => P x) rfl) (h (f x,x))

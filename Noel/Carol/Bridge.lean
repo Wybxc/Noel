@@ -193,4 +193,13 @@ scoped instance applyWand (p q : Bool) (P Q P' Q' : A) (m : WandMode)
     [h : IntoWand p q iprop(P -∗ Q) m P' Q'] :
     IntoWand p q (Connectives.wand P Q) m P' Q' := h
 
+/- In an assertion slot the outer quotation is implicit. Bare True and
+False are Lean propositions, so keep their embedding visible. -/
+open Lean PrettyPrinter.Delaborator in
+meta def assertionSyntax (a : Term) : Delab := do
+  match a with
+  | `(iprop(True)) => `(⌜$(mkIdent `True)⌝)
+  | `(iprop(False)) => `(⌜$(mkIdent `False)⌝)
+  | _ => Iris.BI.unpackIprop a
+
 end Noel.Carol

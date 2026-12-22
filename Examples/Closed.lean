@@ -62,11 +62,10 @@ theorem safeCalls (ρ : Code) (f x s : Nat) (code : ∀ y, ρ f y = some (.ret y
     (lang ρ).Safe (.seq (.call f x) (.call f)) s (fun y => y = x) := by
   apply adequacy (Vault.model Memory) (model ρ)
   letI := (Vault.model Memory).updates
-  letI := Local.ofWorld (model ρ)
   let u : Memory := ⟨.one s, .unit⟩
   have hu : RA.valid u := ⟨s, Or.inr rfl, Or.inl rfl⟩
   let p : Nat → PropM := fun y => ⌜y = x⌝
-  have startCall : emp ⊢ WP (f (f x)) { y => p y } :=
+  have startCall : closed (model ρ) => emp ⊢ WP (f (f x)) { y => p y } :=
     BI.entails_trans (BI.pure_intro rfl) (linked (model ρ) f p x code)
   refine ⟨⟨start u, start_valid hu⟩, ?_⟩
   exact BI.sep_right (BI.entails_trans BI.sep_emp.mpr (BI.sep_right startCall))
@@ -77,11 +76,10 @@ theorem totalIdentity (ρ : Code) (f x s : Nat) (code : ∀ y, ρ f y = some (.r
     (lang ρ).Total (.call f x) s (fun y => y = x) := by
   apply total_adequacy (Vault.model Memory) (model ρ)
   letI := (Vault.model Memory).updates
-  letI := Local.ofWorld (model ρ)
   let u : Memory := ⟨.one s, .unit⟩
   have hu : RA.valid u := ⟨s, Or.inr rfl, Or.inl rfl⟩
   let p : Nat → PropM := fun y => ⌜y = x⌝
-  have startCall : emp ⊢ TWP (Expr.call f x) { y => p y } :=
+  have startCall : closed (model ρ) => emp ⊢ TWP (Expr.call f x) { y => p y } :=
     BI.entails_trans (BI.pure_intro rfl) (identityTotal (model ρ) f p code x)
   refine ⟨⟨start u, start_valid hu⟩, ?_⟩
   exact BI.sep_right (BI.entails_trans BI.sep_emp.mpr (BI.sep_right startCall))

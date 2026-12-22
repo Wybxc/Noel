@@ -9,6 +9,41 @@ open scoped Noel.Carol.Local
 variable {s : Signature} {R M : Type} [RA M] [InG s R M] (γ : Name R)
 variable {L : Language} (w : World L (iProp s))
 
+section Display
+variable (N : Namespace) (P Q : iProp s) (E F : CoPset)
+variable {K : Type} [InG s K (Saved Unit)] (k : Name K)
+
+/-- info: inv N (P ∗ □ Q) : iProp s -/
+#guard_msgs in
+#check inv N (P ∗ □ Q)
+
+/-- info: Storable (P ∨ Q) (P ∗ Q) : Prop -/
+#guard_msgs in
+#check Storable (P ∨ Q) (P ∗ Q)
+
+/-- info: saved k (P ∧ □ Q) : iProp s -/
+#guard_msgs in
+#check saved k (P ∧ □ Q)
+
+/-- info: savedPred k fun _x => P ∗ □ Q : iProp s -/
+#guard_msgs in
+#check savedPred k (fun _x : Unit => P ∗ □ Q)
+
+/-- info: inv N (P ={E,F}=∗ Q) : iProp s -/
+#guard_msgs in
+#check inv N (P ={E,F}=∗ Q)
+
+/-- info: ⊢ P ={E,F}=∗ Q : Prop -/
+#guard_msgs in
+#check P ={E,F}=∗ Q
+
+example : inv N (P ={E}=∗ Q) = inv N (P -∗ |={E}=> Q) := rfl
+example : inv N (P ==∗ Q) = inv N (P -∗ |==> Q) := rfl
+example : inv N (¬P) = inv N (P → ⌜False⌝) := rfl
+example : ∀ p : Prop, (¬p) = (p → False) := fun _ => rfl
+
+end Display
+
 /- The carrier is inferred from P even when the signature argument of
 the surrounding operation is still unknown. -/
 example {P Q : iProp s} [Storable P] [Storable Q] : Storable (P ∧ Q) := inferInstance
@@ -17,25 +52,22 @@ example (P : iProp s) [Storable P] : Storable (∀ n : Nat, ⌜n = 0⌝ ∗ P) :
 example (N : Namespace) (P Q : iProp s) :
     inv N (P → Q) ⊢ inv N (P → Q) := by iintro H; iexact H
 
-theorem callback (x : M) (f : L.Expr) (Q : L.Val → iProp s) :
-    letI := Local.ofWorld w
-    let P : iProp s := own γ x ∗ □ WP f { v => Q v }
-    Storable P P := by
-  letI := Local.ofWorld w
-  fail_if_success have _ : Storable (own γ x ∗ □ WP f { v => Q v }) := inferInstance
-  fail_if_success have _ : Storable (WP f { v => Q v }) (WP f { v => Q v }) := inferInstance
-  exact inferInstanceAs (Storable (own γ x ∗ □ WP f { v => Q v })
-    (own γ x ∗ □ WP f { v => Q v }))
+library w where
+  theorem callback (x : M) (f : L.Expr) (Q : L.Val → iProp s) :
+      let P : iProp s := own γ x ∗ □ WP f { v => Q v }
+      Storable P P := by
+    fail_if_success have _ : Storable (own γ x ∗ □ WP f { v => Q v }) := inferInstance
+    fail_if_success have _ : Storable (WP f { v => Q v }) (WP f { v => Q v }) := inferInstance
+    exact inferInstanceAs (Storable (own γ x ∗ □ WP f { v => Q v })
+      (own γ x ∗ □ WP f { v => Q v }))
 
-/- Packing a particular witness does not permit a different callback on release. -/
-example (x : Nat → M) (f : Nat → L.Expr) (Q : L.Val → iProp s) :
-    letI := Local.ofWorld w
-    ∀ n, let P : iProp s := own γ (x n) ∗ □ WP (f n) { v => Q v }
-         Storable P P := by
-  letI := Local.ofWorld w
-  let any : iProp s := ∃ n : Nat, own γ (x n) ∗ □ WP (f n) { v => Q v }
-  fail_if_success have _ : Storable any any := inferInstance
-  exact fun n => callback γ w (x n) (f n) Q
+  /- Packing a particular witness does not permit a different callback on release. -/
+  example (x : Nat → M) (f : Nat → L.Expr) (Q : L.Val → iProp s) :
+      ∀ n, let P : iProp s := own γ (x n) ∗ □ WP (f n) { v => Q v }
+           Storable P P := by
+    let any : iProp s := ∃ n : Nat, own γ (x n) ∗ □ WP (f n) { v => Q v }
+    fail_if_success have _ : Storable any any := inferInstance
+    exact fun n => callback γ w (x n) (f n) Q
 
 example (P : iProp s) : Storable P → Storable P P := by
   fail_if_success have _ : Storable P P := inferInstance

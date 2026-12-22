@@ -107,9 +107,9 @@ section
 variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 /-- Both worlds share a language and carrier. Switching is lexical. -/
 example [Noel.Affine A] (w₁ w₂ : World L A) (e : L.Expr) (R : A) :
-    letI := ofWorld w₁
-    (letI := ofWorld w₂; { R } e { R }) ∗ ({ R } e { R }) ∗ R ⊢ WP e { R } := by
-  letI := ofWorld w₁
+    letI := ofWorld w₁ .closed
+    (closed w₂ => { R } e { R }) ∗ ({ R } e { R }) ∗ R ⊢ WP e { R } := by
+  letI := ofWorld w₁ .closed
   iintro ⟨Hforeign,Hhere,HR⟩
   fail_if_success wp_apply Hforeign using [HR] as x H
   wp_apply Hhere using [HR] as x H

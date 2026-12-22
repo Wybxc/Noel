@@ -16,6 +16,13 @@ local elab "show_library_goal" : tactic => withMainContext do
 variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 variable (w : World L A)
 
+section
+variable (e : L.Expr) (P : A)
+/-- info: closed w => WP e { P } ∗ P : A -/
+#guard_msgs in
+#check closed w => WP e { P } ∗ P
+end
+
 /--
 info:
 □Hf : { P } e @ E { P }
@@ -87,10 +94,10 @@ example (σ : Hypotheses w) (e : L.Expr) (P : A) :
 
 /- An environment outside the binder must not capture either end of a call. -/
 example [Noel.Affine A] (u : World L A) (e : L.Expr) (P : A) (Q : L.Val → A) :
-    letI := Local.ofWorld u
-    library w => (letI := Local.ofWorld u; { P } e { y => Q y }) ∗
+    letI := Local.ofWorld u .closed
+    library w => (closed u => { P } e { y => Q y }) ∗
       ({ P } e { y => Q y }) ∗ P ⊢ WP e { y => Q y } := by
-  letI := Local.ofWorld u
+  letI := Local.ofWorld u .closed
   wp_library
   iintro ⟨Hforeign,Hcurrent,HP⟩
   fail_if_success wp_apply Hforeign using [HP] as v H

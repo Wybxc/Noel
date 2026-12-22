@@ -228,6 +228,11 @@ library w where
   example (e : L.Expr) (P : A) :
       (□ { P } e { P }) ∗ P ⊢ WP e { P } :=
     applyCallback w e P ⊤
+  example (e : L.Expr) (P : A) :
+      (closed w => WP e { P }) ⊢ WP e { P } := by
+    iintro H
+    wp_apply H using [] as v HP
+    iexact HP
 
 closed w where
   example (e : L.Expr) (P : A) :
@@ -237,6 +242,8 @@ closed w where
 
 The term forms `library w => …` and `closed w => …` appear in printed declarations and can be used inside other types. When a provider proves a [named proposition](ModularLibraries.md#uniform-partial-correctness) such as `MapSpec`, `wp_library` opens the quantifier already in the proposition. A generic `[c : Logic]` supplies the current context without a block.
 
+A smaller boundary is sometimes useful. In the last example of the `library` block only the premise is closed. The goal can still use the current assumptions. [The proof-state test](../Tests/Display.lean) keeps `closed` visible on such a premise.
+
 If a declaration omits the environment, Carol reports the missing choice. A completed WP can enter a local proof by `Hypotheses.known`. Exporting a local assumption in the other direction would be unsound. [The scope tests](../Tests/Hypotheses.lean) reject it. TWP always denotes strong termination in the underlying world, independently of pending assumptions.
 
 For a recursive family, `recursive_spec` checks the physical entry step and accepts the library body directly. See [map](../Examples/Map/Client.lean) and [Landin's knot](../Examples/Landin.lean). For a single entry, [the spin loop](../Examples/Shared/SpinLock.lean) and [the CAS retry](../Examples/Counter/Retry.lean) use `loop_spec`. Their induction hypothesis is one boxed triple. Use `iapply IH` without producing a dummy argument. `imod` performs same-mask updates directly. Ordinary clients call uniform theorems directly. The library binder selects any pending hypotheses for recursive proofs.
@@ -244,6 +251,8 @@ For a recursive family, `recursive_spec` checks the physical entry step and acce
 ## How Lean chooses a reading
 
 `□`, `∗`, `-∗` and `⌜…⌝` enter assertion syntax in the local scope. The contents of preconditions, postconditions and entailments are assertions too. Write `: Assertion` or a transparent alias for the active carrier, such as `: PropS`, on a definition whose outermost connective has a Lean meaning, such as `∀`, `→`, `∧` or `∨`. A Lean proposition inside `⌜…⌝` retains its usual meaning. For example, `⌜1 ≤ v ∧ v ≤ 2⌝ ∗ receipt i` combines a pure bound with the worker's receipt.
+
+Write `inv N (P ∗ □ Q)`, `saved k (P ∧ □ Q)` or `Storable (P ∨ Q) P` directly. The [storage display tests](../Tests/Storage.lean) check these application forms. A mask-changing update `|={E,F}=> P` can appear as an assertion. Within an assertion argument `P ={E,F}=∗ Q` means `P -∗ |={E,F}=> Q`. As a standalone proposition it means `⊢ P ={E,F}=∗ Q`.
 
 A definition that mentions resources alone needs no program environment. A known result type carrying Noel's BI lets the same notation work in a resource library.
 

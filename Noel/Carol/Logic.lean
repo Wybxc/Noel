@@ -13,14 +13,14 @@ class Logic where
   [persist : Persistence carrier]
   [updates : MaskedUpdate carrier]
   world : World lang carrier
-  hypotheses : Canon.Hypotheses world := .closed
+  hypotheses : Canon.Hypotheses world
 
 attribute [reducible] Logic.lang Logic.carrier Logic.world Logic.hypotheses
 attribute [instance_reducible] Logic.bi Logic.persist Logic.updates
 attribute [scoped instance] Logic.bi Logic.persist Logic.updates
 
 abbrev ofWorld {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
-    (w : World L A) (σ : Canon.Hypotheses w := .closed) : Logic :=
+    (w : World L A) (σ : Canon.Hypotheses w) : Logic :=
   { lang := L, carrier := A, world := w, hypotheses := σ }
 
 variable [c : Logic]

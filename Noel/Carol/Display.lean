@@ -6,13 +6,15 @@ namespace Noel.Carol.Local
 open Lean Meta PrettyPrinter.Delaborator SubExpr
 
 /- Proof state printing may run without the usual instance cache. -/
-private meta def current : DelabM Lean.Expr := do
+private meta def fromContext (k : MetaM α) : DelabM α := do
   let ctx ← getLCtx
   let locals := ctx.getFVarIds.toList.filterMap fun i =>
     let decl := ctx.get! i
     if decl.binderInfo.isInstImplicit || decl.isLet then some decl else none
-  let some inst ← withLCtx ctx #[] <| withLocalInstances locals
-      (synthInstance? (mkConst ``Logic)) | failure
+  withLCtx ctx #[] <| withLocalInstances locals k
+
+private meta def current : DelabM Lean.Expr := do
+  let some inst ← fromContext (synthInstance? (mkConst ``Logic)) | failure
   return inst
 
 private meta def same (x y : Lean.Expr) : DelabM Unit := do
@@ -172,15 +174,15 @@ foreign judgments explicit, even if the two worlds share a carrier. -/
 meta def printLaw : Delab := do
   guard !(← getPPOption pp.explicit.get)
   let e ← getExpr
-  guard (e.getAppNumArgs == 4 && e.appArg!.isLambda)
+  guard (e.getAppNumArgs == (if e.isAppOf ``closedIn then 5 else 4) && e.appArg!.isLambda)
   let w := e.getAppArgs[2]!
   let name := (← getLCtx).getUnusedName `hyp
   let body ← withAppArg <| withBindingBody' name pure fun h => do
-    let c ← mkAppM ``Local.ofWorld #[w,h]
+    let c ← try Local.fromContext (mkAppM ``Local.ofWorld #[w,h]) catch _ => failure
     withLetDecl `this (mkConst ``Local.Logic) c fun _ => delab
   guard (body.raw.find? fun t => t.isIdent && t.getId == name).isNone
   let world ← withNaryArg 2 delab
-  if e.isAppOf ``closedIn then `(closed $world => $body)
+  if e.isAppOf ``closedIn then `(closed $world => $(← assertionSyntax body))
   else `(library $world => $body)
 
 end Noel.Carol

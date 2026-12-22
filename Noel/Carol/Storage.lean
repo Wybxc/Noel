@@ -89,5 +89,27 @@ meta def printMembership : Delab := do
   let M ← withAppArg <| withNaryArg 0 delab
   `($f $s $R $M)
 
+namespace Local
+
+/- A storage argument expects an assertion. Keep the ordinary application
+printer for the other arguments, implicit parameters and default support. -/
+@[scoped delab app.Noel.inv, scoped delab app.Noel.Storable,
+  scoped delab app.Noel.Ghost.saved, scoped delab app.Noel.Ghost.savedPred,
+  scoped delab app.Noel.Ghost.own]
+meta def printStorage : Delab := whenPPOption getPPNotation do
+  guard !(← getPPOption pp.explicit.get)
+  let e ← getExpr
+  guard (!(e.isAppOf ``Ghost.own) ||
+    (e.getAppNumArgs == 7 && !e.appArg!.isAppOf ``Empty.elim))
+  let `($f $args*) ← delabApp | failure
+  let args ← args.mapIdxM fun i a => do
+    if !e.isAppOf ``Storable && i + 1 != args.size then return a
+    match (a : Term) with
+    | `(fun $x:ident => $b) => `(fun $x => $(← assertionSyntax b))
+    | _ => assertionSyntax a
+  `($f $args*)
+
+end Local
+
 end
 end Noel.Carol

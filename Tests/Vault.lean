@@ -26,15 +26,18 @@ example (P : iProp s) (N : Namespace) :
   imodintro
   iframe #
 
-example {L : Language} (w : World L (iProp s)) (e : L.Expr) (Φ : L.Val → iProp s) :
-    letI := Local.ofWorld w
-    Storable (WP e { v => Φ v }) → Storable (WP e { v => Φ v }) := by
-  letI := Local.ofWorld w
-  fail_if_success have _ : Storable (WP e { v => Φ v }) := inferInstance
-  fail_if_success have _ : Storable (TWP e { v => Φ v }) := inferInstance
-  let nested : iProp s := ⌜True⌝ ∧ WP e { v => Φ v }
-  fail_if_success have _ : Storable nested := inferInstance
-  exact id
+section
+variable {L : Language} (w : World L (iProp s))
+
+library w where
+  example (e : L.Expr) (Φ : L.Val → iProp s) :
+      Storable (WP e { v => Φ v }) → Storable (WP e { v => Φ v }) := by
+    fail_if_success have _ : Storable (WP e { v => Φ v }) := inferInstance
+    fail_if_success have _ : Storable (TWP e { v => Φ v }) := inferInstance
+    let nested : iProp s := ⌜True⌝ ∧ WP e { v => Φ v }
+    fail_if_success have _ : Storable nested := inferInstance
+    exact id
+end
 
 example {R : Type} [RA R] : True := by
   fail_if_success have _ : BILoeb (Assertion R) := inferInstance

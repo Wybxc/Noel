@@ -135,16 +135,14 @@ namespace CarolTests.Nested
 variable [c : Logic] (σ : Canon.Hypotheses c.world) (e : Expr) (P : Assertion)
 /--
 info:
-∗H :
-letI := ofWorld Logic.world;
-{ P } e { P }
+∗H : closed Logic.world => { P } e { P }
 ∗HP : P
 ⊢ WP e { P }
 -/
 #guard_msgs in
 example :
     letI := ofWorld c.world σ
-    (letI := ofWorld c.world; { P } e { P }) ∗ P ⊢ WP e { P } := by
+    (closed c.world => { P } e { P }) ∗ P ⊢ WP e { P } := by
   letI := ofWorld c.world σ
   iintro ⟨H,HP⟩
   show_goal

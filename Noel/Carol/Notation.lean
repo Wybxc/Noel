@@ -12,6 +12,9 @@ scoped macro_rules
   | `($P ∗ $Q) => `(iprop($P ∗ $Q))
   | `($P -∗ $Q) => `(iprop($P -∗ $Q))
   | `(⌜$p⌝) => `(iprop(⌜$p⌝))
+  | `(|==> $P) => `(iprop(|==> $P))
+  | `(|={$E}=> $P) => `(iprop(|={$E}=> $P))
+  | `(|={$E,$F}=> $P) => `(iprop(|={$E,$F}=> $P))
 
 section
 open Lean Elab Term
@@ -43,6 +46,10 @@ scoped elab "noel_choice% " obj:term:max ordinary:term:max : term <= ty => do
 scoped macro_rules
   | `($P ∧ $Q) => `(noel_choice% iprop($P ∧ $Q) (And $P $Q))
   | `($P ∨ $Q) => `(noel_choice% iprop($P ∨ $Q) (Or $P $Q))
+  | `($P ==∗ $Q) => `(noel_choice% iprop($P ==∗ $Q) (⊢ $P ==∗ $Q))
+  | `($P ={$E}=∗ $Q) => `(noel_choice% iprop($P ={$E}=∗ $Q) (⊢ $P ={$E}=∗ $Q))
+  | `($P ={$E,$F}=∗ $Q) => `(noel_choice% iprop($P ={$E,$F}=∗ $Q) (⊢ $P ={$E,$F}=∗ $Q))
+  | `(¬$P) => `(noel_choice% iprop(¬$P) (Not $P))
 end
 
 variable [c : Logic]
@@ -104,10 +111,10 @@ abbrev libraryIn {L : Language} {A : Type} (w : World L A)
     (goal : [Canon.Hypotheses w] → Sort u) : Sort u :=
   ∀ [h : Canon.Hypotheses w], @goal h
 
-/-- Fix the empty context at a semantic boundary. The local instance also
-controls calls to other libraries inside the statement. -/
-abbrev closedIn {L : Language} {A : Type} (w : World L A)
-    (goal : [Canon.Hypotheses w] → Sort u) : Sort u :=
+/-- Select completed WP for a whole law or for one assertion in a
+larger specification. Calls inside the expression use that same choice. -/
+abbrev closedIn {L : Language} {A : Type} (w : World L A) {α : Sort u}
+    (goal : [Canon.Hypotheses w] → α) : α :=
   @goal .closed
 
 scoped macro "library " w:term:max " => " goal:term : term =>
@@ -139,7 +146,7 @@ private meta def bindDeclaration (w : Term) (isClosed : Bool)
   -- Keep implicit binders in the supplied lambda. Without @, Lean can
   -- insert another implicit lambda in front of the local instance.
   let result ← if isClosed then
-    `(@(letI : Canon.Hypotheses $w := .closed; @(letI := Local.ofWorld $w; $body)))
+    `(@(letI : Canon.Hypotheses $w := .closed; @(letI := Local.ofWorld $w .closed; $body)))
     else
       `(fun [h : Canon.Hypotheses $w] => @(letI := Local.ofWorld $w h; $body))
   return (← bindLaw w isClosed claim, result)

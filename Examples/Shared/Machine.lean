@@ -327,6 +327,59 @@ theorem own_auth_frag_eq {a b : Nat} :
     V.own (auth .word a) ∗ₙ pt b ⊢ₙ Connectives.pure (a = b) :=
   own_auth_frag_eq_at .word a b
 
+theorem frag_frag_conflict (sl : Slot) (a b : Nat) :
+    V.own (frag sl a) ∗ₙ V.own (frag sl b) ⊢ₙ Connectives.pure False := by
+  intro r hr
+  have hv1 : Vault.Valid (userRes (frag sl a)) :=
+    valid_userRes (valid_frag sl a)
+  have hv2 : Vault.Valid (userRes (frag sl b)) :=
+    valid_userRes (valid_frag sl b)
+  have hSep := Vault.own_sep (U := User) hv1 hv2
+  have hEqUser : RA.op (frag sl a) (frag sl b) = single sl ⟨.unit, .conflict⟩ := by
+    funext j
+    by_cases hj : j = sl
+    · subst j
+      have h1 : (frag sl a) sl = ⟨.unit, .one a⟩ := by simp [frag, single]
+      have h2 : (frag sl b) sl = ⟨.unit, .one b⟩ := by simp [frag, single]
+      have h3 : (single sl (⟨.unit, .conflict⟩ : Memory)) sl = ⟨.unit, .conflict⟩ := by
+        simp [single]
+      change RA.op ((frag sl a) sl) ((frag sl b) sl) =
+        (single sl (⟨.unit, .conflict⟩ : Memory)) sl
+      rw [h1, h2, h3]
+      rfl
+    · have h1 : (frag sl a) j = RA.unit := by simp [frag, single, hj]
+      have h2 : (frag sl b) j = RA.unit := by simp [frag, single, hj]
+      have h3 : (single sl (⟨.unit, .conflict⟩ : Memory)) j = RA.unit := by
+        simp [single, hj]
+      change RA.op ((frag sl a) j) ((frag sl b) j) =
+        (single sl (⟨.unit, .conflict⟩ : Memory)) j
+      rw [h1, h2, h3]
+      change RA.op (RA.unit : Memory) RA.unit = RA.unit
+      exact RA.unit_r _
+  have h' : (Assertion.own (RA.op (userRes (frag sl a)) (userRes (frag sl b)))).holds r := by
+    rw [← hSep]
+    exact hr
+  have hExt : Extends (RA.op (userRes (frag sl a)) (userRes (frag sl b))) r.val := h'
+  have hEqRes : RA.op (userRes (frag sl a)) (userRes (frag sl b)) =
+      userRes (single sl ⟨.unit, .conflict⟩) := by
+    rw [userRes_op]
+    exact congrArg userRes hEqUser
+  obtain ⟨f, hf⟩ := hExt
+  have hValA : Vault.Valid
+      (RA.op (userRes (frag sl a)) (userRes (frag sl b))) := by
+    have hv := r.property
+    rw [← hf] at hv
+    exact RA.valid_left hv
+  have hVal : Vault.Valid (userRes (single sl ⟨.unit, .conflict⟩)) := by
+    rwa [hEqRes] at hValA
+  have hslotMem := hVal.1 sl
+  have hslot : RA.valid (⟨.unit, .conflict⟩ : Memory) := by
+    simpa [single] using hslotMem
+  change ∃ n, permits (Vault.Exclusive.merge .unit .unit) n ∧
+    permits (Vault.Exclusive.merge .conflict .unit) n at hslot
+  obtain ⟨n, _, hv⟩ := hslot
+  simp [permits, Vault.Exclusive.merge] at hv
+
 theorem own_auth_frag_op (a b : Nat) :
     (V.own (auth .word a) ∗ₙ pt b) =
       Assertion.own (userRes (single .word ⟨.one a, .one b⟩)) := by

@@ -55,6 +55,16 @@ def world (ρ : Code) : World (lang ρ) PropS where
   state n := V.own (auth .word n)
   forkPost _ := Connectives.emp
 
+/-- A linked client chooses the code table once for all closed contracts.
+Primitive rules below still take a code table independently of Carol. -/
+class Program where
+  code : Code
+
+abbrev machine [p : Program] : Carol.Local.Logic :=
+  Carol.Local.ofWorld (world p.code)
+
+attribute [scoped instance] machine
+
 variable {ρ : Code} {E : CoPset}
 
 theorem loadAtomic : (lang ρ).Atomic .load where

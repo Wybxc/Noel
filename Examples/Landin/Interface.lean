@@ -4,14 +4,17 @@ import Examples.Shared.Machine
 reference, the descriptor and the recursive entry are all private to the provider. -/
 namespace Noel.Shared.Landin
 open Cell Iris.BI Iris.Std Noel.Carol
+open scoped Noel.Carol.Local
 
-abbrev Zero (ρ : Code) (f : Nat) : PropS :=
-  iprop(□ ∀ n, SPEC[world ρ] { emp } (Expr.call f n) {{ v, ⌜v = 0⌝ }})
+variable [p : Program]
+
+abbrev ReturnsZero (f : Nat) : PropS :=
+  □ ∀ n, { emp } (Expr.call f n) { v => ⌜v = 0⌝ }
 
 def dispatch (n : Nat) : Expr := .seq .load fun g => .call g n
 
-theorem applyLoaded {ρ : Code} (n : Nat) :
-    WP[world ρ] Expr.load {{ Zero ρ }} ⊢ WP[world ρ] (dispatch n) {{ v, ⌜v = 0⌝ }} := by
+theorem applyLoaded (n : Nat) :
+    WP Expr.load { f => ReturnsZero f } ⊢ WP (dispatch n) { v => ⌜v = 0⌝ } := by
   unfold dispatch
   iintro Hread
   wp_apply Hread using [] as g #Hcall

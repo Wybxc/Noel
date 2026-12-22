@@ -3,13 +3,14 @@ import Examples.Landin
 
 namespace Noel.Tests.Modularity
 open Shared Cell Iris.Std Iris.BI Noel.Carol
+open scoped Noel.Carol.Local
 
 /- A worker cannot discharge the other worker's precondition. The child's
 ticket is also gone from the parent after the successful tactic. -/
 open Shared.Counter in
-example {ρ : Code} {tag : Nat} (code : ρ tag 0 = some (loop tag)) :
+example [p : Program] {tag : Nat} (code : p.code tag 0 = some (loop tag)) :
     shared ∗ ticket true ∗ ticket false ⊢
-      WP[world ρ] (race tag) {{ v, ⌜1 ≤ v ∧ v ≤ 2⌝ }} := by
+      WP (race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
   unfold race
   iintro ⟨#Hs,Ht,Hf⟩
   fail_if_success wp_apply (child code) using [Hf] as z _

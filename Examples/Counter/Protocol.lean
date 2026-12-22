@@ -5,22 +5,21 @@ import Examples.Shared.Machine
 their authoritative contributions to the physical word. -/
 namespace Noel.Shared.Counter
 open Cell Iris.Std Iris.BI Noel.Carol
+open scoped Noel.Carol.Local
 
 def ns : Namespace := nroot.@(30 : Nat)
 
 abbrev bits (a b : Nat) : PropS :=
-  iprop(V.own (auth (.worker false) a) ∗ V.own (auth (.worker true) b))
+  V.own (auth (.worker false) a) ∗ V.own (auth (.worker true) b)
 
 abbrev row : PropS :=
-  iprop(∃ a b : Nat, ⌜a ≤ 1 ∧ b ≤ 1⌝ ∗ pt (a+b) ∗ bits a b)
+  ∃ a b : Nat, ⌜a ≤ 1 ∧ b ≤ 1⌝ ∗ pt (a+b) ∗ bits a b
 
-abbrev shared : PropS := iprop(□ V.inv ns row)
+abbrev shared : PropS := □ V.inv ns row
 abbrev ticket (i : Bool) : PropS := V.own (frag (.worker i) 0)
 abbrev receipt (i : Bool) : PropS := V.own (frag (.worker i) 1)
-abbrev ready (i : Bool) : PropS := iprop(shared ∗ ticket i)
-abbrev done (i : Bool) (v : Nat) : PropS := iprop(⌜1 ≤ v ∧ v ≤ 2⌝ ∗ receipt i)
-
-variable {ρ : Code} {tag : Nat}
+abbrev ready (i : Bool) : PropS := shared ∗ ticket i
+abbrev done (i : Bool) (v : Nat) : PropS := ⌜1 ≤ v ∧ v ≤ 2⌝ ∗ receipt i
 
 theorem make : pt 0 ∗ bits 0 0 ⊢ |={⊤}=> shared := by
   have pack : pt 0 ∗ bits 0 0 ⊢ row := by
@@ -39,8 +38,10 @@ theorem mark (i : Bool) (a b : Nat) (h : a ≤ 1 ∧ b ≤ 1) (E : CoPset) :
         (if i then x = a ∧ y = 1 else x = 1 ∧ y = b)⌝ ∗ bits x y ∗ receipt i := by
   sorry -- GAP K1
 
+variable [p : Program] {tag : Nat}
+
 theorem readRow (E : CoPset) :
-    row ∗ emp ⊢ WP[world ρ,E] Expr.load {{ _, row ∗ emp }} := by
+    row ∗ emp ⊢ WP Expr.load @ E { row ∗ emp } := by
   iintro ⟨⟨%a,%b,%h,Hp,Hb⟩,_⟩
   wp_apply (read (a+b)) using [Hp] as v ⟨_,Hp⟩
   isplitr []
@@ -50,11 +51,11 @@ theorem readRow (E : CoPset) :
     exact h
   iempintro
 
-theorem snapshot (i : Bool) : ready i ⊢ WP[world ρ] Expr.load {{ _, ready i }} := by
-  have load : shared ⊢ WP[world ρ] Expr.load {{ _, emp }} := by
+theorem snapshot (i : Bool) : ready i ⊢ WP Expr.load { ready i } := by
+  have load : shared ⊢ WP Expr.load { emp } := by
     iintro #Hs
-    iapply (S.atomicInv (world ρ) (Vault.store_valid User) CoPset.subseteq_top
-      row loadAtomic iprop(emp) (fun _ => iprop(emp)) (readRow _))
+    iapply (S.atomicInv (world p.code) (Vault.store_valid User) CoPset.subseteq_top
+      row loadAtomic emp (fun _ => emp) (readRow _))
     iframe #
     all_goals iempintro
   iintro ⟨#Hs,Ht⟩
@@ -69,7 +70,7 @@ abbrev exchange (i : Bool) (n seen : Nat) : PropS :=
 snapshot may be stale. Only the equal branch spends the ticket. -/
 theorem casRow (E : CoPset) (i : Bool) (n : Nat) :
     row ∗ ticket i ⊢
-      WP[world ρ,E] (Expr.cas n (n + 1)) {{ seen, row ∗ exchange i n seen }} := by
+      WP (Expr.cas n (n + 1)) @ E { seen => row ∗ exchange i n seen } := by
   iintro ⟨⟨%a,%b,%h,Hp,Hb⟩,Ht⟩
   by_cases he : a + b = n
   · subst n
@@ -104,9 +105,9 @@ theorem casRow (E : CoPset) (i : Bool) (n : Nat) :
     iexact Ht
 
 theorem attempt (i : Bool) (n : Nat) :
-    ready i ⊢ WP[world ρ] (Expr.cas n (n + 1)) {{ outcome (ready i) (done i) n }} := by
-  have step : V.inv ns row ∗ ticket i ⊢ WP[world ρ] (Expr.cas n (n + 1)) {{ exchange i n }} :=
-    S.atomicInv (world ρ) (Vault.store_valid User) CoPset.subseteq_top row
+    ready i ⊢ WP (Expr.cas n (n + 1)) { v => outcome (ready i) (done i) n v } := by
+  have step : V.inv ns row ∗ ticket i ⊢ WP (Expr.cas n (n + 1)) { v => exchange i n v } :=
+    S.atomicInv (world p.code) (Vault.store_valid User) CoPset.subseteq_top row
       (casAtomic n (n+1)) (ticket i) (exchange i n) (casRow _ i n)
   iintro ⟨#Hs,Ht⟩
   wp_apply step using [Ht] as v H
@@ -118,8 +119,8 @@ theorem attempt (i : Bool) (n : Nat) :
     isimp only [exchange, if_neg he] at H
     iframe ∗ #
 
-theorem worker (i : Bool) (code : ρ tag 0 = some (loop tag)) :
-    shared ∗ ticket i ⊢ WP[world ρ] (Expr.call tag 0) {{ done i }} :=
+theorem worker (i : Bool) (code : p.code tag 0 = some (loop tag)) :
+    shared ∗ ticket i ⊢ WP (Expr.call tag 0) { v => done i v } :=
   increment (R := ready i) ⟨snapshot i,attempt i⟩ code
 
 end Noel.Shared.Counter

@@ -5,18 +5,20 @@ import Examples.Recursion
 a fork. The callback theorem is the only dependency on the callback code. -/
 namespace Noel.Shared.LinkedLock
 open Cell SpinLock LockClient Iris.Std Iris.BI Noel.Carol
+open scoped Noel.Carol.Local
 
-variable {ρ : Code} {tag : Nat}
+section
+variable [p : Program] {tag : Nat}
 
 def race (tag : Nat) (f : Expr) : Expr :=
   .seq (.fork (withLock tag f)) fun _ => withLock tag f
 
-theorem child (f : Expr) (code : ρ tag 0 = some (spin tag)) :
-    isLock (content ρ f) ⊢ WP[world ρ] (Expr.fork (withLock tag f)) {{ v, ⌜v = 0⌝ }} :=
+theorem child (f : Expr) (code : p.code tag 0 = some (spin tag)) :
+    isLock (content f) ⊢ WP (Expr.fork (withLock tag f)) { v => ⌜v = 0⌝ } :=
   Complete.trans (invoke f code) (spawn (withLock tag f))
 
-theorem parallel (f : Expr) (code : ρ tag 0 = some (spin tag)) :
-    isLock (content ρ f) ⊢ WP[world ρ] (race tag f) {{ _, ⌜True⌝ }} := by
+theorem parallel (f : Expr) (code : p.code tag 0 = some (spin tag)) :
+    isLock (content f) ⊢ WP (race tag f) { ⌜True⌝ } := by
   unfold race
   iintro #HL
   wp_apply (child f code) using [] as v _
@@ -26,6 +28,7 @@ theorem parallel (f : Expr) (code : ρ tag 0 = some (spin tag)) :
 
 def initial : User := RA.op (frag .word 0) (RA.op (frag .ticket 1) (frag .payload 1))
 
+omit p in
 theorem valid : RA.valid (RA.op (auth .word 0) initial) := by
   intro i
   cases i with
@@ -33,14 +36,15 @@ theorem valid : RA.valid (RA.op (auth .word 0) initial) := by
   | worker _ => exact ⟨0,Or.inl rfl,Or.inl rfl⟩
   | _ => exact ⟨1,Or.inl rfl,Or.inr rfl⟩
 
-theorem run (f : Expr) (code : ρ tag 0 = some (spin tag))
-    (callback : dataWord ⊢ WP[world ρ] f {{ _, dataWord }}) :
-    V.own initial ⊢ WP[world ρ] (race tag f) {{ _, ⌜True⌝ }} := by
+theorem run (f : Expr) (code : p.code tag 0 = some (spin tag))
+    (callback : dataWord ⊢ WP f { dataWord }) :
+    V.own initial ⊢ WP (race tag f) { ⌜True⌝ } := by
   have split : V.own initial ⊢ pt 0 ∗ locked ∗ dataWord :=
     Complete.trans (splitOwn _ _) (Noel.BI.sep_right (splitOwn _ _))
-  have pack : dataWord ⊢ content ρ f := by
+  have pack : dataWord ⊢ content f := by
     iintro Hd
     iunfold content
+    iunfold contentAt
     iframe
     imodintro
     iintro H
@@ -56,6 +60,8 @@ theorem run (f : Expr) (code : ρ tag 0 = some (spin tag))
   iapply (parallel f code)
   iexact HL
 
+end
+
 /-- The lock lives at tag zero. The callback lives at tag one and performs
 an increment after each recursive call. -/
 def table : Code
@@ -64,8 +70,10 @@ def table : Code
   | 1, n+1 => some (.seq (.call 1 n) Cell.increment)
   | _, _ => none
 
+local instance : Program := ⟨table⟩
+
 theorem callback (n : Nat) :
-    dataWord ⊢ WP[world table] (Expr.call 1 n) {{ _, dataWord }} := by
+    dataWord ⊢ WP (Expr.call 1 n) { dataWord } := by
   iintro Hd
   wp_apply (nonTail (world table) 1 dataWord rfl (fun _ => rfl) n) using [Hd] as y ⟨_,Hd⟩
   iexact Hd

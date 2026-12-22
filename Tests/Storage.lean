@@ -24,18 +24,22 @@ example (P : A) : V.Storable P → V.Storable P := by
   fail_if_success have _ : V.Storable P := inferInstance
   exact id
 
+open scoped Noel.Carol.Local
+
 open Shared Shared.SpinLock Cell in
-example {ρ : Code} (P : PropS) :
-    isLock P ∗ locked ∗ P ⊢ WP[world ρ] (Expr.store 0) {{ _, emp }} := by
+example [p : Program] (P : PropS) :
+    isLock P ∗ locked ∗ P ⊢ WP (Expr.store 0) { emp } := by
   iintro ⟨#HL,Ht,HP⟩
   fail_if_success wp_apply (release P) using [HP] as v Hv
   wp_apply (release P) using [Ht HP] as v Hv
   iexact Hv
 
 open Shared Shared.SpinLock Shared.LockClient Cell in
-example {ρ : Code} {tag : Nat} (σ : Canon.Stage (world ρ)) (f : Expr)
-    (code : ρ tag 0 = some (spin tag)) :
-    isLock (contentAt σ f) ⊢ WP[σ] (withLock tag f) {{ _, emp }} := by
+example [p : Program] {tag : Nat} (σ : Canon.Stage (world p.code)) (f : Expr)
+    (code : p.code tag 0 = some (spin tag)) :
+    letI := Local.ofStage σ
+    isLock (contentAt σ f) ⊢ WP (withLock tag f) { emp } := by
+  letI := Local.ofStage σ
   iintro #HL
   fail_if_success wp_apply (invoke f code) using [] as v H
   wp_apply (invokeAt σ f code) using [] as v H

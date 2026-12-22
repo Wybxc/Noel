@@ -3,6 +3,7 @@ import Examples.Map.Interface
 /-! The only structural recursion in the library is on the list spine. -/
 namespace Noel.Traversal
 open Iris.BI Iris.Std Noel.Carol Noel.Canon
+open scoped Noel.Carol.Local
 
 def traverse (f : Tree → Expr) : List Tree → Expr
   | [] => .ret (.node [])
@@ -13,6 +14,7 @@ variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.Affine A]
 
 theorem traverse_spec (w : World (lang traverse) A) : MapSpec traverse w := by
   intro σ f g R xs
+  letI := Local.ofStage σ
   induction xs with
   | nil =>
     rw [traverse]

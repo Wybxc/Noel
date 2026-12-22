@@ -71,16 +71,19 @@ theorem entry (m : MapOp) (t : Tree) :
     cases h
     exact ⟨rfl, rfl, rfl⟩
 
-variable {m : MapOp} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
-variable {w : World (lang m) A}
+open scoped Noel.Carol.Local
 
-/-- The premise is re-usable. Its input R remains linear. -/
-abbrev Callback (σ : Stage w) (f : Tree → Expr) (g : Tree → Tree) (R : A) : A :=
-  iprop(□ ∀ x, SPEC[σ] { R } (f x) {{ y, ⌜y = g x⌝ ∗ R }})
+/-- The callback is reusable. Its input R remains linear. -/
+abbrev Callback [c : Local.Logic] (f : Local.Val → Local.Expr)
+    (g : Local.Val → Local.Val) (R : Local.Assertion) : Local.Assertion :=
+  □ ∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }
 
-/-- Both the callback and the operation use the same proof stage. -/
+variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+
+/-- The provider can be used in any stage. Both calls use that stage. -/
 def MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
   ∀ (σ : Stage w) (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
-    Callback σ f g R ∗ R ⊢ WP[σ] (m f xs) {{ t, ⌜t = Tree.node (xs.map g)⌝ ∗ R }}
+    letI := Local.ofStage σ
+    Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
 
 end Noel.Traversal

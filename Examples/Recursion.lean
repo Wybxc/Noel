@@ -7,6 +7,7 @@ recursive premise comes from the group seed after the entry step. -/
 namespace Noel.Cell
 open Iris.BI Iris.Std Noel.Carol
 open Noel.Canon
+open scoped Noel.Carol.Local
 
 def increment (v : Nat) : Expr := .ret (v + 1)
 
@@ -64,7 +65,8 @@ theorem nonTailBody (zero : ρ f 0 = some (.ret 0))
 /-- Export the ordinary WP. Only this last call needs group soundness. -/
 theorem nonTail (zero : ρ f 0 = some (.ret 0))
     (succ : ∀ n, ρ f (n + 1) = some (.seq (.call f n) increment)) (n : Nat) :
-    R ⊢ WP[w] (Expr.call f n) {{ v, ⌜v = n⌝ ∧ R }} :=
+    letI := Local.ofWorld w
+    R ⊢ WP (Expr.call f n) { v => ⌜v = n⌝ ∧ R } :=
   wp_group w (nonTailSpec ρ f R) (nonTailBody w f R zero succ) n
 
 end Noel.Cell

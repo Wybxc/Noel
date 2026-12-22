@@ -24,6 +24,11 @@ abbrev ofWorld {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpda
     (w : World L A) (σ : Canon.Stage w := .closed) : Logic :=
   { lang := L, carrier := A, world := w, stage := σ }
 
+/-- Rebind the interpretation at a recursive provider boundary. -/
+abbrev ofStage {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+    {w : World L A} (σ : Canon.Stage w) : Logic :=
+  ofWorld w σ
+
 variable [c : Logic]
 abbrev Assertion := c.carrier
 abbrev Val := c.lang.Val

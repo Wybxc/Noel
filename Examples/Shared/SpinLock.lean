@@ -4,6 +4,7 @@ import Examples.Shared.Machine
 once. Neither acquiring nor releasing requires a representation argument. -/
 namespace Noel.Shared.SpinLock
 open Cell Iris.Std Iris.BI Noel.Carol Noel.Canon
+open scoped Noel.Carol.Local
 
 def ns : Namespace := nroot.@(10 : Nat)
 abbrev locked : PropS := V.own (frag .ticket 1)
@@ -12,9 +13,9 @@ def body (c : Vault.Formula User) : Vault.Formula User :=
   .disj (.sep (ptCode 0) (.sep (.own (frag .ticket 1)) c)) (ptCode 1)
 
 abbrev isLock (P : PropS) : PropS :=
-  iprop(□ V.withCode P (fun c => V.token ns (body c)))
+  □ V.withCode P (fun c => V.token ns (body c))
 
-variable {ρ : Code} (P : PropS)
+variable (P : PropS)
 
 /-- Register a preallocated free word. The unique ticket starts inside. -/
 theorem make [pack : V.Storable P] :
@@ -34,18 +35,20 @@ theorem make [pack : V.Storable P] :
   iframe #
 
 abbrev acquired (seen : Nat) : PropS :=
-  if seen = 0 then iprop(locked ∗ P) else iprop(emp)
+  if seen = 0 then (locked ∗ P) else emp
+
+variable [p : Program]
 
 /-- Only the successful branch takes the key and decodes the contents.
 The failed branch leaves the entire invariant in place. -/
 theorem takeStep (c : Vault.Formula User) (E : CoPset)
-    (yes : pt 0 ⊢ WP[world ρ,E] (Expr.cas 0 1) {{ r, ⌜r = 0⌝ ∗ pt 1 }})
-    (no : pt 1 ⊢ WP[world ρ,E] (Expr.cas 0 1) {{ r, ⌜r = 1⌝ ∗ pt 1 }}) :
+    (yes : pt 0 ⊢ WP (Expr.cas 0 1) @ E { r => ⌜r = 0⌝ ∗ pt 1 })
+    (no : pt 1 ⊢ WP (Expr.cas 0 1) @ E { r => ⌜r = 1⌝ ∗ pt 1 }) :
     V.denote (body c) ∗ V.codec P c ⊢
-      WP[world ρ,E] (Expr.cas 0 1) {{ r, V.denote (body c) ∗ acquired P r }} := by
+      WP (Expr.cas 0 1) @ E { r => V.denote (body c) ∗ acquired P r } := by
   sorry -- GAP L1
 
-theorem tryAcquire : isLock P ⊢ WP[world ρ] (Expr.cas 0 1) {{ acquired P }} := by
+theorem tryAcquire : isLock P ⊢ WP (Expr.cas 0 1) { v => acquired P v } := by
   iintro #HL
   icases HL with ⟨%c,HC,Hi⟩
   iapply (openAtomic ns (body c) (casAtomic 0 1) (V.codec P c) (acquired P)
@@ -55,9 +58,11 @@ theorem tryAcquire : isLock P ⊢ WP[world ρ] (Expr.cas 0 1) {{ acquired P }} :
 def spin (tag : Nat) : Expr :=
   .seq (.cas 0 1) fun v => if v = 0 then .ret 0 else .call tag 0
 
-theorem spinBody (tag : Nat) (σ : Stage (world ρ)) :
-    (□ ∀ _u : Unit, SPEC[σ] { isLock P } (Expr.call tag 0) {{ _, locked ∗ P }}) ∗ isLock P ⊢
-      WP[σ] (spin tag) {{ _, locked ∗ P }} := by
+theorem spinBody (tag : Nat) (σ : Stage (world p.code)) :
+    letI := Local.ofStage σ
+    (□ ∀ _u : Unit, { isLock P } (Expr.call tag 0) { locked ∗ P }) ∗ isLock P ⊢
+      WP (spin tag) { locked ∗ P } := by
+  letI := Local.ofStage σ
   unfold spin
   iintro ⟨#IH,#HL⟩
   wp_apply (tryAcquire P) using [] as v Hv
@@ -70,26 +75,26 @@ theorem spinBody (tag : Nat) (σ : Stage (world ρ)) :
     iapply IH $$ %()
     iframe #
 
-theorem acquire {tag : Nat} (code : ρ tag 0 = some (spin tag)) :
-    isLock P ⊢ WP[world ρ] (Expr.call tag 0) {{ _, locked ∗ P }} :=
-  recursive (world ρ) ⊤ (fun _ : Unit => .call tag 0) (fun _ => spin tag)
-    (fun _ => isLock P) (fun _ _ => iprop(locked ∗ P)) (fun _ => entry code)
+theorem acquire {tag : Nat} (code : p.code tag 0 = some (spin tag)) :
+    isLock P ⊢ WP (Expr.call tag 0) { locked ∗ P } :=
+  recursive (world p.code) ⊤ (fun _ : Unit => .call tag 0) (fun _ => spin tag)
+    (fun _ => isLock P) (fun _ _ => locked ∗ P) (fun _ => entry code)
     (fun σ _ => spinBody P tag σ) ()
 
 /-- The free branch contradicts exclusive ticket ownership. In the held
 branch, encode P and put both the ticket and the payload back. -/
 theorem putStep (c : Vault.Formula User) (E : CoPset)
-    (store : pt 1 ⊢ WP[world ρ,E] (Expr.store 0) {{ r, ⌜r = 0⌝ ∗ pt 0 }}) :
+    (store : pt 1 ⊢ WP (Expr.store 0) @ E { r => ⌜r = 0⌝ ∗ pt 0 }) :
     V.denote (body c) ∗ (V.codec P c ∗ locked ∗ P) ⊢
-      WP[world ρ,E] (Expr.store 0) {{ _, V.denote (body c) ∗ emp }} := by
+      WP (Expr.store 0) @ E { V.denote (body c) ∗ emp } := by
   sorry -- GAP L2
 
 theorem release :
-    isLock P ∗ locked ∗ P ⊢ WP[world ρ] (Expr.store 0) {{ _, emp }} := by
+    isLock P ∗ locked ∗ P ⊢ WP (Expr.store 0) { emp } := by
   iintro ⟨#HL,Ht,HP⟩
   icases HL with ⟨%c,HC,Hi⟩
-  iapply (openAtomic ns (body c) (storeAtomic 0) iprop(V.codec P c ∗ locked ∗ P)
-    (fun _ => iprop(emp)) (putStep P c _ (write 1 0)))
+  iapply (openAtomic ns (body c) (storeAtomic 0) (V.codec P c ∗ locked ∗ P)
+    (fun _ => emp) (putStep P c _ (write 1 0)))
   iframe
 
 end Noel.Shared.SpinLock

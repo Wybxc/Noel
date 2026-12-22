@@ -1,6 +1,6 @@
 # Modular higher-order specifications
 
-The design separates **what may enter a shared row** from **when a recursive specification may be used**. Only the provider that crosses one of these boundaries needs the corresponding evidence. The public form of a completed specification remains `SPEC[w] { P } e {{ v, Q v }}`.
+The design separates **what may enter a shared row** from **when a recursive specification may be used**. Only the provider that crosses one of these boundaries needs the corresponding evidence. A caller writes `{ P } e { v => Q v }`. Each language supplies the interpretation of the call. For example, the [shared machine](../Examples/Shared/Machine.lean) uses `[p : Program]` to pick a code table for the whole module. Entry proofs inspect `p.code`. Calling the resulting specification needs no world argument.
 
 | Boundary | Provider writes | Client receives |
 |---|---|---|
@@ -9,21 +9,27 @@ The design separates **what may enter a shared row** from **when a recursive spe
 | [Recursive pointer](#a-recursive-pointer-stored-in-a-reference) | A finite descriptor and a guarded realization theorem | The loaded callback specification |
 | [CAS](#two-workers-and-a-retrying-counter) | Read and attempt contracts for a linear resource | A retrying increment and a fork rule with an explicit child obligation |
 
-The [executable checks](#running-the-programs) exercise both successful paths and deliberate mistakes. The [ledger](ProofStatus.md) tracks the separate mechanization work.
+[Proof-state snapshots](../Tests/ExperimentDisplay.lean) check the printed callback, lock, loaded function and worker goals in Lean. The [executable checks](#running-the-programs) exercise both successful paths and deliberate mistakes. The [ledger](ProofStatus.md) tracks the separate mechanization work.
 
 ## Recursive callbacks through a separate map library
 
 Consider `copy (node xs)`. Its only entry step invokes `map copy xs`. To prove the call by a library theorem, the theorem must accept a specification of `copy` before that specification has been exported. Feeding a local recursive assumption to a theorem demanding the final WP would be circular.
 
-The [library interface](../Examples/Map/Interface.lean) quantifies over one proof stage `σ : Stage w`. The callback and the library conclusion use the same stage. The only change to ordinary specification syntax is the argument in brackets.
+The [library interface](../Examples/Map/Interface.lean) quantifies over one proof stage `σ : Stage w`. The callback and the library conclusion use the same stage. The single `letI` selects the interpretation of every contract in the statement.
 
 ```lean
-abbrev Callback (σ : Stage w) (f : Tree → Expr) (g : Tree → Tree) (R : A) : A :=
-  iprop(□ ∀ x, SPEC[σ] { R } (f x) {{ y, ⌜y = g x⌝ ∗ R }})
+/-- The callback is reusable. Its input R remains linear. -/
+abbrev Callback [c : Local.Logic] (f : Local.Val → Local.Expr)
+    (g : Local.Val → Local.Val) (R : Local.Assertion) : Local.Assertion :=
+  □ ∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }
 
+variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+
+/-- The provider can be used in any stage. Both calls use that stage. -/
 def MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
   ∀ (σ : Stage w) (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
-    Callback σ f g R ∗ R ⊢ WP[σ] (m f xs) {{ t, ⌜t = Tree.node (xs.map g)⌝ ∗ R }}
+    letI := Local.ofStage σ
+    Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
 ```
 
 [Canon.Stage](../Noel/Canon/Stage.lean) has two instantiations of this single rule. At `closed` the claim reduces to ordinary WP. At `under S` the claim is membership in the least closure `sat w S`. A provider uses return, certified steps, completed specifications and linear sequencing in either case. In a local cut, the main residual is plugged back into the evaluation context. A single continuation is retained. The local closure already contains this layer.
@@ -59,8 +65,14 @@ There are three distinct obligations.
 A represented assertion supplies its usual code. For a boxed specification we choose truth, keeping the reusable fact in the converter. Separating conjunction combines these choices. This distinction matters for the [client](../Examples/Lock.lean).
 
 ```lean
-abbrev content (ρ : Code) (f : Expr) : PropS :=
-  iprop(dataWord ∗ □ SPEC[world ρ] { dataWord } f {{ _, dataWord }})
+variable [p : Program]
+
+abbrev dataWord : PropS := V.own (frag .payload 1)
+abbrev contentAt (σ : Canon.Stage (world p.code)) (f : Expr) : PropS :=
+  letI := Local.ofStage σ
+  dataWord ∗ □ { dataWord } f { dataWord }
+
+abbrev content (f : Expr) : PropS := contentAt .closed f
 ```
 
 The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spends that data and obtains it back. The client retains the ticket for release. The callback can be an arbitrary expression with this contract. The callback assertion itself never enters the syntax of stored formulas. Its reusable meaning is attached to the handle, so this design does not enforce secrecy of the boxed fact.
@@ -71,7 +83,7 @@ The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spe
 
 ### Passing a local callback through storage
 
-The two boundaries compose. In [the lock client](../Examples/Lock.lean), `registerAt σ` packages `dataWord ∗ □ SPEC[σ] …` at any stage. `invokeAt σ` uses ordinary acquire and release contracts and invokes the protected callback at `σ`. Its conclusion is `WP[σ]`. The ordinary `register` and `invoke` specialize these theorems at `closed` by reduction.
+The two boundaries compose. In [the lock client](../Examples/Lock.lean), `registerAt σ` packages `dataWord ∗ □ { dataWord } f { dataWord }` at any stage. `invokeAt σ` uses ordinary acquire and release contracts and invokes the protected callback at `σ`. Its conclusion `WP (withLock tag f) { emp }` is interpreted at the same stage. The ordinary `register` and `invoke` specialize these theorems at `closed` by reduction.
 
 [The negative case](../Tests/Storage.lean) supplies an arbitrary stage, including a possible local hypothesis. Using the completed `invoke` theorem fails on that handle. Using `invokeAt σ` succeeds. Boxing grants repeatability at the same stage. It cannot establish the callback's progress premise.
 
@@ -79,7 +91,7 @@ The choice of code has a lifetime. A codec must accept **every** future value sa
 
 ### Combining the lock and a recursive callback
 
-[The linked lock](../Examples/Shared/LinkedLock.lean) installs a completed non-tail recursive contract alongside a linear data resource. Its two threads receive the same persistent handle. Each must retrieve the data before invoking the callback. The caller supplies only `dataWord ⊢ WP[world ρ] f {{ _, dataWord }}`. It has no registration class, syntax tree or recursion parameter to construct. `linked` specializes this contract to a callback at a second physical address. Its `Safe` conclusion requires progress for every thread. The pure result is intentionally unconstrained.
+[The linked lock](../Examples/Shared/LinkedLock.lean) installs a completed non-tail recursive contract alongside a linear data resource. Its two threads receive the same persistent handle. Each must retrieve the data before invoking the callback. The caller supplies only `dataWord ⊢ WP f { dataWord }`. It has no registration class, syntax tree or recursion parameter to construct. `linked` specializes this contract to a callback at a second physical address. Its `Safe` conclusion requires progress for every thread. The pure result is intentionally unconstrained.
 
 [The tactic regressions](../Tests/Stage.lean) also check a contract about an entire sequence, a pure result, empty preconditions and one-way import of a completed WP into a stage. `wp_apply` tries the sequence rule first and only commits if the left premise can be solved. A theorem about the entire compound expression can therefore be used at the final goal.
 
@@ -91,9 +103,16 @@ The reference is private after the initial store. Its invariant encodes `∃ g, 
 
 1. `fetch` opens the invariant for one physical load and restores it before returning the equality.
 2. `checkBody` takes cases on the argument. At a successor it calls `fetch`, rewrites the loaded address and consumes the local callback assumption. Carol lifts the ordinary `fetch` contract into the current stage automatically.
-3. `call` checks all physical entry equations and closes the family through `Canon.recursive`. Only then does `realize` derive the reusable semantic contract `Zero ρ g` from the descriptor.
-4. `loadCallback` combines a fresh load and realization. The [separately compiled client](../Examples/Landin/Interface.lean) assumes only `WP[world ρ] Expr.load {{ Zero ρ }}`. It cannot refer to the descriptor, the implementation or the local induction hypothesis.
+3. `call` checks all physical entry equations and closes the family through `Canon.recursive`. Only then does `realize` derive the reusable semantic contract `ReturnsZero g` from the descriptor.
+4. `loadCallback` combines a fresh load and realization. The [separately compiled client](../Examples/Landin/Interface.lean) assumes only `WP Expr.load { f => ReturnsZero f }`. It cannot refer to the descriptor, the implementation or the local induction hypothesis.
 5. `run` connects a physical store, logical installation and that client. `linked` starts from compatible authority and fragment at `s`, supplies an actual code table and concludes `Safe` via the [shared initialization rule](../Examples/Shared/Machine.lean).
+
+After the load, the client sees the following proof state.
+
+```text
+□Hcall : ∀ n, { emp } (Expr.call g n) { v => ⌜v = 0⌝ }
+⊢ WP (Expr.call g n) { v => ⌜v = 0⌝ }
+```
 
 The parameter `next` is arbitrary. Choosing `id` on the predecessor counts down. Choosing `Nat.succ` repeats every positive input. Neither the invariant nor the partial proof needs a well-founded measure. Only the former example could justify termination by this measure. The benchmark has one fixed code address in a private cell. Replacement by unknown extensions would require a new agreement protocol.
 
@@ -101,7 +120,14 @@ There is no direct admission in the client or the reference provider. Their proo
 
 ## Two workers and a retrying counter
 
-The [retry algorithm](../Examples/Counter/Retry.lean) is independent of the store, the ghost state and the number of workers. A provider instantiates a linear precondition `R` and a postcondition `Q`. A load preserves `R`. Compare-exchange returns the observed word `seen`. Its postcondition is `Q (n + 1)` when `seen = n` and `R` otherwise. This is the entire dependency of the recursive proof on the protocol.
+The [retry algorithm](../Examples/Counter/Retry.lean) is independent of the store, the ghost state and the number of workers. A provider instantiates a linear precondition `R` and a postcondition `Q`. A load preserves `R`. Compare-exchange returns the observed word `seen`. Its postcondition is `Q (n + 1)` when `seen = n` and `R` otherwise. This is the entire dependency of the recursive proof on the protocol. In the [concrete provider](../Examples/Counter/Protocol.lean), the resource inside a single atomic step is governed by the smaller mask `E`.
+
+```lean
+row ∗ ticket i ⊢
+  WP (Expr.cas n (n + 1)) @ E { seen => row ∗ exchange i n seen }
+```
+
+The public operation restores the full mask. A caller sees `WP (Expr.cas n (n + 1)) { v => outcome (ready i) (done i) n v }`.
 
 The [two-worker instance](../Examples/Counter/Protocol.lean) gives each worker a distinct fragment at zero. The invariant owns the physical word and both authoritative values `a,b ∈ {0,1}`. The word equals `a + b`. Each worker's precondition consists of a shared invariant and its fragment. Its success postcondition returns a fragment at one and the range of its own result.
 

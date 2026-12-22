@@ -6,3 +6,4 @@ import Tests.Fiber
 import Tests.Indexed
 import Tests.Updates
 import Tests.Lifting
+import Tests.Indirection

@@ -415,6 +415,20 @@ A saved family has type `Nat → Formula U`. A saved token is a persistent agree
 
 This restriction is smaller in scope than restricting all contracts to codes. It is nonetheless material for generic higher-order libraries. [Nola §§3–4](https://shiatsumat.github.io/papers/pldi2025-nola.pdf#page=7) develops a richer parameterized account of stored propositions and derivability. The first release deliberately takes its data/meaning boundary and gives up unrestricted semantic storage. It does not implement Nola's entire derivability machinery.
 
+### Extensible ghost cells
+
+Foo, Nguyen and Chin separate the shape of a ghost cell from the propositions that it can store. In [§3 and Figure 3](https://arxiv.org/pdf/2610.41202#page=4), a resource algebra functor `M P` transports payloads by a map that preserves composition, validity and cores and lifts valid decompositions. The paper uses this map to lower the approximation level of resources. Ownership selects a resource from a coherent family. The construction avoids a mechanized domain equation but retains step indices, later, Löb induction and guarded recursion. The [WP in §5.5](https://arxiv.org/pdf/2610.41202#page=10) uses later to guard recursive calls.
+
+For Noel, the useful separation is between the payload, the algebra and membership in the ambient resource. [Section 5.4](https://arxiv.org/pdf/2610.41202#page=9) uses `InG` to hide injections into an extensible sum. A client can name its component without fixing the entire heap layout. This is independent of how the language executes a call. It requires no change to `Language`, `programLift`, Canon or Carol.
+
+The [saved-predicate experiment](../Tests/Indirection.lean) isolates the first part of this idea. A client gives a predicate `P : Nat → A`. For each input `n`, Lean selects a witness `r n : V.Rep (P n)`. The token stores `fun n => (r n).code`. The example nests this token inside an invariant using ordinary assertion syntax. Substituting a parameter selects the same witness as before. A family of arbitrary WPs fails automatic synthesis. This checks elaboration and substitution only. The concrete agreement, copying and allocation proofs are still C5–C7.
+
+For extension, keep the user algebra `U` fixed, form `Formula U`, then instantiate additional cells at that code type. A new cell can carry represented predicates without carrying semantic assertions. Use typed membership evidence to hide its placement and check its resource laws at the provider. A separately stored cell does not automatically have a representation for ownership of that cell inside another invariant. That second capability needs an explicit, strictly positive description of its payload. A Lean kernel probe rejected a recursive constructor taking `M Code` for arbitrary `M : Type → Type` and accepted `(o : Op) → (Slot o → Code) → Code`. The latter exposes precisely where recursive subformulas occur. The current `Res U` still uses fixed fields. The probe adds no registry or public typeclass.
+
+Keep three operations distinct. `Fiber.pull` substitutes an input. The paper's `map` transports a resource along a change of payload type. `Vault.denote` interprets one code. Reindexing an input never ages the world, and equal interpretations do not identify the underlying codes. A membership interface alone cannot supply unrestricted storage of same-world predicates.
+
+Two [benchmark programs from §5.6](https://arxiv.org/pdf/2610.41202#page=10) test different claims. Parallel increment with a one-shot and fractional protocol tests extension of ghost resources without changing the client. Landin's knot tests the stored descriptor and its elimination into a recursive specification, as in [Section 4](#4-stored-callbacks). Neither benchmark is proved here.
+
 ### One finite table and two tokens
 
 Let `E` be a mask of enabled names. `en(E)` owns it exclusively. A disabled token `dis(i)` is also exclusive, in its own component. The two kinds do not conflict with one another. The world has one finite table of pairwise distinct names with an authoritative resource. The list representation in the Lean term is interpreted as a finite map, so permutations have equal authority. Define
@@ -768,6 +782,7 @@ These links pin [the inspected Rattle revision](https://github.com/anthropics/ra
 
 ### Papers and mechanizations
 
+* [Foo, Nguyen and Chin, *Iris on Indirection Theory*](https://arxiv.org/pdf/2610.41202). Sections 3 and 5 motivate the [ghost cell experiment](#extensible-ghost-cells). The approximation model and its guarded WP remain outside Noel.
 * [Li, Doenges and Azevedo de Amorim, *Fibered Separation Logic*](https://arxiv.org/pdf/2611.08685). Sections 3–6 motivate the pointwise model, contextual substitution and the frame-preserving core.
 * [Matsushita and Tsukada, *Nola: Later-Free Ghost State for Verifying Termination in Iris*](https://shiatsumat.github.io/papers/pldi2025-nola.pdf). Read §§1, 3, 4 and 6 for paradoxes, formula interpretation, derivability and the boundaries of storage. This project's safety WP has a different correctness target.
 * [Jung et al., *Iris from the Ground Up*](https://people.mpi-sws.org/~dreyer/papers/iris-ground-up/paper.pdf). The state interpretation, masks, separating implication and fork obligations provide the reference interface. The new fixed-point proof must stand on its own.

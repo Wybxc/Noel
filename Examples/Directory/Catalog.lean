@@ -1,4 +1,4 @@
-import Noel.Vault.Signature
+import Noel.Vault.Named
 import Examples.Directory.Roles
 import Noel.Vault.Update
 
@@ -15,21 +15,14 @@ namespace Catalog
 inductive Entry
 inductive FamilyKey
 
-def one : Signature := ⟨Name Entry,fun _ => Unit⟩
+abbrev one := Vault.Named.signature Entry
 def many : Signature := ⟨Name FamilyKey,fun _ => Nat⟩
-
-def singleEmitter (D U : Type) [RA U] [InG U Entry (Agreement D)] :
-    Emitter one D U :=
-  fun γ ds => InG.route (Role := Entry) |>.put
-    (Bank.single (Name.index (Role := Entry) γ) (Agreement.single (ds ())))
 
 def familyEmitter (D U : Type) [RA U] [InG U FamilyKey (Agreement (Nat → D))] :
     Emitter many D U :=
   fun γ ds => InG.route (Role := FamilyKey) |>.put
     (Bank.single (Name.index (Role := FamilyKey) γ) (Agreement.single (D := Nat → D) ds))
 
-def note {B : Type} {s : Signature} [InSig one s]
-    (γ : Name Entry) (d : Desc B s) : Desc B s := inject one γ (fun _ => d)
 def book {B : Type} {s : Signature} [InSig many s]
     (γ : Name FamilyKey) (ds : Nat → Desc B s) : Desc B s := inject many γ ds
 
@@ -54,7 +47,7 @@ scoped instance : InG U FamilyKey (Agreement (Nat → D)) :=
   ⟨(SubG.right _ _).thenInto (SubG.right _ _)⟩
 
 def backend : Backend Base language U :=
-  ⟨SubG.left _ _,combine (singleEmitter D U) (familyEmitter D U)⟩
+  ⟨SubG.left _ _,combine (Vault.Named.emit Entry D U) (familyEmitter D U)⟩
 
 abbrev receipt (γ : Name Entry) (d : D) : A := announce γ d
 abbrev row (γ : Name FamilyKey) (ds : Nat → D) : A := announce γ ds
@@ -65,7 +58,7 @@ def ticket (γ : Name TicketRole) : D :=
 theorem readTicket (γ : Name TicketRole) :
     backend.meaning (ticket γ) = own (U := U) γ (view 1) := rfl
 theorem readNote (γ : Name Entry) (d : D) :
-    backend.meaning (note γ d) = receipt γ d := rfl
+    backend.meaning (Vault.Named.note γ d) = receipt γ d := rfl
 theorem readBook (γ : Name FamilyKey) (ds : Nat → D) :
     backend.meaning (book γ ds) = row γ ds := rfl
 
@@ -73,14 +66,14 @@ theorem readBook (γ : Name FamilyKey) (ds : Nat → D) :
 extension's atom. The existing concrete allocator suffices. -/
 theorem install (E : CoPset) (N : Namespace) (g : Name FamilyKey)
     (h : Name Entry) (payload : Nat → D) :
-    let ds := fun i => note h (payload i)
+    let ds := fun i => Vault.Named.note h (payload i)
     row g ds ⊢ₙ (Vault.store U).shift E E
       (box (V.token N (backend.compile (book g ds)))) :=
   (Vault.store U).install (Vault.store_valid U) E N
-    (backend.compile (book g (fun i => note h (payload i))))
+    (backend.compile (book g (fun i => Vault.Named.note h (payload i))))
 
 example (n : Namespace) (g : Name FamilyKey) (h : Name Entry) (ds : Nat → D) :
-    V.Rep (V.inv n (row g (fun i => note h (ds i)))) := inferInstance
+    V.Rep (V.inv n (row g (fun i => Vault.Named.note h (ds i)))) := inferInstance
 
 theorem differentSyntax :
     let p : D := .pure True

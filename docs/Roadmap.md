@@ -91,7 +91,7 @@ Publication is a safety property of an observation. Eventual observation of a wr
 | Milestone | Evidence required |
 |---|---|
 | 1. Shared foundation | The semantic import test, proof-mode examples and both framing proofs stay clean. No client has to specify a distance, a later rule, a category or a scheduler to prove a plain WP. |
-| 2. Concurrent safety | Preserve the checked Vault, context, fork, Canon and adequacy theorems when migrating the two-worker counter and lock to named resources. |
+| 2. Concurrent safety | The counter, lock and [one-shot slot](Once.md) use named resources. Preserve the same [physical safety theorem](../Noel/Program/Adequacy.lean) when adding dynamically allocated cells. |
 | 3. Strong termination | Use the checked total bind and adequacy theorems to verify decreasing recursive groups. Check positive and negative pool examples, including a program with unbounded finite execution lengths. |
 | 4. Conditional progress | Prove fair-extension existence, finite maximal-run coverage, debt preservation and the waiting rule. Verify a polling handoff and a server that answers requests forever. Reject circular waits. |
 | 5. Visibility and composition | Mechanize the two-location example, prove the latest-write projection and verify a fair producer/consumer protocol. Removing the visibility assumption must invalidate its progress proof while preserving safety. |

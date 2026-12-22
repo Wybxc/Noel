@@ -16,6 +16,7 @@ import Noel.Ghost.Ownership
 import Noel.Ghost.Agreement
 import Noel.Vault.Descriptor
 import Noel.Vault.Signature
+import Noel.Vault.Named
 import Noel.Program.Language
 import Noel.Program.Context
 import Noel.Program.Step

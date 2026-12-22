@@ -144,6 +144,15 @@ scoped instance (priority := default + 10) updatePremise [MaskedUpdate A]
 scoped instance sepView (P Q : A) : FromSep (Connectives.sep P Q) P Q :=
   ⟨Complete.refl⟩
 
+/-- Run the same frame search on a native separation as on a client goal. -/
+scoped instance frameSep (p : Bool) (R P Q T : A)
+    [h : Iris.ProofMode.Frame p R iprop(P ∗ Q) T] :
+    Iris.ProofMode.Frame p R (Connectives.sep P Q) T := h
+
+scoped instance (priority := default + 20) takeBox (p : Bool) (P Q : A)
+    [IntoPersistently true P Q] : IntoPersistently p (box P) Q :=
+  intoPersistently_intuitionistically p P Q
+
 scoped instance takeSep (P Q : A) : IntoSep (Connectives.sep P Q) P Q :=
   ⟨Complete.refl⟩
 
@@ -155,6 +164,15 @@ scoped instance sepFact [Noel.Affine A] (p : Prop) (Q : A) :
   inferInstanceAs (IntoExists iprop(⌜p⌝ ∗ Q) (fun _ : p => Q))
 
 scoped instance wandView (P Q : A) io : FromWand (Connectives.wand P Q) io P Q :=
+  ⟨Complete.refl⟩
+
+scoped instance givePure (p : Prop) io : FromPure false (Connectives.pure p : A) io p :=
+  ⟨Complete.refl⟩
+
+scoped instance takeExists {ι : Sort _} (P : ι → A) : IntoExists (someOf P) P :=
+  ⟨Complete.refl⟩
+
+scoped instance giveExists {ι : Sort _} (P : ι → A) : FromExists (someOf P) P :=
   ⟨Complete.refl⟩
 
 scoped instance allView {ι : Sort _} (P : ι → A) : FromForall (all P) P :=

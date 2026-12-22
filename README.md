@@ -2,12 +2,12 @@
 
 Noel is a Lean research project for writing Iris-style contracts without a later obligation in client proofs. One open small-step operator defines **WP for safety** and **TWP for strong termination**. It uses the proof mode from [Iris-Lean](https://github.com/leanprover-community/iris-lean) and separates ordinary specifications from the codes used to store invariant bodies.
 
-**[Writing specifications](docs/Carol.md)** · [Design and effort](docs/DesignAndEffort.md) · [Four modularity experiments](docs/Modularity.md) · [Modular library design](docs/ModularLibraries.md) · [Fibered semantics](docs/Fibered.md) · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
+**[Writing specifications](docs/Carol.md)** · [Design and effort](docs/DesignAndEffort.md) · [Modularity experiments](docs/Modularity.md) · [Concurrent job slot](docs/Once.md) · [Modular library design](docs/ModularLibraries.md) · [Fibered semantics](docs/Fibered.md) · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
 
 > [!NOTE]
 > This mechanization includes 0 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, sequence, frame, wand and bind rules are checked, as are the concrete physical and lock protocol steps, the recursive closure and soundness theorems, both safety and strong-termination adequacy, and the closed recursive and concurrent examples.
 
-[Modular libraries](docs/ModularLibraries.md) combine named ghost resources, extensible formulas and uniform recursive callbacks. The [closed example](Examples/Directory/Link.lean) proves that copying a tree through a separate map library is safe and returns the input tree if it terminates. All three interfaces ship with `import Noel`.
+[Modular libraries](docs/ModularLibraries.md) combine named ghost resources, extensible formulas and uniform recursive callbacks. The [closed example](Examples/Directory/Link.lean) proves that copying a tree through a separate map library is safe and returns the input tree if it terminates. The [concurrent job slot](docs/Once.md) uses the same three mechanisms in a race between two workers and a recursive callback. All three interfaces ship with `import Noel`.
 
 ## A contract you can use twice
 
@@ -68,7 +68,7 @@ The first build fetches dependencies. The default Lake targets build the library
 * `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports. It compiles the complete examples in this README and the Carol guide.
 * `python3 scripts/check.py --strict` is the release gate. It checks that no proof holes remain and that all audited checkpoints are clean.
 * `lake env lean -DwarningAsError=true scripts/Positivity.lean` checks the kernel's rejection of an invalid recursive type in isolation.
-* `lake env lean --run scripts/Modularity.lean` runs the [four higher-order and concurrency experiments](docs/Modularity.md#running-the-programs) and checks that deliberately broken variants are detected.
+* `lake env lean --run scripts/Modularity.lean` runs the [five higher-order and concurrency experiments](docs/Modularity.md#running-the-programs) and checks that deliberately broken variants are detected.
 * `python3 scripts/decision.py` compares a greatest fixed point with exhaustive reachability on 2,304 closed queries and checks 384 open-client queries against all compatible implementations in a finite language.
 * `python3 scripts/progress.py` separates scheduling fairness from propagation, checks a detached worker and a reactive server, and enumerates message-passing outcomes.
 
@@ -81,6 +81,7 @@ The first build fetches dependencies. The default Lake targets build the library
 * [Generic spin lock](Examples/Lock.lean) protects a linear resource paired with a boxed callback. Only allocation needs [packing evidence](docs/Modularity.md#a-spin-lock-with-an-abstract-payload). [Two callers](Examples/Shared/LinkedLock.lean) share a recursive callback under the same lock.
 * [Recursive map client](Examples/Map/Client.lean) imports an interface and proves the recursive body without access to the library implementation.
 * [Landin’s knot](Examples/Landin.lean) writes a code pointer into a cell and realizes the loaded [callback contract](Examples/Landin/Interface.lean) through a guarded family of entry steps.
+* [One-shot job slot](Examples/Once.lean) lets a callback re-enter a shared slot. A single successful CAS transfers its input.
 * [Concurrent counter](Examples/Counter.lean) forks a worker and shares a CAS loop. Its [retry proof](Examples/Counter/Retry.lean) is independent of the invariant implementation.
 * [Closed execution](Examples/Closed.lean) connects a one-cell memory algebra, code, two calls and the physical safety statement. Both the safety and total-execution variants are checked.
 

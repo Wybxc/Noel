@@ -12,12 +12,12 @@ open scoped Noel.Logic
 /-- One library definition. Neither the order nor any extra symbol appears here. -/
 def collection {B : Type} {s : Signature} [InSig Catalog.one s] [InSig Catalog.many s]
     (g : Name Catalog.FamilyKey) (k : Name Catalog.Entry) (ds : Nat → Desc B s) :=
-  Catalog.book g fun i => Catalog.note k (ds i)
+  Catalog.book g fun i => Vault.Named.note k (ds i)
 
 open scoped Catalog in
 example (g : Name Catalog.FamilyKey) (k : Name Catalog.Entry) (ds : Nat → Catalog.D) :
     Catalog.backend.meaning (collection g k ds) =
-      Catalog.row g (fun i => Catalog.note k (ds i)) := rfl
+      Catalog.row g (fun i => Vault.Named.note k (ds i)) := rfl
 
 abbrev language := (Catalog.many.sum Transition.syntaxOf).sum Catalog.one
 scoped instance : InSig Catalog.one language := ⟨.right .here⟩
@@ -38,16 +38,16 @@ scoped instance : InG U Catalog.Entry (Agreement D) :=
 def backend : Backend Base language U :=
   ⟨(SubG.right _ _).thenInto (SubG.right _ _),
     combine (combine (Catalog.familyEmitter D U) (Transition.emit D U))
-      (Catalog.singleEmitter D U)⟩
+      (Vault.Named.emit Catalog.Entry D U)⟩
 
 theorem readNote (k : Name Catalog.Entry) (d : D) :
-    backend.meaning (Catalog.note k d) = announce (U := U) k d :=
+    backend.meaning (Vault.Named.note k d) = announce (U := U) k d :=
   readInject backend Catalog.one k (fun _ => d)
 
 theorem readCollection (g : Name Catalog.FamilyKey) (k : Name Catalog.Entry) (ds : Nat → D) :
     backend.meaning (collection g k ds) =
-      announce (U := U) g (fun i => Catalog.note k (ds i)) :=
-  readInject backend Catalog.many g (fun i => Catalog.note k (ds i))
+      announce (U := U) g (fun i => Vault.Named.note k (ds i)) :=
+  readInject backend Catalog.many g (fun i => Vault.Named.note k (ds i))
 
 theorem readEdge (k : Name Transition.Key) (p q : D) :
     backend.meaning (Transition.edge k p q) = announce (U := U) k (p,q) :=
@@ -56,11 +56,11 @@ theorem readEdge (k : Name Transition.Key) (p q : D) :
 /-- A single new row can mention both old operations. -/
 theorem install (E : CoPset) (N : Namespace) (k : Name Transition.Key)
     (g : Name Catalog.FamilyKey) (h : Name Catalog.Entry) (ds : Nat → D) :
-    let p := Catalog.note h (ds 0)
+    let p := Vault.Named.note h (ds 0)
     let q := collection g h ds
     announce (U := U) k (p,q) ⊢ₙ (Vault.store U).shift E E
       (box ((Vault.vault U).token N (backend.compile (Transition.edge k p q)))) :=
   (Vault.store U).install (Vault.store_valid U) E N
-    (backend.compile (Transition.edge k (Catalog.note h (ds 0)) (collection g h ds)))
+    (backend.compile (Transition.edge k (Vault.Named.note h (ds 0)) (collection g h ds)))
 
 end Noel.Registry.Reorder

@@ -9,7 +9,7 @@ The design separates **what may enter a shared row** from **when a recursive spe
 | [Recursive pointer](#a-recursive-pointer-stored-in-a-reference) | A finite descriptor and a guarded realization theorem | The loaded callback specification |
 | [CAS](#two-workers-and-a-retrying-counter) | Read and attempt contracts for a linear resource | A retrying increment and a fork rule with an explicit child obligation |
 
-[Proof-state snapshots](../Tests/ExperimentDisplay.lean) check the printed callback, lock, loaded function and worker goals in Lean. The [executable checks](#running-the-programs) exercise both successful paths and deliberate mistakes. The [ledger](ProofStatus.md) tracks the separate mechanization work. The follow-up [modular library study](ModularLibraries.md) combines named resources, extensible ownership and an implicit proof stage in one checked client.
+[Proof-state snapshots](../Tests/ExperimentDisplay.lean) check the printed callback, lock, loaded function and worker goals in Lean. The [executable checks](#running-the-programs) exercise both successful paths and deliberate mistakes. The [ledger](ProofStatus.md) tracks the separate mechanization work. [Modular libraries](ModularLibraries.md) combine these mechanisms in a [directory](../Examples/Directory/Client.lean) and a [concurrent job slot](Once.md).
 
 ## Recursive callbacks through a separate map library
 
@@ -154,6 +154,7 @@ After `lake build`, run `lake env lean --run scripts/Modularity.lean`. The [exec
 | Landin | Inputs 0 through 31 count down to zero through the stored address. An unchanged positive argument cycles. | A wrong base returns one. An unlinked pointer blocks. |
 | Lock | Two callers, each running a returning callback. At depth 17 there are 546 completed schedules, 510 with contention, and 8,968 live prefixes. | A separate thread releasing without acquiring fails the owner check. |
 | Counter | 987 completed schedules within 20 steps, 875 after a failed CAS. The pair of results is either `(1,2)` or `(2,1)`. The final word is always two. | Omitting the retry loses an increment. A bad child is detected even after parent return. |
+| [Job slot](Once.md) | 12,676 complete schedules over four inputs. Either worker can win. The job re-enters the empty slot before returning. | Replacing CAS with a load releases two jobs. An absent callback blocks a filled slot. |
 
 A separate alternating schedule runs the [linked recursive lock client](../Examples/Shared/LinkedLock.lean) with input five. Both threads finish. The monitor observes twelve entries at the callback address, each made by the thread that currently holds the lock. This trace is independent of the depth-17 enumeration.
 

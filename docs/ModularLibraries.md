@@ -56,7 +56,7 @@ Read [Client](../Examples/Directory/Client.lean) before [Registry](../Examples/D
 closed (t : Tree) : (lang traverse).Safe (.copy t) () (fun y => y = t)
 ```
 
-For every input tree, every reachable non-value can step, and any returned result equals the input. This is a safety theorem. It supplies no termination bound. The directory is a logical protocol with a real shared invariant. The traversal machine is sequential and has no physical registry instruction. The [lock study](../Examples/Lock.lean) exercises a separate concurrent interface. A forked registry client remains a useful next test.
+For every input tree, every reachable non-value can step, and any returned result equals the input. This is a safety theorem. It supplies no termination bound. The directory is a logical protocol with a real shared invariant. The traversal machine is sequential and has no physical registry instruction. The [concurrent slot](Once.md) shares a named task across a physical fork and handles callback reentry.
 
 [Integration tests](../Tests/Modularity/Integration.lean) follow constants in proof bodies. The integration theorem must use allocation, agreement, both invariant operations, the public map implementation, recursive soundness and physical adequacy.
 
@@ -165,7 +165,7 @@ The second premise says that the rule can advance its conclusion when each recur
 
 [Proof dependency tests](../Tests/Modularity/Integration.lean) trace the new ownership rules through the counter and the lock. They also check the recursive entry rules used by the map, lock and counter, invariant access in Landin's knot, and the path from the directory client to adequacy. See [the library guide](Modularity.md) for the four client interfaces.
 
-The [second layout](../Tests/Modularity/Reorder.lean) checks signature inclusion, interpretation and installation independently. The full traversal client currently uses the first layout. A physical fork sharing a stored contract is the next integration check.
+The [second layout](../Tests/Modularity/Reorder.lean) checks signature inclusion, interpretation and installation independently. The full traversal client currently uses the first layout. The [concurrent slot](Once.md) reuses the directory's [named operation](../Noel/Vault/Named.lean) with its own signature and validates two consumers on a real machine word.
 
 **Effort** includes auxiliary lemmas, instance generation for explicit layouts, code organization, migrations and tactic refinements for these decisions. **Research** remains in characterizing which semantic protocols have a positive presentation, which additional recursive rules preserve progress, and what stronger storage semantics would retain the same client interface. A general equivalence in expressive power with Iris would require separate evidence.
 

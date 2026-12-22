@@ -75,6 +75,8 @@ For `WP (h (g (f x))) @ E { r => P r }`, the contract chosen in `wp_apply` deter
 
 A contract for `g x` cannot skip the computation of `f x`. The language supplies [evaluation frames](../Noel/Program/Context.lean) identifying where execution can proceed. Carol tries the innermost such position first, works outward, and finally tries the whole program. Unsuccessful attempts restore the original resources. The [tests](../Tests/Focus.lean) also reject a choice branch and a forked child as positions in the parent.
 
+When a precondition is a named bundle of resources, `wp_apply` first tries to frame it as a unit. If that fails, it can open a transparent `abbrev` such as the [slot handle](../Examples/Once/Client.lean). A `def` remains an abstraction boundary. The search uses only the named spatial hypotheses and the persistent context. A failed search reports the contract, selected inputs and original goal.
+
 ## Masks and total correctness
 
 | Input | Partial correctness | Total correctness |

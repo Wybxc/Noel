@@ -2,8 +2,9 @@ import Examples.Map
 import Examples.Shared.LinkedLock
 import Examples.Counter
 import Examples.Landin
+import Examples.Once
 
-/-! Executable transitions for the four examples. Every transition carries
+/-! Executable transitions for the linked examples. Every transition carries
 a proof in the actual example language. These tests do not use WP rules.
 The scheduler and observation checks live in scripts/Modularity.lean. -/
 namespace Noel.Tests.Execution

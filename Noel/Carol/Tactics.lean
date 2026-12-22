@@ -5,6 +5,26 @@ namespace Noel.Carol
 open Iris Iris.BI
 open Lean
 
+open Elab Tactic in
+/-- A named precondition may hide a bundle of spatial and persistent
+inputs. Open transparent abbreviations only after direct framing fails. -/
+elab "carol_inputs" : tactic => withMainContext do
+  let some goal := Iris.ProofMode.parseIrisGoal? (← getMainTarget)
+    | throwError "expected a proof-mode goal"
+  let t := (← instantiateMVars goal.goal).consumeMData.headBeta
+  let some name := t.getAppFn.constName? | throwError "expected a named precondition"
+  unless ← isReducible name do throwError "precondition is opaque to frame search"
+  let n := mkIdent name
+  evalTactic (← `(tactic| isimp only [$n:ident]))
+
+open Elab Tactic in
+elab "carol_mismatch " spec:pmTerm " using " "[" inputs:ident* "]" : tactic =>
+    withMainContext do
+  let some goal := Iris.ProofMode.parseIrisGoal? (← getMainTarget)
+    | throwError "wp_apply expects a proof-mode goal"
+  let selected := String.intercalate " " (inputs.toList.map (·.getId.toString))
+  throwErrorAt spec "wp_apply could not use {spec} with [{selected}] in{indentExpr goal.goal}\nCheck the evaluation position, mask, mode and selected resources."
+
 /-- Apply a contract at a certified evaluation position or the whole goal. Materialize
 the selected proof-mode term once. This also consumes a linear specification.
 Only the listed inputs and the specification enter the left premise.
@@ -19,13 +39,19 @@ macro "wp_apply " h:pmTerm " using " "[" rs:ident* "]" " as " v:ident hv:icasesP
   let useSpec ← `(tactic| (
     isplitl [Hspec $rs*]
     · first | iapply Hspec | (iapply Canon.Stage.known; iapply Hspec)
-      all_goals first | iempintro | (iframe ∗ # <;> iempintro)))
+      all_goals first
+        | iempintro
+        | (iframe ∗ # <;> iempintro)
+        | (try iframe ∗ #
+           carol_inputs
+           iframe ∗ # <;> iempintro)))
   `(tactic| (
     ihave Hspec := $h:pmTerm
     first | carol_focus $useSpec
           | (iapply wp_wand; $useSpec)
           | (iapply Canon.Stage.wand; $useSpec)
           | (iapply twp_wand; $useSpec)
+          | carol_mismatch $h:pmTerm using [$rs*]
     try iclear Hspec
     iintro %$v Hpost
     icases Hpost with $hv:icasesPat))

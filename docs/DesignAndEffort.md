@@ -4,7 +4,7 @@ This document separates the model decisions from their implementation. The [desi
 
 **Design** determines the meaning of a specification, the admissible resources, the progress argument or the statement that relates proofs to execution. **Effort** includes finding intermediate lemmas, organizing proofs, implementing the chosen constructions, extending examples and improving tactics. Choosing a useful induction invariant inside an already specified simulation counts as effort.
 
-The original criterion is met. The checked code connects actual programs to physical safety and gives a separate strong-termination theorem. The next test is whether independently verified libraries can share these guarantees without exposing the global layout or recursive closure to clients.
+The original criterion is met. The checked code connects actual programs to physical safety and gives a separate strong-termination theorem. The [one-shot slot](Once.md) exercises independent libraries without exposing the resource layout or recursive closure to the client.
 
 ## Fixed decisions
 
@@ -62,7 +62,7 @@ The [one-cell model](../Examples/Closed.lean) has a fully checked user RA. Its t
 | Work | Fixed input and expected output |
 |---|---|
 | Library assembly | Automate routine membership evidence for [named resources and signatures](ModularLibraries.md). Preserve [transport laws and counterexamples](FiberAndLibraries.md). |
-| Concurrent examples | Extend the [integrated registry](ModularLibraries.md#the-combined-experiment) to two forked callers. Reuse the existing physical safety theorem. |
+| Concurrent examples | Generalize the [one-shot slot](Once.md) to multiple independently allocated cells. Track fresh names and specify how a producer replenishes a slot. |
 | Strong termination | Expose a decreasing measure for recursive groups. Use the existing total-adequacy theorem on terminating forked clients. |
 | Language engineering | Generalize the one-cell load, store, fork and CAS rules to the selected heap. The language implements the same reduction interface. No new WP is needed. |
 | User experience | Improve contract elaboration and context selection as concrete libraries motivate them. The names and heuristics of future tactics are not semantic commitments. |

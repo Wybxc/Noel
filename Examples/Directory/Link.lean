@@ -8,7 +8,8 @@ open Ghost
 open Carol Traversal Iris.BI Iris.Std
 open scoped Noel.Logic Carol.Local
 
-abbrev directory : Directory A := ⟨Name Entry,describes,agrees,record,save,read⟩
+abbrev directory : Directory A :=
+  ⟨Name Entry,Vault.Named.names backend,Vault.Named.agree backend,record,save,read⟩
 
 abbrev lease (k : Name Entry) (g : Name TicketRole) : A :=
   permit directory k (own g (view 1))

@@ -4,6 +4,7 @@ import Examples.Lock
 import Examples.Counter
 import Examples.Landin
 import Examples.Map.Client
+import Examples.Once
 import Tests.Modularity.Fiber
 import Tests.Modularity.Reorder
 
@@ -13,10 +14,18 @@ run_cmd do
   let env ← getEnv
   -- Traverse proof bodies only. Mentioning a dependency in a type is insufficient.
   for (root, required) in #[
+      (``Noel.Once.linked, #[
+        ``Noel.adequacy, ``Noel.Shared.spawn, ``Noel.Shared.cas, ``Noel.Shared.openAtomic,
+        ``Noel.Ghost.own_alloc, ``Noel.Ghost.publish, ``Noel.Ghost.unique,
+        ``Noel.Vault.Named.agree, ``Noel.Vault.readInject, ``Noel.Vault.Store.install,
+        ``Noel.Once.Store.takeStep, ``Noel.Once.dispatch, ``Noel.Once.tryRun_spec,
+        ``Noel.Once.checkBody, ``Noel.Once.child, ``Noel.Once.parallel,
+        ``Noel.Carol.recursive_spec, ``Noel.Canon.sound]),
+      (``Noel.Once.atMostOne, #[``Noel.Once.winner, ``Noel.Cell.Memory.exclusive]),
       (``Noel.Registry.Catalog.closed, #[
         ``Noel.adequacy, ``Noel.Canon.sound, ``Noel.Ghost.own_alloc,
         ``Noel.Ghost.publish, ``Noel.Registry.Catalog.allocate, ``Noel.Ghost.unique,
-        ``Noel.Registry.Catalog.agrees, ``Noel.Registry.Catalog.save, ``Noel.Registry.Catalog.read,
+        ``Noel.Vault.Named.agree, ``Noel.Registry.Catalog.save, ``Noel.Registry.Catalog.read,
         ``Noel.Vault.packBox, ``Noel.Vault.Store.install, ``Noel.Vault.Store.access,
         ``Noel.Registry.serviceBody, ``Noel.Registry.dispatch, ``Noel.Traversal.traverse_spec,
         ``Noel.Canon.Stage.absorb]),

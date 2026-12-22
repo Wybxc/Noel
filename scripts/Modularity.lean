@@ -139,9 +139,58 @@ private def checkLock : IO Unit := do
   IO.println s!"lock  {callbacks} callback entries under contention in one alternating run"
   IO.println s!"lock  {completed} completions and {runs.length-completed} live prefixes at depth 17, {retries} completed after contention"
 
+/-- Distinguish the top-level invocation from its recursive calls.
+The winner must re-enter the empty slot exactly once, even at input zero. -/
+private def validRace (f n : Nat) (r : Run) : Bool := Id.run do
+  let .finished [parent,child] := r.stop | return false
+  let winner := if parent == 0 then 1 else 0
+  if r.word != 0 || !((parent == n+1 && child == 0) || (child == n+1 && parent == 0)) then
+    return false
+  let claims := r.trace.filter (·.event == .cas (f+1) 0)
+  let [first,second,third] := claims | return false
+  if first.tid != winner || first.before != f+1 || first.after != 0 ||
+      second.before != 0 || third.before != 0 || second.tid == third.tid then return false
+  let calls := r.trace.filterMap fun a =>
+    match a.event with
+    | .call g x => if g == f then some (a.tid,x) else none
+    | _ => none
+  if calls != (List.range (n+1)).reverse.map (winner,·) then return false
+  let workers := r.trace.filter (fun a => match a.event with
+    | .call g _ => g == f+1
+    | _ => false)
+  return workers.length == 3 && workers.countP (·.tid == winner) == 2
+
+private def checkOnce : IO Unit := do
+  let mut count := 0
+  let mut parents := 0
+  for (f,n) in [(0,0),(0,1),(7,2),(17,4)] do
+    let runs := explore (Once.table f) (24 + 2*n) [Once.race f n] (f+1) []
+    check (runs.all (validRace f n)) "bad slot result, blocked thread, duplicate claim or unfinished trace"
+    let wins := runs.countP (·.stop == .finished [n+1,0])
+    check (0 < wins && wins < runs.length) "both winners must be possible"
+    count := count + runs.length
+    parents := parents + wins
+  -- A failed CAS cannot call the job, even if its address is absent.
+  let missing : Code := fun a n => if a == 1 then some (Once.tryRun 0 n) else none
+  let empty := explore missing 12 [Once.race 0 1] 0 []
+  check (!empty.isEmpty && empty.all (·.stop == .finished [0,0]))
+    "an empty slot tried to call the job"
+  let unlinked := explore missing 12 [Once.race 0 1] 1 []
+  check (!unlinked.isEmpty && unlinked.all (·.stop == .blocked))
+    "successful removal of an unlinked job must get stuck"
+  -- Replacing CAS with a read lets both threads run the same job.
+  let broken : Code := fun a n => some (if a == 0 then .ret n else
+    .seq .load fun seen => if seen == 1 then
+      .seq (.call 0 n) fun v => .ret (v+1) else .ret 0)
+  let duplicate := explore broken 18 [Once.race 0 1] 1 []
+  check (duplicate.any fun r => r.stop == .finished [2,2] && !validRace 0 1 r)
+    "read-only removal did not expose the duplicate job"
+  IO.println s!"once  {count} complete schedules, {parents} parent wins, {count-parents} child wins, one job per race"
+
 def main : IO Unit := do
   checkMap
   checkLandin
   checkLock
   checkCounter
-  IO.println "all four modularity checks passed"
+  checkOnce
+  IO.println "all five modularity checks passed"

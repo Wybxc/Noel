@@ -9,6 +9,14 @@ open Lean in
 run_cmd do
   let env ← getEnv
   let checkpoints := #[
+    ``Noel.Vault.Named.emit, ``Noel.Vault.Named.names, ``Noel.Once.winner,
+    ``Noel.Once.dispatch, ``Noel.Once.tryRun_spec, ``Noel.Once.enter,
+    ``Noel.Once.checkBody, ``Noel.Once.worker, ``Noel.Once.Store.readNote,
+    ``Noel.Once.Store.readRow, ``Noel.Once.Store.install, ``Noel.Once.Store.takeStep,
+    ``Noel.Once.Store.take, ``Noel.Once.atMostOne, ``Noel.Once.freshJob,
+    ``Noel.Once.freshName, ``Noel.Once.child, ``Noel.Once.parallel,
+    ``Noel.Once.run, ``Noel.Once.linked, ``Noel.Tests.Once.callback,
+    ``Noel.Tests.Once.keys,
     ``Noel.Ghost.SubG.adjunction, ``Noel.Ghost.SubG.push_id, ``Noel.Ghost.SubG.push_comp,
     ``Noel.Ghost.SubG.push_own, ``Noel.Ghost.SubG.push_sep, ``Noel.Ghost.SubG.push_update,
     ``Noel.Ghost.SubG.push_pull, ``Noel.Vault.Position.restrict_comp, ``Noel.Canon.Stage.lifting,
@@ -27,7 +35,7 @@ run_cmd do
     ``Noel.Carol.wp_update, ``Noel.Registry.sameIndex, ``Noel.Registry.cancellation,
     ``Noel.Registry.increment, ``Noel.Registry.exclusive, ``Noel.Registry.Catalog.readNote,
     ``Noel.Registry.Catalog.readBook, ``Noel.Registry.Catalog.install, ``Noel.Registry.Catalog.differentSyntax,
-    ``Noel.Registry.Catalog.save, ``Noel.Registry.Catalog.read, ``Noel.Registry.Catalog.agrees,
+    ``Noel.Registry.Catalog.save, ``Noel.Registry.Catalog.read, ``Noel.Vault.Named.agree,
     ``Noel.Registry.Catalog.allocate, ``Noel.Registry.dispatch, ``Noel.Registry.serviceBody,
     ``Noel.Registry.service, ``Noel.Registry.Catalog.closed, ``Noel.Registry.Reorder.install,
     ``Noel.Registry.Reorder.readCollection, ``Noel.Tests.Uniformity.noExport, ``Noel.Tests.Uniformity.noUnfold,

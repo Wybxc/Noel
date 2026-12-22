@@ -13,7 +13,31 @@ theorem wp_access {L : Language} {A : Type} [BI A] [MaskedUpdate A] (w : World L
     (access : I ⊢ₙ shift E F (P ∗ₙ (P -∗ₙ shift F E emp)))
     (body : P ∗ₙ R ⊢ₙ wp w F e (fun v => P ∗ₙ Q v)) :
     I ∗ₙ R ⊢ₙ wp w E e Q := by
-  sorry -- GAP R6
+  let close : A := P -∗ₙ shift F E emp
+  have hPost : ∀ v, (P ∗ₙ Q v) ∗ₙ close ⊢ₙ shift F E (Q v) := by
+    intro v
+    have hEq : ((P ∗ₙ Q v) ∗ₙ close) = ((close ∗ₙ P) ∗ₙ Q v) := by ac_rfl
+    refine Complete.trans (BI.entails_of_eq hEq) ?_
+    refine Complete.trans (BI.sep_left (BI.wand_elim Complete.refl)) ?_
+    refine Complete.trans
+      (MaskedUpdate.frame_right (E := F) (F := E) (P := emp) (R := Q v)) ?_
+    exact MaskedUpdate.mono BI.emp_sep.mp
+  have hInside : P ∗ₙ close ∗ₙ R ⊢ₙ
+      wp w F e (fun v => shift F E (Q v)) := by
+    have hEq : (P ∗ₙ close ∗ₙ R) = ((P ∗ₙ R) ∗ₙ close) := by ac_rfl
+    refine Complete.trans (BI.entails_of_eq hEq) ?_
+    refine Complete.trans (BI.sep_mono body Complete.refl) ?_
+    exact wp_post_frame w hPost
+  have hEqIn : (((P ∗ₙ close) ∗ₙ R)) = (P ∗ₙ close ∗ₙ R) := by ac_rfl
+  have hFinal : I ∗ₙ R ⊢ₙ
+      shift E F (wp w F e (fun v => shift F E (Q v))) := by
+    refine Complete.trans (BI.sep_left access (R := R)) ?_
+    refine Complete.trans
+      (MaskedUpdate.frame_right (E := E) (F := F)
+        (P := P ∗ₙ close) (R := R)) ?_
+    refine Complete.trans (MaskedUpdate.mono (BI.entails_of_eq hEqIn)) ?_
+    exact MaskedUpdate.mono hInside
+  exact Complete.trans hFinal (wp_atomic w atomic)
 
 namespace Vault.Store
 variable {U R : Type} [RA R] {L : Language}

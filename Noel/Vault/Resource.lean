@@ -199,10 +199,138 @@ def vault (U : Type) [RA U] : Vault U (Assertion (Res U)) where
   saved n c := Assertion.own { empty with saved := fun m d => m = n ∧ d = c }
   authority t := Assertion.own { empty with table := .one (fun i c => (i, c) ∈ t) }
 
+private def maskRes (U : Type) [RA U] (E : CoPset) : Res U :=
+  { empty with enabled := fun i => if CoPsetRaw.ElemOf i E.tree then 1 else 0 }
+
+private theorem op_perm4 (a b f g : Res U) :
+    RA.op (RA.op a b) (RA.op f g) = RA.op (RA.op a f) (RA.op b g) := by
+  rw [RA.assoc, RA.assoc]
+  congr 1
+  rw [← RA.assoc, RA.comm b f, RA.assoc]
+
+private theorem own_sep {a b : Res U} (ha : RA.valid a) (hb : RA.valid b) :
+    @Connectives.sep (Assertion (Res U)) _ (Assertion.own a) (Assertion.own b) =
+      Assertion.own (RA.op a b) := by
+  apply Complete.antisymm
+  · rintro r ⟨x, y, hr, hx, hy⟩
+    obtain ⟨f, hf⟩ := hx
+    obtain ⟨g, hg⟩ := hy
+    obtain ⟨k, hk⟩ := hr
+    refine ⟨RA.op (RA.op f g) k, ?_⟩
+    change RA.op (RA.op a b) (RA.op (RA.op f g) k) = r.val
+    rw [← hk, ← hf, ← hg]
+    rw [← RA.assoc]
+    rw [op_perm4]
+  · intro r hr
+    exact ⟨⟨a, ha⟩, ⟨b, hb⟩, hr, extends_refl a, extends_refl b⟩
+
+private theorem mask_valid (E : CoPset) : Valid (maskRes U E) := by
+  simp only [Valid, maskRes, empty, Agrees, Bounded]
+  refine ⟨RA.unit_ok, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨⟨[], ?_⟩, ?_⟩
+    · intro k hk
+      rcases hk with ⟨x, hx⟩
+      exact hx.elim
+    · intro k x y hx
+      exact hx.elim
+  · refine ⟨⟨[], ?_⟩, ?_⟩
+    · intro k hk
+      rcases hk with ⟨x, hx⟩
+      exact hx.elim
+    · intro k x y hx
+      exact hx.elim
+  · intro i
+    split <;> omega
+  · intro i
+    omega
+  · exact ⟨[], by intro i hi; simp at hi⟩
+  · trivial
+
+private theorem mask_join_eq {E F : CoPset} (h : E ## F) :
+    join (maskRes U E) (maskRes U F) = maskRes U (E ∪ F) := by
+  apply Res.ext
+  · change RA.op RA.unit RA.unit = RA.unit
+    exact RA.unit_r RA.unit
+  · simp [join, maskRes, empty, Exclusive.merge]
+  · funext i c; simp [join, maskRes, empty]
+  · funext i c; simp [join, maskRes, empty]
+  · funext i
+    by_cases hE : i ∈ E <;> by_cases hF : i ∈ F
+    · exact (h i ⟨hE, hF⟩).elim
+    · have hU : i ∈ E ∪ F := CoPset.in_union.mpr (Or.inl hE)
+      have hEb : CoPsetRaw.ElemOf i E.tree = true := hE
+      have hFb : CoPsetRaw.ElemOf i F.tree = false := Bool.eq_false_iff.mpr hF
+      have hUb : CoPsetRaw.ElemOf i (E ∪ F).tree = true := hU
+      simp [join, maskRes, empty, hEb, hFb, hUb]
+    · have hU : i ∈ E ∪ F := CoPset.in_union.mpr (Or.inr hF)
+      have hEb : CoPsetRaw.ElemOf i E.tree = false := Bool.eq_false_iff.mpr hE
+      have hFb : CoPsetRaw.ElemOf i F.tree = true := hF
+      have hUb : CoPsetRaw.ElemOf i (E ∪ F).tree = true := hU
+      simp [join, maskRes, empty, hEb, hFb, hUb]
+    · have hU : i ∉ E ∪ F := by
+        rw [CoPset.in_union]
+        exact not_or.mpr ⟨hE, hF⟩
+      have hEb : CoPsetRaw.ElemOf i E.tree = false := Bool.eq_false_iff.mpr hE
+      have hFb : CoPsetRaw.ElemOf i F.tree = false := Bool.eq_false_iff.mpr hF
+      have hUb : CoPsetRaw.ElemOf i (E ∪ F).tree = false := Bool.eq_false_iff.mpr hU
+      simp [join, maskRes, empty, hEb, hFb, hUb]
+  · funext i; simp [join, maskRes, empty]
+
 def masks (U : Type) [RA U] : Enabled (Res U) where
-  en E := Assertion.own { empty with enabled := fun i => if CoPsetRaw.ElemOf i E.tree then 1 else 0 }
-  zero := by sorry -- GAP C2
-  combine := by sorry -- GAP C3
+  en E := Assertion.own (maskRes U E)
+  zero := by
+    constructor
+    · intro r hr
+      trivial
+    · intro r hr
+      change Extends (maskRes U ∅) r.val
+      have hm : maskRes U ∅ = empty := by
+        apply Res.ext
+        · rfl
+        · simp [maskRes, empty]
+        · funext i c; simp [maskRes, empty]
+        · funext i c; simp [maskRes, empty]
+        · funext i; cases i <;> rfl
+        · funext i; rfl
+      rw [hm]
+      exact ⟨r.val, (RA.comm RA.unit r.val).trans (RA.unit_r r.val)⟩
+  combine := by
+    intro E F
+    change Assertion.own (maskRes U E) ∗ₙ Assertion.own (maskRes U F) ⊣⊢ₙ
+      Connectives.pure (E ## F) ∗ₙ Assertion.own (maskRes U (E ∪ F))
+    rw [own_sep (mask_valid E) (mask_valid F)]
+    constructor
+    · intro r hr
+      obtain ⟨f, hf⟩ := hr
+      have hv : Valid r.val := r.property
+      simp only [Valid] at hv
+      have hdisj : E ## F := by
+        intro i hi
+        have hle : r.val.enabled i ≤ 1 := hv.2.2.2.1 i
+        have he : r.val.enabled i =
+            (join (maskRes U E) (maskRes U F)).enabled i + f.enabled i := by
+          rw [← hf]
+          rfl
+        have hiEb : CoPsetRaw.ElemOf i E.tree = true := hi.1
+        have hiFb : CoPsetRaw.ElemOf i F.tree = true := hi.2
+        simp [join, maskRes, empty, hiEb, hiFb] at he
+        omega
+      have hjoin := mask_join_eq (U := U) hdisj
+      have hown : Extends (maskRes U (E ∪ F)) r.val := by
+        rw [← hjoin]
+        exact ⟨f, hf⟩
+      exact ⟨⟨RA.unit, RA.unit_ok⟩, r, by
+        simpa [RA.comm, RA.unit_r] using extends_refl r.val, hdisj, hown⟩
+    · rintro r ⟨a, b, hab, hp, hown⟩
+      have hdisj : E ## F := hp
+      have hjoin := mask_join_eq (U := U) hdisj
+      have hb : Extends (join (maskRes U E) (maskRes U F)) b.val := by
+        rw [hjoin]
+        exact hown
+      have hba : Extends b.val (RA.op a.val b.val) := by
+        refine ⟨a.val, ?_⟩
+        rw [RA.comm]
+      exact extends_trans hb (extends_trans hba hab)
 
 def store (U : Type) [RA U] : Store U (Res U) where
   vault := vault U

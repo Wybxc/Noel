@@ -55,7 +55,7 @@ The [one-cell model](../Examples/Closed.lean) has a fully checked user RA. Its t
 
 [Vault.start](../Noel/Vault/Resource.lean) is valid for any valid user resource. `start_pool` splits its fields into the empty authoritative graph, the everywhere-one enabled count and the user injection. The table witness is the empty list, whose row fold is `emp`.
 
-[Cell.closed](../Examples/Closed.lean) instantiates the whole chain with a single store and world. Its external premises specify code and physical inputs. `Cell.totalIdentity` also proves strong termination for one resolved call. The [pool argument](Roadmap.md#strong-total-correctness) covers every scheduling choice.
+[Cell.safeCalls](../Examples/Closed.lean) instantiates the whole chain with a single store and world. Its external premises specify code and physical inputs. `Cell.totalIdentity` also proves strong termination for one resolved call. The [pool argument](Roadmap.md#strong-total-correctness) covers every scheduling choice.
 
 ## Work left inside the design
 

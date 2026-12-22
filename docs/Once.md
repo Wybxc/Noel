@@ -24,25 +24,23 @@ abbrev offer [c : Local.Logic] [Local.Calls c.lang]
   ∃ P, □ names P ∗ □ ∀ n, { P } (f n) { v => Φ n v ∗ P }
 ```
 
-The caller supplies an assertion family `Φ n v` for the input and decoded result. It can include resources. The callback must also return the private input `P`. A zero result from `tryRun` yields `emp`. A result of `v+1` yields `Φ n v` and the grant. The same `offer` works in a closed contract and inside a recursive group. It needs only the local logic and the language's call operation.
+The caller supplies an assertion family `Φ n v` for the input and decoded result. It can include resources. The callback must also return the private input `P`. A zero result from `tryRun` yields `emp`. A result of `v+1` yields `Φ n v` and the grant. The same `offer` works in a closed contract and inside a recursive group. It needs only the local logic and the language's call operation. The [slot library](../Examples/Once/Slot.lean) declares `dispatch` and `tryRun_spec` together under `library w where`.
 
 ```lean
-theorem tryRun_spec : uniform w => ∀ (k : b.Key) (f n : Nat),
-    b.shared k f ∗ offer (b.names k) f Φ ⊢ WP (tryRun f n) { r => outcome b k (Φ n) r } := by
-  wp_library
-  intro k f n
-  unfold tryRun
-  iintro ⟨Hs,Hoffer⟩
-  wp_apply (b.take k f) using [Hs] as seen H
-  by_cases h : seen = f + 1
-  · rw [ite_eq_left h,h,Nat.add_sub_cancel]
-    isimp only [claimed, h, ite_true] at H
-    wp_apply (dispatch b Φ k f n) using [Hoffer H] as v H
-    wp_ret
-    iexact H
-  · rw [ite_eq_right h]
-    wp_ret
-    iempintro
+  theorem tryRun_spec (k : b.Key) (f n : Nat) :
+      b.shared k f ∗ offer (b.names k) f Φ ⊢ WP (tryRun f n) { r => outcome b k (Φ n) r } := by
+    unfold tryRun
+    iintro ⟨Hs,Hoffer⟩
+    wp_apply (b.take k f) using [Hs] as seen H
+    by_cases h : seen = f + 1
+    · rw [ite_eq_left h,h,Nat.add_sub_cancel]
+      isimp only [claimed, h, ite_true] at H
+      wp_apply (dispatch b Φ k f n) using [Hoffer H] as v H
+      wp_ret
+      iexact H
+    · rw [ite_eq_right h]
+      wp_ret
+      iempintro
 ```
 
 In [`dispatch`](../Examples/Once/Slot.lean), agreement proves that the callback's precondition and the resource returned by CAS are equal. After rewriting, Carol shows this [checked goal](../Tests/Once.lean).
@@ -91,12 +89,12 @@ def body (f : Nat) : Request → Expr
 For a positive input, specialize the reusable contract to the job entry and pass only the linear argument `HP`. Carol matches the shared handle from the persistent context. The continuation receives the equality `hv` and the returned argument.
 
 ```lean
-      rw [body]
-      wp_apply IH $$ %(Request.job n) using [HP] as v ⟨%hv,HP⟩
-      wp_ret
-      iframe
-      ipureintro
-      exact congrArg Nat.succ hv
+        rw [body]
+        wp_apply IH $$ %(Request.job n) using [HP] as v ⟨%hv,HP⟩
+        wp_ret
+        iframe
+        ipureintro
+        exact congrArg Nat.succ hv
 ```
 
 ## Guarantees and evidence

@@ -85,9 +85,12 @@ abbrev Callback [c : Local.Logic] (f : Local.Val → Local.Expr)
 
 variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 
-/-- Both calls use the same hypotheses, including in a recursive proof. -/
-abbrev MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
-  uniform w => ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
-    Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
+variable (m : MapOp) (w : World (lang m) A)
+
+library w where
+  /-- Both calls use the same hypotheses, including in a recursive proof. -/
+  abbrev MapSpec : Prop :=
+    ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
+      Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
 
 end Noel.Traversal

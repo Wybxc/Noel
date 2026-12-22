@@ -16,7 +16,7 @@ private meta def current : DelabM Lean.Expr := do
   return inst
 
 private meta def same (x y : Lean.Expr) : DelabM Unit := do
-  guard (← withNewMCtxDepth <| withReducible <| isDefEq x y)
+  guard (← withNewMCtxDepth <| withReducibleAndInstances <| isDefEq x y)
 
 private meta def printPost : DelabM (TSyntax `noelPost) := do
   let fn ← getExpr
@@ -168,21 +168,19 @@ open Lean Meta PrettyPrinter.Delaborator SubExpr
 
 /-- Recreate the lexical environment while printing the entire law. Keep
 foreign judgments explicit, even if the two worlds share a carrier. -/
-@[scoped delab app.Noel.Carol.uniformIn]
-meta def printUniform : Delab := do
+@[scoped delab app.Noel.Carol.libraryIn, scoped delab app.Noel.Carol.closedIn]
+meta def printLaw : Delab := do
   guard !(← getPPOption pp.explicit.get)
   let e ← getExpr
-  guard (e.isAppOfArity ``uniformIn 4 && e.appArg!.isLambda)
+  guard (e.getAppNumArgs == 4 && e.appArg!.isLambda)
   let w := e.getAppArgs[2]!
   let name := (← getLCtx).getUnusedName `hyp
   let body ← withAppArg <| withBindingBody' name pure fun h => do
     let c ← mkAppM ``Local.ofWorld #[w,h]
     withLetDecl `this (mkConst ``Local.Logic) c fun _ => delab
   guard (body.raw.find? fun t => t.isIdent && t.getId == name).isNone
-  if w.isAppOf ``currentWorld then
-    `(uniform => $body)
-  else
-    let world ← withNaryArg 2 delab
-    `(uniform $world => $body)
+  let world ← withNaryArg 2 delab
+  if e.isAppOf ``closedIn then `(closed $world => $body)
+  else `(library $world => $body)
 
 end Noel.Carol

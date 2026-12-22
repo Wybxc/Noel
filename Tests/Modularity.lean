@@ -7,20 +7,25 @@ open scoped Noel.Carol.Local
 
 /- A worker cannot discharge the other worker's precondition. The child's
 ticket is also gone from the parent after the successful tactic. -/
-open Shared.Counter in
-example [m : Model] [Ghost.InG resources Contribution Memory] [p : Program] {tag : Nat} (code : p.code tag 0 = some (loop tag)) :
-    shared ∗ ticket true ∗ ticket false ⊢
-      WP (race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
-  unfold race
-  iintro ⟨#Hs,Ht,Hf⟩
-  fail_if_success wp_apply (child code) using [Hf] as z _
-  fail_if_success wp_apply (child code) using [] as z _
-  wp_apply (child code) using [Ht] as z _
-  fail_if_success iclear Ht
-  fail_if_success wp_apply (worker true code) using [Hf] as v _
-  wp_apply (worker false code) using [Hf] as v ⟨%h,_⟩
-  ipureintro
-  exact h
+section
+open Shared.Counter
+variable [m : Model] [Ghost.InG resources Contribution Memory] [p : Program] {tag : Nat}
+
+closed (world p.code) where
+  example (code : p.code tag 0 = some (loop tag)) :
+      shared ∗ ticket true ∗ ticket false ⊢
+        WP (race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
+    unfold race
+    iintro ⟨#Hs,Ht,Hf⟩
+    fail_if_success wp_apply (child code) using [Hf] as z _
+    fail_if_success wp_apply (child code) using [] as z _
+    wp_apply (child code) using [Ht] as z _
+    fail_if_success iclear Ht
+    fail_if_success wp_apply (worker true code) using [Hf] as v _
+    wp_apply (worker false code) using [Hf] as v ⟨%h,_⟩
+    ipureintro
+    exact h
+end
 
 /-- It is impossible to supply a mismatched zero-entry equation to the
 descriptor realizer, even for a recursive family that need not terminate. -/

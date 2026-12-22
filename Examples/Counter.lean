@@ -12,22 +12,23 @@ def race (tag : Nat) : Expr :=
 section
 variable [m : Model] [InG resources Contribution Memory] [p : Program] {tag : Nat}
 
-theorem child (code : p.code tag 0 = some (loop tag)) :
-    shared ∗ ticket true ⊢ WP (Expr.fork (.call tag 0)) { v => ⌜v = 0⌝ } := by
-  iintro ⟨#Hs,Ht⟩
-  iapply (spawn (.call tag 0))
-  wp_apply (worker true code) using [Ht] as v _
-  iempintro
+closed (world p.code) where
+  theorem child (code : p.code tag 0 = some (loop tag)) :
+      shared ∗ ticket true ⊢ WP (Expr.fork (.call tag 0)) { v => ⌜v = 0⌝ } := by
+    iintro ⟨#Hs,Ht⟩
+    iapply (spawn (.call tag 0))
+    wp_apply (worker true code) using [Ht] as v _
+    iempintro
 
-theorem parallel (code : p.code tag 0 = some (loop tag)) :
-    shared ∗ ticket true ∗ ticket false ⊢
-      WP (race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
-  unfold race
-  iintro ⟨#Hs,Ht,Hf⟩
-  wp_apply (child code) using [Ht] as z _
-  wp_apply (worker false code) using [Hf] as v ⟨%h,_⟩
-  ipureintro
-  exact h
+  theorem parallel (code : p.code tag 0 = some (loop tag)) :
+      shared ∗ ticket true ∗ ticket false ⊢
+        WP (race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
+    unfold race
+    iintro ⟨#Hs,Ht,Hf⟩
+    wp_apply (child code) using [Ht] as z _
+    wp_apply (worker false code) using [Hf] as v ⟨%h,_⟩
+    ipureintro
+    exact h
 
 def contribution (i : Bool) : User := component (workerName i) (Memory.both 0)
 def initial : User := RA.op (wordView 0) (RA.op (contribution true) (contribution false))
@@ -51,14 +52,15 @@ theorem splitInitial :
   iunfold bits
   iframe
 
-theorem run (code : p.code tag 0 = some (loop tag)) :
-    Vault.userOwn (s := resources) initial ⊢ WP (race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
-  iintro H
-  icases splitInitial $$ H with ⟨Hp,Hb,Ht,Hf⟩
-  imod make $$ [Hp Hb] with Hs
-  · iframe
-  iapply (parallel code)
-  iframe
+closed (world p.code) where
+  theorem run (code : p.code tag 0 = some (loop tag)) :
+      Vault.userOwn (s := resources) initial ⊢ WP (race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
+    iintro H
+    icases splitInitial $$ H with ⟨Hp,Hb,Ht,Hf⟩
+    imod make $$ [Hp Hb] with Hs
+    · iframe
+    iapply (parallel code)
+    iframe
 
 end
 

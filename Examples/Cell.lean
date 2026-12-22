@@ -95,45 +95,40 @@ variable (w : World (lang ρ) A) (f : Nat) (P : Nat → A)
 
 open scoped Noel.Carol.Local
 
-/-- The client uses just an assumption. It never unfolds the code environment. -/
-theorem client (x : Nat) :
-    letI := Local.ofWorld w
-    Examples.Preserves (Expr.call f) P ∗ P x ⊢
-      WP (f (f x)) { y => P y } := by
-  letI := Local.ofWorld w
-  iintro ⟨#Hf, Hx⟩
-  wp_apply Hf using [Hx] as y Hy
-  iapply Hf
-  iexact Hy
+library w where
+  /-- The client uses just an assumption. It never unfolds the code environment. -/
+  theorem client (x : Nat) :
+      Examples.Preserves (Expr.call f) P ∗ P x ⊢
+        WP (f (f x)) { y => P y } := by
+    iintro ⟨#Hf, Hx⟩
+    wp_apply Hf using [Hx] as y Hy
+    iapply Hf
+    iexact Hy
 
-/-- A provider can discharge the assumption by inspecting its entry steps. -/
-theorem identity (code : ∀ x, ρ f x = some (.ret x)) :
-    letI := Local.ofWorld w
-    (⊢ Examples.Preserves (Expr.call f) P) := by
-  letI := Local.ofWorld w
-  istart
-  imodintro
-  iintro %x Hx
-  iapply (wp_pure_step w (entry (code x)))
-  wp_ret
-  iexact Hx
+closed w where
+  /-- A provider can discharge the assumption by inspecting its entry steps. -/
+  theorem identity (code : ∀ x, ρ f x = some (.ret x)) :
+      (⊢ Examples.Preserves (Expr.call f) P) := by
+    istart
+    imodintro
+    iintro %x Hx
+    iapply (wp_pure_step w (entry (code x)))
+    wp_ret
+    iexact Hx
 
-/-- The same entry proof works under the least fixed point. -/
-theorem identityTotal (code : ∀ x, ρ f x = some (.ret x)) (x : Nat) :
-    letI := Local.ofWorld w
-    P x ⊢ TWP (f x) { y => P y } := by
-  letI := Local.ofWorld w
-  iintro HP
-  iapply (twp_pure_step w (entry (code x)))
-  wp_ret
-  iexact HP
+  /-- The same entry proof works under the least fixed point. -/
+  theorem identityTotal (code : ∀ x, ρ f x = some (.ret x)) (x : Nat) :
+      P x ⊢ TWP (f x) { y => P y } := by
+    iintro HP
+    iapply (twp_pure_step w (entry (code x)))
+    wp_ret
+    iexact HP
 
-/-- Composition eliminates the contract assumption at the same world. -/
-theorem linked (x : Nat) (code : ∀ y, ρ f y = some (.ret y)) :
-    letI := Local.ofWorld w
-    P x ⊢ WP (f (f x)) { v => P v } :=
-  BI.entails_trans BI.emp_sep.mpr
-    (BI.entails_trans (BI.sep_mono (identity w f P code) BI.entails_refl)
-      (client w f P x))
+  /-- Composition eliminates the contract assumption at the same world. -/
+  theorem linked (x : Nat) (code : ∀ y, ρ f y = some (.ret y)) :
+      P x ⊢ WP (f (f x)) { v => P v } :=
+    BI.entails_trans BI.emp_sep.mpr
+      (BI.entails_trans (BI.sep_mono (identity w f P code) BI.entails_refl)
+        (client w f P x))
 
 end Noel.Cell

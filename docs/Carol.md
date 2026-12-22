@@ -53,14 +53,14 @@ open scoped Noel.Carol.Local
 variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 variable (w : World (lang ρ) A) (f g x : Nat) (P : Nat → A)
 
-example : letI := Local.ofWorld w
-    ({ P x } (f x) { v => P v }) ∗ (∀ v, { P v } (g v) { r => P r }) ∗ P x ⊢
-      WP (g (f x)) { r => P r } := by
-  letI := Local.ofWorld w
-  iintro ⟨Hf,Hg,Hx⟩
-  wp_apply Hf using [Hx] as y Hy
-  iapply Hg
-  iexact Hy
+library w where
+  example :
+      ({ P x } (f x) { v => P v }) ∗ (∀ v, { P v } (g v) { r => P r }) ∗ P x ⊢
+        WP (g (f x)) { r => P r } := by
+    iintro ⟨Hf,Hg,Hx⟩
+    wp_apply Hf using [Hx] as y Hy
+    iapply Hg
+    iexact Hy
 ```
 
 The four program forms below select this syntax automatically. Use `program(…)` to construct a program separately. The extension handles nested unary calls. It installs no coercion on naturals. In a precondition, a pure fact, or an ordinary Lean definition, `f x` still requires a Lean function.
@@ -147,15 +147,18 @@ import Examples.Shared.Machine
 open Noel Noel.Cell Noel.Shared Noel.Carol Iris.Std Iris.BI
 open scoped Noel.Carol.Local
 
-example [m : Model] [p : Program] (N : Namespace) (n : Nat)
-    (E : CoPset) (h : nclose N ⊆ E) :
-    inv N (pt n) ⊢ WP Expr.load @ E { v => ⌜v = n⌝ } := by
-  iintro #Hi
-  iinv Hi with Hw
-  wp_apply (read n) using [Hw] as v ⟨%eq,Hw⟩
-  iframe
-  ipureintro
-  exact eq
+variable [m : Model] [p : Program]
+
+closed (world p.code) where
+  example (N : Namespace) (n : Nat)
+      (E : CoPset) (h : nclose N ⊆ E) :
+      inv N (pt n) ⊢ WP Expr.load @ E { v => ⌜v = n⌝ } := by
+    iintro #Hi
+    iinv Hi with Hw
+    wp_apply (read n) using [Hw] as v ⟨%eq,Hw⟩
+    iframe
+    ipureintro
+    exact eq
 ```
 
 Immediately after `iinv` the proof mode shows
@@ -181,7 +184,7 @@ An arbitrary local recursive assumption may claim an atomic operation without pr
 
 ## Supplying the environment
 
-Most clients use the environment provided by a language. In the [shared machine](../Examples/Shared/Machine.lean) a model selects a resource layout and a program selects a code table. The following file uses the public interface of [Landin’s knot](../Examples/Landin/Interface.lean).
+Choose the world once for a library. In the [shared machine](../Examples/Shared/Machine.lean) a model selects a resource layout and a program selects a code table. Their presence alone gives no meaning to `WP`. The block below gives the assertion and its proof the caller's interpretation, even when the callback comes back from a load.
 
 ```lean
 import Examples.Landin.Interface
@@ -191,40 +194,52 @@ open scoped Noel.Carol.Local
 
 variable [m : Model] [p : Program]
 
-abbrev RunLoaded (n : Nat) : PropS :=
-  { WP Expr.load { f => ReturnsZero f } } (dispatch n) { v => ⌜v = 0⌝ }
+library (world p.code) where
+  abbrev RunLoaded (n : Nat) : PropS :=
+    { WP Expr.load { f => ReturnsZero f } } (dispatch n) { v => ⌜v = 0⌝ }
 
-example (n : Nat) : ⊢ RunLoaded n := by
-  unfold RunLoaded
-  istart
-  iintro Hread
-  iapply (applyLoaded n)
-  iexact Hread
+  example (n : Nat) : ⊢ RunLoaded n := by
+    unfold RunLoaded
+    istart
+    iintro Hread
+    iapply (applyLoaded n)
+    iexact Hread
 ```
 
 Use `open scoped Noel.Carol.Local` when a language already provides concrete names such as `Expr` and `PropS`. The unqualified `Assertion` in the generic examples is the local carrier. Inside `namespace Noel` write `Local.Assertion` to distinguish it from the model constructor `Noel.Assertion R`.
 
-Use `uniform =>` when the machine already supplies a logic, or `uniform w =>` for a world parameter. Start the proof with `wp_library`. The callback and the result then use the same interpretation. A completed specification remains usable inside this proof. Here the premise is deliberately closed.
+Use `library w where` for reusable specifications. A theorem in the block takes the current assumptions implicitly, even when it mentions a callback only through a named predicate or in a parameter. Start the proof with normal Carol tactics. Use `closed w where` to specialize to completed WP. Here the two clients use exactly the same call.
 
 ```lean
 import Noel
-open Noel hiding Assertion
-open Noel.Carol Noel.Carol.Local Iris.BI Iris.Std
+open Noel Noel.Carol Iris.BI Iris.Std
+open scoped Noel.Carol.Local
 
 variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
-variable (w : World L A) (E : CoPset) (e : L.Expr) (Q : L.Val → A)
+variable (w : World L A)
 
-example : uniform w =>
-    (letI := ofWorld w; WP e @ E { v => Q v }) ⊢ WP e @ E { v => Q v } := by
-  wp_library
-  iintro H
-  wp_apply H using [] as v Hv
-  iexact Hv
+library w where
+  theorem applyCallback (e : L.Expr) (P : A) (E : CoPset) :
+      (□ { P } e @ E { P }) ∗ P ⊢ WP e @ E { P } := by
+    iintro ⟨#Hf, HP⟩
+    wp_apply Hf using [HP] as v HP
+    iexact HP
+
+  example (e : L.Expr) (P : A) :
+      (□ { P } e { P }) ∗ P ⊢ WP e { P } :=
+    applyCallback w e P ⊤
+
+closed w where
+  example (e : L.Expr) (P : A) :
+      (□ { P } e { P }) ∗ P ⊢ WP e { P } :=
+    applyCallback w e P ⊤
 ```
 
-The closed premise can enter the current proof by `Hypotheses.known`. The reverse would leak an unfinished assumption. The [scope tests](../Tests/Hypotheses.lean) reject it. TWP always denotes total correctness in the underlying world. An unfinished safety hypothesis provides no decreasing argument for a recursive total proof.
+The term forms `library w => …` and `closed w => …` appear in printed declarations and can be used inside other types. When a provider proves a [named proposition](ModularLibraries.md#uniform-partial-correctness) such as `MapSpec`, `wp_library` opens the quantifier already in the proposition. A generic `[c : Logic]` supplies the current context without a block.
 
-For a recursive family, `recursive_spec` checks the physical entry step and accepts the uniform body directly. See [map](../Examples/Map/Client.lean) and [Landin's knot](../Examples/Landin.lean). For a single entry, [the spin loop](../Examples/Shared/SpinLock.lean) and [the CAS retry](../Examples/Counter/Retry.lean) use `loop_spec`. Their induction hypothesis is one boxed triple. Use `iapply IH` without producing a dummy argument. `imod` performs same-mask updates directly. Ordinary clients call uniform theorems directly. The library binder selects any pending hypotheses for recursive proofs.
+If a declaration omits the environment, Carol reports the missing choice. A completed WP can enter a local proof by `Hypotheses.known`. Exporting a local assumption in the other direction would be unsound. [The scope tests](../Tests/Hypotheses.lean) reject it. TWP always denotes strong termination in the underlying world, independently of pending assumptions.
+
+For a recursive family, `recursive_spec` checks the physical entry step and accepts the library body directly. See [map](../Examples/Map/Client.lean) and [Landin's knot](../Examples/Landin.lean). For a single entry, [the spin loop](../Examples/Shared/SpinLock.lean) and [the CAS retry](../Examples/Counter/Retry.lean) use `loop_spec`. Their induction hypothesis is one boxed triple. Use `iapply IH` without producing a dummy argument. `imod` performs same-mask updates directly. Ordinary clients call uniform theorems directly. The library binder selects any pending hypotheses for recursive proofs.
 
 ## How Lean chooses a reading
 
@@ -257,7 +272,7 @@ The [printer](../Noel/Carol/Display.lean) shows nested calls in program position
 
 | Looking for | Source |
 |---|---|
-| `WP`, `TWP`, triples, `TOTAL`, masks, result binders, `uniform` | [Notation](../Noel/Carol/Notation.lean) |
+| `WP`, `TWP`, triples, `TOTAL`, masks, result binders, `library` and `closed` | [Notation](../Noel/Carol/Notation.lean) |
 | `Logic`, `ofWorld`, `Val`, `Expr`, `Assertion` | [Logic](../Noel/Carol/Logic.lean) |
 | Calls and composition in a program position | [Application](../Noel/Carol/Application.lean) |
 | Proof state and nested calls | [Display](../Noel/Carol/Display.lean) |

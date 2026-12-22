@@ -13,6 +13,9 @@ open Lean Elab Tactic in
 local elab "show_library_goal" : tactic => withMainContext do
   logInfo (← getMainTarget)
 
+variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable (w : World L A)
+
 /--
 info:
 □Hf : { P } e @ E { P }
@@ -20,38 +23,72 @@ info:
 ⊢ WP e @ E { P }
 -/
 #guard_msgs in
-theorem applyCallback {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
-    (w : World L A) : uniform w => ∀ (e : L.Expr) (P : A) (E : CoPset),
+library w where
+  theorem applyCallback (e : L.Expr) (P : A) (E : CoPset) :
       (□ { P } e @ E { P }) ∗ P ⊢ WP e @ E { P } := by
-  wp_library
-  intro e P E
-  iintro ⟨#Hf, HP⟩
-  show_library_goal
-  wp_apply Hf using [HP] as v HP
-  iexact HP
+    iintro ⟨#Hf, HP⟩
+    show_library_goal
+    wp_apply Hf using [HP] as v HP
+    iexact HP
 
 /--
 info: Noel.Tests.Uniformity.applyCallback {L : Language} {A : Type} [BI A] [Persistence A] [MaskedUpdate A] (w : World L A) :
-  uniform w => ∀ (e : L.Expr) (P : A) (E : CoPset), □ { P } e @ E { P } ∗ P ⊢ WP e @ E { P }
+  library w => ∀ (e : L.Expr) (P : A) (E : CoPset), □ { P } e @ E { P } ∗ P ⊢ WP e @ E { P }
 -/
 #guard_msgs in
 #check applyCallback
 
-section
-open Carol.Local
-variable [c : Logic] (P : Local.Assertion) (e : Expr) (E : CoPset)
-/-- info: uniform => { P } e @ E { P } ∗ P ⊢ WP e @ E { P } : Prop -/
-#guard_msgs in
-#check (uniform => ({ P } e @ E { P }) ∗ P ⊢ WP e @ E { P })
-end
+library w where
+  abbrev callback (e : L.Expr) (P : A) : A := □ { P } e { P }
 
-variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+  abbrev Law : Prop :=
+    ∀ (e : L.Expr) (P : A), callback w e P ∗ P ⊢ WP e { P }
 
-/- A local Logic already in scope must not capture either the callback
-or the goal under the new binder. Both worlds have identical carriers. -/
-example {L : Language} [Noel.Affine A] (w u : World L A) (e : L.Expr) (P : A) (Q : L.Val → A) :
+  /-- The statement contains no explicit WP or triple. -/
+  theorem hidden (e : L.Expr) (P : A) : callback w e P ⊢ callback w e P := by
+    iintro H
+    iexact H
+
+  /-- A callback in a binder gets the very same hypotheses as the conclusion. -/
+  theorem consume (e : L.Expr) (P : A) (k : P ⊢ WP e { P }) : P ⊢ WP e { P } :=
+    k
+
+theorem provider : Law w := by
+  wp_library
+  intro e P
+  exact applyCallback w e P ⊤
+
+closed w where
+  theorem fixed (e : L.Expr) (P : A) : callback w e P ∗ P ⊢ WP e { P } :=
+    provider w e P
+
+library w where
+  theorem reuse (e : L.Expr) (P : A) : callback w e P ∗ P ⊢ WP e { P } := by
+    fail_if_success exact fixed w e P
+    have same : callback w e P ⊢ □ { P } e { P } := hidden w e P
+    have call : (□ { P } e { P }) ∗ P ⊢ WP e { P } := provider w e P
+    exact Complete.trans (Noel.BI.sep_left same) call
+
+  example {P : A} (e : L.Expr) (h : P ⊢ WP e { P }) : P ⊢ WP e { P } :=
+    consume w e P h
+
+/-- A plain logic parameter is already polymorphic. -/
+example [c : Local.Logic] (e : Local.Expr) (P : Local.Assertion) (E : CoPset) :
+    (□ { P } e @ E { P }) ∗ P ⊢ WP e @ E { P } :=
+  applyCallback c.world e P E
+
+/- A proof can select any pending assumptions. Application needs no manual
+selection, even when the environment is introduced by an ordinary letI. -/
+example (σ : Hypotheses w) (e : L.Expr) (P : A) :
+    letI := Local.ofWorld w σ
+    (□ { P } e { P }) ∗ P ⊢ WP e { P } := by
+  letI := Local.ofWorld w σ
+  exact reuse w e P
+
+/- An environment outside the binder must not capture either end of a call. -/
+example [Noel.Affine A] (u : World L A) (e : L.Expr) (P : A) (Q : L.Val → A) :
     letI := Local.ofWorld u
-    uniform w => (letI := Local.ofWorld u; { P } e { y => Q y }) ∗
+    library w => (letI := Local.ofWorld u; { P } e { y => Q y }) ∗
       ({ P } e { y => Q y }) ∗ P ⊢ WP e { y => Q y } := by
   letI := Local.ofWorld u
   wp_library

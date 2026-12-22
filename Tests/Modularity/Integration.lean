@@ -12,6 +12,29 @@ import Tests.Ownership
 /-! Check that linking uses the intended public interfaces in proof bodies. -/
 open Noel.Carol Noel.Carol.Local Lean in
 run_cmd Elab.Command.liftTermElabM do
+  -- The same notation can describe an open or a completed contract.
+  -- Inspect the binder of each public law before reducing abbreviations.
+  for (head, laws) in #[
+      (``Noel.Carol.libraryIn, #[
+        ``Noel.Cell.client, ``Noel.Cell.nonTailBody, ``Noel.Traversal.copyBody,
+        ``Noel.Registry.dispatch, ``Noel.Registry.serviceBody, ``Noel.Shared.SpinLock.spinBody,
+        ``Noel.Shared.LockClient.invoke, ``Noel.Shared.LockClient.register,
+        ``Noel.Shared.Landin.ReturnsZero, ``Noel.Shared.Landin.applyLoaded,
+        ``Noel.Shared.Landin.checkBody, ``Noel.Shared.Counter.checkBody,
+        ``Noel.Once.dispatch, ``Noel.Once.tryRun_spec, ``Noel.Once.checkBody]),
+      (``Noel.Carol.closedIn, #[
+        ``Noel.Cell.nonTail, ``Noel.Traversal.copy, ``Noel.Registry.service,
+        ``Noel.Shared.SpinLock.acquire, ``Noel.Shared.Landin.call, ``Noel.Once.worker,
+        ``Noel.Carol.loop_spec, ``Noel.Carol.recursive_spec])] do
+    for law in laws do
+      let type := (← getConstInfo law).type
+      Meta.forallTelescope type fun _ result => do
+        unless result.isAppOf head do throwError "{law} lost its {head} boundary"
+  let some spec := (← getConstInfo ``Noel.Traversal.MapSpec).value? | throwError "Missing MapSpec"
+  Meta.lambdaTelescope spec fun _ body => do
+    unless body.isAppOf ``Noel.Carol.libraryIn do
+      throwError "MapSpec must quantify over the caller's assumptions"
+
   -- Check the visible type. Synthesized BI instances legitimately refer to
   -- the model, so traversing all implicit arguments would reject every law.
   let exposed := fun (root : Name) => withOptions (fun o => pp.fullNames.set o true) do
@@ -28,13 +51,14 @@ run_cmd Elab.Command.liftTermElabM do
       ``Noel.inv, ``Noel.inv_alloc, ``Noel.inv_alloc_from, ``Noel.inv_open,
       ``Noel.Shared.SpinLock.isLock, ``Noel.Shared.SpinLock.acquire, ``Noel.Shared.SpinLock.release,
       ``Noel.Shared.LockClient.invoke, ``Noel.Once.offer, ``Noel.Once.tryRun_spec,
+      ``Noel.Cell.client, ``Noel.Traversal.copyBody, ``Noel.Traversal.copy, ``Noel.Shared.Landin.ReturnsZero,
       ``Noel.Traversal.MapSpec, ``Noel.Registry.dispatch, ``Noel.Registry.Transition.edge,
       ``Noel.Tests.Ownership.publish, ``Noel.Tests.Ownership.advance] do
     let uses ← exposed root
     for dep in #[``Noel.Vault.Formula, ``Noel.Vault.Res, ``Noel.Vault.denote, ``Noel.Vault.codeOf,
         ``Noel.Vault.codec, ``Noel.Vault.Store, ``Noel.Ghost.SubG, ``Noel.Ghost.component,
         ``Noel.Canon.sat, ``Noel.Canon.seed, ``Noel.FP.greatest, ``Noel.FP.least,
-        ``Noel.Canon.Hypotheses, ``Noel.Carol.Local.ofWorld, ``Noel.Carol.uniformIn,
+        ``Noel.Canon.Hypotheses, ``Noel.Carol.Local.ofWorld, ``Noel.Carol.libraryIn, ``Noel.Carol.closedIn,
         ``Noel.OrderOps.entails, ``Noel.MaskedUpdate.shift, ``Noel.BasicUpdate.upd] do
       if uses dep then throwError "The type of {root} exposes {dep}"
 
@@ -52,7 +76,7 @@ run_cmd do
         ``Noel.Once.checkBody, ``Noel.Once.child, ``Noel.Once.parallel,
         ``Noel.Carol.recursive_spec, ``Noel.Canon.sound]),
       (``Noel.Once.atMostOne, #[``Noel.Once.winner, ``Noel.Cell.Memory.exclusive]),
-      (``Noel.Registry.Catalog.closed, #[
+      (``Noel.Registry.Catalog.linked, #[
         ``Noel.adequacy, ``Noel.Canon.sound, ``Noel.Ghost.own_alloc,
         ``Noel.Ghost.saved_alloc, ``Noel.Registry.Catalog.allocate, ``Noel.Ghost.own_agree,
         ``Noel.Ghost.saved_agree, ``Noel.Registry.Catalog.save, ``Noel.Registry.Catalog.read,

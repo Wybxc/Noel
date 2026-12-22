@@ -20,9 +20,13 @@ The running program satisfies the equation `copy(t) = map(copy, children(t))`, w
 The [provider's contract](../Examples/Map/Interface.lean) is the following excerpt.
 
 ```lean
-abbrev MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
-  uniform w => ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
-    Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
+variable (m : MapOp) (w : World (lang m) A)
+
+library w where
+  /-- Both calls use the same hypotheses, including in a recursive proof. -/
+  abbrev MapSpec : Prop :=
+    ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
+      Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
 ```
 
 `Callback f g R` means `□ ∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }`. The box allows reuse of the contract. Each call consumes and returns its own `R`. In the [provider](../Examples/Map/Provider.lean), `wp_library` introduces the local interpretation. The two calls are ordinary Carol commands.
@@ -32,7 +36,7 @@ abbrev MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
     wp_apply ih using [HR] as ys ⟨%hys, HR⟩
 ```
 
-The [recursive caller](../Examples/Map/Client.lean) writes `have call := map_spec Expr.copy id R xs`. The outer library declaration binds `w` once. No list of assumptions or proof of compatibility is passed at the call site. For a language-independent definition such as `Callback` the existing `[c : Local.Logic]` is sufficient. For a particular machine `uniform w =>` fixes the world while leaving the recursive assumptions implicit. Use `uniform =>` to select the surrounding machine's world.
+The [recursive caller](../Examples/Map/Client.lean) writes `have call := map_spec Expr.copy id R xs`. A language-independent definition such as `Callback` takes the existing `[c : Local.Logic]`. A library for a particular machine declares its world once. Neither caller supplies a list of assumptions or a compatibility proof.
 
 The [display regression](../Tests/Modularity/Uniform.lean) checks the actual proof state under the new binder, including a non-default mask.
 
@@ -53,7 +57,7 @@ Read [Client](../Examples/Directory/Client.lean) before [Registry](../Examples/D
 5. **Close.** The physical entry step and `Canon.recursive` discharge the recursive assumption. The linker supplies the traversal proof, initial Vault resource and state interpretation. Ordinary adequacy yields the following [theorem](../Examples/Directory/Link.lean).
 
 ```text
-closed (t : Tree) : (lang traverse).Safe (.copy t) () (fun y => y = t)
+linked (t : Tree) : (lang traverse).Safe (.copy t) () (fun y => y = t)
 ```
 
 For every input tree, every reachable non-value can step, and any returned result equals the input. This is a safety theorem. It supplies no termination bound. The directory is a logical protocol with a real shared invariant. The traversal machine is sequential and has no physical registry instruction. The [concurrent slot](Once.md) shares a named task across a physical fork and handles callback reentry.
@@ -129,14 +133,25 @@ A [counter with an assertion parameter](../Tests/Ownership.lean) checks an updat
 
 ## Uniform partial correctness
 
-[The uniform binder](../Noel/Carol/Notation.lean) quantifies over [the pending hypotheses](../Noel/Canon/Hypotheses.lean) and locally selects `Local.ofWorld` for the entire proposition. `wp_library` opens that binder in the proof. Ordinary callers can omit any selection. `Canon.recursive` supplies the hypotheses for a recursive group. The [shadowing test](../Tests/Modularity/Uniform.lean) tries an outer contract for a different world on the same carrier, checks that Carol rejects it and applies the inner one.
+Start a group of declarations with [`library w where`](../Noel/Carol/Notation.lean). The block accepts `theorem`, `example`, `abbrev` and `def` with bracketed parameters, an explicit type and a `:=` body. Put the parameters of the world in the enclosing section. Lean checks the declarations separately, so they can refer to earlier members of the block.
 
-Within the local notation scope, empty hypotheses have low instance priority. The local binder in `uniform` wins for a recursive proof. A theorem about a completed callback cannot become uniform by coercing its conclusion because the callback occurs in a precondition. [The lock study](../Examples/Lock.lean) calls the completed acquire and release rules on either side of a callback with pending assumptions. It uses the same syntax for all three calls.
+| Declaration in the block | What Lean checks |
+|---|---|
+| A theorem or example | One implicit choice of [pending hypotheses](../Noel/Canon/Hypotheses.lean) for the full statement and proof, including callback premises in the parameter list. Start the proof with ordinary tactics. |
+| A predicate returning an assertion | The same choice precedes the arguments. Writing `ReturnsZero f` in a postcondition specializes it to the surrounding judgment. |
+| A named law written `abbrev Law … : Prop := …` or `def Law … : Prop := …` | A proposition that itself quantifies over the hypotheses. Parameters of the name stay outside. Put assumptions about program execution inside its body. A provider proving `theorem provider : Law …` uses `wp_library` once. |
+| A law inside another type | Write `library w => …` at that position. The same form appears in printed theorem types. |
+
+For completed judgments use `closed w where` or the term form `closed w => …`. There is no default instance for an empty context. A world alone cannot silently specialize a library. A language-independent `[c : Local.Logic]` already supplies the current hypotheses. In particular [the lock client](../Examples/Lock.lean) calls the completed acquire and release rules on either side of a callback that depends on the recursive group.
+
+**Why a declaration block?** A fallback instance could only choose an existing interpretation. Generalization needs a binder before Lean checks any parameter that might mention a callback. Scanning for `WP` misses contracts hidden inside predicates. An ambient instance for a concrete machine could also capture a bare reference outside the block. [The tests](../Tests/Modularity/Uniform.lean) check hidden predicates, callback premises, an unrelated outer world, ordinary application and the rejection of a completed theorem at a recursive input. [The storage tests](../Tests/Storage.lean) reject bare specifications and named calls with no environment. [The integration tests](../Tests/Modularity/Integration.lean) inspect the exported types as well as the proof dependencies.
+
+A completed conclusion lifts to the current proof, while the same move on an input would require converting an unchecked callback into a completed one. The distinction is visible at the boundary where `Canon.recursive` supplies the recursive hypotheses and discharges them after checking progress.
 
 | Operation | Direction available |
 |---|---|
 | Return, pure step, cut, evaluation context, postcondition wand | [Hypotheses](../Noel/Canon/Hypotheses.lean) proves each rule once using the empty closure theorem. |
-| Framing and same-mask update | `frame` derives from the continuation wand. `absorb` uses the update layer. `imod` works directly, including inside `uniform`. |
+| Framing and same-mask update | `frame` derives from the continuation wand. `absorb` uses the update layer. `imod` works directly, including in a `library` proof. |
 | One-step introduction | For the open judgment `J` and `F = stepWP w`, `introduce` proves `F J ≤ J`. |
 | Import a completed judgment | `Hypotheses.known` gives `wp ≤ J`. A completed atomic operation can be imported this way. |
 | Export or unfold under arbitrary assumptions | [Two counterexamples](../Tests/Modularity/Uniform.lean) rule out `J ≤ wp` and `J ≤ F J` uniformly. |
@@ -179,4 +194,4 @@ python3 scripts/check.py --strict
 lake env lean -DwarningAsError=true scripts/Positivity.lean
 ```
 
-The default build checks the proof dependencies and imports of the integrated examples. The script runs the kernel rejection in an isolated process. For individual results, use `#print axioms Noel.Registry.Catalog.closed` after `import Examples.Directory.Link`.
+The default build checks the proof dependencies and imports of the integrated examples. The script runs the kernel rejection in an isolated process. For individual results, use `#print axioms Noel.Registry.Catalog.linked` after `import Examples.Directory.Link`.

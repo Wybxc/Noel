@@ -30,16 +30,8 @@ abbrev Expr := c.lang.Expr
 abbrev seq [c.lang.HasSeq] (e : Expr) (k : Val → Expr) : Expr :=
   Language.HasSeq.seq (L := c.lang) e k
 
-/-- Ordinary calls instantiate a uniform theorem with no pending claims.
-A library binder installs a local instance, which always takes priority. -/
-scoped instance (priority := low) closed {L : Language} {A : Type} (w : World L A) :
-    Canon.Hypotheses w := .closed
+/-- Calls inherit the ambient judgment for its own world. With no logic
+in scope the caller must supply a library or a closed context. -/
+scoped instance active : Canon.Hypotheses c.world := c.hypotheses
 
 end Noel.Carol.Local
-
-namespace Noel.Carol
-
-/-- In a concrete language the surrounding Logic already fixes the world. -/
-abbrev currentWorld [c : Local.Logic] := c.world
-
-end Noel.Carol

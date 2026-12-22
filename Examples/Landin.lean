@@ -27,86 +27,92 @@ theorem install (f : Nat) : pt f ⊢ |={⊤}=> ref f := by
 section
 variable [p : Program] {f : Nat}
 
-/-- Restore the same row before any recursive use. -/
-theorem fetch (f : Nat) : ref f ⊢ TWP Expr.load { g => ⌜g = f⌝ } := by
-  iintro #Hr
-  iinv Hr with ⟨%g,Hg,%hg⟩
-  wp_apply (read g) using [Hg] as v ⟨%hv,Hg⟩
-  subst g
-  subst v
-  isplitr []
-  · iexists f
-    iframe
+closed (world p.code) where
+  /-- Restore the same row before any recursive use. -/
+  theorem fetch (f : Nat) : ref f ⊢ TWP Expr.load { g => ⌜g = f⌝ } := by
+    iintro #Hr
+    iinv Hr with ⟨%g,Hg,%hg⟩
+    wp_apply (read g) using [Hg] as v ⟨%hv,Hg⟩
+    subst g
+    subst v
+    isplitr []
+    · iexists f
+      iframe
+      ipureintro
+      rfl
     ipureintro
     rfl
-  ipureintro
-  rfl
 
 /-- At a successor input, the next argument may even remain unchanged. -/
 def rhs (next : Nat → Nat) : Nat → Expr
   | 0 => .ret 0
   | n + 1 => dispatch (next n)
 
-theorem checkBody (next : Nat → Nat) (f : Nat) : uniform => ∀ x : Nat,
-    (□ ∀ n, { ref f } (f n) { v => ⌜v = 0⌝ }) ∗ ref f ⊢
-      WP (rhs next x) { v => ⌜v = 0⌝ } := by
-  wp_library
-  intro x
-  iintro ⟨#IH,#Hr⟩
-  cases x with
-  | zero =>
-    rw [rhs]
-    wp_ret
-    ipureintro
-    rfl
-  | succ n =>
-    rw [rhs, dispatch]
-    wp_apply (fetch f) using [] as g %hg
-    subst g
-    iapply IH
-    iframe #
+section
+variable (next : Nat → Nat) (f : Nat)
+
+library (world p.code) where
+  theorem checkBody (x : Nat) :
+      (□ ∀ n, { ref f } (f n) { v => ⌜v = 0⌝ }) ∗ ref f ⊢
+        WP (rhs next x) { v => ⌜v = 0⌝ } := by
+    iintro ⟨#IH,#Hr⟩
+    cases x with
+    | zero =>
+      rw [rhs]
+      wp_ret
+      ipureintro
+      rfl
+    | succ n =>
+      rw [rhs, dispatch]
+      wp_apply (fetch f) using [] as g %hg
+      subst g
+      iapply IH
+      iframe #
+end
 
 variable {next : Nat → Nat}
 
-theorem call (code : ∀ n, p.code f n = some (rhs next n)) (n : Nat) :
-    ref f ⊢ WP (f n) { v => ⌜v = 0⌝ } :=
-  recursive_spec (world p.code) ⊤ (Expr.call f) (rhs next) (fun _ => ref f)
-    (fun _ v => ⌜v = 0⌝) (fun j => entry (code j))
-    (checkBody next f) n
+closed (world p.code) where
+  theorem call (code : ∀ n, p.code f n = some (rhs next n)) (n : Nat) :
+      ref f ⊢ WP (f n) { v => ⌜v = 0⌝ } :=
+    recursive_spec (world p.code) ⊤ (Expr.call f) (rhs next) (fun _ => ref f)
+      (fun _ v => ⌜v = 0⌝) (fun j => entry (code j))
+      (checkBody next f) n
 
-/-- Only the closed entry theorem can realize a descriptor as a contract. -/
-theorem realize (code : ∀ n, p.code f n = some (rhs next n)) (g : Nat) :
-    loaded f g ⊢ ReturnsZero g := by
-  iintro ⟨%hg,#Hr⟩
-  subst g
-  imodintro
-  iintro %n _
-  iapply (call code n)
-  iframe #
+  /-- Only the closed entry theorem can realize a descriptor as a contract. -/
+  theorem realize (code : ∀ n, p.code f n = some (rhs next n)) (g : Nat) :
+      loaded f g ⊢ ReturnsZero g := by
+    iintro ⟨%hg,#Hr⟩
+    subst g
+    imodintro
+    iintro %n _
+    iapply (call code n)
+    iframe #
 
-theorem loadCallback (code : ∀ n, p.code f n = some (rhs next n)) :
-    ref f ⊢ WP Expr.load { g => ReturnsZero g } := by
-  iintro #Hr
-  wp_apply (fetch f) using [] as g %hg
-  iapply (realize code g)
-  iunfold loaded
-  iframe #
-  ipureintro
-  exact hg
+  theorem loadCallback (code : ∀ n, p.code f n = some (rhs next n)) :
+      ref f ⊢ WP Expr.load { g => ReturnsZero g } := by
+    iintro #Hr
+    wp_apply (fetch f) using [] as g %hg
+    iapply (realize code g)
+    iunfold loaded
+    iframe #
+    ipureintro
+    exact hg
 
 def knot (f n : Nat) : Expr := .seq (.store f) fun _ => dispatch n
 
-theorem run (code : ∀ n, p.code f n = some (rhs next n)) (s n : Nat) :
-    pt s ⊢ WP (knot f n) { v => ⌜v = 0⌝ } := by
-  unfold knot
-  iintro Hs
-  wp_apply (write s f) using [Hs] as v ⟨_,Hf⟩
-  imod (install f) $$ Hf with Hr
-  iapply (applyLoaded n)
-  iapply (loadCallback code)
-  iexact Hr
+closed (world p.code) where
+  theorem run (code : ∀ n, p.code f n = some (rhs next n)) (s n : Nat) :
+      pt s ⊢ WP (knot f n) { v => ⌜v = 0⌝ } := by
+    unfold knot
+    iintro Hs
+    wp_apply (write s f) using [Hs] as v ⟨_,Hf⟩
+    imod (install f) $$ Hf with Hr
+    iapply (applyLoaded n)
+    iapply (loadCallback code)
+    iexact Hr
 
-theorem closed (code : ∀ n, p.code f n = some (rhs next n)) (s n : Nat) :
+theorem safety (code : ∀ n, p.code f n = some (rhs next n)) (s n : Nat) :
     (lang p.code).Safe (knot f n) s (fun v => v = 0) :=
   safeWord (run code s n)
 
@@ -122,7 +128,7 @@ theorem linked (f s n : Nat) (next : Nat → Nat) :
     (lang (table f next)).Safe (knot f n) s (fun v => v = 0) :=
   letI : Model := singleWord
   letI : Program := ⟨table f next⟩
-  closed (f := f) (next := next) (fun j => by
+  safety (f := f) (next := next) (fun j => by
     change table f next f j = _
     simp [table]) s n
 

@@ -674,7 +674,7 @@ To observe progress of any non-value, start again from the invariant at that rea
 
 ### A concrete closed test
 
-[Closed.lean](../Examples/Closed.lean) supplies a physical state algebra with two exclusive slots. A valid authority and view must agree. The state predicate owns the authority and the example starts without an outstanding view. The client calls an identity implementation twice and returns its input. `Cell.closed` constructs the initial witness explicitly from the one-cell authority, obtains the initial split via `Vault.start_pool`, specializes the linked client and applies `adequacy`. Its external premises contain only the code equation and the physical parameters. The [strong-termination proof](Roadmap.md#strong-total-correctness) additionally establishes accessibility of the pool for `Cell.totalIdentity`.
+[Closed.lean](../Examples/Closed.lean) supplies a physical state algebra with two exclusive slots. A valid authority and view must agree. The state predicate owns the authority and the example starts without an outstanding view. The client calls an identity implementation twice and returns its input. `Cell.safeCalls` constructs the initial witness explicitly from the one-cell authority, obtains the initial split via `Vault.start_pool`, specializes the linked client and applies `adequacy`. Its external premises contain only the code equation and the physical parameters. The [strong-termination proof](Roadmap.md#strong-total-correctness) additionally establishes accessibility of the pool for `Cell.totalIdentity`.
 
 ### Trust boundary
 
@@ -729,7 +729,7 @@ Each row links to the defining module. For a shorter route from a specification 
 | [Canon/Soundness](../Noel/Canon/Soundness.lean) | Productivity of the concrete closure | Export checked groups as completed WP |
 | [Canon/Hypotheses](../Noel/Canon/Hypotheses.lean) | Judgments under pending specifications | Shared rules for closed and open proofs |
 | [Carol/Logic](../Noel/Carol/Logic.lean) | Local specification environment | World, assumptions and language types |
-| [Carol/Notation](../Noel/Carol/Notation.lean) | Surface grammar | WP, TWP, triples, masks, connectives and `uniform` |
+| [Carol/Notation](../Noel/Carol/Notation.lean) | Surface grammar | WP, TWP, triples, masks, connectives, `library` and `closed` |
 | [Carol/Application](../Noel/Carol/Application.lean) | Program expressions | Language-specific calls and nested evaluation |
 | [Carol/Display](../Noel/Carol/Display.lean) | Proof-state printer | Reconstruct client syntax in the current environment |
 | [Carol/Bridge](../Noel/Carol/Bridge.lean) | Proof mode adapter | Native BI and modalities |
@@ -743,7 +743,7 @@ Each row links to the defining module. For a shorter route from a specification 
 
 1. **Keep the foundation checked.** The strict audit covers the store, the two bind proofs, recursive closure and both adequacy theorems.
 2. **Select resources by role.** The [lock](../Examples/Shared/LinkedLock.lean), [counter](../Examples/Counter.lean) and [job slot](Once.md) share a language and use distinct layouts built from [named banks](ModularLibraries.md#selecting-a-named-resource).
-3. **Prove a library contract once.** The [uniform binder](ModularLibraries.md#uniform-partial-correctness) covers both callbacks and conclusions. The [map](../Examples/Map/Client.lean) and [mutually recursive job](../Examples/Once/Client.lean) discharge physical entry steps at their recursive boundaries.
+3. **Prove a library contract once.** A [library block](ModularLibraries.md#uniform-partial-correctness) covers both callbacks and conclusions. The [map](../Examples/Map/Client.lean) and [mutually recursive job](../Examples/Once/Client.lean) discharge physical entry steps at their recursive boundaries.
 4. **Assemble stored protocols.** One [signature](ModularLibraries.md#extensible-ownership-of-formulas) supports the [reordered assembly](../Tests/Modularity/Reorder.lean), the [directory](../Examples/Directory/Link.lean) and the [concurrent slot](../Examples/Once.lean).
 5. **Next, scale the data model.** Retain the one-cell example and add a finite heap language including allocation, load, store, CAS, named closure values and threads. Give values a countable encoding. Reuse the same `Language`, `World` and `wp`. Port the existing cyclic descriptor, shared callback and retrying counter to that language.
 

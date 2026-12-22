@@ -4,7 +4,7 @@ The design separates **what may enter a shared row** from **when a recursive spe
 
 | Boundary | Provider writes | Client receives |
 |---|---|---|
-| [Map](#recursive-callbacks-through-a-separate-map-library) | One theorem uniform in `σ` for both callback and result | A normal WP at `closed`, or a theorem usable inside a recursive proof |
+| [Map](#recursive-callbacks-through-a-separate-map-library) | One theorem uniform in `σ` for both callback and result | A completed WP under `closed w where`, or a theorem usable inside a recursive proof |
 | [Lock](#a-spin-lock-with-an-abstract-payload) | `Storable P P` at creation and a fixed code on the handle | The same assertion `P` on every successful acquire |
 | [Recursive pointer](#a-recursive-pointer-stored-in-a-reference) | A finite descriptor and a guarded realization theorem | The loaded callback specification |
 | [CAS](#two-workers-and-a-retrying-counter) | Read and attempt contracts for a linear resource | A retrying increment and a fork rule with an explicit child obligation |
@@ -15,7 +15,7 @@ The design separates **what may enter a shared row** from **when a recursive spe
 
 Consider `copy (node xs)`. Its only entry step invokes `map copy xs`. To prove the call by a library theorem, the theorem must accept a specification of `copy` before that specification has been exported. Feeding a local recursive assumption to a theorem demanding the final WP would be circular.
 
-The [library interface](../Examples/Map/Interface.lean) uses `uniform w =>` once. The callback and the map result share the same interpretation. The caller writes `map_spec Expr.copy id R xs` even inside the recursive body.
+The [library interface](../Examples/Map/Interface.lean) gives the world once in a `library w where` block. The callback and the result share the same pending specifications. The caller writes `map_spec Expr.copy id R xs` even inside the recursive body.
 
 ```lean
 /-- The callback is reusable. Its input R remains linear. -/
@@ -25,10 +25,13 @@ abbrev Callback [c : Local.Logic] (f : Local.Val → Local.Expr)
 
 variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 
-/-- Both calls use the same hypotheses, including in a recursive proof. -/
-abbrev MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
-  uniform w => ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
-    Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
+variable (m : MapOp) (w : World (lang m) A)
+
+library w where
+  /-- Both calls use the same hypotheses, including in a recursive proof. -/
+  abbrev MapSpec : Prop :=
+    ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
+      Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
 ```
 
 [The program judgment](../Noel/Canon/Hypotheses.lean) accepts pending specifications. With no assumptions the claim reduces to ordinary WP. With assumptions `S` the claim is membership in the least closure `sat w S`. The [empty closure theorem](../Noel/Canon/Soundness.lean) identifies the two descriptions when `S` is false. A single proof of each rule covers return, certified steps, completed specifications and linear sequencing. In a local cut the main residual is plugged back into the evaluation context. A single continuation is retained.
@@ -41,7 +44,7 @@ abbrev MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
 
 Every seed belongs to its own closure, even a seed promising safety for an unimplemented call. Only the group theorem checks that the seed makes real progress. There is no conversion from an arbitrary local claim to a completed WP. The [scope tests](../Tests/Hypotheses.lean) apply a completed specification in a local proof and reject the reverse call. The [counterexamples](../Tests/Modularity/Uniform.lean) prove that unrestricted export and unfolding would each contradict adequacy.
 
-A pre-existing opaque library exposing only an ordinary WP theorem cannot be used with an unfinished callback on that evidence alone. Its provider must export the uniform theorem once. Completed WP facts can enter any proof by `Hypotheses.known`. This design concerns partial correctness. Recursive total specifications need a separate decreasing argument.
+A completed theorem about a callback cannot be applied to an unfinished callback on that evidence alone. A provider writing a `library` block gets the necessary quantifier by default. Completed WP facts can enter any proof by `Hypotheses.known`. Recursive total specifications require a separate decreasing argument.
 
 ### Proof status
 
@@ -87,20 +90,23 @@ The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spe
 
 ### Passing a local callback through storage
 
-[The lock client](../Examples/Lock.lean) packages `dataWord ∗ □ { dataWord } f { dataWord }` with `register f`. Both `register` and `invoke` are uniform. The callback keeps the caller's assumptions across storage and retrieval.
+The [lock client](../Examples/Lock.lean) packages `dataWord ∗ □ { dataWord } f { dataWord }` with `register f`. A single `library` block covers registration and invocation. The callback keeps the caller's assumptions across storage and retrieval.
 
 ```lean
-theorem invoke (code : p.code tag 0 = some (spin tag)) :
-    uniform => ∀ f : Expr,
+library (world p.code) where
+  theorem register (f : Expr) :
+      pt 0 ∗ locked ∗ payload dataWord f ⊢ |={⊤}=> isLock (payload dataWord f) := by
+    exact make (payload dataWord f)
+
+  /-- Acquire and release use completed contracts. Hf uses the caller's assumptions. -/
+  theorem invoke (code : p.code tag 0 = some (spin tag)) (f : Expr) :
       isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
-  wp_library
-  intro f
-  unfold withLock
-  iintro #HL
-  wp_apply (acquire (payload dataWord f) code) using [] as v ⟨Ht,HR,#Hf⟩
-  wp_apply Hf using [HR] as x HR
-  wp_apply (release (payload dataWord f)) using [Ht HR] as z Hz
-  iexact Hz
+    unfold withLock
+    iintro #HL
+    wp_apply (acquire (payload dataWord f) code) using [] as v ⟨Ht,HR,#Hf⟩
+    wp_apply Hf using [HR] as x HR
+    wp_apply (release (payload dataWord f)) using [Ht HR] as z Hz
+    iexact Hz
 ```
 
 The acquire and release contracts have already been proved. Carol can use them under any assumptions. During release it unfolds the transparent `payload` to match the ticket, the returned data and the persistent facts. No separate unfolding command is needed.
@@ -143,9 +149,9 @@ The [reference provider](../Examples/Landin.lean) and its client are checked thr
 The [retry algorithm](../Examples/Counter/Retry.lean) is independent of the store, the ghost state and the number of workers. A provider instantiates a linear precondition `R` and a postcondition `Q`. A load preserves `R`. Compare-exchange returns the observed word `seen`. Its postcondition is `Q (n + 1)` when `seen = n` and `R` otherwise. This is the entire dependency of the recursive proof on the protocol. In the [concrete provider](../Examples/Counter/Protocol.lean), the resource inside a single atomic step is governed by the smaller mask `E`.
 
 ```lean
-theorem casRow (E : CoPset) (i : Bool) (n : Nat) :
-    row ∗ ticket i ⊢
-      WP (Expr.cas n (n + 1)) @ E { seen => row ∗ exchange i n seen }
+  theorem casRow (E : CoPset) (i : Bool) (n : Nat) :
+      row ∗ ticket i ⊢
+        WP (Expr.cas n (n + 1)) @ E { seen => row ∗ exchange i n seen }
 ```
 
 The public operation restores the full mask. A caller sees `WP (Expr.cas n (n + 1)) { v => outcome (ready i) (done i) n v }`.

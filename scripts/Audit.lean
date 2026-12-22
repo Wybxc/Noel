@@ -17,7 +17,8 @@ run_cmd do
     ``Noel.Carol.elimUpdateTWP, ``Noel.Once.child, ``Noel.Once.parallel,
     ``Noel.Once.run, ``Noel.Once.linked, ``Noel.Tests.Once.callback,
     ``Noel.Tests.Once.keys, ``Noel.Tests.Ownership.publish, ``Noel.Tests.Ownership.advance,
-    ``Noel.Tests.Ownership.framed,
+    ``Noel.Tests.Ownership.framed, ``Noel.Tests.Uniformity.applyCallback,
+    ``Noel.Tests.Uniformity.consume, ``Noel.Tests.Uniformity.fixed, ``Noel.Tests.Uniformity.reuse,
     ``Noel.Ghost.SubG.adjunction, ``Noel.Ghost.SubG.push_id, ``Noel.Ghost.SubG.push_comp,
     ``Noel.Ghost.SubG.push_own, ``Noel.Ghost.SubG.push_sep, ``Noel.Ghost.SubG.push_update,
     ``Noel.Ghost.SubG.push_pull, ``Noel.Ghost.InG.read, ``Noel.Canon.Hypotheses.family_eq,
@@ -39,7 +40,7 @@ run_cmd do
     ``Noel.Ghost.savedPred_agree, ``Noel.Registry.Transition.agree, ``Noel.Tests.Indirection.differentSyntax,
     ``Noel.Registry.Catalog.save, ``Noel.Registry.Catalog.read, ``Noel.Ghost.saved_agree,
     ``Noel.Registry.Catalog.allocate, ``Noel.Registry.dispatch, ``Noel.Registry.serviceBody,
-    ``Noel.Registry.service, ``Noel.Registry.Catalog.closed, ``Noel.Registry.Reorder.install,
+    ``Noel.Registry.service, ``Noel.Registry.Catalog.linked, ``Noel.Registry.Reorder.install,
     ``Noel.Registry.Reorder.publish, ``Noel.Tests.Uniformity.noExport, ``Noel.Tests.Uniformity.noUnfold,
     ``Noel.Canon.assumeEntry, ``Noel.Canon.callbacks, ``Noel.Canon.Hypotheses.known,
     ``Noel.Traversal.entry, ``Noel.Traversal.MapSpec, ``Noel.Traversal.copyBody,
@@ -59,7 +60,7 @@ run_cmd do
     ``Noel.Shared.Landin.representable, ``Noel.Shared.Landin.install,
     ``Noel.Carol.elimAtomicTWP, ``Noel.Shared.Landin.fetch, ``Noel.Shared.Landin.checkBody,
     ``Noel.Shared.Landin.call, ``Noel.Shared.Landin.realize, ``Noel.Shared.Landin.loadCallback,
-    ``Noel.Shared.Landin.run, ``Noel.Shared.Landin.closed, ``Noel.Shared.Landin.linked,
+    ``Noel.Shared.Landin.run, ``Noel.Shared.Landin.safety, ``Noel.Shared.Landin.linked,
     ``Noel.Shared.safeWord, ``Noel.Vault.storeToken,
     ``Noel.wp_fork, ``Noel.Shared.Counter.mark, ``Noel.inv_alloc,
     ``Noel.Carol.accessInv, ``Noel.Shared.spawn, ``Noel.Shared.Counter.checkBody,
@@ -141,7 +142,7 @@ run_cmd do
     ``Noel.Vault.masks, ``Noel.Vault.store_valid,
     ``Noel.inv_persist, ``Noel.Ghost.own_alloc_from, ``Noel.basic_to_shift,
     ``Noel.Vault.fromLeft, ``Noel.Vault.fromSep, ``Noel.Vault.model_valid,
-    ``Noel.Vault.start_pool, ``Noel.Cell.memory, ``Noel.Cell.closed]
+    ``Noel.Vault.start_pool, ``Noel.Cell.memory, ``Noel.Cell.safeCalls]
   for (n, _) in env.constants do
     if (`Noel).isPrefixOf n then
       for ax in ← collectAxioms n do

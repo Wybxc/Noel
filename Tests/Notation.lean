@@ -29,7 +29,7 @@ def both (P Q : Assertion) : Assertion := P ∧ Q
 def either (P Q : Assertion) : Assertion := P ∨ Q
 def assume (P Q : Assertion) : Assertion := P → Q
 def fact (n : Nat) : Assertion := ⌜n = 1 ∧ n ≤ 2⌝
-def closed : Assertion := emp
+def emptyResource : Assertion := emp
 def standard : Prop := ∀ n : Nat, ∃ m, m = n ∧ m ≥ n
 def leanEither (P Q : Prop) : Prop := P ∨ Q
 def leanAll (P : Val → Prop) : Prop := ∀ x, P x

@@ -58,7 +58,7 @@ def model (ρ : Code) : World (lang ρ) PropM where
 
 /-- This example needs no heap read or write. It starts with state authority
 alone and discharges the callback assumption with the identity implementation. -/
-theorem closed (ρ : Code) (f x s : Nat) (code : ∀ y, ρ f y = some (.ret y)) :
+theorem safeCalls (ρ : Code) (f x s : Nat) (code : ∀ y, ρ f y = some (.ret y)) :
     (lang ρ).Safe (.seq (.call f x) (.call f)) s (fun y => y = x) := by
   apply adequacy (Vault.model Memory) (model ρ)
   letI := (Vault.model Memory).updates

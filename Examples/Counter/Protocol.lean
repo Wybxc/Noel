@@ -71,75 +71,77 @@ theorem mark (i : Bool) (a b : Nat) (h : a ≤ 1 ∧ b ≤ 1) (E : CoPset) :
 
 variable [p : Program] {tag : Nat}
 
-theorem snapshot (i : Bool) : ready i ⊢ WP Expr.load { ready i } := by
-  iintro ⟨#Hs,Ht⟩
-  iinv Hs with ⟨%a,%b,%h,Hp,Hb⟩ Hclose
-  wp_apply (read (a+b)) using [Hp] as v ⟨_,Hp⟩
-  imod Hclose $$ [Hp Hb] with _
-  · iexists a, b
-    iframe
-    ipureintro
-    exact h
-  imodintro
-  iunfold ready
-  iframe ∗ #
-
-abbrev exchange (i : Bool) (n seen : Nat) : PropS :=
-  if seen = n then done i (n + 1) else ticket i
-
-/-- Compare against the value observed inside this opening. An earlier
-snapshot may be stale. Only the equal branch spends the ticket. -/
-theorem casRow (E : CoPset) (i : Bool) (n : Nat) :
-    row ∗ ticket i ⊢
-      WP (Expr.cas n (n + 1)) @ E { seen => row ∗ exchange i n seen } := by
-  iintro ⟨⟨%a,%b,%h,Hp,Hb⟩,Ht⟩
-  by_cases he : a + b = n
-  · subst n
-    imod (mark i a b h E) $$ [Hb Ht] with ⟨%x,%y,%facts,Hb,Hr⟩
-    · iframe
-    wp_apply (cas (a+b) (a+b) (a+b+1)) using [Hp] as v ⟨%hv,Hp⟩
-    subst v
-    isimp only [ite_true, ite_eq_left (rfl : a+b = a+b)] at Hp
-    isimp only [exchange, ite_true, ite_eq_left (rfl : a+b = a+b)]
-    obtain ⟨hx,hy,sum,upper,_⟩ := facts
-    isplitl [Hp Hb]
-    · iexists x, y
-      rw [sum]
-      iframe
-      ipureintro
-      exact ⟨hx,hy⟩
-    iunfold done
-    iframe
-    ipureintro
-    exact ⟨Nat.succ_pos _,upper⟩
-  · wp_apply (cas (a+b) n (n+1)) using [Hp] as v ⟨%hv,Hp⟩
-    subst v
-    isimp only [ite_eq_right he] at Hp
-    isimp only [exchange, ite_eq_right he]
-    isplitl [Hp Hb]
+closed (world p.code) where
+  theorem snapshot (i : Bool) : ready i ⊢ WP Expr.load { ready i } := by
+    iintro ⟨#Hs,Ht⟩
+    iinv Hs with ⟨%a,%b,%h,Hp,Hb⟩ Hclose
+    wp_apply (read (a+b)) using [Hp] as v ⟨_,Hp⟩
+    imod Hclose $$ [Hp Hb] with _
     · iexists a, b
       iframe
       ipureintro
       exact h
-    iexact Ht
-
-theorem attempt (i : Bool) (n : Nat) :
-    ready i ⊢ WP (Expr.cas n (n + 1)) { v => outcome (ready i) (done i) n v } := by
-  iintro ⟨#Hs,Ht⟩
-  iinv Hs with Hr
-  wp_apply (casRow _ i n) using [Hr Ht] as v ⟨Hr,H⟩
-  isplitl [Hr]
-  · iexact Hr
-  by_cases he : v = n
-  · isimp only [outcome, ite_eq_left he]
-    isimp only [exchange, ite_eq_left he] at H
-    iexact H
-  · isimp only [outcome, ite_eq_right he, ready]
-    isimp only [exchange, ite_eq_right he] at H
+    imodintro
+    iunfold ready
     iframe ∗ #
 
-theorem worker (i : Bool) (code : p.code tag 0 = some (loop tag)) :
-    shared ∗ ticket i ⊢ WP (tag 0) { v => done i v } :=
-  increment (R := ready i) ⟨snapshot i,attempt i⟩ code
+abbrev exchange (i : Bool) (n seen : Nat) : PropS :=
+  if seen = n then done i (n + 1) else ticket i
+
+closed (world p.code) where
+  /-- Compare against the value observed inside this opening. An earlier
+  snapshot may be stale. Only the equal branch spends the ticket. -/
+  theorem casRow (E : CoPset) (i : Bool) (n : Nat) :
+      row ∗ ticket i ⊢
+        WP (Expr.cas n (n + 1)) @ E { seen => row ∗ exchange i n seen } := by
+    iintro ⟨⟨%a,%b,%h,Hp,Hb⟩,Ht⟩
+    by_cases he : a + b = n
+    · subst n
+      imod (mark i a b h E) $$ [Hb Ht] with ⟨%x,%y,%facts,Hb,Hr⟩
+      · iframe
+      wp_apply (cas (a+b) (a+b) (a+b+1)) using [Hp] as v ⟨%hv,Hp⟩
+      subst v
+      isimp only [ite_true, ite_eq_left (rfl : a+b = a+b)] at Hp
+      isimp only [exchange, ite_true, ite_eq_left (rfl : a+b = a+b)]
+      obtain ⟨hx,hy,sum,upper,_⟩ := facts
+      isplitl [Hp Hb]
+      · iexists x, y
+        rw [sum]
+        iframe
+        ipureintro
+        exact ⟨hx,hy⟩
+      iunfold done
+      iframe
+      ipureintro
+      exact ⟨Nat.succ_pos _,upper⟩
+    · wp_apply (cas (a+b) n (n+1)) using [Hp] as v ⟨%hv,Hp⟩
+      subst v
+      isimp only [ite_eq_right he] at Hp
+      isimp only [exchange, ite_eq_right he]
+      isplitl [Hp Hb]
+      · iexists a, b
+        iframe
+        ipureintro
+        exact h
+      iexact Ht
+
+  theorem attempt (i : Bool) (n : Nat) :
+      ready i ⊢ WP (Expr.cas n (n + 1)) { v => outcome (ready i) (done i) n v } := by
+    iintro ⟨#Hs,Ht⟩
+    iinv Hs with Hr
+    wp_apply (casRow _ i n) using [Hr Ht] as v ⟨Hr,H⟩
+    isplitl [Hr]
+    · iexact Hr
+    by_cases he : v = n
+    · isimp only [outcome, ite_eq_left he]
+      isimp only [exchange, ite_eq_left he] at H
+      iexact H
+    · isimp only [outcome, ite_eq_right he, ready]
+      isimp only [exchange, ite_eq_right he] at H
+      iframe ∗ #
+
+  theorem worker (i : Bool) (code : p.code tag 0 = some (loop tag)) :
+      shared ∗ ticket i ⊢ WP (tag 0) { v => done i v } :=
+    increment (R := ready i) ⟨snapshot i,attempt i⟩ code
 
 end Noel.Shared.Counter

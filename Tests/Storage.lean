@@ -1,4 +1,5 @@
 import Examples.Lock
+import Examples.Landin.Interface
 
 namespace Noel.Tests.Storage
 open Iris.BI Iris.Std Noel.Carol
@@ -41,24 +42,47 @@ example (P : iProp s) : Storable P → Storable P P := by
   intro h
   exact inferInstance
 
-open Shared Shared.SpinLock Cell in
-example [m : Model] [Ghost.InG resources Ticket Memory] [p : Program] (P : PropS) :
-    isLock P ∗ locked ∗ P ⊢ WP (Expr.store 0) { emp } := by
-  iintro ⟨#HL,Ht,HP⟩
-  fail_if_success wp_apply (release P) using [HP] as v Hv
-  wp_apply (release P) using [Ht HP] as v Hv
-  iexact Hv
+section
+open Shared Shared.SpinLock Shared.LockClient Cell
+variable [m : Model] [Ghost.InG resources Ticket Memory] [p : Program]
 
-open Shared Shared.SpinLock Shared.LockClient Cell in
-example [m : Model] [Ghost.InG resources Ticket Memory] [Ghost.InG resources Payload Memory]
-    [p : Program] {tag : Nat} (code : p.code tag 0 = some (spin tag)) :
-    uniform => ∀ f : Expr, isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
-  wp_library
-  intro f
-  iintro #HL
-  have closed := (letI := Local.closed (world p.code); invoke code f)
-  fail_if_success wp_apply closed using [] as v H
-  wp_apply (invoke code f) using [] as v H
-  iexact H
+library (world p.code) where
+  example (P : PropS) :
+      isLock P ∗ locked ∗ P ⊢ WP (Expr.store 0) { emp } := by
+    iintro ⟨#HL,Ht,HP⟩
+    fail_if_success wp_apply (release P) using [HP] as v Hv
+    wp_apply (release P) using [Ht HP] as v Hv
+    iexact Hv
+
+variable [Ghost.InG resources Payload Memory] {tag : Nat}
+
+library (world p.code) where
+  example (code : p.code tag 0 = some (spin tag)) (f : Expr) :
+      isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
+    iintro #HL
+    have sealedProof := (letI : Canon.Hypotheses (world p.code) := .closed; invoke code f)
+    fail_if_success wp_apply sealedProof using [] as v H
+    wp_apply (invoke code f) using [] as v H
+    iexact H
+end
 
 end Noel.Tests.Storage
+
+/- Without a declaration context a concrete machine cannot silently
+choose the empty hypotheses, even for an entirely named predicate. -/
+open Noel Noel.Carol Noel.Shared Noel.Cell Iris.BI
+open scoped Noel.Carol.Local
+
+/-- error: No program environment. Put the declaration in `library w where`, use `closed w where` for a completed judgment, or supply a generic `[c : Logic]`. -/
+#guard_msgs (error, drop info) in
+#check WP Expr.load { emp }
+
+example (_ρ : Code) : True := by
+  letI : Model := singleWord
+  letI : Program := ⟨_ρ⟩
+  fail_if_success have _ := (inferInstance : Local.Logic)
+  fail_if_success have _ := (inferInstance : Canon.Hypotheses (world _ρ))
+  fail_if_success have _ : PropS := WP Expr.load { emp }
+  fail_if_success have _ : PropS := Landin.ReturnsZero 0
+  fail_if_success have _ := Landin.applyLoaded 0
+  trivial

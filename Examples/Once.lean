@@ -32,50 +32,49 @@ theorem atMostOne (ρ : Code) (g : Name Job) (k : Name Key)
       ihave %bad := exclusive $$ [$Ha $Hb]
       exact bad.elim
 
-theorem child (f n : Nat) (k : Name Key) (P : PropS) :
-    letI : Program := ⟨table f⟩
-    handle (slot (table f)) k f P ⊢
-      WP (Expr.fork (call f (.worker n))) { v => ⌜v = 0⌝ } := by
-  letI : Program := ⟨table f⟩
-  iintro ⟨#Hs,#Hk⟩
-  iapply (spawn (call f (.worker n)))
-  wp_apply (worker (slot (table f)) k P n) using [] as r _
-  iempintro
+section
+variable (f n : Nat)
 
-/-- The same handle can be given to both threads. Only a successful
-worker can return the exclusive resource. -/
-theorem parallel (f n : Nat) (k : Name Key) (P : PropS) :
-    letI : Program := ⟨table f⟩
-    handle (slot (table f)) k f P ⊢ WP (race f n) { r => outcome (slot (table f)) k (echo n) r } := by
-  letI : Program := ⟨table f⟩
-  unfold race
-  iintro ⟨#Hs,#Hk⟩
-  wp_apply (child f n k P) using [] as z _
-  wp_apply (worker (slot (table f)) k P n) using [] as r H
-  iexact H
+closed (world (table f)) where
+  theorem child (k : Name Key) (P : PropS) :
+      handle (slot (table f)) k f P ⊢
+        WP (Expr.fork (call f (.worker n))) { v => ⌜v = 0⌝ } := by
+    iintro ⟨#Hs,#Hk⟩
+    iapply (spawn (call f (.worker n)))
+    wp_apply (worker (slot (table f)) k P n) using [] as r _
+    iempintro
 
-theorem run (f n : Nat) :
-    letI : Program := ⟨table f⟩
-    pt (f+1) ⊢ WP (race f n) { r => ⌜r = 0 ∨ r = n+1⌝ } := by
-  letI : Program := ⟨table f⟩
-  have valid : RA.valid (Memory.fragment 1) := ⟨1,Or.inl rfl,Or.inr rfl⟩
-  iintro Hw
-  imod (own_alloc resources Job _ valid) $$ [] with ⟨%g,Hd⟩
-  · iempintro
-  imod (saved_alloc Key (task g)) $$ [] with ⟨%k,Hk⟩
-  · iempintro
-  imod (Store.install k f (task g)) $$ [Hw Hk Hd] with ⟨#Hs,#Hk⟩
-  · iframe
-  wp_apply (parallel f n k (task g)) using [] as r H
-  cases r with
-  | zero =>
-    ipureintro
-    exact Or.inl rfl
-  | succ r =>
-    isimp only [outcome,echo] at H
-    icases H with ⟨%eq,_⟩
-    ipureintro
-    exact Or.inr (congrArg Nat.succ eq)
+  /-- The same handle can be given to both threads. Only a successful
+  worker can return the exclusive resource. -/
+  theorem parallel (k : Name Key) (P : PropS) :
+      handle (slot (table f)) k f P ⊢ WP (race f n) { r => outcome (slot (table f)) k (echo n) r } := by
+    unfold race
+    iintro ⟨#Hs,#Hk⟩
+    wp_apply (child f n k P) using [] as z _
+    wp_apply (worker (slot (table f)) k P n) using [] as r H
+    iexact H
+
+  theorem run :
+      pt (f+1) ⊢ WP (race f n) { r => ⌜r = 0 ∨ r = n+1⌝ } := by
+    have valid : RA.valid (Memory.fragment 1) := ⟨1,Or.inl rfl,Or.inr rfl⟩
+    iintro Hw
+    imod (own_alloc resources Job _ valid) $$ [] with ⟨%g,Hd⟩
+    · iempintro
+    imod (saved_alloc Key (task g)) $$ [] with ⟨%k,Hk⟩
+    · iempintro
+    imod (Store.install k f (task g)) $$ [Hw Hk Hd] with ⟨#Hs,#Hk⟩
+    · iframe
+    wp_apply (parallel f n k (task g)) using [] as r H
+    cases r with
+    | zero =>
+      ipureintro
+      exact Or.inl rfl
+    | succ r =>
+      isimp only [outcome,echo] at H
+      icases H with ⟨%eq,_⟩
+      ipureintro
+      exact Or.inr (congrArg Nat.succ eq)
+end
 
 /-- Physical safety of the entire pool. The result belongs to the main thread. -/
 theorem linked (f n : Nat) :

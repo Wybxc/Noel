@@ -9,20 +9,23 @@ open scoped Noel.Carol.Local
 variable {m : MapOp} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 variable (w : World (lang m) A) (R : A)
 
-theorem copyBody (map_spec : MapSpec m w) : uniform w => ∀ t : Tree,
-    Callback Expr.copy id R ∗ R ⊢ WP (m Expr.copy t.children) { y => ⌜y = t⌝ ∗ R } := by
-  wp_library
-  intro t
-  cases t with
-  | node xs =>
-    have call := map_spec Expr.copy id R xs
-    rw [List.map_id] at call
-    exact call
+section
+variable (map_spec : MapSpec m w)
+include map_spec
+
+library w where
+  theorem copyBody (t : Tree) :
+      Callback Expr.copy id R ∗ R ⊢ WP (m Expr.copy t.children) { y => ⌜y = t⌝ ∗ R } := by
+    cases t with
+    | node xs =>
+      have call := map_spec Expr.copy id R xs
+      rw [List.map_id] at call
+      exact call
+end
 
 /-- The external result contains no code equation or pending assumption. -/
 theorem copy (map_spec : MapSpec m w) (t : Tree) :
-    letI := Local.ofWorld w
-    R ⊢ WP (Expr.copy t) { y => ⌜y = t⌝ ∗ R } :=
+    closed w =>     R ⊢ WP (Expr.copy t) { y => ⌜y = t⌝ ∗ R } :=
   recursive_spec w ⊤ Expr.copy (fun x => m .copy x.children) (fun _ => R)
     (fun x y => ⌜y = x⌝ ∗ R) (entry m) (copyBody w R map_spec) t
 

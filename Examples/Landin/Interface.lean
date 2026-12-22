@@ -8,17 +8,18 @@ open scoped Noel.Carol.Local
 
 variable [m : Model] [p : Program]
 
-abbrev ReturnsZero (f : Nat) : PropS :=
-  □ ∀ n, { emp } (f n) { v => ⌜v = 0⌝ }
-
 def dispatch (n : Nat) : Expr := .seq .load fun g => .call g n
 
-theorem applyLoaded (n : Nat) :
-    WP Expr.load { f => ReturnsZero f } ⊢ WP (dispatch n) { v => ⌜v = 0⌝ } := by
-  unfold dispatch
-  iintro Hread
-  wp_apply Hread using [] as g #Hcall
-  iapply Hcall
-  iempintro
+library (world p.code) where
+  abbrev ReturnsZero (f : Nat) : PropS :=
+    □ ∀ n, { emp } (f n) { v => ⌜v = 0⌝ }
+
+  theorem applyLoaded (n : Nat) :
+      WP Expr.load { f => ReturnsZero f } ⊢ WP (dispatch n) { v => ⌜v = 0⌝ } := by
+    unfold dispatch
+    iintro Hread
+    wp_apply Hread using [] as g #Hcall
+    iapply Hcall
+    iempintro
 
 end Noel.Shared.Landin

@@ -36,23 +36,21 @@ def world : World (lang traverse) A where
   state _ := Vault.userOwn (s := resources) RA.unit
   forkPost _ := Connectives.emp
 
-theorem client (t : Tree) :
-    letI := Local.ofWorld world
-    ready ⊢ WP (Expr.copy t) { y => ⌜y = t⌝ } := by
-  letI := Local.ofWorld world
-  iintro ⟨%g,%k,H⟩
-  wp_apply (service directory world (traverse_spec world) k (own g (view 1)) t)
-    using [H] as y ⟨%eq,_⟩
-  ipureintro
-  exact eq
+closed world where
+  theorem client (t : Tree) :
+      ready ⊢ WP (Expr.copy t) { y => ⌜y = t⌝ } := by
+    iintro ⟨%g,%k,H⟩
+    wp_apply (service directory world (traverse_spec world) k (own g (view 1)) t)
+      using [H] as y ⟨%eq,_⟩
+    ipureintro
+    exact eq
 
-theorem run (t : Tree) :
-    letI := Local.ofWorld world
-    emp ⊢ WP (Expr.copy t) { y => ⌜y = t⌝ } :=
-  Complete.trans allocate (Complete.trans (MaskedUpdate.mono (client t)) (fupd_wp world))
+  theorem run (t : Tree) :
+      emp ⊢ WP (Expr.copy t) { y => ⌜y = t⌝ } :=
+    Complete.trans allocate (Complete.trans (MaskedUpdate.mono (client t)) (fupd_wp world))
 
 /-- No abstract world, protocol, callback contract or ticket hypothesis remains. -/
-theorem closed (t : Tree) : (lang traverse).Safe (.copy t) () (fun y => y = t) := by
+theorem linked (t : Tree) : (lang traverse).Safe (.copy t) () (fun y => y = t) := by
   apply adequacy (Vault.model resources) world
   have valid : RA.valid (RA.unit : resources.User) := RA.unit_ok
   refine ⟨⟨Vault.start RA.unit, Vault.start_valid valid⟩,?_⟩

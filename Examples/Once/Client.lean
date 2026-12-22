@@ -43,48 +43,46 @@ abbrev post : Request → Nat → A
   | .worker n => outcome b k (echo n)
   | .job n => fun v => ⌜v = n⌝ ∗ P
 
-theorem checkBody : uniform w => ∀ i : Request,
-    (□ ∀ j, { pre b k f P j } (call f j) { v => post b k P j v }) ∗ pre b k f P i ⊢
-      WP (body f i) { v => post b k P i v } := by
-  wp_library
-  intro i
-  cases i with
-  | worker n =>
-    rw [pre,post,body]
-    iintro ⟨#IH,#Hs,#Hname⟩
-    iapply (tryRun_spec b echo k f n)
-    iframe #
-    iexists P
-    iframe #
-    imodintro
-    iintro %x HP
-    wp_apply IH $$ %(Request.job x) using [HP] as v H
-    iexact H
-  | job n =>
-    rw [pre,post]
-    iintro ⟨#IH,⟨#Hs,#Hname⟩,HP⟩
-    cases n with
-    | zero =>
-      rw [body]
-      wp_apply IH $$ %(Request.worker 0) using [] as r _
-      wp_ret
-      iframe
-      ipureintro
-      rfl
-    | succ n =>
-      rw [body]
-      wp_apply IH $$ %(Request.job n) using [HP] as v ⟨%hv,HP⟩
-      wp_ret
-      iframe
-      ipureintro
-      exact congrArg Nat.succ hv
+library w where
+  theorem checkBody (i : Request) :
+      (□ ∀ j, { pre b k f P j } (call f j) { v => post b k P j v }) ∗ pre b k f P i ⊢
+        WP (body f i) { v => post b k P i v } := by
+    cases i with
+    | worker n =>
+      rw [pre,post,body]
+      iintro ⟨#IH,#Hs,#Hname⟩
+      iapply (tryRun_spec b echo k f n)
+      iframe #
+      iexists P
+      iframe #
+      imodintro
+      iintro %x HP
+      wp_apply IH $$ %(Request.job x) using [HP] as v H
+      iexact H
+    | job n =>
+      rw [pre,post]
+      iintro ⟨#IH,⟨#Hs,#Hname⟩,HP⟩
+      cases n with
+      | zero =>
+        rw [body]
+        wp_apply IH $$ %(Request.worker 0) using [] as r _
+        wp_ret
+        iframe
+        ipureintro
+        rfl
+      | succ n =>
+        rw [body]
+        wp_apply IH $$ %(Request.job n) using [HP] as v ⟨%hv,HP⟩
+        wp_ret
+        iframe
+        ipureintro
+        exact congrArg Nat.succ hv
 
 /-- A client can recover the linear resource on success. Empty returns
 zero and carries no grant. The group hypothesis has been discharged. -/
 theorem worker {f : Nat} {w : World (lang (table f)) A} (s : Slot w)
     (key : s.Key) (R : A) (n : Nat) :
-    letI := Local.ofWorld w
-    handle s key f R ⊢ WP ((f + 1) n) { r => outcome s key (echo n) r } :=
+    closed w => handle s key f R ⊢ WP ((f + 1) n) { r => outcome s key (echo n) r } :=
   recursive_spec w ⊤ (call f) (body f) (pre s key f R) (post s key R)
     (enter f) (checkBody s key f R) (.worker n)
 

@@ -8,8 +8,7 @@ variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.Affine A]
 variable (w : World (lang traverse) A) (R : A)
 
 theorem linked (t : Tree) :
-    letI := Local.ofWorld w
-    R ⊢ WP (Expr.copy t) { y => ⌜y = t⌝ ∗ R } :=
+    closed w => R ⊢ WP (Expr.copy t) { y => ⌜y = t⌝ ∗ R } :=
   copy w R (traverse_spec w) t
 
 end Noel.Traversal

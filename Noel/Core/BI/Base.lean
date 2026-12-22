@@ -173,4 +173,71 @@ class BasicUpdate (A : Type) [BI A] where
   trans {P : A} : upd (upd P) ⊢ₙ upd P
   frame_right {P R : A} : upd P ∗ₙ R ⊢ₙ upd (P ∗ₙ R)
 
+namespace BI
+variable {A : Type} [BI A]
+
+theorem sep_left_affine [Affine A] (P Q : A) : P ∗ₙ Q ⊢ₙ P :=
+  entails_trans (sep_right (Affine.drop (P := Q))) sep_emp.mp
+
+theorem sep_right_affine [Affine A] (P Q : A) : P ∗ₙ Q ⊢ₙ Q :=
+  entails_trans (entails_trans sep_symm (sep_right (Affine.drop (P := P)))) sep_emp.mp
+
+theorem sep_mid (R Q S : A) : (R ∗ₙ (Q ∗ₙ S)) = (Q ∗ₙ (R ∗ₙ S)) := by
+  rw [← assoc, comm (P := R) (Q := Q), assoc]
+
+theorem sep_perm4 {P Q R S : A} :
+    (P ∗ₙ R) ∗ₙ (Q ∗ₙ S) ⊢ₙ (P ∗ₙ Q) ∗ₙ (R ∗ₙ S) := by
+  have h : ((P ∗ₙ R) ∗ₙ (Q ∗ₙ S)) = ((P ∗ₙ Q) ∗ₙ (R ∗ₙ S)) := by
+    rw [assoc, sep_mid R Q S, ← assoc]
+  rw [h]
+  exact entails_refl
+
+theorem keep_and_sep [Persistence A] (P Q : A) :
+    Persistence.keep (P ∧ₙ Q) ⊢ₙ Persistence.keep (P ∗ₙ Q) := by
+  have h1 : Persistence.keep (P ∧ₙ Q) ⊢ₙ
+      Persistence.keep P ∧ₙ Persistence.keep Q :=
+    and_intro (Persistence.mono and_elim_l) (Persistence.mono and_elim_r)
+  have h2 : Persistence.keep P ∧ₙ Persistence.keep Q ⊢ₙ
+      Persistence.keep (Persistence.keep P) ∧ₙ Persistence.keep Q :=
+    and_intro (entails_trans and_elim_l Persistence.idem) and_elim_r
+  have h3 : Persistence.keep (Persistence.keep P) ∧ₙ Persistence.keep Q ⊢ₙ
+      Persistence.keep (Persistence.keep P ∧ₙ Q) :=
+    Persistence.conj
+  have h4 : Persistence.keep (Persistence.keep P ∧ₙ Q) ⊢ₙ
+      Persistence.keep (P ∗ₙ Q) :=
+    Persistence.mono (Persistence.split (P := P) (Q := Q))
+  exact entails_trans h1 (entails_trans h2 (entails_trans h3 h4))
+
+theorem keep_sep [Persistence A] (P Q : A) :
+    Persistence.keep P ∗ₙ Persistence.keep Q ⊢ₙ Persistence.keep (P ∗ₙ Q) := by
+  have hAnd : Persistence.keep P ∗ₙ Persistence.keep Q ⊢ₙ
+      Persistence.keep P ∧ₙ Persistence.keep Q :=
+    and_intro Persistence.absorb
+      (entails_trans sep_symm Persistence.absorb)
+  exact entails_trans hAnd (entails_trans Persistence.conj (keep_and_sep P Q))
+
+theorem sep_some_left {ι : Type} (P : A) (F : ι → A) :
+    P ∗ₙ someOf F ⊢ₙ someOf fun i => P ∗ₙ F i := by
+  have h : someOf F ⊢ₙ P -∗ₙ someOf (fun i => P ∗ₙ F i) := by
+    apply some_elim
+    intro i
+    refine entails_trans (wand_intro (P := F i) (Q := P)
+      (T := P ∗ₙ F i) sep_symm) ?_
+    exact wand_right (some_intro (F := fun j => P ∗ₙ F j) i)
+  exact entails_trans sep_symm (wand_elim h)
+
+theorem some_sep {ι κ : Type} (F : ι → A) (G : κ → A) :
+    someOf F ∗ₙ someOf G ⊢ₙ someOf fun p : ι × κ => F p.1 ∗ₙ G p.2 := by
+  refine entails_trans (sep_some_left (someOf F) G) ?_
+  apply some_elim
+  intro c2
+  refine entails_trans sep_symm ?_
+  refine entails_trans (sep_some_left (G c2) F) ?_
+  apply some_elim
+  intro c1
+  exact entails_trans sep_symm
+    (some_intro (F := fun p : ι × κ => F p.1 ∗ₙ G p.2) (c1, c2))
+
+end BI
+
 end Noel

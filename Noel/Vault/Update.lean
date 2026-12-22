@@ -104,7 +104,28 @@ theorem alloc (ok : S.Valid) (E : CoPset) (N : Namespace)
 
 theorem token_persistent (ok : S.Valid) (N : Namespace) (c : Formula U) :
     S.vault.token N c ⊢ₙ box (S.vault.token N c) := by
-  sorry -- GAP S3
+  unfold Vault.token
+  apply BI.some_elim
+  intro i
+  apply BI.and_intro
+  · exact Affine.drop
+  · have hPure : (Connectives.pure (i ∈ nclose N) : Assertion R) ⊢ₙ
+        Persistence.keep (Connectives.pure (i ∈ nclose N) : Assertion R) := by
+      apply BI.pure_elim'
+      intro hp
+      exact Complete.trans (Affine.drop (P := Connectives.pure True))
+        (Complete.trans Persistence.unit
+          (Persistence.mono (BI.pure_intro (p := i ∈ nclose N) hp)))
+    have hHandle : S.vault.handle i c ⊢ₙ
+        Persistence.keep (S.vault.handle i c) :=
+      Complete.trans (ok.handle_copy i c) BI.and_elim_r
+    refine Complete.trans
+      (Complete.trans (BI.sep_mono hPure hHandle)
+        (BI.keep_sep (Connectives.pure (i ∈ nclose N) : Assertion R)
+          (S.vault.handle i c))) ?_
+    exact Persistence.mono
+      (BI.some_intro (F := fun j =>
+        (Connectives.pure (j ∈ nclose N) : Assertion R) ∗ₙ S.vault.handle j c) i)
 
 theorem share (ok : S.Valid) (E : CoPset) (N : Namespace)
     (P : Assertion R) [r : S.vault.Rep P] :

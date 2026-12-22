@@ -12,7 +12,7 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 19 proof holes in 19 declarations. The 272 named audit checkpoints comprise 177 clean declarations and 95 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 16 proof holes in 16 declarations. The 272 named audit checkpoints comprise 181 clean declarations and 91 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -21,7 +21,7 @@ There are 19 proof holes in 19 declarations. The 272 named audit checkpoints com
 * [Fibered predicates](../Noel/Core/Fiber.lean) prove pointwise BI, classification, substitution, three adjunctions and their base-change laws. The frame-preserving core has checked strength, refinement, universality and idempotence proofs. The ordinary frame and wand rules, their TWP counterparts, and removal of the frame quantifier for each WP are checked. Contextual framing permits a frame that depends on the current parameter. [The wipe test](../Tests/Fiber.lean) proves that framing strictly changes a transformer that erases an owned resource. R1 is retired.
 * [Indexed updates](../Noel/Core/Update.lean) establish substitution, composition, framing and basic-to-world lifting. [The store](../Noel/Vault/Update.lean) proves the two mask-specific laws, giving a checked `Store.updates` for any supplied store. U1–U5 are retired. The concrete provider and its invariant operations still have separate obligations.
 * [Fixed points](../Noel/Core/FixedPoint.lean) defines both extrema in entailment order. It proves induction, coinduction, unfolding for both fixed points and the comparison of the least and greatest solutions. These results require only a complete order.
-* [Storage](../Noel/Vault/Representation.lean) defines the code datatype, denotation, composition of representation witnesses and world satisfaction. For example `repEx` proves preservation of a natural-number existential. `Tests.storedContract` checks inference for a composite stored assertion, with no manually chosen code. [The saved-predicate probe](../Tests/Indirection.lean) also checks implicit selection of represented predicates, preservation of that choice by substitution, and rejection of an arbitrary WP by instance search. A dictionary supplies the tokens. Constructing and validating those tokens is separate work.
+* [Storage](../Noel/Vault/Representation.lean) defines the code datatype, denotation, composition of representation witnesses and world satisfaction. For example `repEx` proves preservation of a natural-number existential. `Tests.storedContract` checks inference for a composite stored assertion, with no manually chosen code. [The saved-predicate probe](../Tests/Indirection.lean) also checks implicit selection of represented predicates, preservation of that choice by substitution, and rejection of an arbitrary WP by instance search. `packBox` and `packSep` prove that a boxed fact can be stored using only truth and that two chosen codes combine in both directions. `token_persistent` proves that a concrete handle token keeps its existential name and namespace fact. A dictionary supplies the tokens. Constructing and validating those tokens is separate work.
 * [Representation transport](../Noel/Vault/Representation.lean) retains the original code under equality of assertions. `inv_transport` and the [saved-family regression](../Tests/Indirection.lean) reduce to reflexivity. None of these results depends on the pending storage provider.
 * [The step equation](../Noel/Program/Step.lean) proves monotonicity and recovers the previous small-step clause by reduction. [The lifting](../Noel/Core/Lifting.lean) proves substitution and linear postcondition transport for both extrema. [WP](../Noel/Program/WP.lean) derives the closed equations `wp_eq` and `twp_eq`, the indexed value law `lift_value`, `wp_unfold` and `wp_value`. [The return rule](../Noel/Program/Rules.lean) and its [proof-mode test](../Tests/Carol.lean) are clean. These statements use arbitrary `Noel.BI` and `MaskedUpdate` instances. Contextual substitution, `twp_unfold`, `twp_value`, `twp_implies_wp`, `twp_pure_step` and `Cell.identityTotal` are clean. The physical termination theorem is stated with gap A2.
 * [Run observations](../Noel/Program/Progress.lean) prove that scheduling labels preserve and cover pool steps. `Run.response` derives completion of a request on an infinite weakly fair run from explicit enabledness and rank conditions. Establishing those premises for a particular program and handling finite maximal runs require further work.
@@ -43,9 +43,6 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 | C11 | `Vault.start_pool` | Split the initial resource into the empty world, full mask and user resource. |
 | I1 | `Vault.Store.access` | Use lookup, a unique row and mask splitting to return the body and its close wand. |
 | I2 | `Vault.Store.alloc` | Extend the authoritative table, package a closed row and return a handle. |
-| S1 | `Vault.packBox` | Derive the two boxed conversions for a persistent assumption and truth. |
-| S2 | `Vault.packSep` | Reassociate the conversions for two payloads, once in each direction. |
-| S3 | `Vault.Store.token_persistent` | Use handle_copy under the existential name and the namespace fact. |
 | R6 | `wp_access` | Consume the closing wand at the same physical atomic step and restore the original mask. |
 | M1 | `Shared.primitive` | Agree on the physical state and update the authority and fragment together. |
 | L1 | `Shared.SpinLock.takeStep` | Perform CAS and decode the payload on success. Restore the occupied branch on failure. |
@@ -74,7 +71,6 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Traversal.linked` | Combines G1 with the provider using R2 |
 | via | `Vault.Store.install` | I2 and S3. |
 | via | `Vault.Store.atomic` | I1 and R6. |
-| via | `Tests.Storage.callback` | The packing instances use S1 and S2. |
 | via | `Shared.read` | M1 with a concrete physical step. |
 | via | `Shared.write` | M1 with a concrete physical step. |
 | via | `Shared.cas` | M1 with a concrete physical step. |

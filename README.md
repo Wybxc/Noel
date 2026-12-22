@@ -40,6 +40,7 @@ git clone https://github.com/Wybxc/Noel.git
 cd Noel
 lake build
 python3 scripts/check.py
+lake env lean --run scripts/Modularity.lean
 python3 scripts/decision.py
 python3 scripts/progress.py
 ```
@@ -49,6 +50,7 @@ The first build fetches dependencies. Warnings for tracked proof holes are expec
 * `lake env lean scripts/Audit.lean` prints the axiom dependencies of named checkpoints.
 * `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports.
 * `python3 scripts/check.py --strict` fails while holes remain. Use it as the eventual release check.
+* `lake env lean --run scripts/Modularity.lean` runs the [four higher-order and concurrency experiments](docs/Modularity.md#running-the-programs) and checks that deliberately broken variants are detected.
 * `python3 scripts/decision.py` compares a greatest fixed point with exhaustive reachability on 2,304 closed queries and checks 384 open-client queries against all compatible implementations in a finite language.
 * `python3 scripts/progress.py` separates scheduling fairness from propagation, checks a detached worker and a reactive server, and enumerates message-passing outcomes.
 

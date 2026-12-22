@@ -10,9 +10,9 @@ This repository contains a buildable research skeleton. A successful build check
 | Clean with an explicit client premise | A conditional proof is complete. A caller must provide the premise. | `twiceUnder cut` |
 | Direct gap | One or more proof bodies in the declaration are `sorry`. All fields that determine computation have definitions. | `lift_bind`, `Vault.resource` |
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
-| Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, concurrency benchmarks and richer tactics |
+| Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 29 proof holes in 22 declarations. The 240 named audit checkpoints comprise 155 clean declarations and 85 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 29 proof holes in 22 declarations. The 248 named audit checkpoints comprise 163 clean declarations and 85 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -29,6 +29,7 @@ There are 29 proof holes in 22 declarations. The 240 named audit checkpoints com
 * [One-cell language](../Examples/Cell.lean) supplies concrete evaluation-context, sequencing and entry proofs. The theorem `unresolved` proves that a missing implementation is stuck. The identity provider is checked. The client and composition rely on the unfinished program rules.
 * [Concrete resources](../Noel/Vault/Resource.lean) include the full representation of the table, masks and saved families. `start_valid` checks validity of the initial resource without relying on the pending RA instance. The one-cell [memory algebra](../Examples/Closed.lean) implements every RA law. The proof that the resource splits into the initial assertions still needs C11.
 * [Non-tail recursion](../Examples/Recursion.lean) proves `nonTailBody` without `sorryAx`. It builds the group premise for a concrete recursive function with a continuation. The physical lifting rules `step_pure` and `wp_pure_step` are also checked. The original gap label R3 is retired.
+* [Modularity](Modularity.md) links a recursive map client, a packed lock, a recursive reference and a concurrent counter. Public client terms are present. The operational [negative tests](../Tests/Modularity.lean) and [executable transitions](../Tests/Execution.lean) have no transitive proof holes. Each linked WP example uses at least one pending rule.
 * [Adapter probe](../Tests/BI.lean) refutes `BILoeb (Assertion R)` for every `RA R`. [Boundary tests](../Tests/Vault.lean) exercise representation synthesis and check that automatic instances for arbitrary WP, Löb and later contractiveness are absent. Failure of instance search only tests the current instance environment.
 
 ## Direct gaps

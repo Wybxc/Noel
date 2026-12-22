@@ -93,3 +93,18 @@ The concrete CAS proof splits before performing the physical operation while the
 [Negative tests](../Tests/Modularity.lean) reject the wrong worker's ticket, an omitted ticket and reuse of the transferred ticket. `stuckChild` proves directly from the operational semantics that an unresolved fork is unsafe even with the trivial parent postcondition. This last fact and the initial resource validity are independent of proof holes. K1, the fork rule R7, ordinary WP rules, the concrete store and adequacy remain [open](ProofStatus.md).
 
 The protocol is specific to the success and failure interface above. It does not yet offer a general logically atomic triple for arbitrary client continuations.
+
+## Running the programs
+
+After `lake build`, run `lake env lean --run scripts/Modularity.lean`. The [executable transitions](../Tests/Execution.lean) operate on the same Lean expressions and code tables used by the clients. A generated expression step contains an inhabitant of `Step`. A scheduled move contains a proof of `Language.PoolStep`. The [driver](../scripts/Modularity.lean) uses no program-logic rules. CI runs both the driver and the independent axiom audit.
+
+| Case | Observations with the checked-in bounds | Broken variant |
+|---|---|---|
+| Recursive map | All 65 ordered trees with zero to five edges preserve shape and visit each node once. | A provider dropping a child changes the shape. |
+| Landin | Inputs 0 through 31 count down to zero through the stored address. An unchanged positive argument cycles. | A wrong base returns one. An unlinked pointer blocks. |
+| Lock | Two callers, each running a returning callback. At depth 17 there are 546 completed schedules, 510 with contention, and 8,968 live prefixes. | A separate thread releasing without acquiring fails the owner check. |
+| Counter | 987 completed schedules within 20 steps, 875 after a failed CAS. The pair of results is either `(1,2)` or `(2,1)`. The final word is always two. | Omitting the retry loses an increment. A bad child is detected even after parent return. |
+
+Counts distinguish scheduling choices even when they reach the same configuration. A thread with neither a value nor a move blocks the whole test. The explorer checks for blocked and finished pools before recording a live prefix at the fuel bound. It checks the owner at each acquire and release, including on unfinished prefixes. It counts no such prefix as a successful termination. The positive-input [cycle certificate](../Tests/Execution.lean) exhibits three physical transitions back to the starting expression and state.
+
+These are bounded observations. The explorer's enumeration completeness and its event annotations have no general proof. Transition witnesses check the individual moves. The logical claims about all finite prefixes still depend on the [proof ledger](ProofStatus.md).

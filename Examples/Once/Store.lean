@@ -45,11 +45,10 @@ theorem install (k : Name Key) (f : Nat) (P : PropS) :
 variable [p : Program]
 
 /-- Both branches close the invariant as empty before any callback. -/
-theorem takeStep (k : Name Key) (f : Nat) (P : PropS) (E : CoPset) :
-    row k f P ∗ emp ⊢ WP (Expr.cas (f+1) 0) @ E
-      { seen => row k f P ∗ claimed (saved k) f seen } := by
-  iintro ⟨H,_⟩
-  icases H with (⟨Hw,Hk,Hd⟩ | Hw)
+theorem take (k : Name Key) (f : Nat) :
+    shared k f ⊢ WP (Expr.cas (f+1) 0) { seen => claimed (saved k) f seen } := by
+  iintro ⟨%P,H⟩
+  iinv H with (⟨Hw,Hk,Hd⟩ | Hw)
   · wp_apply (cas (f+1) (f+1) 0) using [Hw] as seen ⟨%eq,Hw⟩
     subst seen
     isimp only [ite_true] at Hw
@@ -67,14 +66,6 @@ theorem takeStep (k : Name Key) (f : Nat) (P : PropS) (E : CoPset) :
     · iright
       iexact Hw
     iempintro
-
-theorem take (k : Name Key) (f : Nat) :
-    shared k f ⊢ WP (Expr.cas (f+1) 0) { seen => claimed (saved k) f seen } := by
-  iintro ⟨%P,H⟩
-  iapply (wp_inv (world p.code) (N := ns) CoPset.subseteq_top
-    (row k f P) (casAtomic (f+1) 0) emp (claimed (saved k) f) (takeStep k f P _))
-  iframe
-  all_goals iempintro
 
 abbrev slot (ρ : Code) : Slot (world ρ) :=
   letI : Program := ⟨ρ⟩

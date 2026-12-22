@@ -308,7 +308,7 @@ At fixed mask and expression the transformer `W` admits a frame-preserving refin
 
 ### The working slice
 
-The [program tactics](../Noel/Carol/Tactics.lean) operate inside the proof mode. `wp_ret` proves a value goal from its postcondition, including under a mask. It reduces the application of the postcondition to the returned value. `wp_apply H using [Hx HR] as v pat` applies a specification at a certified evaluation position or to the whole program. The goal determines the rule.
+The [program tactics](../Noel/Carol/Tactics.lean) operate inside the proof mode. `wp_ret` proves a value goal from its postcondition, including under a mask. It reduces the application of the postcondition to the returned value. `wp_apply H using [Hx HR] as v pat` applies a specification at a certified evaluation position or to the whole program. The goal determines the continuation. A completed total specification may also discharge a safety premise at the same mask by `twp_implies_wp`.
 
 | Goal | Call with a continuation | Whole program | Return |
 |---|---|---|---|
@@ -473,7 +473,7 @@ P           ⊢ U(E, E, inv N P)       given Storable P P
 
 `Enabled.combine` gives both directions of the split law together with disjointness. To lower a mask to a subset, reserve the difference for the reverse update. For strong mask framing, split off the extra mask on entry. The basic update preserves it. Validity of the output forces disjointness with the new mask. Feed this fact to the conditional result before recombining. Prove transitivity by passing the intermediate pool directly to the next wand. The identity interpretation of the compatibility later makes `except0` elimination a case split with an impossible branch.
 
-For physically atomic operations use `wp_atomic`. For a logically atomic specification use the abstract [atomic accessor](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/BI/Lib/Atomic.lean) with an abort and a commit branch under additive conjunction.
+Use [the `iinv` proof rule](Carol.md#opening-an-invariant-at-an-atomic-operation) for physically atomic operations. `wp_atomic` and `twp_atomic` share one argument for every fixed point of the physical step operator. A pending judgment has no general elimination rule, so a local claim cannot justify mask change. For a logically atomic specification use the abstract [atomic accessor](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/BI/Lib/Atomic.lean) with an abort and a commit branch under additive conjunction.
 
 ```text
 U(Eo,Ei, ∃ x, α x ∗
@@ -537,7 +537,7 @@ The core interface has a single command for each proof obligation. [Rules.lean](
 | `wp_value` and `wp_return` | Unfold once, use the value inverse and introduce a same-mask update for the return rule. Both are checked. |
 | `fupd_wp` | Unfold once. At a value compose the updates. Otherwise frame the supplied state through the first update and compose with the opening update. |
 | `wp_pure_step` | Establish reducibility by the supplied step. Use mask restriction and restoration. Uniqueness gives the unchanged state, target expression and empty fork list. Checked first for any successor family, then specialized to WP. |
-| `wp_atomic` | Frame the state through the initial mask change. Unfold the inner WP. Every main successor is a value, so its return update restores the original mask before the next scheduling boundary. Fork resources are preserved. |
+| `wp_atomic`, `twp_atomic` | Frame the state through the initial mask change. Unfold the inner WP. Every main successor is a value, so its return update restores the original mask before the next scheduling boundary. Fork resources are preserved. |
 | `wp_bind`, `twp_bind` | Prove the context simulation for both extrema. `lift_bind` applies these proofs at each input. |
 | `wp_wand` and `twp_wand` | Specialize postcondition transport to a linear continuation. Checked for both fixed points. |
 | `wp_frame` and `twp_frame` | Carry a resource through the main thread. The proof preserves the resources of all forked children. Both are checked. |
@@ -733,9 +733,10 @@ Each row links to the defining module. For a shorter route from a specification 
 | [Carol/Application](../Noel/Carol/Application.lean) | Program expressions | Language-specific calls and nested evaluation |
 | [Carol/Display](../Noel/Carol/Display.lean) | Proof-state printer | Reconstruct client syntax in the current environment |
 | [Carol/Bridge](../Noel/Carol/Bridge.lean) | Proof mode adapter | Native BI and modalities |
+| [Carol/Updates](../Noel/Carol/Updates.lean) | Updates in program proofs | Same-mask elimination and atomic access in both modes |
 | [Carol/Storage](../Noel/Carol/Storage.lean) | Storage inference, persistence and `iinv` | Adapters for native rules |
 | [Carol/Focus](../Noel/Carol/Focus.lean) | Evaluation-position search | Try certified subcomputations from the inside out |
-| [Carol/Tactics](../Noel/Carol/Tactics.lean) | Client commands | `wp_apply`, `wp_ret`, `wp_library` and `wp_update` |
+| [Carol/Tactics](../Noel/Carol/Tactics.lean) | Client commands | `wp_apply`, `wp_ret` and `wp_library` |
 | [Carol/Recursion](../Noel/Carol/Recursion.lean) | Recursive proof interface | `recursive_spec` for groups and `loop_spec` for one entry |
 
 ### Sequence of work

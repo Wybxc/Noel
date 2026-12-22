@@ -30,7 +30,8 @@ structure ForkStep (e child : L.Expr) (v : L.Val) : Prop where
   progress : ∀ s, L.step e s (L.ofVal v) s [child]
   unique : ∀ {s t s' fs}, L.step e s t s' fs → t = L.ofVal v ∧ s' = s ∧ fs = [child]
 
-structure Atomic (e : L.Expr) : Prop where
+/-- A language can register the certificate once per atomic instruction. -/
+class Atomic (e : L.Expr) : Prop where
   nonvalue : L.toVal e = none
   returns : ∀ {s t s' fs}, L.step e s t s' fs → ∃ v, L.toVal t = some v
 

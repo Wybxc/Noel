@@ -46,10 +46,8 @@ theorem run (f : Expr) (code : p.code tag 0 = some (spin tag))
   iintro H
   icases split $$ H with ⟨Hp,Ht,Hd⟩
   ihave Hc := pack $$ Hd
-  iapply fupd_wp
   imod (register f) $$ [Hp Ht Hc] with HL
   · iframe
-  imodintro
   iapply (parallel f code)
   iexact HL
 

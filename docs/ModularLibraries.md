@@ -125,7 +125,7 @@ Within the local notation scope, empty hypotheses have low instance priority. Th
 | Operation | Direction available |
 |---|---|
 | Return, pure step, cut, evaluation context, postcondition wand | [Hypotheses](../Noel/Canon/Hypotheses.lean) proves each rule once using the empty closure theorem. |
-| Framing and same-mask update | `frame` derives from the continuation wand. `absorb` uses the update layer. `iapply wp_update` exposes a goal for `imod`. |
+| Framing and same-mask update | `frame` derives from the continuation wand. `absorb` uses the update layer. `imod` works directly, including inside `uniform`. |
 | One-step introduction | For the open judgment `J` and `F = stepWP w`, `introduce` proves `F J ≤ J`. |
 | Import a completed judgment | `Hypotheses.known` gives `wp ≤ J`. A completed atomic operation can be imported this way. |
 | Export or unfold under arbitrary assumptions | [Two counterexamples](../Tests/Modularity/Uniform.lean) rule out `J ≤ wp` and `J ≤ F J` uniformly. |

@@ -47,11 +47,6 @@ open Iris.ProofMode Iris.BI
 scoped instance combineUpdates : Iris.BIUpdateFUpdate (iProp s) :=
   ⟨basic_to_shift⟩
 
-scoped instance takeBasic {A : Type} [Noel.BI A] [Persistence A] [BasicUpdate A]
-    (φ : Prop) (p : Bool) io (p' : Bool) (P P' Q Q' : A)
-    [h : ElimModal φ p io p' iprop(|==> P) P' Q Q'] :
-    ElimModal φ p io p' (BasicUpdate.upd P) P' Q Q' := h
-
 scoped instance invNamespace (N : Namespace) (P : iProp s) : IntoInv (inv N P) N := {}
 
 set_option synthInstance.checkSynthOrder false in

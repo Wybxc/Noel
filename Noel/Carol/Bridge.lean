@@ -124,6 +124,11 @@ scoped instance masked [MaskedUpdate A] : Iris.BIFUpdate A where
 /- Instance lookup indexes the head symbol, even for definitionally equal
 operations. These views let IPM consume native rules without re-stating them. -/
 open Iris.ProofMode
+scoped instance takeBasic [BasicUpdate A]
+    (φ : Prop) (p : Bool) io (p' : Bool) (P P' Q Q' : A)
+    [h : ElimModal φ p io p' iprop(|==> P) P' Q Q'] :
+    ElimModal φ p io p' (BasicUpdate.upd P) P' Q Q' := h
+
 scoped instance entailment (P Q : A) d io ioP :
     AsEmpValid0 d (OrderOps.entails P Q) io A bridge ioP iprop(P -∗ Q) :=
   asEmpValid_entails d io ioP P Q

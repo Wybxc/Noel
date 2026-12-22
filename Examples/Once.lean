@@ -32,15 +32,6 @@ theorem atMostOne (ρ : Code) (g : Name Job) (k : Name Key)
       ihave %bad := exclusive $$ [$Ha $Hb]
       exact bad.elim
 
-theorem freshJob :
-    (emp : PropS) ⊢ |={⊤}=> ∃ g : Name Job, task g := by
-  have valid : RA.valid (Memory.fragment 1) := ⟨1,Or.inl rfl,Or.inr rfl⟩
-  exact Complete.trans (own_alloc resources Job _ valid) basic_to_shift
-
-theorem freshName (g : Name Job) :
-    (emp : PropS) ⊢ |={⊤}=> ∃ k : Name Key, saved k (task g) :=
-  Complete.trans (saved_alloc Key (task g)) basic_to_shift
-
 theorem child (f n : Nat) (k : Name Key) (P : PropS) :
     letI : Program := ⟨table f⟩
     handle (slot (table f)) k f P ⊢
@@ -67,15 +58,14 @@ theorem run (f n : Nat) :
     letI : Program := ⟨table f⟩
     pt (f+1) ⊢ WP (race f n) { r => ⌜r = 0 ∨ r = n+1⌝ } := by
   letI : Program := ⟨table f⟩
+  have valid : RA.valid (Memory.fragment 1) := ⟨1,Or.inl rfl,Or.inr rfl⟩
   iintro Hw
-  iapply wp_update
-  imod freshJob $$ [] with ⟨%g,Hd⟩
+  imod (own_alloc resources Job _ valid) $$ [] with ⟨%g,Hd⟩
   · iempintro
-  imod (freshName g) $$ [] with ⟨%k,Hk⟩
+  imod (saved_alloc Key (task g)) $$ [] with ⟨%k,Hk⟩
   · iempintro
   imod (Store.install k f (task g)) $$ [Hw Hk Hd] with ⟨#Hs,#Hk⟩
   · iframe
-  imodintro
   wp_apply (parallel f n k (task g)) using [] as r H
   cases r with
   | zero =>

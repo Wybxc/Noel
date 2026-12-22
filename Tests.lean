@@ -1,3 +1,4 @@
+import Tests.Atomic
 import Tests.BI
 import Tests.Carol
 import Tests.Notation

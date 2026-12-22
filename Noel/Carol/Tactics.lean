@@ -1,5 +1,5 @@
 import Noel.Carol.Focus
-import Noel.Program.Rules
+import Noel.Carol.Updates
 
 namespace Noel.Carol
 open Iris Iris.BI
@@ -39,7 +39,8 @@ elab "carol_mismatch " spec:pmTerm " using " "[" inputs:ident* "]" : tactic =>
 the selected proof-mode term once. This also consumes a linear specification.
 Only the listed inputs and the specification enter the left premise.
 Under local hypotheses a completed specification can enter through Hypotheses.known.
-The TWP alternatives preserve the total continuation and mask. -/
+A completed total specification implies safety at the same mask. The reverse
+direction is unavailable, even for a value. -/
 macro "wp_apply " h:pmTerm " using " "[" rs:ident* "]" " as " v:ident hv:icasesPat : tactic => do
   let names := rs.toList.map (·.getId)
   unless names.eraseDups.length == names.length do
@@ -48,7 +49,9 @@ macro "wp_apply " h:pmTerm " using " "[" rs:ident* "]" " as " v:ident hv:icasesP
   -- A contract may describe the entire sequence, including its continuation.
   let useSpec ← `(tactic| (
     isplitl [Hspec $rs*]
-    · first | iapply Hspec | (iapply Canon.Hypotheses.known; iapply Hspec)
+    · first | iapply Hspec
+            | (iapply twp_implies_wp; iapply Hspec)
+            | (iapply Canon.Hypotheses.known; first | iapply Hspec | (iapply twp_implies_wp; iapply Hspec))
       all_goals carol_inputs))
   `(tactic| (
     ihave Hspec := $h:pmTerm
@@ -67,18 +70,7 @@ macro "wp_ret" : tactic =>
   `(tactic| (first | iapply wp_return | iapply Canon.Hypotheses.ret | iapply twp_return) <;>
     try ieval (dsimp only))
 
-section
-open Iris.Std
-open scoped Local
-
 scoped macro "wp_library" : tactic =>
   `(tactic| (intro h; letI := Local.ofWorld _ h))
 
-/-- Expose same-mask updates using `iapply wp_update` after introducing resources. -/
-theorem wp_update [c : Local.Logic] {a : Local.Expr} {P : Local.Val → Local.Assertion}
-    {F : CoPset} :
-    (|={F}=> WP a @ F { v => P v }) ⊢ WP a @ F { v => P v } :=
-  c.hypotheses.absorb
-
-end
 end Noel.Carol

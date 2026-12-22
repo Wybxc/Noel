@@ -83,7 +83,7 @@ The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spe
 
 [Regression tests](../Tests/Storage.lean) require automatic packing of ownership paired with a boxed WP. They reject synthesis for an unknown assertion and a bare WP, and reject a release that omits the ticket. A library can expose a lock over any semantic `P`. Constructing one requires packing evidence. Noel supplies no blanket instance for arbitrary linear higher-order state.
 
-[Atomic access](../Noel/Program/Invariant.lean) takes a semantic body and consumes the closing capability in the same physical step. Both `takeStep` and `putStep` work directly with `body P`. Neither proof manipulates the underlying representation.
+[Atomic access](../Noel/Program/Invariant.lean) keeps the closing capability in a linear frame during the step. `tryAcquire` proves TWP for a single CAS. `spinBody` uses that theorem under a WP goal for a loop that can retry forever. `release` opens the invariant around one physical store. All three proofs work directly with the lock and its body. [Carol](Carol.md#opening-an-invariant-at-an-atomic-operation) checks the mask and uses the registered atomicity certificates.
 
 ### Passing a local callback through storage
 

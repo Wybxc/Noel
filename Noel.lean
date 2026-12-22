@@ -32,6 +32,7 @@ import Noel.Canon.Soundness
 import Noel.Canon.Hypotheses
 import Noel.Carol.Bridge
 import Noel.Carol.Storage
+import Noel.Carol.Updates
 import Noel.Carol.Logic
 import Noel.Carol.Application
 import Noel.Carol.Notation

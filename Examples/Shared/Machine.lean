@@ -65,6 +65,8 @@ theorem casAtomic (old new : Nat) : (lang ρ).Atomic (.cas old new) where
   nonvalue := rfl
   returns := by intro _ _ _ _ h; cases h; exact ⟨_,rfl⟩
 
+attribute [scoped instance] loadAtomic storeAtomic casAtomic
+
 theorem upd_sep {P Q : PropS} :
     BasicUpdate.upd P ∗ₙ BasicUpdate.upd Q ⊢ₙ BasicUpdate.upd (P ∗ₙ Q) := by
   have h1 : BasicUpdate.upd P ∗ₙ BasicUpdate.upd Q ⊢ₙ
@@ -105,17 +107,17 @@ theorem pure_uses {p : Prop} {P Q : PropS}
   exact (h (hpq r hr)) r hr
 
 /-- Physical ownership for a deterministic, non-forking transition.
-The state authority and the client view must be updated together. -/
+Prove termination once. A safety client can apply the resulting rule directly. -/
 theorem primitive {e : Expr} {s t v : Nat}
     (step : Step ρ e s (.ret v) t [])
     (only : ∀ e' t' fs, Step ρ e s e' t' fs → e' = .ret v ∧ t' = t ∧ fs = []) :
-    pt s ⊢ₙ wp (world ρ) E e (fun r => Connectives.pure (r = v) ∗ₙ pt t) := by
+    pt s ⊢ₙ twp (world ρ) E e (fun r => Connectives.pure (r = v) ∗ₙ pt t) := by
   let w : World (lang ρ) PropS := world ρ
-  let X : Family (lang ρ) PropS := FP.greatest (stepWP w)
+  let X : Family (lang ρ) PropS := FP.least (stepWP w)
   let Q : Nat → PropS := fun r => Connectives.pure (r = v) ∗ₙ pt t
-  change pt s ⊢ₙ wp w E e Q
-  refine Complete.trans ?_ (wp_unfold w E e Q).mpr
-  change pt s ⊢ₙ stepWP w (FP.greatest (stepWP w)) ⟨E, e, Q⟩
+  change pt s ⊢ₙ twp w E e Q
+  refine Complete.trans ?_ (twp_unfold w E e Q).mpr
+  change pt s ⊢ₙ stepWP w (FP.least (stepWP w)) ⟨E, e, Q⟩
   rw [stepWP]
   have hn : (lang ρ).toVal e = none := (lang ρ).no_value_step step
   have hn' : asVal e = none := hn
@@ -152,7 +154,7 @@ theorem primitive {e : Expr} {s t v : Nat}
         change pt t ⊢ₙ Connectives.pure (v = v) ∗ₙ pt t
         rw [BI.pure_eq_emp rfl, BI.unit]
         exact Complete.refl
-      exact Complete.trans hQv (wp_return w (E := E) (Q := Q) v)
+      exact Complete.trans hQv (twp_return w (E := E) (Q := Q) v)
     have hTarget : w.state t ∗ₙ pt t ⊢ₙ
         w.state t ∗ₙ X ⟨E, .ret v, Q⟩ ∗ₙ children w X [] := by
       have hChild : children w X [] = emp := rfl
@@ -165,15 +167,15 @@ theorem primitive {e : Expr} {s t v : Nat}
   exact Complete.trans BI.sep_symm hGoal
 
 theorem read (s : Nat) :
-    pt s ⊢ₙ wp (world ρ) E .load (fun r => Connectives.pure (r = s) ∗ₙ pt s) :=
+    pt s ⊢ₙ twp (world ρ) E .load (fun r => Connectives.pure (r = s) ∗ₙ pt s) :=
   primitive .load (by intro _ _ _ h; cases h; exact ⟨rfl,rfl,rfl⟩)
 
 theorem write (s v : Nat) :
-    pt s ⊢ₙ wp (world ρ) E (.store v) (fun r => Connectives.pure (r = 0) ∗ₙ pt v) :=
+    pt s ⊢ₙ twp (world ρ) E (.store v) (fun r => Connectives.pure (r = 0) ∗ₙ pt v) :=
   primitive .store (by intro _ _ _ h; cases h; exact ⟨rfl,rfl,rfl⟩)
 
 theorem cas (s old new : Nat) :
-    pt s ⊢ₙ wp (world ρ) E (.cas old new)
+    pt s ⊢ₙ twp (world ρ) E (.cas old new)
       (fun r => Connectives.pure (r = s) ∗ₙ pt (if s = old then new else s)) :=
   primitive .cas (by intro _ _ _ h; cases h; exact ⟨rfl,rfl,rfl⟩)
 

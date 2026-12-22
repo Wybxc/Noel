@@ -27,12 +27,10 @@ theorem install (f : Nat) : pt f ⊢ |={⊤}=> ref f := by
 section
 variable [p : Program] {f : Nat}
 
-theorem readCell (f : Nat) (E : CoPset) :
-    cell f ∗ emp ⊢
-      WP Expr.load @ E { g => cell f ∗ ⌜g = f⌝ } := by
-  change (∃ g, pt g ∗ ⌜g = f⌝) ∗ emp ⊢
-    WP Expr.load @ E { v => (∃ g, pt g ∗ ⌜g = f⌝) ∗ ⌜v = f⌝ }
-  iintro ⟨⟨%g,Hg,%hg⟩,_⟩
+/-- Restore the same row before any recursive use. -/
+theorem fetch (f : Nat) : ref f ⊢ TWP Expr.load { g => ⌜g = f⌝ } := by
+  iintro #Hr
+  iinv Hr with ⟨%g,Hg,%hg⟩
   wp_apply (read g) using [Hg] as v ⟨%hv,Hg⟩
   subst g
   subst v
@@ -43,15 +41,6 @@ theorem readCell (f : Nat) (E : CoPset) :
     rfl
   ipureintro
   rfl
-
-/-- Reclose the same row before any recursive use. -/
-theorem fetch (f : Nat) : ref f ⊢ WP Expr.load { g => ⌜g = f⌝ } := by
-  iintro #Hr
-  iapply (wp_inv (world p.code) (N := ns) CoPset.subseteq_top
-    (cell f) loadAtomic emp (fun g => ⌜g = f⌝)
-    (readCell f _))
-  iframe #
-  all_goals iempintro
 
 /-- At a successor input, the next argument may even remain unchanged. -/
 def rhs (next : Nat → Nat) : Nat → Expr
@@ -112,9 +101,7 @@ theorem run (code : ∀ n, p.code f n = some (rhs next n)) (s n : Nat) :
   unfold knot
   iintro Hs
   wp_apply (write s f) using [Hs] as v ⟨_,Hf⟩
-  iapply fupd_wp
   imod (install f) $$ Hf with Hr
-  imodintro
   iapply (applyLoaded n)
   iapply (loadCallback code)
   iexact Hr

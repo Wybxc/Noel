@@ -71,26 +71,16 @@ theorem mark (i : Bool) (a b : Nat) (h : a ≤ 1 ∧ b ≤ 1) (E : CoPset) :
 
 variable [p : Program] {tag : Nat}
 
-theorem readRow (E : CoPset) :
-    row ∗ emp ⊢ WP Expr.load @ E { row ∗ emp } := by
-  iintro ⟨⟨%a,%b,%h,Hp,Hb⟩,_⟩
+theorem snapshot (i : Bool) : ready i ⊢ WP Expr.load { ready i } := by
+  iintro ⟨#Hs,Ht⟩
+  iinv Hs with ⟨%a,%b,%h,Hp,Hb⟩ Hclose
   wp_apply (read (a+b)) using [Hp] as v ⟨_,Hp⟩
-  isplitr []
+  imod Hclose $$ [Hp Hb] with _
   · iexists a, b
     iframe
     ipureintro
     exact h
-  iempintro
-
-theorem snapshot (i : Bool) : ready i ⊢ WP Expr.load { ready i } := by
-  have load : shared ⊢ WP Expr.load { emp } := by
-    iintro #Hs
-    iapply (wp_inv (world p.code) (N := ns) CoPset.subseteq_top
-      row loadAtomic emp (fun _ => emp) (readRow _))
-    iframe #
-    all_goals iempintro
-  iintro ⟨#Hs,Ht⟩
-  wp_apply load using [] as v _
+  imodintro
   iunfold ready
   iframe ∗ #
 
@@ -105,10 +95,8 @@ theorem casRow (E : CoPset) (i : Bool) (n : Nat) :
   iintro ⟨⟨%a,%b,%h,Hp,Hb⟩,Ht⟩
   by_cases he : a + b = n
   · subst n
-    iapply fupd_wp
     imod (mark i a b h E) $$ [Hb Ht] with ⟨%x,%y,%facts,Hb,Hr⟩
     · iframe
-    imodintro
     wp_apply (cas (a+b) (a+b) (a+b+1)) using [Hp] as v ⟨%hv,Hp⟩
     subst v
     isimp only [ite_true, ite_eq_left (rfl : a+b = a+b)] at Hp
@@ -137,11 +125,11 @@ theorem casRow (E : CoPset) (i : Bool) (n : Nat) :
 
 theorem attempt (i : Bool) (n : Nat) :
     ready i ⊢ WP (Expr.cas n (n + 1)) { v => outcome (ready i) (done i) n v } := by
-  have step : inv ns row ∗ ticket i ⊢ WP (Expr.cas n (n + 1)) { v => exchange i n v } :=
-    wp_inv (world p.code) (N := ns) CoPset.subseteq_top row
-      (casAtomic n (n+1)) (ticket i) (exchange i n) (casRow _ i n)
   iintro ⟨#Hs,Ht⟩
-  wp_apply step using [Ht] as v H
+  iinv Hs with Hr
+  wp_apply (casRow _ i n) using [Hr Ht] as v ⟨Hr,H⟩
+  isplitl [Hr]
+  · iexact Hr
   by_cases he : v = n
   · isimp only [outcome, ite_eq_left he]
     isimp only [exchange, ite_eq_left he] at H

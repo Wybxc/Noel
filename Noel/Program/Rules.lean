@@ -347,23 +347,25 @@ private theorem shift_pull {A0 B C : CoPset} {P R : A} :
     (MaskedUpdate.mono (MaskedUpdate.frame_right (E := B) (F := C) (P := P) (R := R)))
     MaskedUpdate.trans
 
-/-- Same-mask absorption. -/
-theorem fupd_wp : shift E E (wp w E e Q) ⊢ₙ wp w E e Q := by
-  let q : Query L A := ⟨E, e, Q⟩
-  change shift E E (FP.greatest (stepWP w) q) ⊢ₙ FP.greatest (stepWP w) q
-  refine Complete.trans ?_ (FP.unfoldGreatest (step_mono w) q).mpr
-  refine Complete.trans (MaskedUpdate.mono (FP.unfoldGreatest (step_mono w) q).mp) ?_
-  exact absorb_stepWP w (FP.greatest (stepWP w)) q
+private theorem absorb_fixed {X : Family L A} (h : ∀ q, X q ⊣⊢ₙ stepWP w X q) (q : Query L A) :
+    shift q.mask q.mask (X q) ⊢ₙ X q :=
+  Complete.trans (MaskedUpdate.mono (h q).mp) (Complete.trans (absorb_stepWP w X q) (h q).mpr)
 
-/-- Access to a different mask spans exactly one physical step. -/
-theorem wp_atomic {E' : CoPset} (h : L.Atomic e) :
-    shift E E' (wp w E' e (fun v => shift E' E (Q v))) ⊢ₙ wp w E e Q := by
-  let X : Family L A := FP.greatest (stepWP w)
+theorem fupd_wp : shift E E (wp w E e Q) ⊢ₙ wp w E e Q :=
+  absorb_fixed w (FP.unfoldGreatest (step_mono w)) ⟨E,e,Q⟩
+
+theorem fupd_twp : shift E E (twp w E e Q) ⊢ₙ twp w E e Q :=
+  absorb_fixed w (FP.unfoldLeast (step_mono w)) ⟨E,e,Q⟩
+
+/-- Mask change needs the full unfolding equation. A pending specification
+only admits step introduction, so it cannot justify this rule. -/
+private theorem atomic_fixed {E' : CoPset} {X : Family L A}
+    (unroll : ∀ q, X q ⊣⊢ₙ stepWP w X q) (h : L.Atomic e) :
+    shift E E' (X ⟨E', e, fun v => shift E' E (Q v)⟩) ⊢ₙ X ⟨E,e,Q⟩ := by
   let Q' : L.Val → A := fun v => shift E' E (Q v)
   change shift E E' (X ⟨E', e, Q'⟩) ⊢ₙ X ⟨E, e, Q⟩
-  refine Complete.trans ?_ (FP.unfoldGreatest (step_mono w) ⟨E, e, Q⟩).mpr
-  refine Complete.trans
-    (MaskedUpdate.mono (FP.unfoldGreatest (step_mono w) ⟨E', e, Q'⟩).mp) ?_
+  refine Complete.trans ?_ (unroll ⟨E, e, Q⟩).mpr
+  refine Complete.trans (MaskedUpdate.mono (unroll ⟨E', e, Q'⟩).mp) ?_
   simp only [stepWP, h.nonvalue]
   let R' : L.State → A := fun s =>
     Connectives.pure (L.Reducible e s) ∧ₙ
@@ -411,9 +413,11 @@ theorem wp_atomic {E' : CoPset} (h : L.Atomic e) :
     have he : L.ofVal v = e' := L.of_to hv
     subst e'
     have hX' : X ⟨E', L.ofVal v, Q'⟩ ⊢ₙ shift E' E (Q v) := by
-      exact Complete.trans (wp_value w E' v Q').mp MaskedUpdate.trans
+      rw [BI.equiv_iff.mpr (unroll _), step_value]
+      exact MaskedUpdate.trans
     have hX : shift E E (Q v) ⊢ₙ X ⟨E, L.ofVal v, Q⟩ := by
-      exact (wp_value w E v Q).mpr
+      rw [BI.equiv_iff.mpr (unroll _), step_value]
+      exact Complete.refl
     have hQev : Q v ⊢ₙ X ⟨E, L.ofVal v, Q⟩ :=
       Complete.trans (MaskedUpdate.intro (E := E) (P := Q v)) hX
     have hPayload : Q v ∗ₙ (w.state s' ∗ₙ children w X fs) ⊢ₙ
@@ -438,6 +442,14 @@ theorem wp_atomic {E' : CoPset} (h : L.Atomic e) :
         (MaskedUpdate.mono (BI.entails_of_eq hArr))
     exact Complete.trans hSrc
       (Complete.trans hPull (MaskedUpdate.mono hPayload))
+
+theorem wp_atomic {E' : CoPset} (h : L.Atomic e) :
+    shift E E' (wp w E' e (fun v => shift E' E (Q v))) ⊢ₙ wp w E e Q :=
+  atomic_fixed w (Q := Q) (FP.unfoldGreatest (step_mono w)) h
+
+theorem twp_atomic {E' : CoPset} (h : L.Atomic e) :
+    shift E E' (twp w E' e (fun v => shift E' E (Q v))) ⊢ₙ twp w E e Q :=
+  atomic_fixed w (Q := Q) (FP.unfoldLeast (step_mono w)) h
 
 theorem wp_frame (R : A) :
     wp w E e P ∗ₙ R ⊢ₙ wp w E e (fun v => (P v ∗ₙ R)) :=

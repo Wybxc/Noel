@@ -132,9 +132,52 @@ example (x : Val) :
   iexact Hx
 ```
 
-`wp_apply H using [H₁ H₂] as v pat` selects the contract and its spatial inputs. Use `[]` when only reusable hypotheses or `emp` are needed. Use `⟨%h, HR⟩` to unpack a returned pure fact and a resource. Each continuation keeps the goal's mode and mask. A different mask needs a justified mask change. A safety contract cannot prove termination. Apply `wp_ret` to a value. It reduces the postcondition at that value so that the next tactic sees the returned resources.
+`wp_apply H using [H₁ H₂] as v pat` selects the contract and its spatial inputs. Use `[]` when only reusable hypotheses or `emp` are needed. Use `⟨%h, HR⟩` to unpack a returned pure fact and a resource. Each continuation keeps the goal's mode and mask. A different mask needs a justified mask change. A total contract also proves safety. Carol uses `twp_implies_wp` for that direction alone. Apply `wp_ret` to a value. It reduces the postcondition at that value so that the next tactic sees the returned resources.
 
 The [context rules](../Noel/Program/Rules.lean) for nested WP and TWP use checked bind theorems for both fixed points. The [library binder](ModularLibraries.md#uniform-partial-correctness) preserves the same goal and hypothesis display inside a recursive proof.
+
+## Opening an invariant at an atomic operation
+
+Use `imod` directly in a WP or TWP goal for an update that preserves the current mask. This works under recursive hypotheses too. The language can register `Language.Atomic` once for each primitive that returns a value in every physical successor. In a closed program proof `iinv` can then reduce the mask for the duration of such an operation. The proof must justify inclusion of the namespace in the current mask.
+
+Here is a [checked example](../Tests/Atomic.lean) using a concrete heap read. `pt n` means that the shared word contains `n`. The second line of the proof opens the invariant. The postcondition gains a resource obligation to restore the word.
+
+```lean
+import Examples.Shared.Machine
+open Noel Noel.Cell Noel.Shared Noel.Carol Iris.Std Iris.BI
+open scoped Noel.Carol.Local
+
+example [m : Model] [p : Program] (N : Namespace) (n : Nat)
+    (E : CoPset) (h : nclose N ⊆ E) :
+    inv N (pt n) ⊢ WP Expr.load @ E { v => ⌜v = n⌝ } := by
+  iintro #Hi
+  iinv Hi with Hw
+  wp_apply (read n) using [Hw] as v ⟨%eq,Hw⟩
+  iframe
+  ipureintro
+  exact eq
+```
+
+Immediately after `iinv` the proof mode shows
+
+```text
+□Hi : inv N (pt n)
+∗Hw : pt n
+⊢ WP Expr.load @ (E \ ↑N) { v => pt n ∗ ⌜v = n⌝ }
+```
+
+For more control, give a name to the closing wand. In [the total version](../Tests/Atomic.lean), `iinv Hi with Hw Hclose` at full mask produces
+
+```text
+□Hi : inv N (pt n)
+∗Hw : pt n
+∗Hclose : pt n ={⊤ \ ↑N,⊤}=∗ emp
+⊢ TWP Expr.load @ (⊤ \ ↑N) { v => |={⊤ \ ↑N,⊤}=> ⌜v = n⌝ }
+```
+
+After the load, `imod Hclose $$ Hw with _` returns the word and restores the mask. `imodintro` leaves the desired equality. In both proofs the same `read n` rule proves total correctness. The safety proof uses it without an explicit conversion. [The counter](../Examples/Counter/Protocol.lean) uses an explicit close to restore an existentially quantified row.
+
+An arbitrary local recursive assumption may claim an atomic operation without proving its step. Open the invariant in the completed primitive proof. Apply the resulting specification to a recursive body using `wp_apply`.
 
 ## Supplying the environment
 
@@ -181,7 +224,7 @@ example : uniform w =>
 
 The closed premise can enter the current proof by `Hypotheses.known`. The reverse would leak an unfinished assumption. The [scope tests](../Tests/Hypotheses.lean) reject it. TWP always denotes total correctness in the underlying world. An unfinished safety hypothesis provides no decreasing argument for a recursive total proof.
 
-For a recursive family, `recursive_spec` checks the physical entry step and accepts the uniform body directly. See [map](../Examples/Map/Client.lean) and [Landin's knot](../Examples/Landin.lean). For a single entry, [the spin loop](../Examples/Shared/SpinLock.lean) and [the CAS retry](../Examples/Counter/Retry.lean) use `loop_spec`. Their induction hypothesis is one boxed triple. Use `iapply IH` without producing a dummy argument. In a body proof, `iapply wp_update` lets `imod` perform a same-mask update. Ordinary clients call uniform theorems directly. The library binder selects any pending hypotheses for recursive proofs.
+For a recursive family, `recursive_spec` checks the physical entry step and accepts the uniform body directly. See [map](../Examples/Map/Client.lean) and [Landin's knot](../Examples/Landin.lean). For a single entry, [the spin loop](../Examples/Shared/SpinLock.lean) and [the CAS retry](../Examples/Counter/Retry.lean) use `loop_spec`. Their induction hypothesis is one boxed triple. Use `iapply IH` without producing a dummy argument. `imod` performs same-mask updates directly. Ordinary clients call uniform theorems directly. The library binder selects any pending hypotheses for recursive proofs.
 
 ## How Lean chooses a reading
 
@@ -217,7 +260,8 @@ The [printer](../Noel/Carol/Display.lean) shows nested calls in program position
 | Calls and composition in a program position | [Application](../Noel/Carol/Application.lean) |
 | Proof state and nested calls | [Display](../Noel/Carol/Display.lean) |
 | Finding the next evaluation position | [Focus](../Noel/Carol/Focus.lean) |
-| `wp_apply`, `wp_ret`, `wp_library` and the `wp_update` rule | [Tactics](../Noel/Carol/Tactics.lean) |
+| `wp_apply`, `wp_ret` and `wp_library` | [Tactics](../Noel/Carol/Tactics.lean) |
+| `imod` and `iinv` in program goals | [Updates](../Noel/Carol/Updates.lean) |
 | `recursive_spec` and `loop_spec` | [Recursion](../Noel/Carol/Recursion.lean) |
 | Adapting Noel's BI to the proof mode | [Bridge](../Noel/Carol/Bridge.lean) |
 

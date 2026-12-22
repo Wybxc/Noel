@@ -50,7 +50,7 @@ run_cmd do
       let some decl := env.find? name | continue
       let some body := decl.value? (allowOpaque := true) | continue
       for dep in body.getUsedConstants do
-        if (`Noel).isPrefixOf dep then todo := dep :: todo
+        if (`Noel).isPrefixOf (privateToUserName dep) then todo := dep :: todo
     for dep in required do
       unless seen.contains dep do
         throwError "{root} no longer uses {dep}"

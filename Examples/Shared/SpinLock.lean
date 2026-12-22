@@ -30,10 +30,9 @@ abbrev acquired (seen : Nat) : PropS :=
 
 variable [p : Program]
 
-theorem takeStep (E : CoPset) :
-    body P ∗ emp ⊢ WP (Expr.cas 0 1) @ E { r => body P ∗ acquired P r } := by
-  iintro ⟨H,_⟩
-  icases H with (⟨Hw,Ht,HP⟩ | Hw)
+theorem tryAcquire : isLock P ⊢ TWP (Expr.cas 0 1) { v => acquired P v } := by
+  iintro #HL
+  iinv HL with (⟨Hw,Ht,HP⟩ | Hw)
   · wp_apply (cas 0 0 1) using [Hw] as v ⟨%eq,Hw⟩
     subst v
     isimp only [ite_true] at Hw
@@ -50,13 +49,6 @@ theorem takeStep (E : CoPset) :
     · iright
       iexact Hw
     iempintro
-
-theorem tryAcquire : isLock P ⊢ WP (Expr.cas 0 1) { v => acquired P v } := by
-  iintro #HL
-  iapply (wp_inv (world p.code) (N := ns) CoPset.subseteq_top
-    (body P) (casAtomic 0 1) emp (acquired P) (takeStep P _))
-  iframe #
-  all_goals iempintro
 
 def spin (tag : Nat) : Expr :=
   .seq (.cas 0 1) fun v => if v = 0 then .ret 0 else .call tag 0
@@ -83,10 +75,10 @@ theorem acquire {tag : Nat} (code : p.code tag 0 = some (spin tag)) :
     (fun _ => locked ∗ P) (entry code) (spinBody P tag)
 
 /-- The holder's ticket rules out a second ticket in the free state. -/
-theorem putStep (E : CoPset) :
-    body P ∗ locked ∗ P ⊢ WP (Expr.store 0) @ E { body P ∗ emp } := by
-  iintro ⟨H,Ht,HP⟩
-  icases H with (⟨_,Ht',_⟩ | Hw)
+theorem release :
+    isLock P ∗ locked ∗ P ⊢ WP (Expr.store 0) { emp } := by
+  iintro ⟨#HL,Ht,HP⟩
+  iinv HL with (⟨_,Ht',_⟩ | Hw)
   · ihave %bad := Memory.exclusive ticketName 1 1 $$ [$Ht $Ht']
     exact bad.elim
   · wp_apply (write 1 0) using [Hw] as v ⟨_,Hw⟩
@@ -95,10 +87,5 @@ theorem putStep (E : CoPset) :
       iunfold free
       iframe
     iempintro
-
-theorem release :
-    isLock P ∗ locked ∗ P ⊢ WP (Expr.store 0) { emp } :=
-  wp_inv (world p.code) (N := ns) CoPset.subseteq_top
-    (body P) (storeAtomic 0) (locked ∗ P) (fun _ => emp) (putStep P _)
 
 end Noel.Shared.SpinLock

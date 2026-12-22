@@ -46,11 +46,9 @@ theorem dispatch (law : MapSpec m w) : uniform w =>
   wp_library
   intro k f g P xs
   iintro ⟨⟨%Q,Hpacked⟩,#HP,Hdata⟩
-  iapply wp_update
   imod (b.read k Q _) $$ Hpacked with ⟨HQ,#Hf⟩
   ihave %eq := b.agree k Q P $$ [$HQ $HP]
   subst Q
-  imodintro
   iapply (law f g (permit b k P) xs)
   iframe ∗ #
   iunfold permit
@@ -68,10 +66,8 @@ theorem serviceBody (law : MapSpec m w) (k : b.Key) (P : A) :
     rw [List.map_id] at call
     rw [Tree.children]
     iintro ⟨Hf,#HP,Hdata⟩
-    iapply wp_update
     imod (b.save k P (contract Expr.copy id (permit b k P))) $$ [Hf] with Hrecord
     · iframe ∗ #
-    imodintro
     iapply call
     isplitr [Hdata]
     · iexists P

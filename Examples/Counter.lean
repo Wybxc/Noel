@@ -52,10 +52,8 @@ theorem run (code : p.code tag 0 = some (loop tag)) :
     Vault.userOwn (s := resources) initial ⊢ WP (race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
   iintro H
   icases splitInitial $$ H with ⟨Hp,Hb,Ht,Hf⟩
-  iapply fupd_wp
   imod make $$ [Hp Hb] with Hs
   · iframe
-  imodintro
   iapply (parallel code)
   iframe
 

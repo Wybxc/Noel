@@ -47,9 +47,10 @@ run_cmd do
     ``Noel.Tests.Hypotheses.enter, ``Noel.Canon.recursive, ``Noel.Canon.Hypotheses.seqCut,
     ``Noel.Traversal.traverse_spec, ``Noel.Traversal.Callback, ``Noel.Traversal.copy,
     ``Noel.Traversal.linked,
-    ``Noel.Vault.fromBox, ``Noel.Vault.codec_sep, ``Noel.Vault.Store.token_persistent,
+    ``Noel.Vault.fromBox, ``Noel.Vault.combine, ``Noel.Vault.Store.token_persistent,
     ``Noel.atomic_access, ``Noel.Shared.primitive, ``Noel.Carol.accessWP,
     ``Noel.Carol.accessTWP, ``Noel.Vault.Store.install, ``Noel.inv_alloc_from,
+    ``Noel.Tests.Storage.compose, ``Noel.Tests.Storage.installRight, ``Noel.Tests.Storage.families,
     ``Noel.Tests.Storage.callback, ``Noel.Shared.read, ``Noel.Shared.write, ``Noel.Shared.cas,
     ``Noel.Carol.elimAtomicWP, ``Noel.Shared.SpinLock.make, ``Noel.Shared.SpinLock.tryAcquire,
     ``Noel.Shared.SpinLock.spinBody, ``Noel.Shared.SpinLock.acquire,
@@ -141,7 +142,11 @@ run_cmd do
     ``Noel.Vault.start_valid, ``Noel.Vault.resource,
     ``Noel.Vault.masks, ``Noel.Vault.store_valid,
     ``Noel.inv_persist, ``Noel.Ghost.own_alloc_from, ``Noel.basic_to_shift,
-    ``Noel.Vault.fromLeft, ``Noel.Vault.fromSep, ``Noel.Vault.model_valid,
+    ``Noel.Vault.fromExact, ``Noel.Vault.fromSep, ``Noel.Vault.fromAnd,
+    ``Noel.Vault.fromAll, ``Noel.Vault.fromAllEx, ``Noel.Tests.Storage.installFamily,
+    ``Noel.Tests.Storage.replaceFamily,
+    ``Noel.Vault.quantify, ``Noel.Vault.storeAll, ``Noel.Vault.storeBox,
+    ``Noel.Vault.storeOr, ``Noel.Vault.storeAnd, ``Noel.Vault.storeWand, ``Noel.Vault.model_valid,
     ``Noel.Vault.start_pool, ``Noel.Cell.memory, ``Noel.Cell.safeCalls]
   for (n, _) in env.constants do
     if (`Noel).isPrefixOf n then

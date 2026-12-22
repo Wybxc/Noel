@@ -11,27 +11,32 @@ variable {s : Ghost.Signature}
 
 scoped instance storedPure (p : Prop) : Storable (s := s) iprop(⌜p⌝) := Vault.storePure p
 scoped instance storedEmp : Storable (s := s) iprop(emp) := Vault.storeEmp
-scoped instance storedAnd {P Q : iProp s} [Storable P] [Storable Q] :
-    Storable iprop(P ∧ Q) := Vault.storeAnd (P := P) (Q := Q)
-scoped instance storedOr {P Q : iProp s} [Storable P] [Storable Q] :
-    Storable iprop(P ∨ Q) := Vault.storeOr (P := P) (Q := Q)
-scoped instance storedSep {P Q : iProp s} [Storable P] [Storable Q] :
-    Storable iprop(P ∗ Q) := Vault.storeSep (P := P) (Q := Q)
-scoped instance storedWand {P Q : iProp s} [Storable P] [Storable Q] :
-    Storable iprop(P -∗ Q) := Vault.storeWand (P := P) (Q := Q)
-scoped instance storedBox {P : iProp s} [Storable P] :
-    Storable iprop(□ P) := Vault.storeBox (P := P)
-scoped instance storedAll {P : Nat → iProp s} [∀ n, Storable (P n)] :
-    Storable iprop(∀ n, P n) := Vault.storeAll (P := P)
-scoped instance storedExists {P : Nat → iProp s} [∀ n, Storable (P n)] :
-    Storable iprop(∃ n, P n) := Vault.storeEx (P := P)
+scoped instance storedAnd {P Q H : iProp s} [Storable P H] [Storable Q H] :
+    Storable iprop(P ∧ Q) H := Vault.storeAnd (P := P) (Q := Q)
+scoped instance storedOr {P Q H : iProp s} [Storable P H] [Storable Q H] :
+    Storable iprop(P ∨ Q) H := Vault.storeOr (P := P) (Q := Q)
+scoped instance storedSep {P Q H : iProp s} [Storable P H] [Storable Q H] :
+    Storable iprop(P ∗ Q) H := Vault.storeSep (P := P) (Q := Q)
+scoped instance storedWand {P Q H : iProp s} [Storable P H] [Storable Q H] :
+    Storable iprop(P -∗ Q) H := Vault.storeWand (P := P) (Q := Q)
+scoped instance storedBox {P H : iProp s} [Storable P H] :
+    Storable iprop(□ P) H := Vault.storeBox (P := P)
+scoped instance storedAll {P : Nat → iProp s} {H : iProp s} [∀ n, Storable (P n) H] :
+    Storable iprop(∀ n, P n) H := Vault.storeAll (P := P)
+scoped instance storedExists {P : Nat → iProp s} {H : iProp s} [∀ n, Storable (P n) H] :
+    Storable iprop(∃ n, P n) H := Vault.storeEx (P := P)
 
 scoped instance storedFromBox (P : iProp s) :
     Storable iprop(□ P) iprop(□ P) := Vault.fromBox P
 scoped instance storedFromSep {P Q H K : iProp s} [Storable P H] [Storable Q K] :
     Storable iprop(P ∗ Q) iprop(H ∗ K) := Vault.fromSep (P := P) (Q := Q) (H := H) (K := K)
-scoped instance storedFromLeft {P Q : iProp s} [Storable P P] [Storable Q] :
-    Storable iprop(P ∨ Q) P := Vault.fromLeft (P := P) (Q := Q)
+scoped instance storedFromAnd {P Q H K : iProp s} [Storable P H] [Storable Q K] :
+    Storable iprop(P ∧ Q) iprop(H ∧ K) := Vault.fromAnd (P := P) (Q := Q) (H := H) (K := K)
+
+scoped instance storedFromAll {P H : Nat → iProp s} [∀ n, Storable (P n) (H n)] :
+    Storable iprop(∀ n, P n) iprop(∀ n, H n) := Vault.fromAll (P := P) (H := H)
+scoped instance storedFromAllEx {P H : Nat → iProp s} [∀ n, Storable (P n) (H n)] :
+    Storable iprop(∃ n, P n) iprop(∀ n, H n) := Vault.fromAllEx (P := P) (H := H)
 
 scoped instance persistentInv (N : Namespace) (P : iProp s) :
     Iris.BI.Persistent (inv N P) :=

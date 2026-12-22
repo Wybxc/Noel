@@ -8,6 +8,7 @@ import Examples.Once
 import Tests.Modularity.Fiber
 import Tests.Modularity.Reorder
 import Tests.Ownership
+import Tests.Storage
 
 /-! Check that linking uses the intended public interfaces in proof bodies. -/
 open Noel.Carol Noel.Carol.Local Lean in
@@ -21,6 +22,7 @@ run_cmd Elab.Command.liftTermElabM do
         ``Noel.Shared.LockClient.invoke, ``Noel.Shared.LockClient.register,
         ``Noel.Shared.Landin.ReturnsZero, ``Noel.Shared.Landin.applyLoaded,
         ``Noel.Shared.Landin.checkBody, ``Noel.Shared.Counter.checkBody,
+        ``Noel.Tests.Storage.installFamily, ``Noel.Tests.Storage.replaceFamily,
         ``Noel.Once.dispatch, ``Noel.Once.tryRun_spec, ``Noel.Once.checkBody]),
       (``Noel.Carol.closedIn, #[
         ``Noel.Cell.nonTail, ``Noel.Traversal.copy, ``Noel.Registry.service,
@@ -53,7 +55,8 @@ run_cmd Elab.Command.liftTermElabM do
       ``Noel.Shared.LockClient.invoke, ``Noel.Once.offer, ``Noel.Once.tryRun_spec,
       ``Noel.Cell.client, ``Noel.Traversal.copyBody, ``Noel.Traversal.copy, ``Noel.Shared.Landin.ReturnsZero,
       ``Noel.Traversal.MapSpec, ``Noel.Registry.dispatch, ``Noel.Registry.Transition.edge,
-      ``Noel.Tests.Ownership.publish, ``Noel.Tests.Ownership.advance] do
+      ``Noel.Tests.Ownership.publish, ``Noel.Tests.Ownership.advance,
+      ``Noel.Tests.Storage.installFamily, ``Noel.Tests.Storage.replaceFamily] do
     let uses ← exposed root
     for dep in #[``Noel.Vault.Formula, ``Noel.Vault.Res, ``Noel.Vault.denote, ``Noel.Vault.codeOf,
         ``Noel.Vault.codec, ``Noel.Vault.Store, ``Noel.Ghost.SubG, ``Noel.Ghost.component,
@@ -90,6 +93,9 @@ run_cmd do
       (``Noel.Ghost.saved_agree, #[``Noel.Ghost.own_agree]),
       (``Noel.Ghost.own_update, #[``Noel.Ghost.own_update_with,
         ``Noel.Ghost.SubG.push_update, ``Noel.Ghost.SubG.push_own]),
+      (``Noel.Tests.Storage.installFamily, #[``Noel.inv_alloc_from, ``Noel.Vault.fromAllEx,
+        ``Noel.Vault.combine, ``Noel.Vault.fromBox]),
+      (``Noel.Tests.Storage.replaceFamily, #[``Noel.inv_open]),
       (``Noel.Tests.Ownership.framed, #[``Noel.Ghost.own_update_with, ``Noel.Ghost.own_storable]),
       (``Noel.Canon.Hypotheses.frame, #[``Noel.Canon.Hypotheses.transport, ``Noel.Canon.Hypotheses.wand]),
       (``Noel.Tests.LibraryFiber.noNegative, #[``Noel.Tests.Uniformity.noExport]),
@@ -99,7 +105,7 @@ run_cmd do
       (``Noel.Shared.Counter.snapshot, #[``Noel.Carol.elimAtomicWP, ``Noel.inv_open]),
       (``Noel.Once.run, #[``Noel.Carol.elimBasicViaShift, ``Noel.Ghost.own_alloc, ``Noel.Ghost.saved_alloc]),
       (``Noel.Shared.Counter.mark, #[``Noel.Shared.Counter.spend, ``Noel.Ghost.own_update]),
-      (``Noel.Shared.SpinLock.make, #[``Noel.inv_alloc_from, ``Noel.Vault.fromLeft]),
+      (``Noel.Shared.SpinLock.make, #[``Noel.inv_alloc_from, ``Noel.Vault.storeOr, ``Noel.Vault.combine]),
       (``Noel.Shared.SpinLock.release, #[``Noel.atomic_access, ``Noel.Cell.Memory.exclusive]),
       (``Noel.Shared.Landin.fetch, #[``Noel.atomic_access, ``Noel.Carol.accessTWP, ``Noel.inv_open]),
       (``Noel.Shared.Counter.increment, #[``Noel.Carol.loop_spec]),

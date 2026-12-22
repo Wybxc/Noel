@@ -1,5 +1,5 @@
 import Noel.Ghost.Transport
-import Noel.Vault.Representation
+import Noel.Vault.Storage
 
 /-! Named ownership inside the concrete Vault. Generic libraries
 can ask for a single InG. The selected route is fixed at assembly. -/

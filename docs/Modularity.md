@@ -68,7 +68,7 @@ There are three distinct obligations.
 | `acquire P code` | `isLock P` and the linked entry equation | Ticket and `P` on return |
 | `release P` | `isLock P`, ticket and `P` | `emp` on return |
 
-The [allocation rule](../Noel/Vault/Invariant.lean) uses `inv_alloc_from`. In the free state the initializer has `P`. It can remember reusable information supplied by `P` when choosing the stored representation. The held state `pt 1` has an exact interpretation even before it is established. Both branches can be restored on future visits.
+The [allocation rule](../Noel/Vault/Invariant.lean) uses `inv_alloc_from`. In the free state the initializer has `P`. It can remember reusable information supplied by `P` when choosing the stored representation. The held state `pt 1` has an exact interpretation even before it is established. Both branches can be restored on future visits. The same rule works when the initial state is [the right branch](../Tests/Storage.lean). Neither branch has a special role in inference.
 
 A represented assertion supplies its usual code. For a boxed specification we choose truth, keeping the reusable fact in the converter. Separating conjunction combines these choices. This distinction matters for the [client](../Examples/Lock.lean).
 
@@ -113,7 +113,7 @@ The acquire and release contracts have already been proved. Carol can use them u
 
 [The linked program](../Examples/Shared/LinkedLock.lean) calls `invoke code f` directly in both threads. [The negative case](../Tests/Storage.lean) deliberately specializes `invoke` to the empty environment and tries to use it with a local handle. The call fails. Applying `invoke code f` directly inside the uniform proof succeeds. Boxing grants repeatability with the same assumptions. It cannot establish the callback's progress premise.
 
-The choice of code has a lifetime. A codec must accept **every** future value satisfying its public `P`. Packing one observed witness of `∃ f, P f` would in general yield only a converter for that particular `f`. Hence there is no blanket lifting of `Storable` through existential quantification. Represented families can still use `storeEx`. A replaceable callback cell needs a uniform representation or an explicit protocol justifying changes of representation.
+The choice of code has a lifetime. A conversion must accept **every** future value satisfying its public `P`. One observed witness of `∃ n, P n` usually supplies information for only that `n`. A common source of evidence for every index gives a representation of the whole family. [The replacement proof](Interface.md#replacing-a-stored-callback) uses this rule to change the index under the same invariant while returning the original resource.
 
 ### Combining the lock and a recursive callback
 

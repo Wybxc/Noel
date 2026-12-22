@@ -22,8 +22,11 @@ variable (P : PropS)
 
 /-- The initial free state supplies both the ticket and the protected P. -/
 theorem make [Storable P P] :
-    pt 0 ∗ locked ∗ P ⊢ |={⊤}=> isLock P :=
-  inv_alloc_from ⊤ ns (body P) (H := free P) Noel.BI.or_intro_l
+    pt 0 ∗ locked ∗ P ⊢ |={⊤}=> isLock P := by
+  apply inv_alloc_from
+  iintro H
+  ileft
+  iexact H
 
 abbrev acquired (seen : Nat) : PropS :=
   if seen = 0 then (locked ∗ P) else emp

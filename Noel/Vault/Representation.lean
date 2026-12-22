@@ -104,37 +104,8 @@ instance storePure (p : Prop) : Storable (s := s) (Connectives.pure p) :=
 instance storeEmp : Storable (s := s) emp :=
   .ofCode (.pure True) (BI.pure_eq_emp trivial)
 
-instance storeAnd {P Q : iProp s} [Storable P] [Storable Q] :
-    Storable (P ∧ₙ Q) :=
-  .ofCode (.conj (codeOf P) (codeOf Q)) (by rw [denote,codeOf_spec,codeOf_spec])
-
-instance storeOr {P Q : iProp s} [Storable P] [Storable Q] :
-    Storable (P ∨ₙ Q) :=
-  .ofCode (.disj (codeOf P) (codeOf Q)) (by rw [denote,codeOf_spec,codeOf_spec])
-
-instance storeSep {P Q : iProp s} [Storable P] [Storable Q] :
-    Storable (P ∗ₙ Q) :=
-  .ofCode (.sep (codeOf P) (codeOf Q)) (by rw [denote,codeOf_spec,codeOf_spec])
-
-instance storeWand {P Q : iProp s} [Storable P] [Storable Q] :
-    Storable (P -∗ₙ Q) :=
-  .ofCode (.wand (codeOf P) (codeOf Q)) (by rw [denote,codeOf_spec,codeOf_spec])
-
-instance storeBox {P : iProp s} [Storable P] : Storable (box P) :=
-  .ofCode (.persist (codeOf P)) (by rw [denote,codeOf_spec])
-
 instance storeToken (N : Namespace) (c : Formula s) : Storable ((model s).token N c) :=
   .ofCode (.inv N c) rfl
-
-instance storeAll {P : Nat → iProp s} [∀ n, Storable (P n)] : Storable (all P) :=
-  .ofCode (.all (fun n => codeOf (P n))) (by
-    rw [denote]
-    exact congrArg all (funext fun n => codeOf_spec (P n)))
-
-instance storeEx {P : Nat → iProp s} [∀ n, Storable (P n)] : Storable (someOf P) :=
-  .ofCode (.ex (fun n => codeOf (P n))) (by
-    rw [denote]
-    exact congrArg someOf (funext fun n => codeOf_spec (P n)))
 
 end Vault
 end Noel

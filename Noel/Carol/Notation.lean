@@ -135,14 +135,14 @@ private meta def bindLaw (w : Term) (isClosed : Bool) (t : Term) : MacroM Term :
 private meta def bindDeclaration (w : Term) (isClosed : Bool)
     (bs : Array (TSyntax `Lean.Parser.Term.bracketedBinder)) (t proof : Term) :
     MacroM (Term × Term) := do
-  -- These names are copied into both a quantifier and a lambda. Attach
-  -- source information to the lambda binder only, so Lean checks actual
-  -- uses in the proof instead of also linting the generated quantifier.
+  -- The quantifier is generated. Give the user-written names to the
+  -- lambda and its result annotation, so Lean sees uses in both the
+  -- statement and the proof (including a bare inferInstance).
   let params := bs.map fun b => TSyntax.mk (ks := `Lean.Parser.Term.bracketedBinder)
     (b.raw.modifyArg 1 fun names => names.modifyArgs (·.map (·.setInfo .none)))
   let claim ← if bs.isEmpty then pure t else `(∀ $[$params:bracketedBinder]*, $t)
   let args : Array (TSyntax `Lean.Parser.Term.funBinder) := bs.map fun b => ⟨b.raw⟩
-  let body ← if bs.isEmpty then pure proof else `(fun $args:funBinder* => $proof)
+  let body ← if bs.isEmpty then pure proof else `(fun $args:funBinder* => ($proof : $t))
   -- Keep implicit binders in the supplied lambda. Without @, Lean can
   -- insert another implicit lambda in front of the local instance.
   let result ← if isClosed then

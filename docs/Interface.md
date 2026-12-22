@@ -71,7 +71,7 @@ Each check happens at a different point in a proof. For example, the job slot ow
 | Plain ownership and assertion-valued resources | One declaration, one `InG` and one `own` | An ordinary algebra has no assertion arguments. [Membership commutes with interpretation](../Noel/Ghost/Signature.lean) for every path. |
 | A descriptor syntax compiled to another storage syntax | One positive grammar with extensible atoms | The [table rules](../Noel/Vault/Update.lean) quantify over any interpreted code type. [A new two-argument operation](../Examples/Directory/Transition.lean) needs no compiler pass. |
 | A dedicated saved table and a bank for agreement | One [agreement bank](../Noel/Ghost/Agreement.lean) | Single propositions specialize predicates to a singleton input. [Nested publication](../Tests/Modularity/Reorder.lean) survives a layout change. |
-| Exact representation, allocation-time storage, persistent conversion | One [support-dependent judgment](../Noel/Vault/Representation.lean) | `Storable P H` asks what information `H` suffices to choose a reusable conversion for `P`. The theorem at `emp` recovers exact representation. |
+| Exact representation, allocation-time storage, persistent conversion | One [support-dependent judgment](../Noel/Vault/Representation.lean) | `Storable P H` asks what information `H` suffices to choose a reusable conversion for `P`. At `emp` this recovers exact representation. The same [composition rules](../Noel/Vault/Storage.lean) handle initial states with resources. |
 | Resource membership and algebra embeddings | Derive the embedding on selection | [Resource transport](../Noel/Ghost/Transport.lean) also has an independent adjunction between different carriers. Client proofs never need to build its paths. |
 | Open and closed program judgments | Generalize each library declaration. Mark a completed judgment or a single completed premise with `closed` | [Conservativity](../Noel/Canon/Soundness.lean) gives equality with WP for every query once a group is productive. [Negative tests](../Tests/Modularity/Uniform.lean) prevent unguarded export and unfolding. |
 | Ordinary and parameterized program rules | Derive [the latter](../Noel/Program/Lifting.lean) by applying the former to each input | Both extrema preserve input-dependent frames and varying evaluation contexts. [Tests](../Tests/Lifting.lean) also rule out a frame chosen by the result. |
@@ -104,6 +104,47 @@ The client applies `imod (advance k P i j) $$ Hcounter with Hcounter`, introduce
 `Storable P` abbreviates `Storable P emp`. For a generic holder, `Storable P P` may be enough to create an invariant. In particular `own γ x ∗ □ WP e { v => Q v }` can be installed with that payload in hand. An exact code for this arbitrary WP cannot be inferred. There is no automatic fresh agreement name for it either. To export such a callback, name the representable input and pair its receipt with the boxed contract, as in the example above. This is an observable limit on library design.
 
 Agreement says that two receipts at the same name identify equal semantic assertions. It cannot create the named resource. The [winning worker](../Examples/Once.lean) gets its actual input from a successful CAS. Two nonzero outcomes for the same exclusive job would entail two incompatible fragments.
+
+### Replacing a stored callback
+
+Suppose an invariant holds a resource `R` and a contract for some program `e n`. On the next visit a client may want to change `n`. How much must the initializer know?
+
+The following proof gives the initializer a choice for **every** index. The universal quantifier describes what can be established with the same resource. It does not ask for infinitely many copies of `R`. Lean infers both the initial assertion and the body of the invariant from the goal.
+
+```lean
+import Noel
+open Noel Noel.Carol Iris.BI Iris.Std
+open scoped Noel.Carol.Local
+
+variable {s : Ghost.Signature} {L : Language} (w : World L (iProp s))
+
+library w where
+  /-- The initializer has a contract for every allowed replacement. -/
+  theorem installFamily (E : CoPset) (N : Namespace) (R : iProp s) [Storable R R]
+      (e : Nat → L.Expr) (P : Nat → iProp s) (first : Nat) :
+      (∀ n : Nat, R ∗ □ WP (e n) { P n }) ⊢
+        |={E}=> inv N (∃ n : Nat, R ∗ □ WP (e n) { P n }) := by
+    apply inv_alloc_from
+    iintro H
+    iexists first
+    iapply H
+
+  /-- The original linear resource is required again, even when changing the index. -/
+  theorem replaceFamily (N : Namespace) (R : iProp s)
+      (e : Nat → L.Expr) (P : Nat → iProp s) (next : Nat) :
+      inv N (∃ n : Nat, R ∗ □ WP (e n) { P n }) ∗ □ WP (e next) { P next } ⊢
+        |={⊤}=> ∃ n : Nat, □ WP (e n) { P n } := by
+    iintro ⟨#Hi,#Hnew⟩
+    iinv Hi with ⟨%old,HR,#Hold⟩ Hclose
+    imod Hclose $$ [HR] with _
+    · iexists next
+      iframe ∗ #
+    imodintro
+    iexists old
+    iexact Hold
+```
+
+The client opening the invariant can return a different contract. It must still return `R`. The [negative tests](../Tests/Storage.lean) try to close without it and try to justify the whole family from one observed witness. Both attempts fail. The contract still uses the caller's program assumptions after replacement. This example proves a logical protocol. A physical reference would also need a verified load or store.
 
 ### A proof state as an interface test
 

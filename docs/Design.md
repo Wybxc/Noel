@@ -428,7 +428,22 @@ The second equivalence is the theorem `Storable.exact_iff`. Evaluate the choice 
 
 For a fixed code the body may be used repeatedly. In `inv_alloc_from` the initializer supplies `H ⊢ P` and `Storable P H`. Both facts hold at the same resource. The core retains the conversion, leaving all of the resource available to establish `P`. Apply one direction of the converter to pay for the stored body. This step uses persistence and never duplicates a linear `P`. The ordinary rule takes `H = P`. The release of a lock needs no new storage evidence.
 
-The standard grammar includes pure propositions, resource atoms, two additive connectives, separation, wand, persistence, natural-number binders and invariant tokens. `Storable (□ P) (□ P)` is available even if `P` contains a WP. Store truth and keep the reusable assertion in the conversion. Independent supports compose under separation. An initializer in the left state of a sum can choose dynamically for that state if it has an exact code for the other. A sample witness of an existential does not authorize a different witness on a future close.
+The standard grammar includes pure propositions, resource atoms, two additive connectives, separation, wand, persistence, natural-number binders and invariant tokens. `Storable (□ P) (□ P)` is available even if `P` contains a WP. Store truth and keep the reusable assertion in the conversion.
+
+The [composition rules](../Noel/Vault/Storage.lean) all use the same meaning of `Storable P H`. Call `H` the support for the choice. It is an assertion available when the representation is chosen.
+
+| Evidence available at installation | What can be represented |
+|---|---|
+| `Storable P` | `P` under any support, by discarding the support for this choice |
+| `Storable P H` and `Storable Q H` | `P ∧ Q`, `P ∨ Q`, `P ∗ Q` and `P -∗ Q` under `H` |
+| `Storable P H` and `Storable Q K` | `P ∗ Q` under `H ∗ K` and `P ∧ Q` under `H ∧ K` |
+| `Storable P H` | `□ P` under `H` |
+| For each natural `n`, `Storable (P n) H` | Both `∀ n, P n` and `∃ n, P n` under `H` |
+| For each natural `n`, `Storable (P n) (H n)` | Both binders under `∀ n, H n` |
+
+Why can two operands consult the same input? At each resource satisfying `H`, each choice yields a pair of wands at its **core**. Persistence combines the two pairs there. The binary rule transports both directions, reversing the first conversion for the antecedent of a wand. Constructing the actual payload still needs a separate proof of `H ⊢ P` for the proposed body. In particular the choice rule for `∗` cannot duplicate an exclusive resource.
+
+For a sum, information from whichever branch is initially present may pay for its conversion. The other branch may already have an exact representation. For a binder the choice at each initial resource constructs an entire function of codes. This covers a future close at a different index. A single witness of `∃ n, P n` does not in general give this function. See [replacing a stored callback](Interface.md#replacing-a-stored-callback).
 
 ### Extensible ghost cells
 
@@ -711,7 +726,7 @@ Each row links to the defining module. For a shorter route from a specification 
 | [Ghost/Agreement](../Noel/Ghost/Agreement.lean) | Publishing a value under a fresh name | Uniqueness of a published value |
 | [Vault/Formula](../Noel/Vault/Formula.lean) | Stored formula grammar | No semantic carrier parameter |
 | [Vault/Representation](../Noel/Vault/Representation.lean) | Denotation and representation evidence | Exact representation is storage at empty support |
-| [Vault/Storage](../Noel/Vault/Storage.lean) | Packing a semantic assertion | Store a code and keep its converter on the handle |
+| [Vault/Storage](../Noel/Vault/Storage.lean) | Storage under an initial assertion | Compose conversions, choose codes for a family and pack the initial body |
 | [Vault/Resource](../Noel/Vault/Resource.lean) | Invariant resource carrier | Validity and initial pool split |
 | [Vault/Update](../Noel/Vault/Update.lean) | Concrete masked updates | Allocation, opening and closing |
 | [Vault/Invariant](../Noel/Vault/Invariant.lean) | Public invariant rules | Semantic body, linear close, canonical updates |

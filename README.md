@@ -105,7 +105,7 @@ The first command runs the five [higher-order and concurrent examples](docs/Modu
 
 `WP` permits divergence. It checks every reachable thread for safety and constrains the main thread's result if it returns. `TWP` also requires termination of the entire pool. [Conditional response](Noel/Program/Progress.lean) has explicit scheduling and progress premises. General liveness and weak memory are on the [roadmap](docs/Roadmap.md).
 
-The logic supports higher-order storage with [representation conditions](docs/Design.md#exactly-what-can-be-stored). In particular, a boxed callback can accompany a linear payload in an invariant. Publishing an arbitrary WP under a fresh agreement name requires stronger evidence. [The comparison with Iris](docs/Interface.md) explains these limits and the absence of a general Löb rule.
+The logic supports higher-order storage with [representation conditions](docs/Design.md#exactly-what-can-be-stored). A boxed callback can accompany a linear payload in an invariant. [Replacing the callback](docs/Interface.md#replacing-a-stored-callback) still requires returning the payload. Publishing an arbitrary WP under a fresh agreement name requires stronger evidence. [The comparison with Iris](docs/Interface.md) explains these limits and the absence of a general Löb rule.
 
 ## Implementation guide
 

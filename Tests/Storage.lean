@@ -53,6 +53,62 @@ example (N : Namespace) (P Q : iProp s) :
     inv N (P → Q) ⊢ inv N (P → Q) := by iintro H; iexact H
 
 library w where
+  /-- A client needs the same evidence if the initial state is on the right. -/
+  theorem installRight (E : CoPset) (N : Namespace) (e : L.Expr) (P Q : iProp s) [Storable Q] :
+      (□ WP e { P }) ⊢ |={E}=> inv N (Q ∨ □ WP e { P }) := by
+    apply inv_alloc_from
+    iintro H
+    iright
+    iexact H
+
+  example (e : L.Expr) (P Q : iProp s) [Storable Q] : True := by
+    fail_if_success have _ : Storable (Q ∨ □ WP e { P }) Q := inferInstance
+    fail_if_success have _ : Storable (Q ∨ □ WP e { P }) := inferInstance
+    fail_if_success have _ : Storable (□ WP e { P } ∨ □ WP e { Q }) (□ WP e { P }) := inferInstance
+    trivial
+
+theorem compose {P Q H : iProp s} [Storable P H] [Storable Q H] :
+    Storable ((P ∗ Q) -∗ ((P ∨ Q) ∧ (Q ∨ P))) H := inferInstance
+
+example {P Q H K : iProp s} [Storable P H] [Storable Q K] :
+    Storable (P ∧ Q) (H ∧ K) := inferInstance
+
+/-- A single source can cover every witness before one is selected. -/
+theorem families {P : Nat → iProp s} {H : iProp s} [∀ n, Storable (P n) H] :
+    Storable ((∃ n : Nat, P n) ∗ □ ∀ n : Nat, P n) H := inferInstance
+
+library w where
+  /-- The initializer has a contract for every allowed replacement. -/
+  theorem installFamily (E : CoPset) (N : Namespace) (R : iProp s) [Storable R R]
+      (e : Nat → L.Expr) (P : Nat → iProp s) (first : Nat) :
+      (∀ n : Nat, R ∗ □ WP (e n) { P n }) ⊢
+        |={E}=> inv N (∃ n : Nat, R ∗ □ WP (e n) { P n }) := by
+    apply inv_alloc_from
+    iintro H
+    iexists first
+    iapply H
+
+  /-- The original linear resource is required again, even when changing the index. -/
+  theorem replaceFamily (N : Namespace) (R : iProp s)
+      (e : Nat → L.Expr) (P : Nat → iProp s) (next : Nat) :
+      inv N (∃ n : Nat, R ∗ □ WP (e n) { P n }) ∗ □ WP (e next) { P next } ⊢
+        |={⊤}=> ∃ n : Nat, □ WP (e n) { P n } := by
+    iintro ⟨#Hi,#Hnew⟩
+    iinv Hi with ⟨%old,HR,#Hold⟩ Hclose
+    fail_if_success
+      imod Hclose $$ [] with _
+      · iexists next
+        iframe ∗ #
+    imod Hclose $$ [HR] with _
+    · iexists next
+      iframe ∗ #
+    imodintro
+    iexists old
+    iexact Hold
+
+  example (e : Nat → L.Expr) (P : Nat → iProp s) :
+      Storable (∀ n : Nat, □ WP (e n) { P n }) (∀ n : Nat, □ WP (e n) { P n }) := inferInstance
+
   theorem callback (x : M) (f : L.Expr) (Q : L.Val → iProp s) :
       let P : iProp s := own γ x ∗ □ WP f { v => Q v }
       Storable P P := by

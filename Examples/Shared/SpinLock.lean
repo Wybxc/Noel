@@ -58,11 +58,9 @@ def spin (tag : Nat) : Expr :=
 theorem spinBody (tag : Nat) (σ : Stage (world ρ)) :
     (□ ∀ _u : Unit, SPEC[σ] { isLock P } (Expr.call tag 0) {{ _, locked ∗ P }}) ∗ isLock P ⊢
       WP[σ] (spin tag) {{ _, locked ∗ P }} := by
-  have probe : isLock P ⊢ WP[σ] (Expr.cas 0 1) {{ acquired P }} :=
-    Complete.trans (tryAcquire P) σ.known
   unfold spin
   iintro ⟨#IH,#HL⟩
-  wp_apply probe using [] as v Hv
+  wp_apply (tryAcquire P) using [] as v Hv
   by_cases h : v = 0
   · rw [if_pos h]
     wp_ret

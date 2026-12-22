@@ -225,6 +225,8 @@ The library stores a value together with data about it. For example, a compiler-
 
 ### Concrete cyclic case
 
+[The Lean experiment](Modularity.md#a-recursive-pointer-stored-in-a-reference) connects a write and a private invariant to a complete dispatch client. Its [entry family](../Examples/Landin.lean) accepts an arbitrary next argument. The physical postcondition is conditional on the open proof obligations.
+
 Take a reference `r` containing a function. Let `clos(r)` be code that returns zero on zero input and otherwise loads the function from `r` and calls it. For simplicity `n` ranges over natural numbers. The operational semantics gives any application of the closure one actual entry step.
 
 ```text
@@ -259,7 +261,7 @@ theorem load_callback :
 
 ### Where a real restriction remains
 
-A client given only an arbitrary semantic `□ SPEC …` cannot install it in an unrelated, same-world invariant without a representation. In particular there is no automatic quote of arbitrary `A`, recursive update, or WP. A polymorphic store should therefore accept a descriptor interface at its constructor and expose ordinary contracts at reads. A generic lock that stores a client's assertion carries a representation premise on creation. Consumers of its abstract handle see no such premise.
+A client can keep an arbitrary boxed specification on the handle side of a [packed invariant](Modularity.md#a-spin-lock-with-an-abstract-payload). The row itself still needs a code. The initializer selects that code through `Storable`, which is weaker than requiring a `Rep` for the whole semantic assertion. A generic lock requires this capability only on creation. There is no automatic quotation of arbitrary `A`, recursive update or WP. A polymorphic store which needs a code inside another invariant can use a descriptor and expose ordinary contracts at reads.
 
 This is an explicit loss relative to some Iris interfaces. Measure it by testing whether an existing client must change its public preconditions. Do not hide the limitation behind failed typeclass search. Nola §4 explains why the unrestricted later-free storage rule is dangerous, including a paradox involving view shifts alone. [Nola §4](https://shiatsumat.github.io/papers/pldi2025-nola.pdf#page=13)
 

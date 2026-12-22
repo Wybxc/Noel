@@ -12,7 +12,7 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, concurrency benchmarks and richer tactics |
 
-There are 26 proof holes in 19 declarations. The 202 named audit checkpoints comprise 149 clean declarations and 53 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 27 proof holes in 20 declarations. The 218 named audit checkpoints comprise 151 clean declarations and 67 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -57,6 +57,7 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 | M1 | `Shared.primitive` | Agree on the physical state and update the authority and fragment together. |
 | L1 | `Shared.SpinLock.takeStep` | Perform CAS and decode the payload on success. Restore the occupied branch on failure. |
 | L2 | `Shared.SpinLock.putStep` | Exclude a second ticket and re-encode the payload on release. |
+| M2 | `Shared.splitOwn` | Split ownership at the user component of the concrete product resource. |
 | R2 | `lift_bind` | Prove operational sequencing for both extrema at varying parameters. Lift and reflect every active-context step, preserving all children. |
 | R4 | `fupd_wp` | Absorb a same-mask update into a WP. |
 | R5 | `wp_atomic` | Change masks around a non-value whose every successor is a value. |
@@ -91,6 +92,19 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Shared.LockClient.roundTrip` | Both public lock operations and sequencing. |
 | via | `Shared.LockClient.register` | Storage composition, boxed callback and lock creation. |
 | via | `Shared.LockClient.invoke` | Acquire, apply a stored callback and release. |
+| via | `Shared.safe` | The initial pool C11, resource split M2 and safety adequacy A1. |
+| via | `Shared.Landin.applyLoaded` | Client sequencing uses R2 and the concrete model. |
+| via | `Shared.Landin.representable` | The descriptor contains a handle in the concrete model. |
+| via | `Shared.Landin.install` | Install the actual stored code. |
+| via | `Shared.Landin.readCell` | Apply the physical load rule and reassemble the existential. |
+| via | `Shared.Landin.fetch` | Open the invariant for one load. |
+| via | `Shared.Landin.checkBody` | Combine the ordinary read with a staged callback. |
+| via | `Shared.Landin.call` | Guarded export G1 with a checked body. |
+| via | `Shared.Landin.realize` | Apply the closed call theorem to the descriptor. |
+| via | `Shared.Landin.loadCallback` | Return the realized callback after the invariant has closed. |
+| via | `Shared.Landin.run` | Write, install and invoke the separate dispatch client. |
+| via | `Shared.Landin.closed` | Use the concrete starting resource and A1. |
+| via | `Shared.Landin.linked` | Supply the concrete code table. |
 | via | `wp_bind` | Unit specialization of R2 at the greatest fixed point |
 | via | `twp_bind` | Unit specialization of R2 at the least fixed point |
 | via | `wp_cut` | R2 |

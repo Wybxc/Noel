@@ -72,6 +72,10 @@ instance repWand {P Q : A} [p : V.Rep P] [q : V.Rep Q] : V.Rep (P -∗ₙ Q) :=
 instance repPersist {P : A} [p : V.Rep P] : V.Rep (box P) :=
   ⟨.persist p.code, by simp only [denote, p.correct]⟩
 
+/-- A handle with a chosen code is itself a finite descriptor. -/
+instance repToken (N : Namespace) (c : Formula U) : V.Rep (V.token N c) :=
+  ⟨.inv N c, rfl⟩
+
 instance repInv (N : Namespace) (P : A) [p : V.Rep P] : V.Rep (V.inv N P) :=
   ⟨.inv N p.code, rfl⟩
 

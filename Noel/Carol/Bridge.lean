@@ -134,8 +134,25 @@ scoped instance (priority := default + 10) spatialPremise (P Q T : A) d io ioP :
     AsEmpValid0 d (OrderOps.entails (Connectives.sep P Q) T) io A bridge ioP iprop(P ∗ Q -∗ T) :=
   asEmpValid_entails d io ioP iprop(P ∗ Q) T
 
+open Iris.Std in
+scoped instance (priority := default + 10) updatePremise [MaskedUpdate A]
+    (E F : CoPset) (P T : A) d io ioP :
+    AsEmpValid0 d (OrderOps.entails (MaskedUpdate.shift E F P) T) io A bridge ioP
+      iprop((|={E,F}=> P) -∗ T) :=
+  asEmpValid_entails d io ioP iprop(|={E,F}=> P) T
+
 scoped instance sepView (P Q : A) : FromSep (Connectives.sep P Q) P Q :=
   ⟨Complete.refl⟩
+
+scoped instance takeSep (P Q : A) : IntoSep (Connectives.sep P Q) P Q :=
+  ⟨Complete.refl⟩
+
+scoped instance takePure (p : Prop) : IntoPure (Connectives.pure p : A) p :=
+  ⟨Complete.refl⟩
+
+scoped instance sepFact [Noel.Affine A] (p : Prop) (Q : A) :
+    IntoExists (Connectives.sep (Connectives.pure p) Q) (fun _ : p => Q) :=
+  inferInstanceAs (IntoExists iprop(⌜p⌝ ∗ Q) (fun _ : p => Q))
 
 scoped instance wandView (P Q : A) io : FromWand (Connectives.wand P Q) io P Q :=
   ⟨Complete.refl⟩

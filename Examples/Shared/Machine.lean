@@ -97,4 +97,25 @@ theorem openAtomic (N : Namespace) (c : Vault.Formula User) {e : Expr}
     V.token N c ∗ₙ R ⊢ₙ wp (world ρ) ⊤ e Q :=
   S.atomic (world ρ) (Vault.store_valid User) CoPset.subseteq_top c a R Q body
 
+/-- A composed user resource can be split between the state and the caller. -/
+theorem splitOwn (a b : User) :
+    V.own (RA.op a b) ⊢ₙ V.own a ∗ₙ V.own b := by
+  sorry -- GAP M2
+
+/-- Close an execution with its actual starting cell and ghost resources. -/
+theorem safe (u : User) {e : Expr} {s : Nat} {φ : Nat → Prop}
+    (ok : RA.valid (RA.op (auth .word s) u))
+    (spec : V.own u ⊢ₙ wp (world ρ) ⊤ e (fun v => Connectives.pure (φ v))) :
+    (lang ρ).Safe e s φ := by
+  apply adequacy S (world ρ)
+  refine ⟨⟨_,Vault.start_valid ok⟩, ?_⟩
+  exact BI.sep_right (Complete.trans (splitOwn (auth .word s) u) (BI.sep_right spec))
+    _ (Vault.start_pool ok)
+
+theorem initWord (s : Nat) : RA.valid (RA.op (auth .word s) (frag .word s)) := by
+  intro i
+  cases i
+  · exact ⟨s,Or.inr rfl,Or.inr rfl⟩
+  all_goals exact ⟨s,Or.inl rfl,Or.inl rfl⟩
+
 end Noel.Shared

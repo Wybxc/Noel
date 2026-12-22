@@ -57,3 +57,19 @@ The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spe
 [Regression tests](../Tests/Storage.lean) require automatic packing of ownership paired with a boxed WP. They reject synthesis for an unknown assertion and a bare WP, and reject a release that omits the ticket. A library can expose a lock over any semantic `P`. Constructing one requires packing evidence. Noel supplies no blanket instance for arbitrary linear higher-order state.
 
 [Atomic access](../Noel/Program/Invariant.lean) consumes a closing capability in the same physical step. The [machine](../Examples/Shared/Machine.lean) instantiates this interface with load, store and CAS. These rules, packing and the two internal resource transfers have [tracked gaps](ProofStatus.md). The lock client, retry loop and public API are connected Lean terms. A build checks the interface even while those proofs are open.
+
+## A recursive pointer stored in a reference
+
+[Landin's knot](../Examples/Landin.lean) starts with an arbitrary cell value `s`. The program stores the address `f`, loads it and calls the loaded address on `n`. The body at zero returns zero. The body at `n + 1` loads the cell again and calls the result on `next n`. The function has no direct call to `f`.
+
+The reference is private after the initial store. Its invariant encodes `∃ g, pt g ∗ ⌜g = f⌝`. A descriptor for a returned `g` pairs the equality with a persistent token for that row. The descriptor has a representation by `repToken`. No behavioral assumption occurs in the row. This order breaks the cycle.
+
+1. `fetch` opens the invariant for one physical load and restores it before returning the equality.
+2. `checkBody` takes cases on the argument. At a successor it calls `fetch`, rewrites the loaded address and consumes the local callback assumption. Carol lifts the ordinary `fetch` contract into the current stage automatically.
+3. `call` checks all physical entry equations and closes the family through `Canon.recursive`. Only then does `realize` derive the reusable semantic contract `Zero ρ g` from the descriptor.
+4. `loadCallback` combines a fresh load and realization. The [separately compiled client](../Examples/Landin/Interface.lean) assumes only `WP[world ρ] Expr.load {{ Zero ρ }}`. It cannot refer to the descriptor, the implementation or the local induction hypothesis.
+5. `run` connects a physical store, logical installation and that client. `linked` starts from compatible authority and fragment at `s`, supplies an actual code table and concludes `Safe` via the [shared initialization rule](../Examples/Shared/Machine.lean).
+
+The parameter `next` is arbitrary. Choosing `id` on the predecessor counts down. Choosing `Nat.succ` repeats every positive input. Neither the invariant nor the partial proof needs a well-founded measure. Only the former example could justify termination by this measure. The benchmark has one fixed code address in a private cell. Replacement by unknown extensions would require a new agreement protocol.
+
+There is no direct admission in the client or the reference provider. Their proofs depend on the [pending rules](ProofStatus.md), including the model, physical operations, update absorption, bind, recursive export and adequacy.

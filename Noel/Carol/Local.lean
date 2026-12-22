@@ -19,7 +19,14 @@ open Lean Elab Term
 ordinary interpretation even in the same section. -/
 private meta def isAssertionType (ty? : Option Lean.Expr) : TermElabM Bool := do
   let some ty := ty? | return false
-  return (← instantiateMVars ty).isAppOf ``Assertion
+  let ty ← instantiateMVars ty
+  if ty.isAppOf ``Assertion then return true
+  -- A language often gives its carrier a concrete name (e.g. PropS).
+  -- Never turn an unknown type, a Prop or a type signature into a BI goal.
+  if ty.isSort || ty.hasExprMVar then return false
+  let some c ← Meta.synthInstance? (mkConst ``Logic) | return false
+  Meta.withNewMCtxDepth <| Meta.withReducible <|
+    Meta.isDefEq ty (mkApp (mkConst ``Logic.carrier) c)
 
 @[scoped term_elab Lean.Parser.Term.«forall», scoped term_elab Lean.Parser.Term.arrow]
 meta def elabSharedBinder : TermElab := fun stx ty? => do

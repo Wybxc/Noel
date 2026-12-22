@@ -1,12 +1,12 @@
-import Noel.Carol.Tactics
+import Examples.Twice
 
 open Noel hiding Assertion
 open Noel.Carol Iris.BI Iris.Std
-open Noel.Carol.Local
 
 /-! Expected-type disambiguation, ordinary Lean syntax and lexical scope. -/
 namespace CarolTests
 namespace Checks
+open Noel.Carol.Local
 variable [c : Logic]
 def keep (R : Assertion) (f : Expr) : Assertion :=
   R ∗ □ { R } f { R }
@@ -33,12 +33,29 @@ def ordinaryFun (k : Pair → Pair → Nat) : Nat := k { a := 1, b := 3 } { a :=
 def seqList (x : Nat) : List Nat := [x,x]
 end Checks
 
+namespace Aliases
+open Noel.Carol.Local
+variable [c : Logic]
+abbrev Client := Assertion
+def both (P Q : Client) : Client := P ∧ Q
+def allClients (P : Val → Client) : Client := ∀ x, P x
+def ex (P : Val → Client) : Client := ∃ x, P x
+def mayUse (P Q : Client) : Client := P → Q
+def either (P Q : Client) : Client := P ∨ Q
+example (P Q : Client) : both P Q = iprop(P ∧ Q) := rfl
+example (P : Val → Client) : allClients P = iprop(∀ x, P x) := rfl
+example (P : Val → Client) : ex P = iprop(∃ x, P x) := rfl
+example (P Q : Client) : mayUse P Q = iprop(P → Q) := rfl
+example (P Q : Client) : either P Q = iprop(P ∨ Q) := rfl
+end Aliases
+
 namespace Types
 structure Box where
   item : Nat
 instance : Singleton Nat Box := ⟨fun n => ⟨n⟩⟩
 def baseline (k : Box → Nat → Box → Nat) : Nat := k {1} 2 {3}
 section
+open Noel.Carol.Local
 def plain (k : Box → Nat → Box → Nat) : Nat := k {1} 2 {3}
 def box (n : Nat) : Box := { n }
 def result : Prop := ∀ x : Nat, x > 3 → (x = 4 ∨ x > 4)
@@ -48,8 +65,6 @@ example (p q : Prop) : prod p q = And p q := rfl
 def imp : Nat → Nat := fun n => n+1
 def usePairs : List (Nat × Nat) := [(0,3),(4,1)]
 variable [c : Logic]
-def both (P Q : Assertion) : Assertion := P ∧ Q
-example (P Q : Assertion) : both P Q = iprop(P ∧ Q) := rfl
 def opaqueForall (p : Val → Assertion) : Assertion := ∀ x, p x
 example (p : Val → Assertion) : opaqueForall p = iprop(∀ x, p x) := rfl
 example (p q : Prop) : (p ∧ q) → (q ∧ p) := fun ⟨hp,hq⟩ => ⟨hq,hp⟩
@@ -57,9 +72,11 @@ def hybrid (x : Nat) (P : Assertion) : Assertion := ⌜x = 0 ∨ x = 1⌝ ∗ P
 def anon (x : Nat) : Assertion := if x = 0 then emp else ⌜x > 0⌝
 end
 def after (k : Box → Nat → Box → Nat) : Nat := k {1} 2 {3}
+example : baseline = plain := rfl
 example : baseline = after := rfl
 end Types
 
+open Noel.Carol.Local
 section
 variable [c : Logic] (P R : Assertion) (Q : Val → Assertion) (e : Expr) (E F : CoPset)
 
@@ -80,6 +97,15 @@ example (σ : Canon.Stage c.world) :
 example (σ : Canon.Stage c.world) :
     letI := ofStage σ
     (TWP { P } e @ E { R }) = iprop(P -∗ twp c.world E e (fun _ => R)) := rfl
+
+/-- A typed use of an ordinary Lean definition gets the inner instance. -/
+example (t : Canon.Stage c.world) (f : Val → Expr) (P : Val → Assertion) :
+    (letI := ofStage t; (Examples.Preserves f P : Assertion)) =
+      iprop(□ ∀ x, SPEC[t] { P x } (f x) {{ y, P y }}) := by
+  fail_if_success
+    have _ : (letI := ofStage t; (Examples.Preserves f P : Assertion)) =
+        Examples.Preserves f P := rfl
+  rfl
 
 example [Noel.Affine Assertion] :
     ({ P } e @ F { R }) ∗ (TWP { P } e @ F { R }) ∗ P ⊢ TWP e @ F { R } := by

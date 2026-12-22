@@ -157,6 +157,12 @@ private theorem pure_left_elim {p : Prop} {P Y : Assertion R}
     (BI.sep_right_affine (P := Connectives.pure p) (Q := P)) r hr
   exact k hp r hP
 
+private theorem pure_insert {p : Prop} (hp : p) (P : Assertion R) :
+    P ⊢ₙ Connectives.pure p ∗ₙ P := by
+  intro r hr
+  refine ⟨⟨RA.unit, RA.unit_ok⟩, r, ?_, hp, hr⟩
+  exact ⟨RA.unit, by rw [RA.unit_r, RA.comm, RA.unit_r]⟩
+
 private theorem diff_union_nclose {E N : CoPset} (h : N ⊆ E) :
     (E \ N) ∪ N = E := by
   apply CoPset.ext
@@ -578,11 +584,150 @@ theorem access (ok : S.Valid) {E : CoPset} {N : Namespace} (h : nclose N ⊆ E)
     rw [← hc]
     exact S.access_code ok h c
 
+private theorem alloc_step {E : CoPset} {N : Namespace} {i : Pos}
+    (c : Formula U) (t : List (Pos × Formula U)) :
+    (Connectives.pure (i ∈ nclose N ∧ i ∉ t.map Prod.fst) ∗ₙ
+      (S.vault.authority ((i, c) :: t) ∗ₙ
+        (S.vault.handle i c ∗ₙ S.dis i))) ∗ₙ
+    (Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
+      (rows S t ∗ₙ (S.vault.denote c ∗ₙ S.masks.en E))) ⊢ₙ
+    (S.vault.wsat S.masks.en S.dis ∗ₙ S.masks.en E) ∗ₙ
+      (someOf fun j : Pos =>
+        Connectives.pure (j ∈ nclose N) ∗ₙ S.vault.handle j c) := by
+  let pnew : Prop := i ∈ nclose N ∧ i ∉ t.map Prod.fst
+  let pold : Prop := (t.map Prod.fst).Nodup
+  let rest : Assertion R :=
+    S.vault.authority ((i, c) :: t) ∗ₙ
+      (S.vault.handle i c ∗ₙ
+        (S.dis i ∗ₙ
+          (rows S t ∗ₙ (S.vault.denote c ∗ₙ S.masks.en E))))
+  have hEq0 : ((Connectives.pure (i ∈ nclose N ∧ i ∉ t.map Prod.fst) ∗ₙ
+      (S.vault.authority ((i, c) :: t) ∗ₙ
+        (S.vault.handle i c ∗ₙ S.dis i))) ∗ₙ
+    (Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
+      (rows S t ∗ₙ (S.vault.denote c ∗ₙ S.masks.en E)))) =
+      (Connectives.pure pnew ∗ₙ (Connectives.pure pold ∗ₙ rest)) := by
+    dsimp only [pnew, pold, rest]
+    ac_rfl
+  refine Complete.trans (BI.entails_of_eq hEq0) ?_
+  refine pure_left_elim (P := Connectives.pure (t.map Prod.fst).Nodup ∗ₙ rest) ?_
+  intro hpnew
+  refine pure_left_elim (P := rest) ?_
+  intro hpold
+  have hNodupNew : ((((i, c) :: t).map Prod.fst).Nodup) := by
+    change (i :: t.map Prod.fst).Nodup
+    exact List.nodup_cons.mpr ⟨hpnew.2, hpold⟩
+  have hTok : S.vault.handle i c ⊢ₙ
+      (someOf fun j : Pos =>
+        Connectives.pure (j ∈ nclose N) ∗ₙ S.vault.handle j c) := by
+    refine Complete.trans (pure_insert hpnew.1 (S.vault.handle i c)) ?_
+    exact BI.some_intro (F := fun j : Pos =>
+      Connectives.pure (j ∈ nclose N) ∗ₙ S.vault.handle j c) i
+  have hRowEnt : S.dis i ∗ₙ S.vault.denote c ⊢ₙ row S i c :=
+    BI.or_intro_r (P := S.masks.en {i})
+      (Q := S.dis i ∗ₙ S.vault.denote c)
+  have hRowsTnew : S.dis i ∗ₙ (S.vault.denote c ∗ₙ rows S t) ⊢ₙ
+      rows S ((i, c) :: t) := by
+    have hEq : (S.dis i ∗ₙ (S.vault.denote c ∗ₙ rows S t)) =
+        ((S.dis i ∗ₙ S.vault.denote c) ∗ₙ rows S t) := by ac_rfl
+    refine Complete.trans (BI.entails_of_eq hEq) ?_
+    change ((S.dis i ∗ₙ S.vault.denote c) ∗ₙ rows S t) ⊢ₙ
+      row S i c ∗ₙ rows S t
+    exact BI.sep_left hRowEnt (R := rows S t)
+  have hWsatAt : S.vault.authority ((i, c) :: t) ∗ₙ
+      (S.dis i ∗ₙ (S.vault.denote c ∗ₙ rows S t)) ⊢ₙ
+      S.vault.wsat S.masks.en S.dis := by
+    have hAr : S.vault.authority ((i, c) :: t) ∗ₙ
+        (S.dis i ∗ₙ (S.vault.denote c ∗ₙ rows S t)) ⊢ₙ
+        S.vault.authority ((i, c) :: t) ∗ₙ rows S ((i, c) :: t) :=
+      BI.sep_right hRowsTnew
+    have hPure := pure_insert hNodupNew
+      (S.vault.authority ((i, c) :: t) ∗ₙ rows S ((i, c) :: t))
+    have hSome : (Connectives.pure (((i, c) :: t).map Prod.fst).Nodup ∗ₙ
+          (S.vault.authority ((i, c) :: t) ∗ₙ rows S ((i, c) :: t))) ⊢ₙ
+        S.vault.wsat S.masks.en S.dis := by
+      rw [wsat_eq S]
+      exact BI.some_intro (F := wsatAt S) ((i, c) :: t)
+    exact Complete.trans hAr (Complete.trans hPure hSome)
+  have hEqRest : rest =
+      ((S.vault.authority ((i, c) :: t) ∗ₙ
+          (S.dis i ∗ₙ (S.vault.denote c ∗ₙ rows S t))) ∗ₙ
+        (S.masks.en E ∗ₙ S.vault.handle i c)) := by
+    dsimp only [rest]
+    ac_rfl
+  refine Complete.trans (BI.entails_of_eq hEqRest) ?_
+  have hCombined : ((S.vault.authority ((i, c) :: t) ∗ₙ
+          (S.dis i ∗ₙ (S.vault.denote c ∗ₙ rows S t))) ∗ₙ
+        (S.masks.en E ∗ₙ S.vault.handle i c)) ⊢ₙ
+      (S.vault.wsat S.masks.en S.dis ∗ₙ
+        (S.masks.en E ∗ₙ
+          (someOf fun j : Pos =>
+            Connectives.pure (j ∈ nclose N) ∗ₙ S.vault.handle j c))) :=
+    BI.sep_mono hWsatAt (BI.sep_right hTok)
+  refine Complete.trans hCombined ?_
+  have hEqOut : (S.vault.wsat S.masks.en S.dis ∗ₙ
+        (S.masks.en E ∗ₙ
+          (someOf fun j : Pos =>
+            Connectives.pure (j ∈ nclose N) ∗ₙ S.vault.handle j c))) =
+      ((S.vault.wsat S.masks.en S.dis ∗ₙ S.masks.en E) ∗ₙ
+        (someOf fun j : Pos =>
+          Connectives.pure (j ∈ nclose N) ∗ₙ S.vault.handle j c)) := by
+    ac_rfl
+  exact BI.entails_of_eq hEqOut
+
+private theorem alloc_code (ok : S.Valid) (E : CoPset) (N : Namespace)
+    (c : Formula U) :
+    S.vault.denote c ⊢ₙ S.shift E E (S.vault.token N c) := by
+  rw [shift_eq]
+  apply BI.wand_intro
+  unfold pool
+  rw [wsat_eq S]
+  have hEqIn : (S.vault.denote c ∗ₙ
+        ((someOf (wsatAt S)) ∗ₙ S.masks.en E)) =
+      (someOf (wsatAt S) ∗ₙ
+        (S.vault.denote c ∗ₙ S.masks.en E)) := by ac_rfl
+  refine Complete.trans (BI.entails_of_eq hEqIn) ?_
+  apply BI.some_left_elim
+  intro t
+  let Ctx : Assertion R :=
+    Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
+      (rows S t ∗ₙ (S.vault.denote c ∗ₙ S.masks.en E))
+  have hEqT : (wsatAt S t ∗ₙ
+        (S.vault.denote c ∗ₙ S.masks.en E)) =
+      (S.vault.authority t ∗ₙ Ctx) := by
+    unfold wsatAt Ctx
+    ac_rfl
+  refine Complete.trans (BI.entails_of_eq hEqT) ?_
+  let Pfun : Pos → Assertion R := fun i =>
+    Connectives.pure (i ∈ nclose N ∧ i ∉ t.map Prod.fst) ∗ₙ
+      S.vault.authority ((i, c) :: t) ∗ₙ
+        S.vault.handle i c ∗ₙ S.dis i
+  have hExt : S.vault.authority t ⊢ₙ BasicUpdate.upd (someOf Pfun) :=
+    ok.extend t N c
+  have hFramed : S.vault.authority t ∗ₙ Ctx ⊢ₙ
+      BasicUpdate.upd (someOf Pfun) ∗ₙ Ctx :=
+    BI.sep_left hExt (R := Ctx)
+  have hUpd : S.vault.authority t ∗ₙ Ctx ⊢ₙ
+      BasicUpdate.upd ((someOf Pfun) ∗ₙ Ctx) :=
+    Complete.trans hFramed (BasicUpdate.frame_right (P := someOf Pfun) (R := Ctx))
+  have hInner : (someOf Pfun) ∗ₙ Ctx ⊢ₙ S.pool E ∗ₙ S.vault.token N c := by
+    apply BI.some_left_elim
+    intro i
+    exact S.alloc_step (E := E) (N := N) (i := i) c t
+  exact Complete.trans hUpd (BasicUpdate.mono hInner)
+
 /-- Allocate with the body in hand and return a persistent handle. -/
 theorem alloc (ok : S.Valid) (E : CoPset) (N : Namespace)
     (P : Assertion R) [S.vault.Rep P] :
     P ⊢ₙ S.shift E E (S.vault.inv N P) := by
-  sorry -- GAP I2
+  rename_i r
+  cases r with
+  | mk c hc =>
+    conv =>
+      lhs
+      rw [← hc]
+    change S.vault.denote c ⊢ₙ S.shift E E (S.vault.token N c)
+    exact S.alloc_code ok E N c
 
 theorem token_persistent (ok : S.Valid) (N : Namespace) (c : Formula U) :
     S.vault.token N c ⊢ₙ box (S.vault.token N c) := by

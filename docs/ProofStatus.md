@@ -12,14 +12,14 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 14 proof holes in 14 declarations. The 272 named audit checkpoints comprise 183 clean declarations and 89 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 13 proof holes in 13 declarations. The 272 named audit checkpoints comprise 191 clean declarations and 81 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
 * [Resource semantics](../Noel/Core/Resource.lean) defines a unital discrete RA interface, extension, the valid carrier and increasing assertions. Reflexivity and transitivity of extension and preservation of increasingness are proved. The fields of `RA` are specifications for each algebra.
 * [Native BI](../Noel/Core/BI.lean) proves the resource interpretation of the complete order, both residuals, the separating monoid, persistence, weakening and basic updates. B1–B8 are retired. [Carol](../Noel/Carol/Bridge.lean) derives the additional interface laws for the proof mode.
 * [Fibered predicates](../Noel/Core/Fiber.lean) prove pointwise BI, classification, substitution, three adjunctions and their base-change laws. The frame-preserving core has checked strength, refinement, universality and idempotence proofs. The ordinary frame and wand rules, their TWP counterparts, and removal of the frame quantifier for each WP are checked. Contextual framing permits a frame that depends on the current parameter. [The wipe test](../Tests/Fiber.lean) proves that framing strictly changes a transformer that erases an owned resource. R1 is retired.
-* [Indexed updates](../Noel/Core/Update.lean) establish substitution, composition, framing and basic-to-world lifting. [The store](../Noel/Vault/Update.lean) proves the two mask-specific laws, giving a checked `Store.updates` for any supplied store, and `Store.access` opens a represented row for one step with a linear close wand using lookup, the mask split, and the two exclusivity laws. U1–U5 are retired. The concrete provider and allocation still have separate obligations.
+* [Indexed updates](../Noel/Core/Update.lean) establish substitution, composition, framing and basic-to-world lifting. [The store](../Noel/Vault/Update.lean) proves the two mask-specific laws, giving a checked `Store.updates` for any supplied store. `Store.access` opens a represented row for one step with a linear close wand using lookup, the mask split, and the two exclusivity laws; `Store.alloc` chooses a fresh name against the finite supports of the frame, extends the authoritative table, and installs the closed row. U1–U5 are retired.
 * [Fixed points](../Noel/Core/FixedPoint.lean) defines both extrema in entailment order. It proves induction, coinduction, unfolding for both fixed points and the comparison of the least and greatest solutions. These results require only a complete order.
 * [Storage](../Noel/Vault/Representation.lean) defines the code datatype, denotation, composition of representation witnesses and world satisfaction. For example `repEx` proves preservation of a natural-number existential. `Tests.storedContract` checks inference for a composite stored assertion, with no manually chosen code. [The saved-predicate probe](../Tests/Indirection.lean) also checks implicit selection of represented predicates, preservation of that choice by substitution, and rejection of an arbitrary WP by instance search. `packBox` and `packSep` prove that a boxed fact can be stored using only truth and that two chosen codes combine in both directions. `token_persistent` proves that a concrete handle token keeps its existential name and namespace fact. A dictionary supplies the tokens. Constructing and validating those tokens is separate work.
 * [Representation transport](../Noel/Vault/Representation.lean) retains the original code under equality of assertions. `inv_transport` and the [saved-family regression](../Tests/Indirection.lean) reduce to reflexivity. None of these results depends on the pending storage provider.
@@ -40,7 +40,6 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 
 | ID | Declaration | Obligation |
 |---|---|---|
-| I2 | `Vault.Store.alloc` | Extend the authoritative table, package a closed row and return a handle. |
 | R6 | `wp_access` | Consume the closing wand at the same physical atomic step and restore the original mask. |
 | M1 | `Shared.primitive` | Agree on the physical state and update the authority and fragment together. |
 | L1 | `Shared.SpinLock.takeStep` | Perform CAS and decode the payload on success. Restore the occupied branch on failure. |
@@ -67,23 +66,19 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Traversal.ordinary` | Instantiates the provider at the closed stage |
 | via | `Traversal.copy` | Uses G1 and a supplied uniform map theorem |
 | via | `Traversal.linked` | Combines G1 with the provider using R2 |
-| via | `Vault.Store.install` | I2 and S3. |
 | via | `Vault.Store.atomic` | I1 and R6. |
 | via | `Shared.read` | M1 with a concrete physical step. |
 | via | `Shared.write` | M1 with a concrete physical step. |
 | via | `Shared.cas` | M1 with a concrete physical step. |
 | via | `Shared.openAtomic` | Concrete store validity and the atomic access rule. |
-| via | `Shared.SpinLock.make` | Installation with the initializer’s chosen code. |
 | via | `Shared.SpinLock.tryAcquire` | Atomic access, CAS and L1. |
 | via | `Shared.SpinLock.spinBody` | Staged sequencing and tryAcquire. |
 | via | `Shared.SpinLock.acquire` | The retry body and G1. |
 | via | `Shared.SpinLock.release` | Atomic access, store and L2. |
 | via | `Shared.LockClient.roundTrip` | Both public lock operations and sequencing. |
-| via | `Shared.LockClient.register` | Storage composition, boxed callback and lock creation. |
 | via | `Shared.LockClient.invoke` | Acquire, apply a stored callback and release. |
 | via | `Shared.safe` | The initial pool C11, resource split M2 and safety adequacy A1. |
 | via | `Shared.Landin.applyLoaded` | Client sequencing uses R2 and the concrete model. |
-| via | `Shared.Landin.install` | Install the actual stored code. |
 | via | `Shared.Landin.readCell` | Apply the physical load rule and reassemble the existential. |
 | via | `Shared.Landin.fetch` | Open the invariant for one load. |
 | via | `Shared.Landin.checkBody` | Combine the ordinary read with a staged callback. |
@@ -93,12 +88,10 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Shared.Landin.run` | Write, install and invoke the separate dispatch client. |
 | via | `Shared.Landin.closed` | Use the concrete starting resource and A1. |
 | via | `Shared.Landin.linked` | Supply the concrete code table. |
-| via | `Vault.Store.share` | I2 and S3 at one fixed representation. |
 | via | `Vault.Store.atomicInv` | I1 and R6 for a represented assertion. |
 | via | `Shared.spawn` | Specialize R7 to the concrete child and parent result. |
 | via | `Shared.Counter.checkBody` | Use staged sequencing with the two protocol operations. |
 | via | `Shared.Counter.increment` | Check the loop entry and export its recursive specification. |
-| via | `Shared.Counter.make` | Store the initial bits and word in one invariant. |
 | via | `Shared.Counter.readRow` | Reassemble the row after a physical load. |
 | via | `Shared.Counter.snapshot` | Atomic read and frame the unspent ticket. |
 | via | `Shared.Counter.casRow` | M1 and K1, update absorption and the two CAS outcomes. |
@@ -114,7 +107,6 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Shared.LinkedLock.run` | Pack the callback specification and allocate before forking. |
 | via | `Shared.LinkedLock.callback` | Apply the closed non-tail recursive theorem. |
 | via | `Shared.LinkedLock.linked` | Compose the callback, the lock client, the two workers and A1. |
-| via | `Shared.LockClient.registerAt` | Pack a callback while keeping its exact proof stage. |
 | via | `Shared.LockClient.invokeAt` | Close the critical section with the same stage as the stored specification. |
 | via | `twp_cut` | R2 specialized to total correctness |
 | via | `twp_seq_cut` | R2 and the checked total pure-step rule |

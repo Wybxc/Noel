@@ -111,8 +111,8 @@ def check_excerpts():
     """Keep excerpts in the guides in sync with built examples and Carol goals."""
     examples = [p.read_text() for p in (ROOT / "Examples").rglob("*.lean")]
     tests = [p.read_text() for p in (ROOT / "Tests").rglob("*.lean")]
-    for guide in ("Carol", "Interface", "Design", "Modularity", "ModularLibraries", "Once"):
-        path = ROOT / "docs" / f"{guide}.md"
+    for guide in ("README", "Carol", "Interface", "Design", "Modularity", "ModularLibraries", "Once"):
+        path = ROOT / "README.md" if guide == "README" else ROOT / "docs" / f"{guide}.md"
         doc = path.read_text()
         for block in re.finditer(r"```(lean|text)\n(.*?)```", doc, re.S):
             fragment = block[2].strip()

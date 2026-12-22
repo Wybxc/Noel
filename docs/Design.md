@@ -336,7 +336,7 @@ Start by testing three mistakes encountered when writing contracts.
 * A missing representation should point to the shared body. An ordinary callback assumption is well formed without a storage witness.
 * A recursive call before progress should point to the implementation's entry step. No general Löb tactic is available.
 
-[Carol.lean](../Tests/Carol.lean) and [Vault.lean](../Tests/Vault.lean) check a subset of these boundaries. The current diagnostics mostly come from IPM. The exact future command vocabulary, inference heuristics and error text are outside the skeleton's scope.
+[Carol.lean](../Tests/Carol.lean) and [Vault.lean](../Tests/Vault.lean) check a subset of these boundaries. The current diagnostics mostly come from IPM. [Carol](Carol.md) documents the supported commands and shows the proof states checked in CI.
 
 ## 7. Resource model
 
@@ -678,7 +678,7 @@ To observe progress of any non-value, start again from the invariant at that rea
 
 ### Trust boundary
 
-The proof of the simulation only needs the concrete definition of updates and correct resource laws. The provider's `Store.Valid` evidence is consumed when deriving the library operations that produce WPs. A language that uses those operations must also construct such a provider. An abstract assertion type with abstract masked updates alone cannot turn an arbitrary internal proposition into a Lean fact. This is why the initialization premise in the skeleton includes a real satisfying resource.
+The proof of the simulation only needs the concrete definition of updates and correct resource laws. The provider's `Store.Valid` evidence is consumed when deriving the library operations that produce WPs. A language that uses those operations must also construct such a provider. An abstract assertion type with abstract masked updates alone cannot turn an arbitrary internal proposition into a Lean fact. This is why the initialization premise of adequacy includes a real satisfying resource.
 
 ### Port to HOL
 
@@ -751,7 +751,7 @@ The proof-mode slice stays usable during these steps. Each tactic enhancement sh
 
 ## 13. Acceptance tests
 
-A baseline build is a skeleton check. Use the following cases to decide when stronger claims are justified.
+The build checks that every target elaborates. The following cases test the claims about the logic and its user interface.
 
 | Claim | Positive case | Negative or limiting case |
 |---|---|---|

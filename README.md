@@ -5,7 +5,7 @@ Noel is a Lean research skeleton for writing Iris-style contracts without a late
 **[Writing specifications](docs/Carol.md)** · [Design and effort](docs/DesignAndEffort.md) · [Four modularity experiments](docs/Modularity.md) · [Fibered semantics](docs/Fibered.md) · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
 
 > [!WARNING]
-> This is an incomplete mechanization. The Lean build includes 16 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, frame and wand rules are checked, as is the body of a non-tail recursive example. Invariant access and allocation, program rules, the recursive group theorem and adequacy still have proof obligations. Examples using those rules are demonstrations of the interface.
+> This is an incomplete mechanization. The Lean build includes 15 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, frame and wand rules are checked, as is the body of a non-tail recursive example. Invariant access and allocation, program rules, the recursive group theorem and adequacy still have proof obligations. Examples using those rules are demonstrations of the interface.
 
 ## A contract you can use twice
 

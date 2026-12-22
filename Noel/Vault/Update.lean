@@ -148,6 +148,112 @@ and the initial user component. -/
 theorem start_pool {u : U} (hu : RA.valid u) :
     (((store U).pool ⊤ ∗ₙ (vault U).own u)).holds
       ⟨start u, start_valid hu⟩ := by
-  sorry -- GAP C11
+  let unitG : Good (Res U) := ⟨empty, RA.unit_ok⟩
+  have hauth : Valid (authorityRes (U := U) []) := by
+    apply authority_valid_of_agrees
+    constructor
+    · refine ⟨[], ?_⟩
+      rintro k ⟨x, hx⟩
+      simp at hx
+    · intro k x y hx
+      simp at hx
+  let authG : Good (Res U) := ⟨authorityRes (U := U) [], hauth⟩
+  let maskG : Good (Res U) := ⟨maskRes U ⊤, mask_valid ⊤⟩
+  let userRes : Res U := { empty with user := u }
+  have huser : Valid userRes := by
+    simp only [Valid, userRes, empty]
+    refine ⟨hu, agrees_empty, agrees_empty, ?_, ?_, ?_, ?_⟩
+    · intro i; simp
+    · intro i; simp
+    · refine ⟨[], ?_⟩
+      intro i hi
+      simp at hi
+    · trivial
+  let userG : Good (Res U) := ⟨userRes, huser⟩
+  let F : List (Pos × Formula U) → Assertion (Res U) := fun t =>
+    Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
+      ((vault U).authority t ∗ₙ
+        t.foldr (fun row acc =>
+          (((masks U).en {row.1} ∨ₙ
+            ((store U).dis row.1 ∗ₙ (vault U).denote row.2)) ∗ₙ acc)) emp)
+  have hmem : Assertion.own (authorityRes (U := U) []) ⊢ₙ F [] := by
+    refine Complete.trans BI.emp_sep.mpr ?_
+    refine BI.sep_mono ?_ ?_
+    · exact BI.pure_intro List.nodup_nil
+    · exact BI.sep_emp.mpr
+  have hwsat_ent : Assertion.own (authorityRes (U := U) []) ⊢ₙ
+      (vault U).wsat (masks U).en (store U).dis := by
+    change Assertion.own (authorityRes (U := U) []) ⊢ₙ someOf F
+    exact Complete.trans hmem (BI.some_intro (F := F) [])
+  have hwsat : ((vault U).wsat (masks U).en (store U).dis).holds authG :=
+    hwsat_ent authG (extends_refl (authorityRes (U := U) []))
+  let poolRes : Res U := join (authorityRes (U := U) []) (maskRes U ⊤)
+  have hpoolRes : Valid poolRes := by
+    have htop : (⊤ : CoPset) = CoPset.full := rfl
+    simp only [Valid, poolRes, join, maskRes, empty, Exclusive.merge]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [RA.unit_r]; exact RA.unit_ok
+    · simpa using (agrees_empty (K := Pos) (X := Formula U))
+    · simpa using (agrees_empty (K := Nat) (X := Nat → Formula U))
+    · intro i
+      have hb : CoPsetRaw.ElemOf i (⊤ : CoPset).tree = true := by
+        rw [htop]
+        have h : i ∈ CoPset.full := CoPset.mem_full
+        change CoPsetRaw.ElemOf i CoPset.full.tree = true at h
+        exact h
+      simp [hb]
+    · intro i; simp
+    · refine ⟨[], ?_⟩
+      intro i hi
+      simp at hi
+    · refine ⟨?_, ?_⟩
+      · constructor
+        · refine ⟨[], ?_⟩
+          rintro k ⟨x, hx⟩
+          simp at hx
+        · intro k x y hx
+          simp at hx
+      · intro i c h
+        rcases h with h | h <;> exact h.elim
+  let poolG : Good (Res U) := ⟨poolRes, hpoolRes⟩
+  have hpool : ((store U).pool ⊤).holds poolG := by
+    change (((vault U).wsat (masks U).en (store U).dis) ∗ₙ (masks U).en ⊤).holds poolG
+    refine ⟨authG, maskG, extends_refl poolRes, hwsat, ?_⟩
+    exact extends_refl (maskRes U ⊤)
+  have hown : ((vault U).own u).holds userG :=
+    extends_refl userRes
+  refine ⟨poolG, userG, ?_, hpool, hown⟩
+  have hTop : (⊤ : CoPset) = CoPset.full := rfl
+  have hjoin : RA.op poolRes userRes = start u := by
+    change join poolRes userRes = start u
+    apply Res.ext
+    · simp only [poolRes, userRes, join, maskRes, empty, start]
+      rw [RA.unit_r]
+      exact (RA.comm RA.unit u).trans (RA.unit_r u)
+    · simp only [poolRes, userRes, join, maskRes, empty, start,
+        Exclusive.merge]
+      congr 1
+      funext j c
+      apply propext
+      simp
+    · funext j c
+      simp only [poolRes, userRes, join, maskRes, empty, start]
+      simp
+    · funext m d
+      simp only [poolRes, userRes, join, maskRes, empty, start]
+      simp
+    · funext i
+      simp only [poolRes, userRes, join, maskRes, empty, start]
+      have hb : CoPsetRaw.ElemOf i (⊤ : CoPset).tree = true := by
+        rw [hTop]
+        have h : i ∈ CoPset.full := CoPset.mem_full
+        change CoPsetRaw.ElemOf i CoPset.full.tree = true at h
+        exact h
+      simp [hb]
+    · funext i
+      simp only [poolRes, userRes, join, maskRes, empty, start]
+  change Extends (RA.op poolRes userRes) (start u)
+  rw [← hjoin]
+  exact extends_refl _
 
 end Noel.Vault

@@ -107,7 +107,7 @@ def start (u : U) : Res U :=
 theorem start_valid {u : U} (hu : RA.valid u) : Valid (start u) := by
   simp [Valid, start, empty, Agrees, Bounded, hu]
 
-private theorem valid_of_join_left {a b : Res U} (h : Valid (join a b)) : Valid a := by
+theorem valid_of_join_left {a b : Res U} (h : Valid (join a b)) : Valid a := by
   simp only [Valid] at h
   have hu : RA.valid a.user := by
     apply @RA.valid_left U _
@@ -206,16 +206,16 @@ def vault (U : Type) [RA U] : Vault U (Assertion (Res U)) where
   saved n c := Assertion.own { empty with saved := fun m d => m = n ∧ d = c }
   authority t := Assertion.own { empty with table := .one (fun i c => (i, c) ∈ t) }
 
-private def maskRes (U : Type) [RA U] (E : CoPset) : Res U :=
+def maskRes (U : Type) [RA U] (E : CoPset) : Res U :=
   { empty with enabled := fun i => if CoPsetRaw.ElemOf i E.tree then 1 else 0 }
 
-private theorem op_perm4 (a b f g : Res U) :
+theorem op_perm4 (a b f g : Res U) :
     RA.op (RA.op a b) (RA.op f g) = RA.op (RA.op a f) (RA.op b g) := by
   rw [RA.assoc, RA.assoc]
   congr 1
   rw [← RA.assoc, RA.comm b f, RA.assoc]
 
-private theorem own_sep {a b : Res U} (ha : RA.valid a) (hb : RA.valid b) :
+theorem own_sep {a b : Res U} (ha : RA.valid a) (hb : RA.valid b) :
     @Connectives.sep (Assertion (Res U)) _ (Assertion.own a) (Assertion.own b) =
       Assertion.own (RA.op a b) := by
   apply Complete.antisymm
@@ -231,7 +231,7 @@ private theorem own_sep {a b : Res U} (ha : RA.valid a) (hb : RA.valid b) :
   · intro r hr
     exact ⟨⟨a, ha⟩, ⟨b, hb⟩, hr, extends_refl a, extends_refl b⟩
 
-private theorem mask_valid (E : CoPset) : Valid (maskRes U E) := by
+theorem mask_valid (E : CoPset) : Valid (maskRes U E) := by
   simp only [Valid, maskRes, empty, Agrees, Bounded]
   refine ⟨RA.unit_ok, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨⟨[], ?_⟩, ?_⟩
@@ -253,7 +253,7 @@ private theorem mask_valid (E : CoPset) : Valid (maskRes U E) := by
   · exact ⟨[], by intro i hi; simp at hi⟩
   · trivial
 
-private theorem mask_join_eq {E F : CoPset} (h : E ## F) :
+theorem mask_join_eq {E F : CoPset} (h : E ## F) :
     join (maskRes U E) (maskRes U F) = maskRes U (E ∪ F) := by
   apply Res.ext
   · change RA.op RA.unit RA.unit = RA.unit
@@ -344,23 +344,23 @@ def store (U : Type) [RA U] : Store U (Res U) where
   masks := masks U
   dis i := Assertion.own { empty with disabled := fun j => if i = j then 1 else 0 }
 
-private abbrev handleRes (i : Pos) (c : Formula U) : Res U :=
+abbrev handleRes (i : Pos) (c : Formula U) : Res U :=
   { empty with handles := fun j d => j = i ∧ d = c }
 
-private abbrev savedRes (n : Nat) (c : Nat → Formula U) : Res U :=
+abbrev savedRes (n : Nat) (c : Nat → Formula U) : Res U :=
   { empty with saved := fun m d => m = n ∧ d = c }
 
-private abbrev disRes (i : Pos) : Res U :=
+abbrev disRes (i : Pos) : Res U :=
   { empty with disabled := fun j => if i = j then 1 else 0 }
 
-private abbrev authorityRes (t : List (Pos × Formula U)) : Res U :=
+abbrev authorityRes (t : List (Pos × Formula U)) : Res U :=
   { empty with table := .one (fun i c => (i, c) ∈ t) }
 
-private theorem core_unit : RA.core (RA.unit : U) = RA.unit := by
+theorem core_unit : RA.core (RA.unit : U) = RA.unit := by
   calc RA.core RA.unit = RA.op (RA.core RA.unit) RA.unit := (RA.unit_r _).symm
     _ = RA.unit := RA.core_left RA.unit
 
-private theorem core_standard (h : Graph Pos (Formula U)) (s : Graph Nat (Nat → Formula U)) :
+theorem core_standard (h : Graph Pos (Formula U)) (s : Graph Nat (Nat → Formula U)) :
     RA.core ({ empty with handles := h, saved := s } : Res U) =
       { empty with handles := h, saved := s } := by
   apply Res.ext
@@ -372,7 +372,7 @@ private theorem core_standard (h : Graph Pos (Formula U)) (s : Graph Nat (Nat �
   · rfl
   · rfl
 
-private theorem own_box {a : Res U} (hcore : RA.core a = a) :
+theorem own_box {a : Res U} (hcore : RA.core a = a) :
     Assertion.own a ⊢ₙ box (Assertion.own a) := by
   intro r hr
   constructor
@@ -385,7 +385,7 @@ private theorem own_box {a : Res U} (hcore : RA.core a = a) :
     exact hz.trans (by rw [hf])
 
 omit [RA U] in
-private theorem agrees_empty {K X : Type} :
+theorem agrees_empty {K X : Type} :
     Agrees (fun (_ : K) (_ : X) => False) := by
   constructor
   · refine ⟨[], ?_⟩
@@ -395,7 +395,7 @@ private theorem agrees_empty {K X : Type} :
     exact hx.elim
 
 omit [RA U] in
-private theorem agrees_saved_single (n : Nat) (c : Nat → Formula U) :
+theorem agrees_saved_single (n : Nat) (c : Nat → Formula U) :
     Agrees (fun (m : Nat) (d : Nat → Formula U) => m = n ∧ d = c) := by
   constructor
   · refine ⟨[n], ?_⟩
@@ -405,7 +405,7 @@ private theorem agrees_saved_single (n : Nat) (c : Nat → Formula U) :
     exact hx.2.trans hy.2.symm
 
 omit [RA U] in
-private theorem agrees_handle_single (i : Pos) (c : Formula U) :
+theorem agrees_handle_single (i : Pos) (c : Formula U) :
     Agrees (fun (j : Pos) (d : Formula U) => j = i ∧ d = c) := by
   constructor
   · refine ⟨[i], ?_⟩
@@ -414,7 +414,7 @@ private theorem agrees_handle_single (i : Pos) (c : Formula U) :
   · intro j x y hx hy
     exact hx.2.trans hy.2.symm
 
-private theorem valid_saved_single (n : Nat) (c : Nat → Formula U) :
+theorem valid_saved_single (n : Nat) (c : Nat → Formula U) :
     Valid (savedRes (U := U) n c) := by
   simp only [Valid, empty]
   refine ⟨RA.unit_ok, agrees_empty, agrees_saved_single n c, ?_, ?_, ?_, ?_⟩
@@ -423,7 +423,7 @@ private theorem valid_saved_single (n : Nat) (c : Nat → Formula U) :
   · exact ⟨[], by intro i hi; simp at hi⟩
   · trivial
 
-private theorem valid_handle_single (i : Pos) (c : Formula U) :
+theorem valid_handle_single (i : Pos) (c : Formula U) :
     Valid (handleRes (U := U) i c) := by
   simp only [Valid, empty]
   refine ⟨RA.unit_ok, agrees_handle_single i c, agrees_empty, ?_, ?_, ?_, ?_⟩
@@ -432,7 +432,7 @@ private theorem valid_handle_single (i : Pos) (c : Formula U) :
   · exact ⟨[], by intro j hj; simp at hj⟩
   · trivial
 
-private theorem valid_dis_single (i : Pos) : Valid (disRes (U := U) i) := by
+theorem valid_dis_single (i : Pos) : Valid (disRes (U := U) i) := by
   simp only [Valid, empty]
   refine ⟨RA.unit_ok, agrees_empty, agrees_empty, ?_, ?_, ?_, ?_⟩
   · intro j; omega
@@ -444,7 +444,7 @@ private theorem valid_dis_single (i : Pos) : Valid (disRes (U := U) i) := by
     · simp [h] at hj
   · trivial
 
-private theorem authority_valid_of_agrees {t : List (Pos × Formula U)}
+theorem authority_valid_of_agrees {t : List (Pos × Formula U)}
     (ht : Agrees (fun j c => (j, c) ∈ t)) :
     Valid (authorityRes (U := U) t) := by
   simp only [Valid, empty]
@@ -454,7 +454,7 @@ private theorem authority_valid_of_agrees {t : List (Pos × Formula U)}
   · exact ⟨[], by intro j hj; simp at hj⟩
   · exact ⟨ht, fun j c h => h.elim⟩
 
-private theorem table_of_authority_extends {t : List (Pos × Formula U)} {r : Res U}
+theorem table_of_authority_extends {t : List (Pos × Formula U)} {r : Res U}
     (hr : Extends (authorityRes (U := U) t) r) (hv : Valid r) :
     r.table = .one (fun j c => (j, c) ∈ t) := by
   obtain ⟨rf, hrf⟩ := hr
@@ -478,7 +478,7 @@ private theorem table_of_authority_extends {t : List (Pos × Formula U)} {r : Re
     simp only [Valid, Agrees, join, empty, htab, Exclusive.merge] at hvalid
     exact hvalid.2.2.2.2.2.2.elim
 
-private theorem frame_table_unit {r f : Res U} {t : List (Pos × Formula U)}
+theorem frame_table_unit {r f : Res U} {t : List (Pos × Formula U)}
     (hrt : r.table = .one (fun j c => (j, c) ∈ t)) (hfv : Valid (join r f)) :
     f.table = Exclusive.unit := by
   cases hft : f.table with
@@ -495,7 +495,7 @@ private theorem frame_table_unit {r f : Res U} {t : List (Pos × Formula U)}
     exact hv.2.2.2.2.2.2.elim
 
 omit [RA U] in
-private theorem agrees_cons_graph {t : List (Pos × Formula U)} {i : Pos} {c : Formula U}
+theorem agrees_cons_graph {t : List (Pos × Formula U)} {i : Pos} {c : Formula U}
     (ht : Agrees (fun (j : Pos) (d : Formula U) => (j, d) ∈ t))
     (hi : i ∉ t.map Prod.fst) :
     Agrees (fun (j : Pos) (d : Formula U) => (j, d) = (i, c) ∨ (j, d) ∈ t) := by

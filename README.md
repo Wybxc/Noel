@@ -5,7 +5,7 @@ Noel is a Lean research skeleton for writing Iris-style contracts without a late
 **[Writing specifications](docs/Carol.md)** · [Design and effort](docs/DesignAndEffort.md) · [Four modularity experiments](docs/Modularity.md) · [Fibered semantics](docs/Fibered.md) · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
 
 > [!WARNING]
-> This is an incomplete mechanization. The Lean build includes 3 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, sequence, frame, wand and bind rules are checked, as are the concrete physical and lock protocol steps and a non-tail recursive example. The recursive group theorem and adequacy still have proof obligations. Examples using those rules are demonstrations of the interface.
+> This is an incomplete mechanization. The Lean build includes 2 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, sequence, frame, wand and bind rules are checked, as are the concrete physical and lock protocol steps, the recursive closure theorem and a non-tail recursive example. Adequacy still has proof obligations. Examples using that rule are demonstrations of the interface.
 
 ## A contract you can use twice
 
@@ -72,7 +72,7 @@ The first build fetches dependencies. Warnings for tracked proof holes are expec
 
 [Design and effort](docs/DesignAndEffort.md) gives the construction behind each design choice and what remains to prove. The examples below exercise the interfaces.
 
-* [Non-tail recursion](Examples/Recursion.lean) uses a recursive result and performs another operation. The body proof is independent of `sorryAx`. Its export as a WP uses a pending soundness theorem.
+* [Non-tail recursion](Examples/Recursion.lean) uses a recursive result and performs another operation. The body proof is independent of `sorryAx`. Its export as a WP uses the checked soundness theorem.
 * [Concrete storage](Noel/Vault/Resource.lean) fixes the resource carrier, tokens and fresh-name policy. Initial resource validity is checked.
 * [Generic spin lock](Examples/Lock.lean) protects a linear resource paired with a boxed callback. Only allocation needs [packing evidence](docs/Modularity.md#a-spin-lock-with-an-abstract-payload). [Two callers](Examples/Shared/LinkedLock.lean) share a recursive callback under the same lock.
 * [Recursive map client](Examples/Map/Client.lean) imports an interface and proves the recursive body without access to the library implementation.

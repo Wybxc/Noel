@@ -70,10 +70,12 @@ private meta def specArgs (head e : Term) (mask : Option Term)
   | `(noelPost| { $q }) => `($head $E $e (fun _result => iprop($q)))
   | _ => Macro.throwUnsupported
 
+/- Resolve the environment before checking the operands. Otherwise the
+outer types of e and p can force the previous stage inside a nested letI. -/
 scoped macro_rules
-  | `(WP $e $[@ $m]? $q:noelPost) => do specArgs (← `(safety)) e m q
-  | `(TWP $e $[@ $m]? $q:noelPost) => do specArgs (← `(total)) e m q
-  | `({ $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(triple iprop($p))) e m q
-  | `(TWP { $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(totalTriple iprop($p))) e m q
+  | `(WP $e $[@ $m]? $q:noelPost) => do specArgs (← `(@safety inferInstance)) e m q
+  | `(TWP $e $[@ $m]? $q:noelPost) => do specArgs (← `(@total inferInstance)) e m q
+  | `({ $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@triple inferInstance iprop($p))) e m q
+  | `(TWP { $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@totalTriple inferInstance iprop($p))) e m q
 
 end Noel.Carol.Local

@@ -30,44 +30,51 @@ The [roadmap](Roadmap.md) connects this first target to strong total correctness
 
 ### An unknown callback used twice
 
-A callback preserves a predicate `P`. The caller knows nothing about its implementation. Here is the **checked** client from [Twice.lean](../Examples/Twice.lean), in the context of the variables in that file.
+A callback preserves the caller's predicate `P`. The [checked client](../Examples/Twice.lean) has no access to the implementation. Here it is in a fresh file.
 
 ```lean
-abbrev Maps : A := iprop(□ ∀ x, SPEC[w] { P x } (f x) {{ y, P y }})
+import Noel
 
-theorem twice (x : L.Val) :
-    Maps w f P ∗ P x ⊢ WP[w] (w.seq (f x) f) {{ y, P y }} := by
+open Noel.Carol Noel.Carol.Local Iris.BI
+
+variable [c : Logic] (f : Val → Expr) (P : Val → Assertion)
+
+/-- Each invocation returns the predicate at its result. -/
+abbrev Preserves : Assertion :=
+  □ ∀ x, { P x } (f x) { y => P y }
+
+variable [c.lang.HasSeq]
+
+theorem twice (x : Val) :
+    Preserves f P ∗ P x ⊢ WP (seq (f x) f) { y => P y } := by
   iintro ⟨#Hf, Hx⟩
   wp_apply Hf using [Hx] as y Hy
   iapply Hf
   iexact Hy
 ```
 
-Here `A` has instances `[Noel.BI A] [Persistence A] [MaskedUpdate A]`, `f : L.Val → L.Expr` builds the call and `w : World L A` fixes the state interpretation. The front end supplies `[L.HasSeq]`. It proves the laws of evaluation contexts and a real step from a finished operand into the continuation. The library composes the checked pure-step rule with two pending rules to obtain `wp_seq_cut`. The companion proof `twiceUnder` takes its exact statement as a parameter so the proof-mode experiment can be checked independently.
+The local environment `[c : Logic]` fixes the language, the assertion type and its laws, the interpretation of machine states and the proof stage. A particular language supplies `[c.lang.HasSeq]`, including the evaluation-context laws and a real step from a finished operand into its continuation. The library derives `wp_seq_cut` from the checked pure-step and wand rules and the pending bind theorem R2. The companion proof `twiceUnder` takes the cut as a premise and is independent of the pending proof.
 
 The first line opens the specification and separates its input. The second line chooses the first call, passes exactly `Hx` to it, and names its result. The remaining two lines reuse the same specification. An author never supplies a formula code, a contract ID, an execution bound or a proof that a functor is contractive.
 
-**Goal after the second line.** The prototype now prints `WP[w]` via an unexpander. This layout groups the same hypotheses by kind. The prototype displays an expanded wand for `SPEC`.
+After `wp_apply` the [proof-state regression](../Tests/Display.lean) checks exactly this logical context.
 
 ```text
-x y : L.Val
-────────────────── persistent
-Hf : ∀ z, P z -∗ WP[w] (f z) {{ r, P r }}
-────────────────── spatial
-Hy : P y
-────────────────── goal
-WP[w] (f y) {{ r, P r }}
+□Hf : ∀ x, { P x } (f x) { y => P y }
+∗Hy : P y
+⊢ WP (f y) { y => P y }
 ```
 
 `Hx` is gone. `Hf` can be specialized again. The result binder `y` is a Lean local and can be passed directly to Lean terms.
 
 ### A callback obtained from storage
 
-The library that installs a callback provides a *representation predicate* `R` and a proved elimination lemma `realize : R ⊢ Maps w f P`. Once the client has obtained `R`, the only extra step is the ordinary application of that lemma. This is **checked** with `realize` as a premise.
+The library that installs a callback provides a *representation predicate* `R` and a proved elimination lemma `realize : R ⊢ Preserves f P`. Once the client has obtained `R`, the only extra step is the ordinary application of that lemma. This is **checked** with `realize` as a premise.
 
 ```lean
-theorem fromStoredData [Noel.Affine A] (R : A) (realize : R ⊢ Maps w f P) (x : L.Val) :
-    R ∗ P x ⊢ WP[w] (w.seq (f x) f) {{ y, P y }} := by
+theorem fromStoredData [Noel.Affine Assertion] (R : Assertion)
+    (realize : R ⊢ Preserves f P) (x : Val) :
+    R ∗ P x ⊢ WP (seq (f x) f) { y => P y } := by
   iintro ⟨HR, Hx⟩
   icases realize $$ HR with #Hf
   wp_apply Hf using [Hx] as y Hy
@@ -137,23 +144,23 @@ This single choice also fixes the role of Program Logics à la Carte. Use its di
 
 ### A small public vocabulary
 
-Keep the explicit argument `w`. Its type selects the language and its physical implementation environment. Its fields supply a state interpretation and the postcondition for forked threads. A file usually binds it once with `variable (w : World L A)`. A client can quantify over it. Resolving a world by global instance search would make comparisons between two modules in the same file difficult. The default mask is full. The only extra public argument is a mask when the current proof needs one.
+The [client guide](Carol.md) gives executable examples. Use ordinary Lean declarations in the scope `Noel.Carol.Local`. A [local interpretation](../Noel/Carol/Context.lean) supplies a world `w` and a stage `σ`. A world chooses the language, the state interpretation and the postcondition for forked threads. At the closed stage, `σ.run` reduces to `wp w`. In a recursive body the same spelling uses the local closure. Total correctness always uses the least fixed point at `w`.
 
-| User form | Expansion | Purpose |
+| User form | Meaning | Purpose |
 |---|---|---|
-| `WP[w] e {{ v, Q }}` | `wp w ⊤ₘ e (fun v => iprop(Q))` | A first-class assertion |
-| `WP[w] e {{ Φ }}` | `wp w ⊤ₘ e Φ` | A named postcondition |
-| `WP[w, E] e {{ v, Q }}` | `wp w E e (fun v => iprop(Q))` | Explicit mask |
-| `TWP[w] e {{ v, Q }}` | `twp w ⊤ e (fun v => iprop(Q))` | Least solution, with the same mask options as WP |
-| `SPEC[w] { P } e {{ v, Q }}` | `P -∗ WP[w] e {{ v, Q }}` | A single-use contract |
-| `□ ∀ x, SPEC[w] { P x } (f x) {{ v, Q x v }}` | Ordinary BI connectives | A reusable contract with a logical input |
-| `P ⊢ WP[w] e {{ v, Q }}` | Lean theorem about entailment | Implementation proof |
+| `WP e { v => Q v }` | `σ.run ⊤ e Q` | A first-class safety assertion |
+| `WP e @ E { R }` | `σ.run E e (fun _ => R)` | An explicit mask and an ignored result |
+| `TWP e @ E { v => Q v }` | `twp w E e Q` | Strong termination |
+| `{ P } e { v => Q v }` | `P -∗ WP e { v => Q v }` | A single-use contract |
+| `TWP { P } e @ E { R }` | `P -∗ TWP e @ E { R }` | A single-use total contract |
+| `□ ∀ x, { P x } (f x) { v => Q x v }` | A boxed family of wands | A reusable callback |
+| `P ⊢ WP e { v => Q v }` | Lean proposition about entailment | An implementation theorem |
 | `V.inv N P` | A persistent token for the code chosen for `P` | Shared resource with a checked representation |
-| `P ∗ Q`, `P -∗ Q`, `⌜b⌝`, `∃ x, P x` | Existing Iris-Lean syntax | Resource composition, implications, facts, witnesses |
+| `P ∗ Q`, `P -∗ Q`, `⌜b⌝`, `∃ x, P x` | BI connectives | Resource composition, implication, facts and witnesses |
 
-`SPEC[w, E]` follows the same mask convention. The macros consume a maximal term as the expression, so an application like `f x` is written `(f x)`. Use the existing `iprop(…)` quotation inside Lean definitions. Use Lean binders outside an entailment for compile-time parameters and BI binders inside a contract for caller choices. A logical return witness belongs under the postcondition's existential. Never insert `□` implicitly. A one-shot capability must remain one-shot.
+All four program forms share the same postcondition grammar and optional `@ E`. An omitted mask is full. Parenthesize an application such as `(f x)` and a compound mask such as `(⊤ \ nclose N)`. A postcondition `{ Q }` is constant, so a function `Q` must be applied as `{ v => Q v }`. Lean binders outside the entailment select parameters of the theorem. BI binders in a contract let the caller specialize it. A logical return witness belongs under an existential in the postcondition. Boxing is always explicit.
 
-Provide exactly one theorem for using a program specification under a context. For a legal evaluation context `K` and expression `e`, write `K[v]` for `K[ofVal v]`.
+One cut principle suffices for each correctness mode. For a legal evaluation context `K` and expression `e`, write `K[v]` for `K[ofVal v]`.
 
 ```text
 wp_cut
@@ -167,21 +174,21 @@ For the empty context, take the continuation through `wp_value`. The caller keep
 The following are illustrative specifications for a larger heap language. Symbols such as `load` and `intV` are its constructors.
 
 ```lean
-abbrev Reader (w : World L A) (read : Expr) (l : Loc) : A :=
-  iprop(□ ∀ n, SPEC[w] { l ↦ intV n } read
-                         {{ v, ⌜v = intV n⌝ ∗ l ↦ intV n }})
+variable [c : Logic]
 
-abbrev UseOnce (w : World L A) (k : Val → Expr) (ticket : A) : A :=
-  iprop(∀ x, SPEC[w] { ticket } (k x) {{ v, ⌜v = x⌝ }})
+abbrev Reader (read : Expr) (l : Loc) : Assertion :=
+  □ ∀ n, { l ↦ intV n } read { v => ⌜v = intV n⌝ ∗ l ↦ intV n }
 
-abbrev Maker (w : World L A) (make : Expr) (P : Val → A) : A :=
-  iprop(SPEC[w] { emp } make
-         {{ f, □ ∀ x, SPEC[w] { P x } (app f x) {{ v, P v }} }})
+abbrev UseOnce (k : Val → Expr) (ticket : Assertion) : Assertion :=
+  ∀ x, { ticket } (k x) { v => ⌜v = x⌝ }
+
+abbrev Maker (make : Expr) (P : Val → Assertion) : Assertion :=
+  { emp } make { f => □ ∀ x, { P x } (app f x) { v => P v } }
 ```
 
-The variables in these signatures stand for the concrete types selected by `w`. No encoding class is required for `P`, the maker's postcondition, or the higher-order result. `Reader` preserves the cell on each call. `UseOnce` consumes its input ticket. `Maker` returns a function with a reusable semantic contract, even if the code was created dynamically.
+`Reader` preserves the cell on each call. `UseOnce` consumes the input ticket. `Maker` returns a function with a reusable semantic contract, even if the code was created dynamically. No storage witness is required for any of these first-class postconditions.
 
-`SPEC` elaborates to an ordinary wand. The unexpander prints `WP` in generated goals. Preserving the user's source locations and the names of transparent contracts should take priority over pretty-printing every wand as a triple.
+The [scoped macros](../Noel/Carol/Local.lean) use transparent abbreviations so [Carol's printer](../Noel/Carol/Display.lean) can recognize a triple after introducing a boxed hypothesis. A wand written by hand stays a wand. The printer also recovers WP or TWP after a semantic rule has removed the abbreviation. It checks the active interpretation before hiding its arguments. The [four integration snapshots](../Tests/ExperimentDisplay.lean) exercise this path with a library callback, a stored contract, a loaded code pointer and a fork.
 
 ### Authoring conventions
 
@@ -189,15 +196,15 @@ The variables in these signatures stand for the concrete types selected by `w`. 
 * **Abstract predicates** are regular `def`s. Export their public laws, including persistence and the elimination lemma when appropriate. Proof search does not unfold an abstract implementation by default.
 * **Preconditions with pure clauses** use `⌜b⌝ ∗ P`. The application tactic turns `b` into a Lean goal and retains the spatial split. A pure fact never gives permission to copy a heap assertion.
 * **Several applicable specifications** are ordinary named theorems. The user chooses the lemma explicitly. No global priority among competing contracts is needed.
-* **Polymorphic clients** quantify over `P : Val → A`, `Φ : Val → A`, or whole contract assertions. The only restriction on a postcondition is its Lean type. In particular it can itself contain WP.
+* **Polymorphic clients** quantify over `P : Val → Assertion`, `Φ : Val → Assertion`, or whole contract assertions. The only restriction on a postcondition is its Lean type. In particular it can itself contain WP.
 
 ### A realistic client proof
 
 A framed client starts with an extra assertion `R`, which can be a second cell. This example is **checked**.
 
 ```lean
-theorem twice_frame (x : L.Val) (R : A) :
-    Maps w f P ∗ P x ∗ R ⊢ WP[w] (w.seq (f x) f) {{ r, P r ∗ R }} := by
+theorem twice_frame (x : Val) (R : Assertion) :
+    Preserves f P ∗ P x ∗ R ⊢ WP (seq (f x) f) { r => P r ∗ R } := by
   iintro ⟨#Hf, Hx, HR⟩
   wp_apply Hf using [Hx] as y Hy
   wp_apply Hf using [Hy] as r Hr
@@ -215,7 +222,7 @@ A library can publish an interface containing an abstract predicate `Desc : Val 
 ```text
 describe      : constructor-specific resources ⊢ Desc f
 persistent    : Desc f ⊢ □ Desc f
-realize       : Desc f ⊢ □ ∀ x, SPEC[w] { P x } (app f x) {{ y, Q x y }}
+realize       : Desc f ⊢ □ ∀ x, { P x } (app f x) { y => Q x y }
 representation: for each f, a code that denotes Desc f
 ```
 
@@ -233,12 +240,12 @@ Take a reference `r` containing a function. Let `clos(r)` be code that returns z
 Cell(r)  = ∃ g, r ↦ g ∗ ⌜g = clos(r)⌝
 I(r)     = Inv (callbackNamespace r) (Cell r)
 Desc(r,f)= ⌜f = clos(r)⌝ ∗ I(r)
-Zero(f)  = □ ∀ n, SPEC[w] { emp } (app f (natV n)) {{ v, ⌜v = natV 0⌝ }}
+ReturnsZero(f)  = □ ∀ n, { emp } (app f (natV n)) { v => ⌜v = natV 0⌝ }
 ```
 
-`Cell` mentions neither `Zero` nor itself. `I` is a persistent handle. `Desc` is representable via pure equality and the handle. The body of a separate shared dispatch cell can now be `∃ f, slot ↦ f ∗ Desc(r,f)`.
+`Cell` mentions neither `ReturnsZero` nor itself. `I` is a persistent handle. `Desc` is representable via pure equality and the handle. The body of a separate shared dispatch cell can now be `∃ f, slot ↦ f ∗ Desc(r,f)`.
 
-To prove `Desc(r,f) ⊢ Zero(f)`, seed the recursive proof with precondition `I(r)` for every input. After the concrete entry reduction, the recursive case opens `I(r)` for the load, obtains the equality, closes with the unchanged contents and invokes the guarded recursive hypothesis on the smaller input. The partial proof does not use the numerical decrease. Substituting a nondecreasing call still proves the conditional postcondition, but establishes no termination claim. Replacing the base case with a wrong return must fail.
+To prove `Desc(r,f) ⊢ ReturnsZero(f)`, seed the recursive proof with precondition `I(r)` for every input. After the concrete entry reduction, the recursive case opens `I(r)` for the load, obtains the equality, closes with the unchanged contents and invokes the guarded recursive hypothesis on the smaller input. The partial proof does not use the numerical decrease. Substituting a nondecreasing call still proves the conditional postcondition, but establishes no termination claim. Replacing the base case with a wrong return must fail.
 
 This is a concrete version of the cycle tested by Nola's Landin example. The solution is deliberately asymmetric. Operational recursion is admitted by a theorem about actual reductions. The storage code denotes a resource with a nonrecursive definition. A negative occurrence of a semantic specification in a client assumption remains a normal BI implication.
 
@@ -247,8 +254,8 @@ This is a concrete version of the cycle tested by Nola's Landin example. The sol
 Here is the [reference provider](../Examples/Landin.lean) in its file context. `fetch` is the atomic read that restores the row. `realize` uses the already closed recursive specification. `loadCallback` unifies the returned address with that descriptor.
 
 ```lean
-theorem loadCallback (code : ∀ n, ρ f n = some (rhs next n)) :
-    ref f ⊢ WP[world ρ] Expr.load {{ Zero ρ }} := by
+theorem loadCallback (code : ∀ n, p.code f n = some (rhs next n)) :
+    ref f ⊢ WP Expr.load { g => ReturnsZero g } := by
   iintro #Hr
   wp_apply (fetch f) using [] as g %hg
   iapply (realize code g)
@@ -258,7 +265,7 @@ theorem loadCallback (code : ∀ n, ρ f n = some (rhs next n)) :
   exact hg
 ```
 
-The [dispatch client](../Examples/Landin/Interface.lean) depends on the returned `Zero` contract alone. A mutable cell that accepts multiple implementations would need a uniform family of descriptors and a realization theorem valid for every allowed replacement.
+The [dispatch client](../Examples/Landin/Interface.lean) depends on the returned `ReturnsZero` contract alone. A mutable cell that accepts multiple implementations would need a uniform family of descriptors and a realization theorem valid for every allowed replacement.
 
 ### Where a real restriction remains
 
@@ -302,9 +309,15 @@ At fixed mask and expression the transformer `W` admits a frame-preserving refin
 
 ### The working slice
 
-The project adds two tactics in [Tactics.lean](../Noel/Carol/Tactics.lean). `wp_ret` introduces the postcondition of a returned value. `wp_apply H using [Hx HR] as v pat` handles an explicit sequence or final call. It materializes the supplied proof-mode term once, applies `wp_seq_cut` or `wp_wand` at the corresponding focus, splits off the named inputs, frames the precondition, and introduces the return binder and an IPM pattern.
+The project adds two tactics in [Tactics.lean](../Noel/Carol/Tactics.lean). `wp_ret` proves a value goal from its postcondition, including under a mask. `wp_apply H using [Hx HR] as v pat` applies a specification to the first call of a sequence or to the whole program. The goal determines the rule.
 
-The macro reuses `ihave`, `iapply`, `isplitl`, `iframe`, `iintro` and `icases`. It tries the cut together with the actual precondition before committing. This permits a contract for the whole sequence to apply at the same focus. `WP[σ]` uses the corresponding `Stage.seqCut` and `Stage.wand`. A completed contract can enter the stage through `Stage.known`. Empty premises and pure result patterns need no manual conversions. A spatial contract is consumed once. A persistent specification can be specialized twice. The user can always apply the individual lemmas instead. This is enough to evaluate the choice of proof mode. It also leaves the mathematical API independent of a particular tactic parser.
+| Goal | Call with a continuation | Whole program | Return |
+|---|---|---|---|
+| Closed WP | `wp_seq_cut` | `wp_wand` | `wp_return` |
+| Staged WP | `Stage.seqCut` | `Stage.wand` | `Stage.ret` |
+| TWP | `twp_seq_cut` | `twp_wand` | `twp_return` |
+
+The macro uses `ihave` to materialize its argument once, then tries `iapply`, `isplitl` and `iframe` together. It commits only after solving the chosen precondition. This permits a specification for the whole sequence when the head call does not match. A completed safety assertion may enter a local stage through `Stage.known`. There is no promotion to total correctness. The left premise receives exactly the named spatial inputs plus the selected contract. A linear contract is consumed. A reusable contract stays available under its original name. Carol clears any temporary copy before `iintro` and `icases` expose the result. Duplicate inputs, wrong masks and mixing safety with termination are covered by [negative tests](../Tests/Local.lean).
 
 ### Direction for later work
 
@@ -410,9 +423,9 @@ It is useful to distinguish three roles of an assertion.
 
 | Role | Example | Representation requirement |
 |---|---|---|
-| Assumption or result | `□ ∀ f, Maps w f P -∗ WP …` | None |
+| Assumption or result | `□ ∀ f, Preserves f P -∗ WP …` | None |
 | Shared body | `∃ f, slot ↦ f ∗ Desc f` | A code for the body |
-| Public theorem | `Desc f ⊢ Maps w f P` | A proof at the chosen world |
+| Public theorem | `Desc f ⊢ Preserves f P` | A proof at the chosen world |
 
 A saved family has type `Nat → Formula U`. A saved token is a persistent agreement fragment about that family. Two valid tokens with the same name give family equality and hence equality of the pointwise denotations. The token alone never proves any denotation. Do not introduce a rule `Saved γ c ⊢ denote (c x)`. That rule would provide ownership out of an agreement fragment.
 

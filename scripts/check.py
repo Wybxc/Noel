@@ -72,16 +72,20 @@ def lean_audit():
     return names, {name for status, name in rows if status == "pending"}
 
 
-def check_readme():
-    """Compile the reader's first complete contract as displayed."""
-    readme = (ROOT / "README.md").read_text()
-    snippets = re.findall(r"```lean\n(.*?)```", readme, flags=re.S)
-    require(snippets, "Missing Lean example in README")
+def check_examples():
+    """Compile each complete example independently in the pinned environment."""
     with tempfile.TemporaryDirectory() as tmp:
-        for i, snippet in enumerate(snippets):
-            path = Path(tmp) / f"Readme{i}.lean"
-            path.write_text(snippet)
-            subprocess.run(["lake", "env", "lean", str(path)], cwd=ROOT, check=True)
+        for source in ("README.md", "docs/Carol.md", "docs/Design.md"):
+            doc = (ROOT / source).read_text()
+            snippets = re.findall(r"```lean\n(.*?)```", doc, flags=re.S)
+            if source == "docs/Design.md":
+                # This document also contains fragments for hypothetical languages.
+                snippets = [s for s in snippets if s.startswith("import ")]
+            require(snippets, f"Missing Lean example in {source}")
+            for i, snippet in enumerate(snippets, 1):
+                path = Path(tmp) / f"{Path(source).stem}{i}.lean"
+                path.write_text(snippet)
+                subprocess.run(["lake", "env", "lean", str(path)], cwd=ROOT, check=True)
 
 
 def main():
@@ -106,7 +110,7 @@ def main():
             "ProofStatus.md summary counts are stale")
     require(f"includes {len(actual)} tracked" in (ROOT / "README.md").read_text(),
             "README.md proof hole count is stale")
-    check_readme()
+    check_examples()
     if args.strict and (actual or pending):
         for key, loc in actual.items():
             print(f"{key}  {gaps[key]}  {loc}", file=sys.stderr)

@@ -1,7 +1,8 @@
-import Noel.Canon.Stage
-import Noel.Carol.Bridge
+import Noel.Carol.Display
 
-/-! A world is explicit. SPEC is a linear wand. Add □ at the call site for reuse. -/
+/-! Public notation entry point. Open Noel.Carol.Local for client syntax.
+The explicit forms below remain available for semantic comparisons and
+older clients. In these forms a bare double-braced post takes a function. -/
 namespace Noel.Carol
 open Lean Iris Iris.BI Iris.Std
 

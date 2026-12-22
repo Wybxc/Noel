@@ -100,3 +100,44 @@ example :
   show_goal
   iexact H
 end CarolTests.Closed
+
+namespace CarolTests.Nested
+variable [c : Logic] (σ : Canon.Stage c.world) (e : Expr) (P : Assertion)
+/--
+info:
+∗H :
+letI := ofWorld Logic.world;
+{ P } e { P }
+∗HP : P
+⊢ WP e { P }
+-/
+#guard_msgs in
+example :
+    letI := ofStage σ
+    (letI := ofWorld c.world; { P } e { P }) ∗ P ⊢ WP e { P } := by
+  letI := ofStage σ
+  iintro ⟨H,HP⟩
+  show_goal
+  wp_apply H using [HP] as v Hr
+  iexact Hr
+
+/--
+info:
+∗H : { P } make { k => □ { P } (use k) { P } }
+∗HP : P
+⊢ WP make { k => □ { P } (use k) { P } }
+---
+info:
+□Hcall : { P } (use k) { P }
+⊢ □ { P } (use k) { P }
+-/
+#guard_msgs in
+example (make : Expr) (use : Val → Expr) :
+    ({ P } make { k => □ { P } (use k) { P } }) ∗ P ⊢
+      WP make { k => □ { P } (use k) { P } } := by
+  iintro ⟨H,HP⟩
+  show_goal
+  wp_apply H using [HP] as k #Hcall
+  show_goal
+  iframe #
+end CarolTests.Nested

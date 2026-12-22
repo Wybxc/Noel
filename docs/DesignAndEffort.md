@@ -15,7 +15,8 @@ The intended completion criterion is a checked path from actual code to physical
 | How do masks vary? | Both endpoints live over the current context. The store supplies a world update in that fiber. | [Swapping branches](../Tests/Updates.lean) |
 | Which substitutions preserve recursion? | Require a commuting square. Use `FP.over` for automatic substitution on parameters while retaining every recursive query. | [Lost-edge counterexample](../Tests/Indexed.lean) |
 | How does a program act on predicates? | Use one natural lifting with linear postcondition transport, evaluated at `Unit` for both public WPs. | [Input-dependent frames and values](../Tests/Lifting.lean) |
-| What is a contract? | A BI assertion. `SPEC` expands to a wand into the open safety WP. Boxing is explicit. | [Two calls, a retained frame and a stored-data eliminator](../Examples/Twice.lean) |
+| What is a contract? | A BI assertion. A triple is a wand into the local WP or TWP. Boxing is explicit. | [Two calls, a retained frame and a stored-data eliminator](../Examples/Twice.lean) |
+| How is the interpretation selected? | A lexical `Logic` instance supplies the world and proof stage. The mask sits on the call. | [Client guide](Carol.md), [scope tests](../Tests/Local.lean) and [proof-state tests](../Tests/Display.lean) |
 | What executes an unknown function? | The physical code environment supplies the step. A logical assumption appears only in a client proof. | [Missing-entry proof and provider/client composition](../Examples/Cell.lean) |
 | What replaces later for program recursion? | A greatest fixed point of the positive step operator, with a least closure internal to group proofs. Only a real step exposes a recursive hypothesis. | [Generic unfolding](../Noel/Program/WP.lean) and [checked non-tail body](../Examples/Recursion.lean) |
 | What does a stored assertion contain? | A strictly positive code over a previously fixed user resource. A dependent witness equates its denotation to the chosen body. | [Code and interpreter](../Noel/Vault/Representation.lean) and [synthesis tests](../Tests/Vault.lean) |
@@ -26,7 +27,7 @@ The intended completion criterion is a checked path from actual code to physical
 | How can the resource exist without a recursive domain equation? | The table and agreement components hold codes. Their carrier is fixed before forming semantic assertions. | [Concrete representation and initial validity](../Noel/Vault/Resource.lean) |
 | How do invariants interact with steps? | One table, one enabled mask, finite disabled support and a linear restoration wand. A scheduled step returns the state and restores its mask. | [Token operations](../Noel/Vault/Resource.lean) and [the exact update](../Noel/Vault/Update.lean) |
 | What is the theorem about execution? | All finite schedules have progress for each thread, and a returned main value satisfies its pure postcondition. | [Physical statement](../Noel/Program/Adequacy.lean) and [closed instantiation](../Examples/Closed.lean) |
-| What must a proof mode do? | Reuse IPM. Build proof terms for existing entailments. Develop interaction details against real clients. | [Thin macros](../Noel/Carol/Tactics.lean) and [negative tests](../Tests/Carol.lean) |
+| What must a proof mode do? | Reuse IPM, preserve masks and the correctness mode, and display the original triples after a call. | [Thin macros](../Noel/Carol/Tactics.lean) and [negative tests](../Tests/Carol.lean) |
 
 ## Three interfaces worth testing before investing in proofs
 

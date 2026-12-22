@@ -1,4 +1,5 @@
 import Noel.Carol.Tactics
+
 open Noel hiding Assertion
 open Noel.Carol Iris.BI Iris.Std
 open Noel.Carol.Local
@@ -59,7 +60,6 @@ def after (k : Box → Nat → Box → Nat) : Nat := k {1} 2 {3}
 example : baseline = after := rfl
 end Types
 
-
 section
 variable [c : Logic] (P R : Assertion) (Q : Val → Assertion) (e : Expr) (E F : CoPset)
 
@@ -69,6 +69,17 @@ example : (TWP { P } e @ E { v => Q v }) = iprop(P -∗ TWP[c.world,E] e {{ Q }}
 example : (TWP { P } e { R }) = iprop(P -∗ TWP[c.world] e {{ _, R }}) := rfl
 example : (WP e @ E { R }) = c.stage.run E e (fun _ => R) := rfl
 example : (TWP e @ E { R }) = twp c.world E e (fun _ => R) := rfl
+
+/- The arguments have types from the original environment. The nearest
+letI must nevertheless select the new stage, including inside a result. -/
+example (σ : Canon.Stage c.world) :
+    letI := ofStage σ
+    ({ P } e @ E { □ { P } e { R } }) =
+      iprop(P -∗ σ.run E e (fun _ => iprop(□ SPEC[σ] { P } e {{ _, R }}))) := rfl
+
+example (σ : Canon.Stage c.world) :
+    letI := ofStage σ
+    (TWP { P } e @ E { R }) = iprop(P -∗ twp c.world E e (fun _ => R)) := rfl
 
 example [Noel.Affine Assertion] :
     ({ P } e @ F { R }) ∗ (TWP { P } e @ F { R }) ∗ P ⊢ TWP e @ F { R } := by

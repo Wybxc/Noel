@@ -2,7 +2,7 @@
 
 Noel is a Lean research skeleton for writing Iris-style contracts without a later obligation in client proofs. One open small-step operator defines **WP for safety** and **TWP for strong termination**. It uses the proof mode from [Iris-Lean](https://github.com/leanprover-community/iris-lean) and separates ordinary specifications from the codes used to store invariant bodies.
 
-**[Design and effort](docs/DesignAndEffort.md)** · [Four modularity experiments](docs/Modularity.md) · [Fibered semantics](docs/Fibered.md) · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
+**[Writing specifications](docs/Carol.md)** · [Design and effort](docs/DesignAndEffort.md) · [Four modularity experiments](docs/Modularity.md) · [Fibered semantics](docs/Fibered.md) · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
 
 > [!WARNING]
 > This is an incomplete mechanization. The Lean build includes 29 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, frame and wand rules are checked, as is the body of a non-tail recursive example. The concrete Vault resource, invariant access and allocation, program rules, recursive group theorem and adequacy still have proof obligations. Examples using those rules are demonstrations of the interface.
@@ -36,7 +36,7 @@ The first call turns `Hx` into `Hy`. The second turns `Hy` into `Hr`. The unrela
 | Contract | `{ P } e { v => Q v }` | `TWP { P } e { v => Q v }` |
 | Goal with an explicit mask | `WP e @ E { R }` | `TWP e @ E { R }` |
 
-All four forms accept `@ E` immediately after the program. Omit it for the full mask. Use `{ R }` when the result is irrelevant. The [display tests](Tests/Display.lean) compare the proof state with these spellings before and after `wp_apply`.
+See [Writing specifications with Carol](docs/Carol.md) for complete examples, including a callback returned by another program. All four forms accept `@ E` immediately after the program. Omit it for the full mask. Use `{ R }` when the result is irrelevant. The [display tests](Tests/Display.lean) compare the proof state with these spellings before and after `wp_apply`.
 
 ## Run the project
 
@@ -55,7 +55,7 @@ python3 scripts/progress.py
 The first build fetches dependencies. Warnings for tracked proof holes are expected. The default Lake targets build the library, examples and negative tests. No Rattle installation or AnTT compiler is required.
 
 * `lake env lean scripts/Audit.lean` prints the axiom dependencies of named checkpoints.
-* `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports.
+* `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports. It also compiles the complete examples in this README and the Carol guide.
 * `python3 scripts/check.py --strict` fails while holes remain. Use it as the eventual release check.
 * `lake env lean --run scripts/Modularity.lean` runs the [four higher-order and concurrency experiments](docs/Modularity.md#running-the-programs) and checks that deliberately broken variants are detected.
 * `python3 scripts/decision.py` compares a greatest fixed point with exhaustive reachability on 2,304 closed queries and checks 384 open-client queries against all compatible implementations in a finite language.

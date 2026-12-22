@@ -1,10 +1,10 @@
-import LaterFree.Program.WP
+import Noel.Program.WP
 import Iris.ProofMode
 
 /-! The public call rule is ordinary WP elimination. Proof gaps are tracked in
 docs/ProofStatus.md. Do not rely on any theorem depending on sorryAx. -/
-namespace LaterFree
-open Iris Iris.Std Iris.BI
+namespace Noel
+open Iris Iris.BI Iris.Std
 
 variable {L : Language} {A : Type} [BI A] [BIFUpdate A] (w : World L A)
 variable {E : CoPset} {e e' : L.Expr} {P Q : L.Val → A}
@@ -70,4 +70,4 @@ theorem wp_seq_cut [L.HasSeq] {k : L.Val → L.Expr} :
       wand_mono_right (wp_pure_step w (Language.HasSeq.ret (L := L) v k))))
     (wp_cut w (Language.HasSeq.ctx (L := L) k))
 
-end LaterFree
+end Noel

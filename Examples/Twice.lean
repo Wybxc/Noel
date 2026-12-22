@@ -1,7 +1,7 @@
-import LaterFree.ProofMode.Apply
+import Noel.Carol.Tactics
 
 /-! The callback is unknown. Callers need no registry or code representation. -/
-namespace LaterFree.Examples
+namespace Noel.Examples
 open Iris Iris.BI Iris.Std
 variable {L : Language} {A : Type} [BI A] [BIFUpdate A]
 variable (w : World L A) (f : L.Val → L.Expr) (P : L.Val → A)
@@ -49,4 +49,4 @@ theorem fromStoredData [BIAffine A] (R : A) (realize : R ⊢ Maps w f P) (x : L.
   iapply Hf
   iexact Hy
 
-end LaterFree.Examples
+end Noel.Examples

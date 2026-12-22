@@ -1,7 +1,7 @@
-import LaterFree.Core.Update
-import LaterFree.ProofMode.Notation
+import Noel.Vault.Update
+import Noel.Carol.Notation
 
-namespace LaterFree.Tests
+namespace Noel.Tests
 open Iris Iris.BI Iris.Std
 
 variable {U A : Type} [BI A] (V : Vault U A)
@@ -26,4 +26,4 @@ example {R : Type} [RA R] : True := by
   fail_if_success have _ : BILaterContractive (Assertion R) := inferInstance
   trivial
 
-end LaterFree.Tests
+end Noel.Tests

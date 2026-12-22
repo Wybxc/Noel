@@ -1,9 +1,9 @@
-import LaterFree.Core.Resource
+import Noel.Core.Resource
 import Iris.BI.Updates
 
 /-! Discrete interpretation of the proof-mode interface. All operations have
 definitions. Pending laws carry stable IDs in docs/ProofStatus.md. -/
-namespace LaterFree.Assertion
+namespace Noel.Assertion
 open Iris Iris.BI
 
 variable {R : Type} [RA R]
@@ -129,4 +129,4 @@ instance basic : BIUpdate (Assertion R) where
   trans := by sorry -- GAP B7
   frame_right := by sorry -- GAP B8
 
-end LaterFree.Assertion
+end Noel.Assertion

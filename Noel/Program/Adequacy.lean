@@ -1,10 +1,11 @@
-import LaterFree.Core.Update
-import LaterFree.Program.WP
+import Noel.Vault.Update
+import Noel.Program.WP
 
 /-! Physical safety of a closed pool is separate from logical derivability.
 The main thread stays at index zero. Forks append at the end. -/
-namespace LaterFree
+namespace Noel
 open Iris Iris.BI Iris.Std
+open Noel.Vault
 
 namespace Language
 variable (L : Language)
@@ -36,4 +37,4 @@ theorem adequacy {e : L.Expr} {s : L.State} {φ : L.Val → Prop}
     (init : Initial S w e s φ) : L.Safe e s φ := by
   sorry -- GAP A1
 
-end LaterFree
+end Noel

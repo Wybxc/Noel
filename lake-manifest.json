@@ -31,6 +31,6 @@
    "inputRev": "v4.33.0",
    "inherited": true,
    "configFile": "lakefile.toml"}],
- "name": "«later-free-lean»",
+ "name": "noel",
  "lakeDir": ".lake",
  "fixedToolchain": false}

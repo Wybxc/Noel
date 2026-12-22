@@ -1,10 +1,43 @@
-import LaterFree.Core.Update
+import Noel.Core.BI
+import Noel.Vault.Representation
 
 /-! The concrete resource for invariant storage, parameterized by user
 resources. Invalid elements remain in the carrier to keep composition total.
 Finite support is a validity condition. No decision procedure compares codes. -/
-namespace LaterFree.Concrete
+namespace Noel.Vault
 open Iris Iris.BI Iris.Std
+
+section
+variable {R U : Type} [RA R]
+
+structure Enabled (R : Type) [RA R] where
+  en : CoPset → Assertion R
+  zero : en ∅ ⊣⊢ emp
+  combine : ∀ E F, en E ∗ en F ⊣⊢ ⌜E ## F⌝ ∗ en (E ∪ F)
+
+structure Store (U R : Type) [RA R] where
+  vault : Vault U (Assertion R)
+  masks : Enabled R
+  dis : Pos → Assertion R
+
+namespace Store
+variable (S : Store U R)
+
+/-- Laws required of the concrete storage algebra. These are obligations
+for a provider, never implicit assumptions on arbitrary tokens. -/
+structure Valid : Prop where
+  handle_copy : ∀ i c, S.vault.handle i c ⊢ □ S.vault.handle i c
+  saved_copy : ∀ n c, S.vault.saved n c ⊢ □ S.vault.saved n c
+  saved_agree : ∀ n c d, S.vault.saved n c ∗ S.vault.saved n d ⊢ ⌜c = d⌝
+  saved_alloc : ∀ c, emp ⊢ |==> ∃ n, S.vault.saved n c
+  lookup : ∀ t i c, S.vault.authority t ∗ S.vault.handle i c ⊢ ⌜(i,c) ∈ t⌝
+  disable_once : ∀ i, S.dis i ∗ S.dis i ⊢ False
+  extend : ∀ t N c, S.vault.authority t ⊢ |==>
+    ∃ i, ⌜i ∈ nclose N ∧ i ∉ t.map Prod.fst⌝ ∗
+      S.vault.authority ((i,c) :: t) ∗ S.vault.handle i c ∗ S.dis i
+
+end Store
+end
 
 inductive Exclusive (X : Type) where
   | unit
@@ -27,9 +60,9 @@ def Agrees {K X : Type} (g : Graph K X) : Prop :=
 
 @[ext] structure Res (U : Type) where
   user : U
-  table : Exclusive (Graph Pos (Form U))
-  handles : Graph Pos (Form U)
-  saved : Graph Nat (Nat → Form U)
+  table : Exclusive (Graph Pos (Formula U))
+  handles : Graph Pos (Formula U)
+  saved : Graph Nat (Nat → Formula U)
   enabled : Pos → Nat
   disabled : Pos → Nat
 
@@ -127,11 +160,4 @@ theorem store_valid (U : Type) [RA U] : (store U).Valid where
   disable_once := by sorry -- GAP C9
   extend := by sorry -- GAP C10
 
-/-- Split the explicit initial element into the empty table, the full mask
-and the initial user component. -/
-theorem start_pool {u : U} (hu : RA.valid u) :
-    (iprop((store U).pool ⊤ ∗ (vault U).own u)).holds
-      ⟨start u, start_valid hu⟩ := by
-  sorry -- GAP C11
-
-end LaterFree.Concrete
+end Noel.Vault

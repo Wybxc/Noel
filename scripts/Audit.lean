@@ -1,5 +1,5 @@
 import Lean.Util.CollectAxioms
-import LaterFree
+import Noel
 import Examples
 import Tests
 
@@ -9,31 +9,31 @@ open Lean in
 run_cmd do
   let env ← getEnv
   let checkpoints := #[
-    ``LaterFree.extends_trans, ``LaterFree.Assertion.persist,
-    ``LaterFree.Assertion.base, ``LaterFree.Assertion.ext,
-    ``LaterFree.Assertion.bi, ``LaterFree.Assertion.basic,
-    ``LaterFree.Vault.denote, ``LaterFree.Vault.repSep, ``LaterFree.Vault.repEx,
-    ``LaterFree.Vault.wsat, ``LaterFree.Store.updates, ``LaterFree.Store.alloc,
-    ``LaterFree.Store.access, ``LaterFree.FP.coinduct, ``LaterFree.FP.induct,
-    ``LaterFree.FP.unfoldGreatest, ``LaterFree.children_mono,
-    ``LaterFree.step_mono, ``LaterFree.wp, ``LaterFree.wp_unfold,
-    ``LaterFree.wp_value, ``LaterFree.wp_return,
-    ``LaterFree.wp_wand, ``LaterFree.wp_bind, ``LaterFree.step_pure, ``LaterFree.wp_pure_step,
-    ``LaterFree.fupd_wp, ``LaterFree.wp_atomic,
-    ``LaterFree.wp_cut, ``LaterFree.wp_seq_cut, ``LaterFree.wp_frame,
-    ``LaterFree.Group.sat, ``LaterFree.Group.sound, ``LaterFree.wp_group,
-    ``LaterFree.Language.Safe, ``LaterFree.adequacy,
-    ``LaterFree.Examples.Maps, ``LaterFree.Examples.twiceUnder,
-    ``LaterFree.Examples.twice, ``LaterFree.Examples.twice_frame,
-    ``LaterFree.Examples.fromStoredData, ``LaterFree.Examples.returns, ``Probe.noLoeb,
-    ``LaterFree.Cell.sequencing, ``LaterFree.Cell.entry, ``LaterFree.Cell.unresolved,
-    ``LaterFree.Cell.client, ``LaterFree.Cell.identity, ``LaterFree.Cell.linked,
-    ``LaterFree.Cell.nonTailBody, ``LaterFree.Cell.nonTail,
-    ``LaterFree.Concrete.start_valid, ``LaterFree.Concrete.resource,
-    ``LaterFree.Concrete.masks, ``LaterFree.Concrete.store_valid,
-    ``LaterFree.Concrete.start_pool, ``LaterFree.Cell.memory, ``LaterFree.Cell.closed]
+    ``Noel.extends_trans, ``Noel.Assertion.persist,
+    ``Noel.Assertion.base, ``Noel.Assertion.ext,
+    ``Noel.Assertion.bi, ``Noel.Assertion.basic,
+    ``Noel.Vault.denote, ``Noel.Vault.repSep, ``Noel.Vault.repEx,
+    ``Noel.Vault.wsat, ``Noel.Vault.Store.updates, ``Noel.Vault.Store.alloc,
+    ``Noel.Vault.Store.access, ``Noel.FP.coinduct, ``Noel.FP.induct,
+    ``Noel.FP.unfoldGreatest, ``Noel.children_mono,
+    ``Noel.step_mono, ``Noel.wp, ``Noel.wp_unfold,
+    ``Noel.wp_value, ``Noel.wp_return,
+    ``Noel.wp_wand, ``Noel.wp_bind, ``Noel.step_pure, ``Noel.wp_pure_step,
+    ``Noel.fupd_wp, ``Noel.wp_atomic,
+    ``Noel.wp_cut, ``Noel.wp_seq_cut, ``Noel.wp_frame,
+    ``Noel.Canon.sat, ``Noel.Canon.sound, ``Noel.Canon.wp_group,
+    ``Noel.Language.Safe, ``Noel.adequacy,
+    ``Noel.Examples.Maps, ``Noel.Examples.twiceUnder,
+    ``Noel.Examples.twice, ``Noel.Examples.twice_frame,
+    ``Noel.Examples.fromStoredData, ``Noel.Examples.returns, ``Noel.Tests.BI.noLoeb,
+    ``Noel.Cell.sequencing, ``Noel.Cell.entry, ``Noel.Cell.unresolved,
+    ``Noel.Cell.client, ``Noel.Cell.identity, ``Noel.Cell.linked,
+    ``Noel.Cell.nonTailBody, ``Noel.Cell.nonTail,
+    ``Noel.Vault.start_valid, ``Noel.Vault.resource,
+    ``Noel.Vault.masks, ``Noel.Vault.store_valid,
+    ``Noel.Vault.start_pool, ``Noel.Cell.memory, ``Noel.Cell.closed]
   for (n, _) in env.constants do
-    if (`LaterFree).isPrefixOf n || (`Probe).isPrefixOf n then
+    if (`Noel).isPrefixOf n then
       for ax in ← collectAxioms n do
         unless #[`propext, `Quot.sound, `Classical.choice, `sorryAx].contains ax do
           throwError "{n} uses an unexpected dependency {ax}"

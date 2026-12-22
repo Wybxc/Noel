@@ -1,11 +1,11 @@
-import LaterFree.Core.FixedPoint
-import LaterFree.Program.Language
+import Noel.Core.FixedPoint
+import Noel.Program.Language
 import Iris.BI.Updates
 
 /-! A single open WP. The language describes the actual steps.
 Clients supply unknown behavior as arbitrary BI assumptions. -/
-namespace LaterFree
-open Iris Iris.Std Iris.BI
+namespace Noel
+open Iris Iris.BI Iris.Std
 
 structure World (L : Language) (A : Type) where
   state : L.State → A
@@ -69,4 +69,4 @@ theorem wp_value (E : CoPset) (v : L.Val) (Φ : L.Val → A) :
   simp only [stepWP, L.to_of]
   exact ⟨BI.entails_refl, BI.entails_refl⟩
 
-end LaterFree
+end Noel

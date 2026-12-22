@@ -1,6 +1,6 @@
 /-! A small-step language. Program parameters (including a code environment)
 can occur in the definition of step. There is no logical lookup step. -/
-namespace LaterFree
+namespace Noel
 
 structure Language where
   Expr : Type
@@ -42,4 +42,4 @@ class HasSeq where
   ret : ∀ v k, L.PureStep (seq (L.ofVal v) k) (k v)
 
 end Language
-end LaterFree
+end Noel

@@ -1,11 +1,12 @@
 import Examples.Cell
-import LaterFree.Core.Concrete
-import LaterFree.Program.Adequacy
+import Noel.Vault.Resource
+import Noel.Program.Adequacy
 
 /-! Check that all interfaces specialize to a single physical configuration.
 The result is pending the resource, program and adequacy proofs. -/
-namespace LaterFree.Cell
-open Iris Iris.BI Iris.Std Concrete
+namespace Noel.Cell
+open Iris Iris.BI Iris.Std
+open Noel.Vault
 
 /-- The sole cell has one state authority and one exclusive client view. -/
 @[ext] structure Memory where
@@ -69,4 +70,4 @@ theorem closed (ρ : Code) (f x s : Nat) (code : ∀ y, ρ f y = some (.ret y)) 
   exact sep_mono_right (BI.entails_trans sep_emp.mpr (sep_mono_right startCall))
     _ (start_pool hu)
 
-end LaterFree.Cell
+end Noel.Cell

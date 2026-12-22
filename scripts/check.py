@@ -16,7 +16,7 @@ def require(test, message):
 
 def sources():
     yield from ROOT.glob("*.lean")
-    for subdir in ("LaterFree", "Examples", "Tests", "scripts"):
+    for subdir in ("Noel", "Examples", "Tests", "scripts"):
         yield from (ROOT / subdir).rglob("*.lean")
 
 
@@ -51,7 +51,7 @@ def ledger():
         if key != "via":
             require(key not in gaps, f"Duplicate ledger row {key}")
             gaps[key] = name
-        pending.add("LaterFree." + name)
+        pending.add("Noel." + name)
     return gaps, pending
 
 
@@ -63,8 +63,8 @@ def lean_audit():
     rows = re.findall(r"^audit (clean|pending) (\S+) ", run.stdout, re.M)
     names = {name for _, name in rows}
     require(len(rows) == len(names), "Duplicate audit checkpoint")
-    required = {"LaterFree.wp_unfold", "LaterFree.Examples.twiceUnder",
-                "LaterFree.Examples.twice", "LaterFree.adequacy", "Probe.noLoeb"}
+    required = {"Noel.wp_unfold", "Noel.Examples.twiceUnder",
+                "Noel.Examples.twice", "Noel.adequacy", "Noel.Tests.BI.noLoeb"}
     require(required <= names, f"Missing checkpoints {required - names}")
     return names, {name for status, name in rows if status == "pending"}
 

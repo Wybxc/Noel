@@ -2,7 +2,7 @@ import Iris.BI.BI
 
 /-! External (HOL-style) fixed points in the entailment order.
 No index or continuity hypothesis is involved. -/
-namespace LaterFree.FP
+namespace Noel.FP
 open Iris Iris.BI
 
 variable {I A : Type} [BI A]
@@ -40,4 +40,4 @@ theorem roll (m : Mono F) : Below (F (greatest F)) (greatest F) :=
 theorem unfoldGreatest (m : Mono F) (i : I) :
     greatest F i ⊣⊢ F (greatest F) i := ⟨unroll m i, roll m i⟩
 
-end LaterFree.FP
+end Noel.FP

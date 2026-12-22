@@ -1,8 +1,9 @@
-import LaterFree.ProofMode.Notation
-import LaterFree.Program.Rules
+import Noel.Carol.Notation
+import Noel.Program.Rules
 
-namespace LaterFree
-open Iris Iris.BI Lean
+namespace Noel.Carol
+open Iris Iris.BI
+open Lean
 
 /-- Apply a contract at an explicit sequence or at the final call. Materialize
 the selected proof-mode term once. This also consumes a linear specification.
@@ -21,4 +22,4 @@ macro "wp_apply " h:pmTerm " using " "[" rs:ident* "]" " as " v:ident hv:introPa
 
 macro "wp_ret" : tactic => `(tactic| iapply wp_return)
 
-end LaterFree
+end Noel.Carol

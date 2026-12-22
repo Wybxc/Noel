@@ -2,8 +2,8 @@ import Examples.Twice
 
 /-! A small front end for the same WP. A natural number can be either a
 code address or ordinary data. The physical state is one such number. -/
-namespace LaterFree.Cell
-open Iris Iris.Std Iris.BI
+namespace Noel.Cell
+open Iris Iris.BI Iris.Std
 
 inductive Expr where
   | ret (v : Nat)
@@ -109,4 +109,4 @@ theorem linked (x : Nat) (code : ∀ y, ρ f y = some (.ret y)) :
     (BI.entails_trans (BI.sep_mono (identity w f P code) BI.entails_refl)
       (client w f P x))
 
-end LaterFree.Cell
+end Noel.Cell

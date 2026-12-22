@@ -1,5 +1,5 @@
-/-! Discrete unital resources. This module deliberately has no Iris imports. -/
-namespace LaterFree
+/-! Discrete unital resources. The algebra is independent of the proof-mode backend. -/
+namespace Noel
 
 class RA (R : Type) where
   unit : R
@@ -68,4 +68,4 @@ def update (P : Assertion R) : Assertion R :=
   up fun r => ∀ f : R, valid (op r.val f) → ∃ t : Good R, valid (op t.val f) ∧ P.holds t
 
 end Assertion
-end LaterFree
+end Noel

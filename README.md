@@ -1,6 +1,6 @@
-# Later-free separation logic in Lean
+# Noel
 
-A research skeleton for writing Iris-style contracts without a later obligation in client proofs. It defines **one open weakest precondition** for small-step languages. It uses the proof mode from [Iris-Lean](https://github.com/leanprover-community/iris-lean) and separates ordinary specifications from the codes used to store invariant bodies.
+Noel is a Lean research skeleton for writing Iris-style contracts without a later obligation in client proofs. It defines **one open weakest precondition** for small-step languages. It uses the proof mode from [Iris-Lean](https://github.com/leanprover-community/iris-lean) and separates ordinary specifications from the codes used to store invariant bodies.
 
 **[Design and effort](docs/DesignAndEffort.md)** · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
 
@@ -12,9 +12,9 @@ A research skeleton for writing Iris-style contracts without a later obligation 
 An unknown callback preserves the caller's predicate `P`. Its specification is an ordinary assertion. The client needs no access to the callback implementation.
 
 ```lean
-import LaterFree
+import Noel
 
-open Iris Iris.BI Iris.Std LaterFree
+open Iris Iris.BI Iris.Std Noel
 
 variable {L : Language} {A : Type} [BI A] [BIFUpdate A]
 variable (w : World L A) (f : L.Val → L.Expr) (P : L.Val → A)
@@ -29,15 +29,15 @@ example [L.HasSeq] (x : L.Val) (R : A) :
   iframe
 ```
 
-The first call consumes `Hx` and yields `Hy`. The second consumes `Hy`. The boxed contract `Hf` remains reusable and the unrelated frame `HR` survives both calls. The same script works with the concrete sequence constructor in [the one-cell front end](Examples/Cell.lean). [The proof-mode tests](Tests/ProofMode.lean) also exercise a linear specification, multiple inputs and failed resource selections.
+The first call consumes `Hx` and yields `Hy`. The second consumes `Hy`. The boxed contract `Hf` remains reusable and the unrelated frame `HR` survives both calls. The same script works with the concrete sequence constructor in [the one-cell front end](Examples/Cell.lean). [The proof-mode tests](Tests/Carol.lean) also exercise a linear specification, multiple inputs and failed resource selections.
 
 ## Run the project
 
 Install [elan](https://github.com/leanprover/elan), Git and Python 3.10 or newer. The toolchain file selects Lean 4.33.1. The Lake manifest pins Iris-Lean and its transitive dependencies.
 
 ```sh
-git clone https://github.com/Wybxc/later-free-lean.git
-cd later-free-lean
+git clone https://github.com/Wybxc/Noel.git
+cd Noel
 lake build
 python3 scripts/check.py
 python3 scripts/decision.py
@@ -55,7 +55,7 @@ The first build fetches dependencies. Warnings for tracked proof holes are expec
 [Design and effort](docs/DesignAndEffort.md) gives the construction behind each design choice and what remains to prove. Three test cases guard the interfaces.
 
 * [Non-tail recursion](Examples/Recursion.lean) uses a recursive result and performs another operation. The body proof is independent of `sorryAx`. Its export as a WP uses a pending soundness theorem.
-* [Concrete storage](LaterFree/Core/Concrete.lean) fixes the resource carrier, tokens and fresh-name policy. Initial resource validity is checked.
+* [Concrete storage](Noel/Vault/Resource.lean) fixes the resource carrier, tokens and fresh-name policy. Initial resource validity is checked.
 * [Closed execution](Examples/Closed.lean) connects a one-cell memory algebra, code, two calls and the physical safety statement. This example depends on pending proofs.
 
 ## Where the ideas live
@@ -63,14 +63,36 @@ The first build fetches dependencies. Warnings for tracked proof holes are expec
 | Question | Start here |
 |---|---|
 | How does this compare with Iris and Rattle? | [Trade-offs](docs/Design.md#comparison-with-iris) and [source map](docs/Design.md#15-source-map) |
-| Why keep WP open? | [Decision experiment](docs/Design.md#2-decision-experiment) and [WP](LaterFree/Program/WP.lean) |
+| Why keep WP open? | [Decision experiment](docs/Design.md#2-decision-experiment) and [WP](Noel/Program/WP.lean) |
 | What replaces Löb induction for recursive code? | [Named entries and the progress argument](docs/Design.md#10-recursion-and-linking) |
-| What can a shared cell store? | [Stored callbacks](docs/Design.md#4-stored-callbacks) and [formula codes](LaterFree/Core/Storage.lean) |
+| What can a shared cell store? | [Stored callbacks](docs/Design.md#4-stored-callbacks) and [formula codes](Noel/Vault/Representation.lean) |
 | What is actually checked? | [Proof ledger](docs/ProofStatus.md) and [named checkpoints](scripts/Audit.lean) |
 | How do I fill in the skeleton? | [Implementation order](docs/Design.md#12-implementation-order) |
 
+## Modules
+
+| Module | Role |
+|---|---|
+| [Core](Noel/Core) | Resources, assertions and external fixed points |
+| [Vault](Noel/Vault) | A representation for stored bodies, an interpretation and the invariant resource |
+| [Program](Noel/Program) | The language interface, open WP, rules and concurrent adequacy |
+| [Canon](Noel/Canon) | Named recursive specifications justified by actual steps and an external closure |
+| [Carol](Noel/Carol) | Contract notation and call tactics built on the Iris Proof Mode |
+
+## Sources and influences
+
+* [Iris](https://people.mpi-sws.org/~dreyer/papers/iris-ground-up/paper.pdf) supplies the reference design for open WP, masks, invariants, and fork obligations.
+* [Nola](https://shiatsumat.github.io/papers/pldi2025-nola.pdf) motivates the distinction between stored descriptions and their semantic interpretation.
+* [Iris-Lean](https://github.com/leanprover-community/iris-lean/tree/ec3bd660b7c19d1f6540d8777cff02925f82114f/Iris) is a pinned dependency. [Iris in Lean](https://arxiv.org/abs/2609.24252) and [MoSeL](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) inform the reuse of its proof mode.
+* [rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic) provides implementation examples of stored formulas, recursive calls and termination measures.
+* [Program Logics à la Carte](https://maxv.dk/program_logics_a_la_carte.pdf) informs linear continuations. [XCAP](https://flint.cs.yale.edu/flint/publications/xcap.pdf) motivates the code-pointer example.
+* [Fibered Separation Logic](https://arxiv.org/abs/2611.08685) motivates indexed predicates and a universal property for framing.
+* [Lilo](https://iris-project.org/pdfs/2025-oopsla-lilo.pdf) and [Cosmo](https://iris-project.org/pdfs/2020-icfp-cosmo-final.pdf) inform our longer-term goals for liveness and weak memory.
+
+The [source map](docs/Design.md#15-source-map) links individual implementation decisions to their sources.
+
 ## Scope
 
-The target is partial correctness and safety. The discrete BI adapter interprets the compatibility later as identity. A separate [one-state test](Tests/Bridge.lean) proves that the general Löb rule fails there. The design intentionally restricts same-world storage to represented data. It makes no claim of complete Iris expressiveness, termination, or a finished proof mode.
+The first target is concurrent safety and partial correctness. The research roadmap also includes total correctness, liveness, fairness and weak memory. The discrete BI adapter interprets the compatibility later as identity. A separate [one-state test](Tests/BI.lean) proves that the general Löb rule fails there. The design intentionally restricts same-world storage to represented data. It makes no claim of complete Iris expressiveness, termination, or a finished proof mode.
 
 The project does not yet declare a license for its original files. Dependencies retain their own licenses.

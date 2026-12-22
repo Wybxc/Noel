@@ -1,11 +1,12 @@
 import Examples.Cell
-import LaterFree.Program.Recursion
+import Noel.Canon.Soundness
 
 /-! Integration test for a non-tail recursive call. A successor invokes the
 same tag on its predecessor and adds one to the returned value. The only
 recursive premise comes from the group seed after the entry step. -/
-namespace LaterFree.Cell
+namespace Noel.Cell
 open Iris Iris.BI Iris.Std
+open Noel.Canon
 
 def increment (v : Nat) : Expr := .ret (v + 1)
 
@@ -19,7 +20,7 @@ def nonTailSpec (ρ : Code) (f : Nat) (R : A) (i : Nat) : Entry (lang ρ) A :=
 There is no induction on the input or assumed WP for the function. -/
 theorem nonTailBody (zero : ρ f 0 = some (.ret 0))
     (succ : ∀ n, ρ f (n + 1) = some (.seq (.call f n) increment)) (i : Nat) :
-    R ⊢ stepWP w (Group.sat w (Group.seed (nonTailSpec ρ f R)))
+    R ⊢ stepWP w (Canon.sat w (Canon.seed (nonTailSpec ρ f R)))
       (nonTailSpec ρ f R i).query := by
   let post (j v : Nat) := iprop(⌜v = j⌝ ∧ R)
   cases i with
@@ -64,4 +65,4 @@ theorem nonTail (zero : ρ f 0 = some (.ret 0))
     R ⊢ WP[w] (Expr.call f n) {{ v, ⌜v = n⌝ ∧ R }} :=
   wp_group w (nonTailSpec ρ f R) (nonTailBody w f R zero succ) n
 
-end LaterFree.Cell
+end Noel.Cell

@@ -1,5 +1,5 @@
-name = "later-free-lean"
-defaultTargets = ["LaterFree", "Examples", "Tests"]
+name = "noel"
+defaultTargets = ["Noel", "Examples", "Tests"]
 
 [[require]]
 name = "iris"
@@ -8,7 +8,7 @@ git.subDir = "Iris"
 rev = "ec3bd660b7c19d1f6540d8777cff02925f82114f"
 
 [[lean_lib]]
-name = "LaterFree"
+name = "Noel"
 
 [[lean_lib]]
 name = "Examples"

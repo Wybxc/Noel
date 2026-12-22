@@ -1,6 +1,6 @@
 import Examples.Twice
 
-namespace LaterFree.Examples
+namespace Noel.Examples
 open Iris Iris.BI Iris.Std
 variable {L : Language} {A : Type} [BI A] [BIFUpdate A]
 variable (w : World L A) (f : L.Val → L.Expr) (P : L.Val → A)
@@ -31,4 +31,4 @@ example (R : A) (x : L.Val) :
   fail_if_success iclear Honce
   iframe
 
-end LaterFree.Examples
+end Noel.Examples

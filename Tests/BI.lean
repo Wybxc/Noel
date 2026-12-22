@@ -2,7 +2,7 @@ import Iris.ProofMode
 import Iris.BI.WeakestPre
 import Iris.BI.Lib.Atomic
 
-namespace Probe
+namespace Noel.Tests.BI
 open Iris Iris.BI
 
 -- BI over a single state, only to check the adapter boundary.
@@ -62,4 +62,4 @@ theorem noLoeb : ¬ BILoeb One := by
   exact h.loeb_weak (P := ⟨False⟩) (fun h => h) trivial
 
 #print axioms noLoeb
-end Probe
+end Noel.Tests.BI

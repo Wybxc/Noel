@@ -1,3 +1,3 @@
-import Tests.Bridge
-import Tests.ProofMode
-import Tests.Storage
+import Tests.BI
+import Tests.Carol
+import Tests.Vault

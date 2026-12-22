@@ -12,12 +12,12 @@ The intended completion criterion is a checked path from actual code to physical
 |---|---|---|
 | What is a contract? | A BI assertion. `SPEC` expands to a wand into the only WP. Boxing is explicit. | [Two calls, a retained frame and a stored-data eliminator](../Examples/Twice.lean) |
 | What executes an unknown function? | The physical code environment supplies the step. A logical assumption appears only in a client proof. | [Missing-entry proof and provider/client composition](../Examples/Cell.lean) |
-| What replaces later for program recursion? | A greatest fixed point of the positive step operator, with a least closure internal to group proofs. Only a real step exposes a recursive hypothesis. | [Generic unfolding](../LaterFree/Program/WP.lean) and [checked non-tail body](../Examples/Recursion.lean) |
-| What does a stored assertion contain? | A strictly positive code over a previously fixed user resource. A dependent witness equates its denotation to the chosen body. | [Code and interpreter](../LaterFree/Core/Storage.lean) and [synthesis tests](../Tests/Storage.lean) |
-| How can the resource exist without a recursive domain equation? | The table and agreement components hold codes. Their carrier is fixed before forming semantic assertions. | [Concrete representation and initial validity](../LaterFree/Core/Concrete.lean) |
-| How do invariants interact with steps? | One table, one enabled mask, finite disabled support and a linear restoration wand. A scheduled step returns the state and restores its mask. | [Token operations](../LaterFree/Core/Concrete.lean) and [the exact update](../LaterFree/Core/Update.lean) |
-| What is the theorem about execution? | All finite schedules have progress for each thread, and a returned main value satisfies its pure postcondition. | [Physical statement](../LaterFree/Program/Adequacy.lean) and [closed instantiation](../Examples/Closed.lean) |
-| What must a proof mode do? | Reuse IPM. Build proof terms for existing entailments. Develop interaction details against real clients. | [Thin macros](../LaterFree/ProofMode/Apply.lean) and [negative tests](../Tests/ProofMode.lean) |
+| What replaces later for program recursion? | A greatest fixed point of the positive step operator, with a least closure internal to group proofs. Only a real step exposes a recursive hypothesis. | [Generic unfolding](../Noel/Program/WP.lean) and [checked non-tail body](../Examples/Recursion.lean) |
+| What does a stored assertion contain? | A strictly positive code over a previously fixed user resource. A dependent witness equates its denotation to the chosen body. | [Code and interpreter](../Noel/Vault/Representation.lean) and [synthesis tests](../Tests/Vault.lean) |
+| How can the resource exist without a recursive domain equation? | The table and agreement components hold codes. Their carrier is fixed before forming semantic assertions. | [Concrete representation and initial validity](../Noel/Vault/Resource.lean) |
+| How do invariants interact with steps? | One table, one enabled mask, finite disabled support and a linear restoration wand. A scheduled step returns the state and restores its mask. | [Token operations](../Noel/Vault/Resource.lean) and [the exact update](../Noel/Vault/Update.lean) |
+| What is the theorem about execution? | All finite schedules have progress for each thread, and a returned main value satisfies its pure postcondition. | [Physical statement](../Noel/Program/Adequacy.lean) and [closed instantiation](../Examples/Closed.lean) |
+| What must a proof mode do? | Reuse IPM. Build proof terms for existing entailments. Develop interaction details against real clients. | [Thin macros](../Noel/Carol/Tactics.lean) and [negative tests](../Tests/Carol.lean) |
 
 ## Three interfaces worth testing before investing in proofs
 
@@ -31,11 +31,11 @@ The [body theorem](../Examples/Recursion.lean) is independent of `sorryAx`. It d
 
 ### 2. A concrete store with a fresh-name policy
 
-A bare record of invariant laws would leave the existence of a suitable provider unresolved. The carrier, composition, unit, validity, core, initial element, token injections and authority are now Lean definitions. There are no admitted data fields. Graphs are predicates over keys and payloads. A valid graph has finite key support and agrees on each key. Graph union needs no test of equality between functions of type `Nat → Form U`.
+A bare record of invariant laws would leave the existence of a suitable provider unresolved. The carrier, composition, unit, validity, core, initial element, token injections and authority are now Lean definitions. There are no admitted data fields. Graphs are predicates over keys and payloads. A valid graph has finite key support and agrees on each key. Graph union needs no test of equality between functions of type `Nat → Formula U`.
 
 At allocation, a valid frame beside an authoritative table can contain handles only for rows already in that table. Its disabled names have finite support. Choose a name in the infinite namespace outside both finite supports. The new agreement singleton cannot conflict with framed handles. The new disabled singleton cannot conflict with framed disabled tokens. Enabled counts and the user component are unchanged. The same argument for a saved family avoids the framed saved keys.
 
-There is a specific reason to require finite disabled support. Allowing a frame that owns every disabled name would make the allocation update false. Enabled counts may have infinite support because allocation leaves them unchanged. [The validity definition](../LaterFree/Core/Concrete.lean) enforces this asymmetry.
+There is a specific reason to require finite disabled support. Allowing a frame that owns every disabled name would make the allocation update false. Enabled counts may have infinite support because allocation leaves them unchanged. [The validity definition](../Noel/Vault/Resource.lean) enforces this asymmetry.
 
 Opening uses the enabled singleton to rule out an already-open row. Closing uses the disabled singleton to rule out an already-closed row. New rows may be inserted in between. Stable lookup comes from the agreement handle. This gives a concrete construction for I1 and I2 under the selected representation.
 
@@ -43,7 +43,7 @@ Opening uses the enabled singleton to rule out an already-open row. Closing uses
 
 The [one-cell model](../Examples/Closed.lean) has a fully checked user RA. Its two slots are an authority for the state interpretation and an exclusive view for the client. Both must name the same value when present. The identity example starts with authority alone. The provider's physical code equation establishes the callback specification. The linked client uses that specification twice.
 
-The initial element in [Concrete.start](../LaterFree/Core/Concrete.lean) is valid for any valid user resource. For C11 split its fields into the empty authoritative graph, the everywhere-one enabled count and the user injection. Each part is valid. The table witness is the empty list, whose row fold is `emp`. This choice fixes the initial witness independently of A1.
+The initial element in [Vault.start](../Noel/Vault/Resource.lean) is valid for any valid user resource. For C11 split its fields into the empty authoritative graph, the everywhere-one enabled count and the user injection. Each part is valid. The table witness is the empty list, whose row fold is `emp`. This choice fixes the initial witness independently of A1.
 
 `Cell.closed` instantiates the whole chain with a single store and world. Its statement has no assumption of a valid proof environment, an existing logical model or an already established WP. Its proof still depends on admitted laws, including C11 and A1. This test detects interface mismatches. It does not prove adequacy.
 
@@ -62,6 +62,6 @@ The first four rows cover the entire core, including operations that the identit
 
 ## Scope of the decision
 
-Unrestricted same-world storage of arbitrary semantic WP, arbitrary negative recursive predicates, total correctness, liveness, and general equivalence in expressive power to Iris are **outside the completion claim**. They cannot be obtained by filling one of the marked proof holes. A requirement to support any of them would require a fresh design assessment. [Section 13](Design.md#comparison-with-iris) gives benchmarks and the trade-offs that matter to a library author.
+The initial proof ledger targets concurrent safety. The longer-term research program includes total correctness, fairness, liveness and weak memory. They share the assertion language and the small-step interface. Each requires a precise execution property and a separate soundness argument. Arbitrary same-world semantic storage and unrestricted negative recursion remain outside the design. [Section 13](Design.md#comparison-with-iris) records the trade-offs for library authors.
 
 Portability means that the specified constructions can be expressed with higher-order predicates, well-founded code trees and external fixed points. The current deliverable is a Lean skeleton. It includes no completed HOL port.

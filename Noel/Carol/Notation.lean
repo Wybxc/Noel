@@ -1,8 +1,8 @@
-import LaterFree.Program.WP
+import Noel.Program.WP
 import Iris.ProofMode
 
 /-! A world is explicit. SPEC is a linear wand. Add □ at the call site for reuse. -/
-namespace LaterFree
+namespace Noel.Carol
 open Iris Iris.BI Iris.Std
 
 syntax:max "WP[" term "]" ppSpace term:max ppSpace "{{ " ident ", " term " }}" : term
@@ -35,4 +35,4 @@ meta def unexpandWP : PrettyPrinter.Unexpander
     | _, _ => `(WP[$w, $m] $e {{ $q }})
   | _ => throw ()
 
-end LaterFree
+end Noel.Carol

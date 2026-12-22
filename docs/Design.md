@@ -144,6 +144,7 @@ Keep the explicit argument `w`. Its type selects the language and its physical i
 | `WP[w] e {{ v, Q }}` | `wp w ⊤ₘ e (fun v => iprop(Q))` | A first-class assertion |
 | `WP[w] e {{ Φ }}` | `wp w ⊤ₘ e Φ` | A named postcondition |
 | `WP[w, E] e {{ v, Q }}` | `wp w E e (fun v => iprop(Q))` | Explicit mask |
+| `TWP[w] e {{ v, Q }}` | `twp w ⊤ e (fun v => iprop(Q))` | Least solution, with the same mask options as WP |
 | `SPEC[w] { P } e {{ v, Q }}` | `P -∗ WP[w] e {{ v, Q }}` | A single-use contract |
 | `□ ∀ x, SPEC[w] { P x } (f x) {{ v, Q x v }}` | Ordinary BI connectives | A reusable contract with a logical input |
 | `P ⊢ WP[w] e {{ v, Q }}` | Lean theorem about entailment | Implementation proof |
@@ -394,11 +395,11 @@ The logic is affine. `P ⊢ emp` is always valid. A resource may be discarded bu
 
 ### Exactly what can be stored
 
-[Representation.lean](../Noel/Vault/Representation.lean) fixes the code constructors. They cover pure propositions, ownership in `U`, additive conjunction and disjunction, separating conjunction, wand, persistence, natural-number universals and existentials, nested invariant handles and saved families. A purely logical implication can be added as a structural constructor only after its meaning has been specified pointwise. The first release uses the listed constructors. There is no evaluation of a code by address and no code constructor for an arbitrary denotation.
+[Formula.lean](../Noel/Vault/Formula.lean) defines the code constructors. [Representation.lean](../Noel/Vault/Representation.lean) interprets them. They cover pure propositions, ownership in `U`, additive conjunction and disjunction, separating conjunction, wand, persistence, natural-number universals and existentials, nested invariant handles and saved families. A purely logical implication can be added as a structural constructor only after its meaning has been specified pointwise. The first release uses the listed constructors. There is no evaluation of a code by address and no code constructor for an arbitrary denotation.
 
 `Vault.Rep V P` packages a code `c` with an equality `V.denote c = P`. The public `V.inv N P` elaborates with that witness and holds a token for `c`. Pass the same dictionary through a module's abstract predicates. Never use equality of denotations to infer equality of codes. In particular, two equivalent presentations of a predicate can allocate distinguishable handles. Provide explicit transport through the original equality when the client rewrites a body. The implementation of the handle must retain the original dictionary.
 
-Synthesize representations structurally. Reuse instances for ownership, pure facts, separation, persistence, wands, existentials over `Nat` and nested handles. Add the corresponding conjunction, disjunction, saved-family and universal instances using the same pattern. For an abstract predicate require a named witness from its defining module. Do not search for an arbitrary equivalent formula.
+Synthesize representations structurally. [The inference test](../Tests/Vault.lean) combines ownership, pure facts, saved families, connectives, persistence, natural-number quantifiers and nested invariant handles. Carol exposes the same witnesses through ordinary assertion syntax. For an abstract predicate require a named witness from its defining module. Do not search for an arbitrary equivalent formula.
 
 For a countable type `X`, use an injection `enc : X → Nat` and a partial decoder `dec : Nat → Option X` satisfying `dec (enc x) = some x`. Translate an existential body at a failed decode to false. Translate a universal body at a failed decode to true. At a successful decode use the corresponding witness for the decoded argument. The round trip ensures that every argument occurs at least once. Additional duplicate encodings do not change the truth of the quantifier. Require equality decidability only for executable data operations. Equality of code families in agreement is extensional.
 
@@ -676,7 +677,7 @@ For countably branching codes use well-founded labelled trees with children inde
 | [Core/FixedPoint](../Noel/Core/FixedPoint.lean) | Order-theoretic recursion | Both unfoldings and extremal principles |
 | [Program/Language](../Noel/Program/Language.lean) | Language and context laws | Instantiated by the one-cell example |
 | [Program/WP](../Noel/Program/WP.lean) | Open WP and TWP | Shared transformer and two unfoldings |
-| [Program/Rules](../Noel/Program/Rules.lean) | Derived rules | R1, R2, R4, R5 and their clients |
+| [Program/Rules](../Noel/Program/Rules.lean) | Derived rules | R2, R4, R5 and their clients |
 | [Canon/Closure](../Noel/Canon/Closure.lean) | Seed and least closure | Defined |
 | [Canon/Soundness](../Noel/Canon/Soundness.lean) | Group soundness | G1 |
 | [Program/Adequacy](../Noel/Program/Adequacy.lean) | Thread-pool safety and strong termination | A1 and A2 |

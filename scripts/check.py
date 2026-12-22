@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -69,6 +70,18 @@ def lean_audit():
     return names, {name for status, name in rows if status == "pending"}
 
 
+def check_readme():
+    """Compile the reader's first complete contract as displayed."""
+    readme = (ROOT / "README.md").read_text()
+    snippets = re.findall(r"```lean\n(.*?)```", readme, flags=re.S)
+    require(snippets, "Missing Lean example in README")
+    with tempfile.TemporaryDirectory() as tmp:
+        for i, snippet in enumerate(snippets):
+            path = Path(tmp) / f"Readme{i}.lean"
+            path.write_text(snippet)
+            subprocess.run(["lake", "env", "lean", str(path)], cwd=ROOT, check=True)
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--strict", action="store_true",
@@ -84,6 +97,14 @@ def main():
     print(f"{len(actual)} proof holes in {len(set(gaps.values()))} declarations")
     print(f"{len(names) - len(pending)} clean checkpoints, "
           f"{len(pending)} depending on sorryAx")
+    summary = (f"There are {len(actual)} proof holes in {len(set(gaps.values()))} "
+               f"declarations. The {len(names)} named audit checkpoints comprise "
+               f"{len(names) - len(pending)} clean declarations and {len(pending)}")
+    require(summary in (ROOT / "docs/ProofStatus.md").read_text(),
+            "ProofStatus.md summary counts are stale")
+    require(f"includes {len(actual)} tracked" in (ROOT / "README.md").read_text(),
+            "README.md proof hole count is stale")
+    check_readme()
     if args.strict and (actual or pending):
         for key, loc in actual.items():
             print(f"{key}  {gaps[key]}  {loc}", file=sys.stderr)

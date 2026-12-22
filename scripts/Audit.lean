@@ -25,7 +25,7 @@ run_cmd do
     ``Noel.twp_unfold, ``Noel.twp_value, ``Noel.twp_implies_wp,
     ``Noel.twp_pure_step, ``Noel.twp_return, ``Noel.Cell.identityTotal,
     ``Noel.Carol.bridge, ``Noel.Carol.basic, ``Noel.Carol.masked, ``Noel.Tests.BI.swap,
-    ``Noel.Vault.denote, ``Noel.Vault.repSep, ``Noel.Vault.repEx,
+    ``Noel.Tests.storedContract, ``Noel.Vault.denote, ``Noel.Vault.repSep, ``Noel.Vault.repEx,
     ``Noel.Vault.wsat, ``Noel.Vault.Store.updates, ``Noel.Vault.Store.alloc,
     ``Noel.Vault.Store.access, ``Noel.FP.coinduct, ``Noel.FP.induct,
     ``Noel.FP.unfoldGreatest, ``Noel.children_mono,

@@ -45,4 +45,15 @@ meta def unexpandWP : PrettyPrinter.Unexpander
     | _, _ => `(WP[$w, $m] $e {{ $q }})
   | _ => throw ()
 
+open Lean in
+@[app_unexpander twp]
+meta def unexpandTWP : PrettyPrinter.Unexpander
+  | `($_ $w $m $e $q) => do
+    match m, q with
+    | `(⊤), `(fun $v:ident => $b) => `(TWP[$w] $e {{ $v, $b }})
+    | `(⊤), _ => `(TWP[$w] $e {{ $q }})
+    | _, `(fun $v:ident => $b) => `(TWP[$w, $m] $e {{ $v, $b }})
+    | _, _ => `(TWP[$w, $m] $e {{ $q }})
+  | _ => throw ()
+
 end Noel.Carol

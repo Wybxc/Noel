@@ -46,6 +46,15 @@ instance repPure (p : Prop) : V.Rep (Connectives.pure p) :=
 instance repOwn (x : U) : V.Rep (V.own x) :=
   ⟨.own x, rfl⟩
 
+instance repSaved (name : Nat) (p : Nat → Formula U) : V.Rep (V.saved name p) :=
+  ⟨.saved name p, rfl⟩
+
+instance repAnd {P Q : A} [p : V.Rep P] [q : V.Rep Q] : V.Rep (P ∧ₙ Q) :=
+  ⟨.conj p.code q.code, by simp only [denote, p.correct, q.correct]⟩
+
+instance repOr {P Q : A} [p : V.Rep P] [q : V.Rep Q] : V.Rep (P ∨ₙ Q) :=
+  ⟨.disj p.code q.code, by simp only [denote, p.correct, q.correct]⟩
+
 instance repSep {P Q : A} [p : V.Rep P] [q : V.Rep Q] : V.Rep (P ∗ₙ Q) :=
   ⟨.sep p.code q.code, by simp only [denote, p.correct, q.correct]⟩
 
@@ -57,6 +66,12 @@ instance repPersist {P : A} [p : V.Rep P] : V.Rep (box P) :=
 
 instance repInv (N : Namespace) (P : A) [p : V.Rep P] : V.Rep (V.inv N P) :=
   ⟨.inv N p.code, rfl⟩
+
+instance repAll {P : Nat → A} [p : ∀ n, V.Rep (P n)] : V.Rep (all P) :=
+  ⟨.all (fun n => (p n).code), by
+    rw [denote]
+    have h : (fun n => V.denote (p n).code) = P := funext fun n => (p n).correct
+    rw [h]⟩
 
 instance repEx {P : Nat → A} [p : ∀ n, V.Rep (P n)] : V.Rep (someOf P) :=
   ⟨.ex (fun n => (p n).code), by

@@ -146,12 +146,18 @@ scoped instance allView {ι : Sort _} (P : ι → A) : FromForall (all P) P :=
 variable {U : Type} (V : Vault U A)
 
 scoped instance storedPure (p : Prop) : V.Rep iprop(⌜p⌝) := V.repPure p
+scoped instance storedAnd {P Q : A} [V.Rep P] [V.Rep Q] :
+    V.Rep iprop(P ∧ Q) := V.repAnd (P := P) (Q := Q)
+scoped instance storedOr {P Q : A} [V.Rep P] [V.Rep Q] :
+    V.Rep iprop(P ∨ Q) := V.repOr (P := P) (Q := Q)
 scoped instance storedSep {P Q : A} [V.Rep P] [V.Rep Q] :
     V.Rep iprop(P ∗ Q) := V.repSep (P := P) (Q := Q)
 scoped instance storedWand {P Q : A} [V.Rep P] [V.Rep Q] :
     V.Rep iprop(P -∗ Q) := V.repWand (P := P) (Q := Q)
 scoped instance storedBox {P : A} [V.Rep P] :
     V.Rep iprop(□ P) := V.repPersist (P := P)
+scoped instance storedAll {P : Nat → A} [∀ n, V.Rep (P n)] :
+    V.Rep iprop(∀ n, P n) := V.repAll (P := P)
 scoped instance storedExists {P : Nat → A} [∀ n, V.Rep (P n)] :
     V.Rep iprop(∃ n, P n) := V.repEx (P := P)
 

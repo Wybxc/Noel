@@ -8,10 +8,10 @@ The implementation builds on [checked pool adequacy](https://github.com/Wybxc/No
 |---|---|---|
 | Can two libraries independently ask for the same algebra? | A role selects a bank of names. `InG` is inferred from the layout. | Two exclusive fragments at the same numeric index and distinct roles must be compatible. |
 | Can a resource store statements about other resources? | Form positive codes first. Instantiate the algebra on those codes afterwards. | A saved family contains receipts. A separate operation combines two such endpoints in a reordered layout. |
-| Can a library accept a callback whose proof is in progress? | Bind the interpretation once around the entire law. Use the same interpretation for the callback and result. | Apply a separately compiled traversal and a higher-order lock inside an arbitrary stage. Reject unconditional export. |
+| Can a library accept a callback whose proof is in progress? | Bind the interpretation once around the entire law. Use the same interpretation for the callback and result. | Apply a separately compiled traversal and a higher-order lock under arbitrary assumptions. Reject unconditional export. |
 | Can these choices coexist? | Keep a name, a reusable callback contract and the caller's actual resource distinct. | Derive a physical result from an empty client context, with no assumed traversal, receipt or callback law. |
 
-[Which parts depend on Fiber?](FiberAndLibraries.md) compares ordinary substitution, changes of resources, language inclusions and variable proof stages.
+[Which parts depend on Fiber?](FiberAndLibraries.md) compares ordinary substitution, changes of resources, language inclusions and recursive assumptions.
 
 ## Start with the client
 
@@ -32,7 +32,7 @@ abbrev MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
     wp_apply ih using [HR] as ys ⟨%hys, HR⟩
 ```
 
-The [recursive caller](../Examples/Map/Client.lean) writes `have call := map_spec Expr.copy id R xs`. The outer library declaration binds `w` once. No stage or proof of compatibility is passed at the call site. For a language-independent definition such as `Callback` the existing `[c : Local.Logic]` is sufficient. For a particular machine `uniform w =>` fixes the world while leaving its proof stage implicit. Use `uniform =>` to select the surrounding machine's world.
+The [recursive caller](../Examples/Map/Client.lean) writes `have call := map_spec Expr.copy id R xs`. The outer library declaration binds `w` once. No list of assumptions or proof of compatibility is passed at the call site. For a language-independent definition such as `Callback` the existing `[c : Local.Logic]` is sufficient. For a particular machine `uniform w =>` fixes the world while leaving the recursive assumptions implicit. Use `uniform =>` to select the surrounding machine's world.
 
 The [display regression](../Tests/Modularity/Uniform.lean) checks the actual proof state under the new binder, including a non-default mask.
 
@@ -118,17 +118,17 @@ abbrev collection {s : Signature}
 
 ## Uniform partial correctness
 
-[The uniform binder](../Noel/Carol/Notation.lean) binds [`Ambient w`](../Noel/Carol/Logic.lean) and locally selects `Local.ofStage` for the entire proposition. The proof opens the same context with `wp_library`. A closed caller selects `inWorld w` once. The recursive boundary selects the stage supplied by `Canon.recursive`. The binder takes precedence over an existing logic for another world with the same carrier. The [shadowing test](../Tests/Modularity/Uniform.lean) tries the outer contract, checks that Carol rejects it and then applies the inner one.
+[The uniform binder](../Noel/Carol/Notation.lean) quantifies over [the pending hypotheses](../Noel/Canon/Hypotheses.lean) and locally selects `Local.ofWorld` for the entire proposition. `wp_library` opens that binder in the proof. Ordinary callers can omit any selection. `Canon.recursive` supplies the hypotheses for a recursive group. The [shadowing test](../Tests/Modularity/Uniform.lean) tries an outer contract for a different world on the same carrier, checks that Carol rejects it and applies the inner one.
 
-The uniformity requirement belongs at the library boundary. A global default could silently select completed WP in a recursive proof. A law about one already completed callback cannot be made uniform by applying a coercion to its conclusion. [The lock study](../Examples/Lock.lean) calls the completed acquire and release rules on either side of a callback at the current stage. It uses the same surface syntax for all three calls.
+Within the local notation scope, empty hypotheses have low instance priority. The local binder in `uniform` wins for a recursive proof. A theorem about a completed callback cannot become uniform by coercing its conclusion because the callback occurs in a precondition. [The lock study](../Examples/Lock.lean) calls the completed acquire and release rules on either side of a callback with pending assumptions. It uses the same syntax for all three calls.
 
 | Operation | Direction available |
 |---|---|
-| Return, pure step, cut, evaluation context, postcondition wand | [Stage](../Noel/Canon/Stage.lean) already proves them for both interpretations. |
-| Framing and same-mask update | `frame` derives from the staged wand. `absorb` uses the update layer. `iapply wp_update` exposes a goal for `imod`. |
-| One-step introduction | For stage interpretation `J` and `F = stepWP w`, `introduce` proves `F J ≤ J`. |
-| Import a completed judgment | `Stage.known` gives `wp ≤ J`. A completed atomic operation can be imported this way. |
-| Export or unfold at an arbitrary stage | [Two counterexamples](../Tests/Modularity/Uniform.lean) rule out `J ≤ wp` and `J ≤ F J` uniformly. |
+| Return, pure step, cut, evaluation context, postcondition wand | [Hypotheses](../Noel/Canon/Hypotheses.lean) proves each rule once using the empty closure theorem. |
+| Framing and same-mask update | `frame` derives from the continuation wand. `absorb` uses the update layer. `iapply wp_update` exposes a goal for `imod`. |
+| One-step introduction | For the open judgment `J` and `F = stepWP w`, `introduce` proves `F J ≤ J`. |
+| Import a completed judgment | `Hypotheses.known` gives `wp ≤ J`. A completed atomic operation can be imported this way. |
+| Export or unfold under arbitrary assumptions | [Two counterexamples](../Tests/Modularity/Uniform.lean) rule out `J ≤ wp` and `J ≤ F J` uniformly. |
 | Total correctness | `TWP` retains its least fixed point. Total recursive clients need a well-founded decrease. |
 
 The counterexample seeds a local query for `ret 0` with precondition `emp` and postcondition `False`. Such a seed is available as a local assumption. Export would give ordinary WP for a false postcondition on a value. Adequacy on the zero-step run contradicts that postcondition. Unrestricted unfolding would imply export by coinduction. The counterexample pinpoints why a common interface containing a two-way unfolding law is unsound.

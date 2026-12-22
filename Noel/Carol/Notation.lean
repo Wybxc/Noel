@@ -47,7 +47,7 @@ end
 variable [c : Logic]
 
 abbrev safety (E : CoPset) (e : Expr) (q : Val → Assertion) : Assertion :=
-  c.stage.run E e q
+  c.hypotheses.judges E e q
 
 abbrev total (E : CoPset) (e : Expr) (q : Val → Assertion) : Assertion :=
   twp c.world E e q
@@ -80,7 +80,7 @@ private meta def specArgs (head e : Term) (mask : Option Term)
   | _ => Macro.throwUnsupported
 
 /- Resolve the environment before checking the operands. Otherwise the
-outer types of e and p can force the previous stage inside a nested letI. -/
+outer types of e and p can force the previous assumptions inside a nested letI. -/
 scoped macro_rules
   | `(WP $e $[@ $m]? $q:noelPost) => do specArgs (← `(@safety inferInstance)) e m q
   | `(TWP $e $[@ $m]? $q:noelPost) => do specArgs (← `(@total inferInstance)) e m q
@@ -91,9 +91,9 @@ end Noel.Carol.Local
 
 namespace Noel.Carol
 
-/-- Bind one ambient WP around the entire contract, including higher-order inputs. -/
+/-- Bind one set of assumptions around the entire contract, including higher-order inputs. -/
 scoped macro "uniform " w:term:max " => " goal:term : term =>
-  `(∀ [ctx : Ambient $w], letI := ctx.context; $goal)
+  `(∀ [h : Canon.Hypotheses $w], letI := Local.ofWorld $w h; $goal)
 
 scoped macro "uniform" " => " goal:term : term =>
   `(uniform currentWorld => $goal)

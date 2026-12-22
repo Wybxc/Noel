@@ -116,7 +116,7 @@ theorem primitive {e : Expr} {s t v : Nat}
   change pt s ⊢ₙ wp w E e Q
   refine Complete.trans ?_ (wp_unfold w E e Q).mpr
   change pt s ⊢ₙ stepWP w (FP.greatest (stepWP w)) ⟨E, e, Q⟩
-  rw [stepWP_eq]
+  rw [stepWP]
   have hn : (lang ρ).toVal e = none := (lang ρ).no_value_step step
   have hn' : asVal e = none := hn
   dsimp only
@@ -152,9 +152,7 @@ theorem primitive {e : Expr} {s t v : Nat}
         change pt t ⊢ₙ Connectives.pure (v = v) ∗ₙ pt t
         rw [BI.pure_eq_emp rfl, BI.unit]
         exact Complete.refl
-      refine Complete.trans hQv ?_
-      exact Complete.trans (wp_return w (E := E) (Q := Q) v)
-        (BI.entails_of_eq (wp_eq w E (.ret v) Q))
+      exact Complete.trans hQv (wp_return w (E := E) (Q := Q) v)
     have hTarget : w.state t ∗ₙ pt t ⊢ₙ
         w.state t ∗ₙ X ⟨E, .ret v, Q⟩ ∗ₙ children w X [] := by
       have hChild : children w X [] = emp := rfl

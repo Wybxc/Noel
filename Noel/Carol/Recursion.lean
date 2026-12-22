@@ -17,7 +17,7 @@ theorem recursive_spec {L : Language} {A I : Type} [Noel.BI A] [Persistence A]
     (i : I) :
     letI := Local.ofWorld w
     P i ⊢ WP (f i) @ E { v => Q i v } :=
-  Canon.recursive w E f body P Q progress (fun σ => @check ⟨σ⟩) i
+  Canon.recursive w E f body P Q progress @check i
 
 /-- A loop with one entry has a single recursive contract. No dummy
 argument or binder appears in the specification seen by the loop body. -/

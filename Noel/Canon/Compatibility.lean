@@ -7,17 +7,12 @@ namespace Noel.Canon
 open scoped Noel.Logic
 variable {I A : Type} [BI A]
 
-abbrev Operator (I A : Type) := (I → A) → I → A
-
 /-- Each rule may use closure under itself. Its progressive inputs provide
 both the current approximation and evidence for the next physical step. -/
 structure Compatible (F K : Operator I A) : Prop where
   mono : FP.Mono K
   advance : ∀ C, FP.Below (K C) C →
     FP.Below (K (fun q => C q ∧ₙ F C q)) (F C)
-
-def eitherRule (K H : Operator I A) : Operator I A :=
-  fun X q => K X q ∨ₙ H X q
 
 variable {F K H : Operator I A}
 
@@ -34,9 +29,6 @@ theorem stepRule (m : FP.Mono F) : Compatible F F where
   mono := m
   advance := fun _ _ => m (fun _ => BI.and_elim_l)
 
-def saturated (K : Operator I A) (S : I → A) :=
-  FP.least (fun X q => S q ∨ₙ K X q)
-
 /-- Stronger than the seed conclusion. The entire saturated family is
 sound once every seed has paid for one real step. -/
 theorem Compatible.sound (k : Compatible F K) (S : I → A)
@@ -44,14 +36,11 @@ theorem Compatible.sound (k : Compatible F K) (S : I → A)
     FP.Below (saturated K S) (FP.greatest F) := by
   let C := saturated K S
   let G : Operator I A := fun X q => S q ∨ₙ K X q
-  have gm : FP.Mono G := fun _ _ h q =>
-    BI.or_elim BI.or_intro_l (BI.or_right (k.mono h q))
-  have roll : FP.Below (G C) C := FP.rollLeast gm
-  have closed : FP.Below (K C) C := fun q => Complete.trans BI.or_intro_r (roll q)
+  have closed : FP.Below (K C) C := rules_le k.mono S
   let D := fun q => C q ∧ₙ F C q
   have pf : FP.Below (G D) D := fun q =>
     BI.or_elim
-      (BI.and_intro (Complete.trans BI.or_intro_l (roll q)) (guarded q))
+      (BI.and_intro (seed_le k.mono S q) (guarded q))
       (BI.and_intro (Complete.trans (k.mono (fun _ => BI.and_elim_l) q) (closed q))
         (k.advance C closed q))
   have paid : FP.Below C D := FP.induct (F := G) pf
@@ -59,18 +48,11 @@ theorem Compatible.sound (k : Compatible F K) (S : I → A)
 
 variable {L : Language} [MaskedUpdate A] (w : World L A)
 
-abbrev knownRule : Operator (Query L A) A :=
-  fun _ q => wp w q.mask q.expr q.post
-abbrev maskRule (L : Language) (A : Type) [BI A] [MaskedUpdate A] :
-    Operator (Query L A) A :=
-  (Fiber.masked A).run Query.mask Query.mask
-
 theorem knownOK : Compatible (stepWP w) (knownRule w) where
   mono := fun _ _ _ _ => Complete.refl
   advance _ h q :=
     Complete.trans (wp_unfold w q.mask q.expr q.post).mp
-      (step_mono w (fun t =>
-        Complete.trans (BI.entails_of_eq (wp_eq w t.mask t.expr t.post).symm) (h t)) q)
+      (step_mono w h q)
 
 theorem maskOK : Compatible (stepWP w) (maskRule L A) where
   mono := fun _ _ h q => MaskedUpdate.mono (h q)

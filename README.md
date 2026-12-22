@@ -2,7 +2,7 @@
 
 Noel is a Lean separation logic for verifying higher-order concurrent programs without a later modality in client proofs. Its [open small-step semantics](Noel/Program/WP.lean) gives **WP for safety** and **TWP for strong termination**. [Carol](docs/Carol.md) uses the proof mode from [Iris-Lean](https://github.com/leanprover-community/iris-lean).
 
-**[Writing specifications](docs/Carol.md)** · [Design and effort](docs/DesignAndEffort.md) · [Modularity experiments](docs/Modularity.md) · [Concurrent job slot](docs/Once.md) · [Modular library design](docs/ModularLibraries.md) · [Fibered semantics](docs/Fibered.md) · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
+**[Noel and Iris side by side](docs/Interface.md)** · **[Writing specifications](docs/Carol.md)** · [Design and effort](docs/DesignAndEffort.md) · [Modularity experiments](docs/Modularity.md) · [Concurrent job slot](docs/Once.md) · [Modular library design](docs/ModularLibraries.md) · [Fiber toolkit](docs/Fibered.md) · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
 
 > [!NOTE]
 > This mechanization includes 0 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, sequence, frame, wand and bind rules are checked, as are the concrete physical and lock protocol steps, the recursive closure and soundness theorems, both safety and strong-termination adequacy, and the closed recursive and concurrent examples.
@@ -92,7 +92,7 @@ The first build fetches dependencies. The default Lake targets build the library
 | Question | Start here |
 |---|---|
 | How does this compare with Iris and Rattle? | [Trade-offs](docs/Design.md#comparison-with-iris) and [source map](docs/Design.md#15-source-map) |
-| How is Fiber used by the logic? | [Indexed updates](docs/Fibered.md#indexed-updates), [fixed points](docs/Fibered.md#indexed-fixed-points) and [WP lifting](docs/Fibered.md#wp-lifting) |
+| How do the rules generalize to parameters? | [Varying masks](docs/Fibered.md#indexed-updates), [fixed points](docs/Fibered.md#indexed-fixed-points) and [WP lifting](docs/Fibered.md#wp-lifting) |
 | How does the fibered model affect clients? | [A parameter-dependent frame and a destructive counterexample](docs/Fibered.md) |
 | Why keep WP open? | [Decision experiment](docs/Design.md#2-decision-experiment) and [WP](Noel/Program/WP.lean) |
 | How can a recursive function call a separately proved library? | [The map experiment](docs/Modularity.md#recursive-callbacks-through-a-separate-map-library) |
@@ -100,13 +100,13 @@ The first build fetches dependencies. The default Lake targets build the library
 | What can a shared cell store? | [Stored callbacks](docs/Design.md#4-stored-callbacks) and [formula codes](Noel/Vault/Representation.lean) |
 | What is actually checked? | [Proof ledger](docs/ProofStatus.md) and [named checkpoints](scripts/Audit.lean) |
 | How could Noel work in HOL? | [Dependent data, evidence and the HOL4 experiment](docs/HOL.md) |
-| What can move between models or proof stages? | [Transport laws and checked counterexamples](docs/FiberAndLibraries.md) |
+| What can move between models or sets of assumptions? | [Transport laws and checked counterexamples](docs/FiberAndLibraries.md) |
 | How can independent libraries share a model? | [Typed names, formula operations and uniform WP](docs/ModularLibraries.md) |
 | What should contributors work on next? | [Implementation order](docs/Design.md#12-implementation-order) |
 
 ## What a client imports
 
-Open [the local scope](Noel/Carol/Notation.lean) to write contracts as ordinary Lean definitions. A [logic instance](Noel/Carol/Logic.lean) supplies the current world and stage. The [one-cell example](Examples/Cell.lean) proves both return paths. The [native BI](Noel/Core/BI/Base.lean), [predicate families](Noel/Core/Fiber.lean) and [fixed points](Noel/Core/FixedPoint.lean) have no upstream logic dependency. [Carol](Noel/Carol/Bridge.lean) translates them for the proof mode when its scope is open. The rest of the semantic stack reuses Iris-Lean's set and namespace utilities. [The import test](Tests/Boundary.lean) guards this boundary.
+Open [the local scope](Noel/Carol/Notation.lean) to write contracts as ordinary Lean definitions. A [logic instance](Noel/Carol/Logic.lean) supplies the current world and any pending specifications. The [one-cell example](Examples/Cell.lean) proves both return paths. The [native BI](Noel/Core/BI/Base.lean), [predicate families](Noel/Core/Fiber.lean) and [fixed points](Noel/Core/FixedPoint.lean) have no upstream logic dependency. [Carol](Noel/Carol/Bridge.lean) translates them for the proof mode when its scope is open. The rest of the semantic stack reuses Iris-Lean's set and namespace utilities. [The import test](Tests/Boundary.lean) guards this boundary.
 
 ## Modules
 
@@ -114,7 +114,7 @@ The [repository map](docs/Design.md#repository-map) links each operation to its 
 
 | Module | Role |
 |---|---|
-| [Core](Noel/Core) | Resources, native BI, predicate families, indexed updates, fixed points and lifting |
+| [Core](Noel/Core) | Resources, native BI, predicate families, updates, fixed points and framing |
 | [Ghost](Noel/Ghost) | One resource signature for ownership, transport and saved predicates |
 | [Vault](Noel/Vault) | Interpreted storage, the invariant table and assertion-level access |
 | [Program](Noel/Program) | The language interface, open WP, rules and concurrent adequacy |

@@ -20,19 +20,18 @@ example (k : FP.Kind) (F : Γ → (I → A) → I → A) (f : Δ → Γ) :
       fun z => FP.solve k ((F ∘ f) z.1) z.2 := rfl
 
 variable {L : Language} [MaskedUpdate A] (w : World L A)
-variable (s : Γ → Stage w) (E : Γ → CoPset) (e : Γ → L.Expr)
+variable (s : Γ → Hypotheses w) (E : Γ → CoPset) (e : Γ → L.Expr)
 variable (P Q : Pred (Γ × L.Val) A)
 
 theorem select (f : Δ → Γ) :
-    pull f (fun x => (s x).run (E x) (e x) (fun v => P (x,v))) =
-      fun y => (s (f y)).run (E (f y)) (e (f y)) (fun v => P (f y,v)) :=
-  (Stage.lifting w).subst f (fun x => (s x,E x,e x)) P
+    pull f (fun x => (s x).judges (E x) (e x) (fun v => P (x,v))) =
+      fun y => (s (f y)).judges (E (f y)) (e (f y)) (fun v => P (f y,v)) :=
+  Frame.subst (fun x => (s x).judges (E x) (e x)) f P
 
 theorem linear (R : Γ → A) (h : ∀ x v, P (x,v) ∗ₙ R x ⊢ₙ Q (x,v)) :
-    (fun x => (s x).run (E x) (e x) (fun v => P (x,v))) ∗ₙ R ⊢ₙ
-      fun x => (s x).run (E x) (e x) (fun v => Q (x,v)) :=
-  (Stage.lifting w).transport (fun x => (s x,E x,e x)) (P := P) (Q := Q) (R := R)
-    (fun z => h z.1 z.2)
+    (fun x => (s x).judges (E x) (e x) (fun v => P (x,v))) ∗ₙ R ⊢ₙ
+      fun x => (s x).judges (E x) (e x) (fun v => Q (x,v)) :=
+  fun x => (s x).transport (h x)
 
 end Ordinary
 
@@ -81,15 +80,15 @@ theorem noProjection :
 
 end Resources
 
-section Stages
+section Contexts
 open Uniformity Cell Vault
 /-- The forward rule for completed WPs cannot be used in the argument
 of a wand. Such a rule would export an unchecked recursive assumption. -/
 theorem noNegative :
     letI := (Vault.model Memory).updates
     let w := Cell.model emptyCode
-    ¬ (∀ (σ : Stage w) (R : PropM),
-      (wp w ⊤ (.ret 0) absurdPost -∗ₙ R) ⊢ₙ σ.run ⊤ (.ret 0) absurdPost -∗ₙ R) := by
+    ¬ (∀ (σ : Hypotheses w) (R : PropM),
+      (wp w ⊤ (.ret 0) absurdPost -∗ₙ R) ⊢ₙ σ.judges ⊤ (.ret 0) absurdPost -∗ₙ R) := by
   letI := (Vault.model Memory).updates
   intro w h
   apply noExport
@@ -97,5 +96,5 @@ theorem noNegative :
   exact Complete.trans BI.emp_sep.mpr
     (BI.wand_elim (Complete.trans (BI.wand_intro BI.emp_sep.mp) (h σ _)))
 
-end Stages
+end Contexts
 end Noel.Tests.LibraryFiber

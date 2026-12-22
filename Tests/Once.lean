@@ -8,11 +8,10 @@ open scoped Carol.Local
 variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.Affine A]
 variable {ρ : Code} {w : World (lang ρ) A} (b : Slot w) (Φ : Nat → Nat → A)
 
-/- Clients can mention the offer in a closed contract with no Ambient binder. -/
+/- Clients can mention the offer in a closed contract without repeating the world selection. -/
 example (k : b.Key) (f n : Nat) :
     letI := Local.ofWorld w
     b.shared k f ∗ offer (b.names k) f Φ ⊢ WP (tryRun f n) { r => outcome b k (Φ n) r } := by
-  letI := inWorld w
   exact tryRun_spec b Φ k f n
 
 open Lean Elab Tactic in

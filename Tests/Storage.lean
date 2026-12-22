@@ -48,7 +48,7 @@ example [m : Model] [Ghost.InG resources Ticket Memory] [Ghost.InG resources Pay
   wp_library
   intro f
   iintro #HL
-  have closed := (letI := inWorld (world p.code); invoke code f)
+  have closed := (letI := Local.closed (world p.code); invoke code f)
   fail_if_success wp_apply closed using [] as v H
   wp_apply (invoke code f) using [] as v H
   iexact H

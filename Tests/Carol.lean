@@ -12,7 +12,7 @@ theorem returns (E : CoPset) (x : Val) :
   wp_ret
   iexact Hx
 
-/-- Test the ordinary frame rule directly, independently of staged sequencing. -/
+/-- Test the ordinary frame rule directly, independently of sequencing under hypotheses. -/
 theorem framed (e : Expr) (R : Local.Assertion) :
     letI := ofWorld c.world
     WP e { v => P v } ∗ R ⊢ WP e { v => P v ∗ R } := by

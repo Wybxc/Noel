@@ -10,7 +10,7 @@ import Tests.Indexed
 import Tests.Updates
 import Tests.Lifting
 import Tests.Indirection
-import Tests.Stage
+import Tests.Hypotheses
 import Tests.Storage
 import Tests.Modularity
 import Tests.Modularity.Reorder

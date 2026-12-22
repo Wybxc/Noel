@@ -32,7 +32,7 @@ theorem register : uniform => ∀ f : Expr,
 def withLock (tag : Nat) (f : Expr) : Expr :=
   .seq (.call tag 0) fun _ => .seq f fun _ => .store 0
 
-/-- Acquire and release use completed contracts. Hf belongs to the caller's stage. -/
+/-- Acquire and release use completed contracts. Hf uses the caller's assumptions. -/
 theorem invoke (code : p.code tag 0 = some (spin tag)) :
     uniform => ∀ f : Expr,
       isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by

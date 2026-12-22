@@ -13,7 +13,7 @@ private partial def program? (t : Expr) : MetaM (Option (Expr × Expr)) := do
   if t.isAppOfArity ``Local.safety 4 || t.isAppOfArity ``Local.total 4 then
     return some (mkApp (mkConst ``Local.Logic.lang) args[0]!, args[2]!)
   if t.isAppOfArity ``Noel.wp 8 || t.isAppOfArity ``Noel.twp 8 ||
-      t.isAppOfArity ``Canon.Stage.run 9 then
+      t.isAppOfArity ``Canon.Hypotheses.judges 9 then
     return some (args[0]!, args[args.size - 2]!)
   let some t' ← withReducible <| unfoldDefinition? t | return none
   withIncRecDepth <| program? t'
@@ -46,7 +46,7 @@ elab "carol_focus " useSpec:tactic : tactic => withMainContext do
   let alts ← path.reverse.mapM fun frame => do
     let pf ← Term.exprToSyntax frame
     `(tactic| (first | (iapply (wp_focus _ $pf); $useSpec)
-                     | (iapply (Canon.Stage.focus _ $pf); $useSpec)
+                     | (iapply (Canon.Hypotheses.focus _ $pf); $useSpec)
                      | (iapply (twp_focus _ $pf); $useSpec)))
   evalTactic (← `(tactic| first $[| $alts:tactic]*))
 

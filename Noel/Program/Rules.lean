@@ -1,3 +1,4 @@
+import Noel.Core.Frame
 import Noel.Program.WP
 import Noel.Program.Context
 
@@ -16,11 +17,11 @@ theorem wp_return (v : L.Val) :
 
 theorem wp_post_frame {R : A} (k : ∀ v, P v ∗ₙ R ⊢ₙ Q v) :
     wp w E e P ∗ₙ R ⊢ₙ wp w E e Q :=
-  (programLift .nu L A).eval_transport ⟨w,E,e⟩ k
+  FP.carriesGreatest (step_mono w) (step_post_frame w) (.change k)
 
 theorem twp_post_frame {R : A} (k : ∀ v, P v ∗ₙ R ⊢ₙ Q v) :
     twp w E e P ∗ₙ R ⊢ₙ twp w E e Q :=
-  (programLift .mu L A).eval_transport ⟨w,E,e⟩ k
+  FP.carriesLeast (step_mono w) (step_post_frame w) (.change k)
 
 /-- Postcondition transformation with one linear continuation. -/
 theorem wp_wand :
@@ -37,7 +38,7 @@ private theorem shift_all {E F : CoPset} {ι : Sort _} (G : ι → A) :
 
 theorem absorb_stepWP (X : Family L A) (q : Query L A) :
     shift q.mask q.mask (stepWP w X q) ⊢ₙ stepWP w X q := by
-  rw [stepWP_eq]
+  rw [stepWP]
   cases L.toVal q.expr with
   | some v => exact MaskedUpdate.trans
   | none =>
@@ -56,10 +57,8 @@ theorem absorb_stepWP (X : Family L A) (q : Query L A) :
       refine Complete.trans (MaskedUpdate.mono (BI.wand_elim Complete.refl)) ?_
       exact MaskedUpdate.trans
 
-/-- Operational sequencing in each context. Only a certified evaluation context
-may plug the hole. The inner evaluation is the point of the continuation lifting. -/
-private theorem wp_bind_core {E : CoPset} {e : L.Expr} {Q : L.Val → A}
-    {K : L.Expr → L.Expr} (h : L.IsCtx K) :
+/-- Sequencing through a certified evaluation context preserves partial correctness. -/
+theorem wp_bind {K : L.Expr → L.Expr} (h : L.IsCtx K) :
     wp w E e (fun v => wp w E (K (L.ofVal v)) Q) ⊢ₙ wp w E (K e) Q := by
   let X : Family L A := FP.greatest (stepWP w)
   let P : L.Val → A := fun v => X ⟨E, K (L.ofVal v), Q⟩
@@ -99,7 +98,7 @@ private theorem wp_bind_core {E : CoPset} {e : L.Expr} {Q : L.Val → A}
           have hsrc : X ⟨E, L.ofVal v, P⟩ ⊢ₙ
               shift E E (X ⟨E, K (L.ofVal v), Q⟩) := by
             refine Complete.trans (FP.unfoldGreatest (step_mono w) ⟨E, L.ofVal v, P⟩).mp ?_
-            rw [stepWP_eq]
+            rw [stepWP]
             simp only [L.to_of]
             exact Complete.refl
           refine Complete.trans hsrc ?_
@@ -109,7 +108,7 @@ private theorem wp_bind_core {E : CoPset} {e : L.Expr} {Q : L.Val → A}
       | none =>
           have hn : L.toVal a = none := hv
           refine Complete.trans (FP.unfoldGreatest (step_mono w) ⟨E, a, P⟩).mp ?_
-          rw [stepWP_eq, stepWP_eq]
+          rw [stepWP, stepWP]
           simp only [hn, h.nonvalue hn]
           let Src : L.State → A := fun s =>
             Connectives.pure (L.Reducible a s) ∧ₙ
@@ -156,15 +155,9 @@ private theorem wp_bind_core {E : CoPset} {e : L.Expr} {Q : L.Val → A}
   have hYX : FP.Below Y X := FP.coinduct (F := stepWP w) hY
   have h0 : X ⟨E, e, P⟩ ⊢ₙ Y ⟨E, K e, Q⟩ := hXtoYspec e
   have h1 : Y ⟨E, K e, Q⟩ ⊢ₙ X ⟨E, K e, Q⟩ := hYX ⟨E, K e, Q⟩
-  have hP : (fun v => wp w E (K (L.ofVal v)) Q) = P := by
-    funext v
-    exact wp_eq w E (K (L.ofVal v)) Q
-  rw [hP, wp_eq w E e P, wp_eq w E (K e) Q]
-  change X ⟨E, e, P⟩ ⊢ₙ X ⟨E, K e, Q⟩
   exact Complete.trans h0 h1
 
-private theorem twp_bind_core {E : CoPset} {e : L.Expr} {Q : L.Val → A}
-    {K : L.Expr → L.Expr} (h : L.IsCtx K) :
+theorem twp_bind {K : L.Expr → L.Expr} (h : L.IsCtx K) :
     twp w E e (fun v => twp w E (K (L.ofVal v)) Q) ⊢ₙ twp w E (K e) Q := by
   classical
   let T : Family L A := FP.least (stepWP w)
@@ -198,7 +191,7 @@ private theorem twp_bind_core {E : CoPset} {e : L.Expr} {Q : L.Val → A}
         cases hv : L.toVal ex with
         | some v =>
             have hsrc : stepWP w X ⟨E, ex, P⟩ = shift E E (P v) := by
-              rw [stepWP_eq]
+              rw [stepWP]
               simp only [hv]
             rw [hsrc]
             have hex : L.ofVal v = ex := L.of_to hv
@@ -211,7 +204,7 @@ private theorem twp_bind_core {E : CoPset} {e : L.Expr} {Q : L.Val → A}
               (FP.unfoldLeast (step_mono w) ⟨E, K (L.ofVal v), Q⟩).mp
         | none =>
             have hn : L.toVal ex = none := hv
-            rw [stepWP_eq, stepWP_eq]
+            rw [stepWP, stepWP]
             simp only [hn, h.nonvalue hn]
             let Src : L.State → A := fun s =>
               Connectives.pure (L.Reducible ex s) ∧ₙ
@@ -273,85 +266,12 @@ private theorem twp_bind_core {E : CoPset} {e : L.Expr} {Q : L.Val → A}
   have h1 : X ⟨E, e, P⟩ ⊢ₙ T ⟨E, K e, Q⟩ := by
     rw [hXSpec e]
     exact BI.and_elim_r
-  have hP : (fun v => twp w E (K (L.ofVal v)) Q) = P := by
-    funext v
-    exact twp_eq w E (K (L.ofVal v)) Q
-  rw [hP, twp_eq w E e P, twp_eq w E (K e) Q]
-  change T ⟨E, e, P⟩ ⊢ₙ T ⟨E, K e, Q⟩
   exact Complete.trans h0 h1
-
-theorem lift_bind (k : FP.Kind) {Γ : Type} (c : Γ → Computation L A)
-    (K : Γ → L.Expr → L.Expr) (h : ∀ x, L.IsCtx (K x)) (Φ : Fiber.Pred (Γ × L.Val) A) :
-    Fiber.Below ((programLift k L A).run c (fun z =>
-      (programLift k L A).eval { c z.1 with expr := K z.1 (L.ofVal z.2) }
-        (fun v => Φ (z.1,v))))
-      ((programLift k L A).run (fun x => { c x with expr := K x (c x).expr }) Φ) := by
-  intro x
-  let wx : World L A := (c x).world
-  let mx : CoPset := (c x).mask
-  let ex : L.Expr := (c x).expr
-  let Q : L.Val → A := fun v => Φ (x,v)
-  let Pbig : Fiber.Pred (Γ × L.Val) A := fun z =>
-    (programLift k L A).eval { c z.1 with expr := K z.1 (L.ofVal z.2) }
-      (fun v => Φ (z.1,v))
-  have hL := (programLift k L A).point c Pbig x
-  have hR := (programLift k L A).point (fun x => { c x with expr := K x (c x).expr }) Φ x
-  have hEval (q : Computation L A) (R : L.Val → A) :
-      (programLift k L A).eval q R =
-        FP.solve k (stepWP q.world) ⟨q.mask, q.expr, R⟩ :=
-    (equation L A).eval_eq k q R
-  have hInner : (fun v => Pbig (x,v)) =
-      fun v => FP.solve k (stepWP wx) ⟨mx, K x (L.ofVal v), Q⟩ := by
-    funext v
-    dsimp only [Pbig, Q, wx, mx, ex]
-    exact hEval { c x with expr := K x (L.ofVal v) } (fun u => Φ (x,u))
-  have hL' : (programLift k L A).run c Pbig x =
-      FP.solve k (stepWP wx) ⟨mx, ex, fun v => FP.solve k (stepWP wx)
-        ⟨mx, K x (L.ofVal v), Q⟩⟩ := by
-    rw [hL, hInner]
-    dsimp only [wx, mx, ex]
-    exact hEval (c x) (fun v => FP.solve k (stepWP (c x).world)
-      ⟨(c x).mask, K x (L.ofVal v), Q⟩)
-  have hR' : (programLift k L A).run (fun x => { c x with expr := K x (c x).expr }) Φ x =
-      FP.solve k (stepWP wx) ⟨mx, K x ex, Q⟩ := by
-    rw [hR]
-    dsimp only [wx, mx, ex, Q]
-    exact hEval { c x with expr := K x (c x).expr } (fun u => Φ (x,u))
-  rw [hL', hR']
-  cases k with
-  | mu =>
-      let P : L.Val → A := fun v => FP.least (stepWP wx) ⟨mx, K x (L.ofVal v), Q⟩
-      change FP.least (stepWP wx) ⟨mx, ex, P⟩ ⊢ₙ
-        FP.least (stepWP wx) ⟨mx, K x ex, Q⟩
-      rw [← twp_eq wx mx ex P, ← twp_eq wx mx (K x ex) Q]
-      have hP : P = fun v => twp wx mx (K x (L.ofVal v)) Q := by
-        funext v
-        exact (twp_eq wx mx (K x (L.ofVal v)) Q).symm
-      rw [hP]
-      exact twp_bind_core wx (E := mx) (e := ex) (Q := Q) (K := K x) (h x)
-  | nu =>
-      let P : L.Val → A := fun v => FP.greatest (stepWP wx) ⟨mx, K x (L.ofVal v), Q⟩
-      change FP.greatest (stepWP wx) ⟨mx, ex, P⟩ ⊢ₙ
-        FP.greatest (stepWP wx) ⟨mx, K x ex, Q⟩
-      rw [← wp_eq wx mx ex P, ← wp_eq wx mx (K x ex) Q]
-      have hP : P = fun v => wp wx mx (K x (L.ofVal v)) Q := by
-        funext v
-        exact (wp_eq wx mx (K x (L.ofVal v)) Q).symm
-      rw [hP]
-      exact wp_bind_core wx (E := mx) (e := ex) (Q := Q) (K := K x) (h x)
-
-theorem wp_bind {K : L.Expr → L.Expr} (h : L.IsCtx K) :
-    wp w E e (fun v => wp w E (K (L.ofVal v)) Q) ⊢ₙ wp w E (K e) Q :=
-  lift_bind .nu (fun _ : Unit => ⟨w,E,e⟩) (fun _ => K) (fun _ => h) (Fiber.pull Prod.snd Q) ()
-
-theorem twp_bind {K : L.Expr → L.Expr} (h : L.IsCtx K) :
-    twp w E e (fun v => twp w E (K (L.ofVal v)) Q) ⊢ₙ twp w E (K e) Q :=
-  lift_bind .mu (fun _ : Unit => ⟨w,E,e⟩) (fun _ => K) (fun _ => h) (Fiber.pull Prod.snd Q) ()
 
 /-- The same physical step can lead into an ordinary WP or a group closure. -/
 theorem step_pure (X : Family L A) (h : L.PureStep e e') :
     X ⟨E, e', Q⟩ ⊢ₙ stepWP w X ⟨E, e, Q⟩ := by
-  simp only [stepWP_eq, h.nonvalue]
+  simp only [stepWP, h.nonvalue]
   refine BI.all_intro fun s => BI.wand_intro (Complete.trans BI.sep_symm ?_)
   refine Complete.trans (reserve (LawfulSet.empty_subset (s := E))) (MaskedUpdate.mono ?_)
   refine BI.and_intro (BI.pure_intro ⟨_, _, _, h.progress s⟩) ?_
@@ -362,7 +282,6 @@ theorem step_pure (X : Family L A) (h : L.PureStep e e') :
 
 theorem wp_pure_step (h : L.PureStep e e') :
     wp w E e' Q ⊢ₙ wp w E e Q := by
-  rw [wp_eq w E e' Q]
   exact BI.entails_trans (step_pure w (FP.greatest (stepWP w)) h) (wp_unfold w E e Q).mpr
 
 theorem twp_return (v : L.Val) :
@@ -371,7 +290,6 @@ theorem twp_return (v : L.Val) :
 
 theorem twp_pure_step (h : L.PureStep e e') :
     twp w E e' Q ⊢ₙ twp w E e Q := by
-  rw [twp_eq w E e' Q]
   exact Complete.trans (step_pure w (FP.least (stepWP w)) h) (twp_unfold w E e Q).mpr
 
 /-- The entire child WP is transferred to the new thread at the full mask.
@@ -379,8 +297,7 @@ The parent learns only the immediate return value of the spawn instruction. -/
 theorem wp_fork {child : L.Expr} {v : L.Val} (h : L.ForkStep e child v) :
     wp w ⊤ child w.forkPost ⊢ₙ wp w E e (fun r => Connectives.pure (r = v)) := by
   refine Complete.trans ?_ (wp_unfold w E e (fun r => Connectives.pure (r = v))).mpr
-  rw [wp_eq w ⊤ child w.forkPost]
-  simp only [stepWP_eq, h.nonvalue]
+  simp only [stepWP, h.nonvalue]
   refine BI.all_intro fun s => BI.wand_intro (Complete.trans BI.sep_symm ?_)
   refine Complete.trans (reserve (LawfulSet.empty_subset (s := E))) (MaskedUpdate.mono ?_)
   refine BI.and_intro (BI.pure_intro ⟨L.ofVal v, s, [child], h.progress s⟩) ?_
@@ -392,7 +309,6 @@ theorem wp_fork {child : L.Expr} {v : L.Val} (h : L.ForkStep e child v) :
   subst fs
   have hVal : (emp : A) ⊢ₙ
       FP.greatest (stepWP w) ⟨E, L.ofVal v, fun r => Connectives.pure (r = v)⟩ := by
-    rw [← wp_eq w E (L.ofVal v) (fun r => Connectives.pure (r = v))]
     refine Complete.trans (BI.pure_intro (p := v = v) rfl) ?_
     refine Complete.trans (MaskedUpdate.intro (E := E)
       (P := Connectives.pure (v = v))) ?_
@@ -433,7 +349,6 @@ private theorem shift_pull {A0 B C : CoPset} {P R : A} :
 
 /-- Same-mask absorption. -/
 theorem fupd_wp : shift E E (wp w E e Q) ⊢ₙ wp w E e Q := by
-  rw [wp_eq]
   let q : Query L A := ⟨E, e, Q⟩
   change shift E E (FP.greatest (stepWP w) q) ⊢ₙ FP.greatest (stepWP w) q
   refine Complete.trans ?_ (FP.unfoldGreatest (step_mono w) q).mpr
@@ -445,12 +360,11 @@ theorem wp_atomic {E' : CoPset} (h : L.Atomic e) :
     shift E E' (wp w E' e (fun v => shift E' E (Q v))) ⊢ₙ wp w E e Q := by
   let X : Family L A := FP.greatest (stepWP w)
   let Q' : L.Val → A := fun v => shift E' E (Q v)
-  rw [wp_eq w E e Q, wp_eq w E' e Q']
   change shift E E' (X ⟨E', e, Q'⟩) ⊢ₙ X ⟨E, e, Q⟩
   refine Complete.trans ?_ (FP.unfoldGreatest (step_mono w) ⟨E, e, Q⟩).mpr
   refine Complete.trans
     (MaskedUpdate.mono (FP.unfoldGreatest (step_mono w) ⟨E', e, Q'⟩).mp) ?_
-  simp only [stepWP_eq, h.nonvalue]
+  simp only [stepWP, h.nonvalue]
   let R' : L.State → A := fun s =>
     Connectives.pure (L.Reducible e s) ∧ₙ
         all fun e' => all fun s' => all fun fs =>
@@ -497,12 +411,8 @@ theorem wp_atomic {E' : CoPset} (h : L.Atomic e) :
     have he : L.ofVal v = e' := L.of_to hv
     subst e'
     have hX' : X ⟨E', L.ofVal v, Q'⟩ ⊢ₙ shift E' E (Q v) := by
-      change FP.greatest (stepWP w) ⟨E', L.ofVal v, Q'⟩ ⊢ₙ shift E' E (Q v)
-      rw [← wp_eq w E' (L.ofVal v) Q']
       exact Complete.trans (wp_value w E' v Q').mp MaskedUpdate.trans
     have hX : shift E E (Q v) ⊢ₙ X ⟨E, L.ofVal v, Q⟩ := by
-      change shift E E (Q v) ⊢ₙ FP.greatest (stepWP w) ⟨E, L.ofVal v, Q⟩
-      rw [← wp_eq w E (L.ofVal v) Q]
       exact (wp_value w E v Q).mpr
     have hQev : Q v ⊢ₙ X ⟨E, L.ofVal v, Q⟩ :=
       Complete.trans (MaskedUpdate.intro (E := E) (P := Q v)) hX
@@ -538,18 +448,11 @@ theorem twp_frame (R : A) :
   twp_post_frame w fun _ => Complete.refl
 
 theorem twp_frame_core : Frame.core (twp w E e) = twp w E e :=
-  (programLift .mu L A).core ⟨w,E,e⟩
+  (Frame.fixed_iff _).mpr (fun _ R => twp_frame w R)
 
 /-- No second WP or frame quantifier is needed once the ordinary frame rule holds. -/
 theorem wp_frame_core : Frame.core (wp w E e) = wp w E e :=
-  (programLift .nu L A).core ⟨w,E,e⟩
-
-open scoped Noel.Fiber in
-theorem wp_contextual_frame {Γ : Type} (m : Γ → CoPset) (a : Γ → L.Expr)
-    (Φ : Fiber.Pred (Γ × L.Val) A) (R : Fiber.Pred Γ A) :
-    Fiber.Below (contextual w m a Φ ∗ₙ R)
-      (contextual w m a (Φ ∗ₙ Fiber.pull Prod.fst R)) :=
-  (programLift .nu L A).frame (fun x => ⟨w,m x,a x⟩) Φ R
+  (Frame.fixed_iff _).mpr (fun _ R => wp_frame w R)
 
 theorem wp_cut {K : L.Expr → L.Expr} (h : L.IsCtx K) :
     wp w E e P ∗ₙ (all fun v => P v -∗ₙ wp w E (K (L.ofVal v)) Q) ⊢ₙ wp w E (K e) Q :=

@@ -80,10 +80,10 @@ section
 variable [c : Logic] (P R : Assertion) (e : Expr) (E F : CoPset)
 
 /-- The innermost interpretation is used by a named higher-order contract. -/
-example (t : Canon.Stage c.world) (f : Val → Expr) (P : Val → Assertion) (x : Val) :
-    letI := ofStage t
+example (t : Canon.Hypotheses c.world) (f : Val → Expr) (P : Val → Assertion) (x : Val) :
+    letI := ofWorld c.world t
     (Examples.Preserves f P : Assertion) ∗ P x ⊢ WP (f x) { y => P y } := by
-  letI := ofStage t
+  letI := ofWorld c.world t
   iintro ⟨#H,Hx⟩
   iapply H
   iexact Hx

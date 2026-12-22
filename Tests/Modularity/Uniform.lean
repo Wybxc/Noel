@@ -61,11 +61,11 @@ abbrev badEntries : Unit → Entry (lang emptyCode) PropM :=
 theorem noExport :
     letI := (Vault.model Memory).updates
     let w := Cell.model emptyCode
-    ¬ (∀ σ : Stage w, σ.run ⊤ (.ret 0) absurdPost ⊢ₙ wp w ⊤ (.ret 0) absurdPost) := by
+    ¬ (∀ σ : Hypotheses w, σ.judges ⊤ (.ret 0) absurdPost ⊢ₙ wp w ⊤ (.ret 0) absurdPost) := by
   letI := (Vault.model Memory).updates
   intro w exportAll
   have invalid : Connectives.emp ⊢ₙ wp w ⊤ (.ret 0) absurdPost :=
-    Complete.trans (assumeEntry w badEntries ()) (exportAll (localStage w badEntries))
+    Complete.trans (assumeEntry w badEntries ()) (exportAll (withEntries w badEntries))
   have safe : (lang emptyCode).Safe (.ret 0) 0 (fun _ => False) := by
     apply adequacy (Vault.model Memory) w
     let u : Memory := ⟨.one 0, .unit⟩
@@ -78,12 +78,11 @@ theorem noExport :
 theorem noUnfold :
     letI := (Vault.model Memory).updates
     let w := Cell.model emptyCode
-    ¬ (∀ σ : Stage w, FP.Below (Canon.Stage.interpretation σ) (stepWP w (Canon.Stage.interpretation σ))) := by
+    ¬ (∀ σ : Hypotheses w, FP.Below (Canon.Hypotheses.family σ) (stepWP w (Canon.Hypotheses.family σ))) := by
   letI := (Vault.model Memory).updates
   intro w unfoldAll
   apply noExport
   intro σ
-  rw [wp_eq]
   exact FP.coinduct (unfoldAll σ) ⟨⊤,.ret 0,absurdPost⟩
 
 end Counterexample

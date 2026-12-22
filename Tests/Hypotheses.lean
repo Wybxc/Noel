@@ -1,24 +1,24 @@
 import Noel.Carol.Tactics
 
-namespace Noel.Tests.Stage
+namespace Noel.Tests.Hypotheses
 open Iris.BI Iris.Std Noel.Carol Noel.Canon
 open scoped Carol.Local
 variable {L : Language} {A : Type} [Noel.BI A] [MaskedUpdate A] [Persistence A] [Noel.Affine A]
 variable (w : World L A) (E : CoPset) (e : L.Expr) (Q : L.Val → A)
 
 /-- A finished theorem can be used in a local proof. -/
-theorem enter (σ : Canon.Stage w) :
-    letI := Local.ofStage σ
+theorem enter (σ : Canon.Hypotheses w) :
+    letI := Local.ofWorld w σ
     (letI := Local.ofWorld w; WP e @ E { v => Q v }) ⊢ WP e @ E { v => Q v } := by
-  letI := Local.ofStage σ
+  letI := Local.ofWorld w σ
   iintro H
   wp_apply H using [] as v Hq
   iexact Hq
 
 /-- The reverse use would export a pending callback. -/
-example (σ : Canon.Stage w) :
+example (σ : Canon.Hypotheses w) :
     letI := Local.ofWorld w
-    (letI := Local.ofStage σ; WP e @ E { v => Q v }) ∗ WP e @ E { v => Q v } ⊢
+    (letI := Local.ofWorld w σ; WP e @ E { v => Q v }) ∗ WP e @ E { v => Q v } ⊢
       WP e @ E { v => Q v } := by
   letI := Local.ofWorld w
   iintro ⟨Hlocal,H⟩
@@ -43,4 +43,4 @@ example [L.HasSeq] (k : L.Val → L.Expr) :
   wp_apply H using [] as v Hq
   iexact Hq
 
-end Noel.Tests.Stage
+end Noel.Tests.Hypotheses

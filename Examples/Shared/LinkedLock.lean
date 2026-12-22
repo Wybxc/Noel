@@ -11,9 +11,6 @@ section
 variable [m : Model] [InG resources Ticket Memory] [InG resources Payload Memory]
 variable [p : Program] {tag : Nat}
 
-/-- Both threads use the same completed contracts in this linked program. -/
-local instance : Ambient (world p.code) := inWorld (world p.code)
-
 def race (tag : Nat) (f : Expr) : Expr :=
   .seq (.fork (withLock tag f)) fun _ => withLock tag f
 

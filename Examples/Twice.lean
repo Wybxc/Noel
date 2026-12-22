@@ -12,7 +12,7 @@ abbrev Preserves (f : Val → Expr) (P : Val → Local.Assertion) : Local.Assert
 
 variable (f : Val → Expr) (P : Val → Local.Assertion) [c.lang.HasSeq]
 
-/-- The ordinary client uses the proved bind rule through Stage.focus. -/
+/-- The ordinary client uses the proved bind rule through Hypotheses.focus. -/
 theorem twice (x : Val) :
     Preserves f P ∗ P x ⊢ WP (f (f x)) { y => P y } := by
   iintro ⟨#Hf, Hx⟩

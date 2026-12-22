@@ -25,27 +25,27 @@ abbrev Callback [c : Local.Logic] (f : Local.Val → Local.Expr)
 
 variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 
-/-- The provider can be used in any stage. Both calls use that stage. -/
+/-- Both calls use the same hypotheses, including in a recursive proof. -/
 abbrev MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
   uniform w => ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
     Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
 ```
 
-[Canon.Stage](../Noel/Canon/Stage.lean) has two instantiations of this single rule. At `closed` the claim reduces to ordinary WP. At `under S` the claim is membership in the least closure `sat w S`. A provider uses return, certified steps, completed specifications and linear sequencing in either case. In a local cut, the main residual is plugged back into the evaluation context. A single continuation is retained. The local closure already contains this layer.
+[The program judgment](../Noel/Canon/Hypotheses.lean) accepts pending specifications. With no assumptions the claim reduces to ordinary WP. With assumptions `S` the claim is membership in the least closure `sat w S`. The [empty closure theorem](../Noel/Canon/Soundness.lean) identifies the two descriptions when `S` is false. A single proof of each rule covers return, certified steps, completed specifications and linear sequencing. In a local cut the main residual is plugged back into the evaluation context. A single continuation is retained.
 
 [The provider](../Examples/Map/Provider.lean) recurses on the list spine. Its two `wp_apply` calls transfer the same resource through the head and the tail. The first call returns the resource required by the second. Carol frames persistent premises from the intuitionistic context and splits off only the named spatial arguments.
 
-[The client](../Examples/Map/Client.lean) imports the interface alone. Its proof is parametric in the code of `map`. It specializes the theorem to the identity function and uses `List.map_id`. No induction on the recursive tree is involved. `Carol.recursive_spec` checks the physical entry step, supplies a reusable callback contract with the original spatial precondition and discharges the entire group through `wp_group`. [Linking](../Examples/Map.lean) supplies the concrete traversal theorem. An ordinary caller sees no stage parameter.
+[The client](../Examples/Map/Client.lean) imports the interface alone. Its proof is parametric in the code of `map`. It specializes the theorem to the identity function and uses `List.map_id`. No induction on the recursive tree is involved. `Carol.recursive_spec` checks the physical entry step, supplies a reusable callback contract with the original spatial precondition and discharges the entire group through `wp_group`. [Linking](../Examples/Map.lean) supplies the concrete traversal theorem. An ordinary caller does not supply the hypotheses.
 
 ### Why the extra quantifier matters
 
-Every seed belongs to its own closure, even a seed promising safety for an unimplemented call. Only the group theorem checks that the seed makes real progress. There is no conversion from an arbitrary local claim to a completed WP. The [stage tests](../Tests/Stage.lean) apply a completed specification in a local proof and reject the reverse call. The [counterexamples](../Tests/Modularity/Uniform.lean) prove that unrestricted export and unfolding would each contradict adequacy.
+Every seed belongs to its own closure, even a seed promising safety for an unimplemented call. Only the group theorem checks that the seed makes real progress. There is no conversion from an arbitrary local claim to a completed WP. The [scope tests](../Tests/Hypotheses.lean) apply a completed specification in a local proof and reject the reverse call. The [counterexamples](../Tests/Modularity/Uniform.lean) prove that unrestricted export and unfolding would each contradict adequacy.
 
-A pre-existing opaque library exposing only an ordinary WP theorem cannot be used with an unfinished callback on that evidence alone. Its provider must export the uniform theorem once. Completed WP facts can enter either stage by `Stage.known`. This design concerns partial correctness. Recursive total specifications need a separate decreasing argument.
+A pre-existing opaque library exposing only an ordinary WP theorem cannot be used with an unfinished callback on that evidence alone. Its provider must export the uniform theorem once. Completed WP facts can enter any proof by `Hypotheses.known`. This design concerns partial correctness. Recursive total specifications need a separate decreasing argument.
 
 ### Proof status
 
-The stage definitions, callback packaging and abstract body of `copy` are checked. Sequencing in the closed case uses the proved bind rule. Export uses [Canon soundness](../Noel/Canon/Soundness.lean). See the [proof ledger](ProofStatus.md).
+The callback packaging, abstract body of `copy`, continuation rule and [Canon soundness](../Noel/Canon/Soundness.lean) are checked. See the [proof ledger](ProofStatus.md).
 
 ## A spin lock with an abstract payload
 
@@ -87,7 +87,7 @@ The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spe
 
 ### Passing a local callback through storage
 
-[The lock client](../Examples/Lock.lean) packages `dataWord ∗ □ { dataWord } f { dataWord }` with `register f`. Both `register` and `invoke` are uniform. The callback stays at the caller's stage across storage and retrieval.
+[The lock client](../Examples/Lock.lean) packages `dataWord ∗ □ { dataWord } f { dataWord }` with `register f`. Both `register` and `invoke` are uniform. The callback keeps the caller's assumptions across storage and retrieval.
 
 ```lean
 theorem invoke (code : p.code tag 0 = some (spin tag)) :
@@ -103,17 +103,17 @@ theorem invoke (code : p.code tag 0 = some (spin tag)) :
   iexact Hz
 ```
 
-The acquire and release contracts have already been proved. Carol can use them at every stage. During release it unfolds the transparent `payload` to match the ticket, the returned data and the persistent facts. No separate unfolding command is needed.
+The acquire and release contracts have already been proved. Carol can use them under any assumptions. During release it unfolds the transparent `payload` to match the ticket, the returned data and the persistent facts. No separate unfolding command is needed.
 
-[The linked program](../Examples/Shared/LinkedLock.lean) selects `inWorld (world p.code)` once for both threads. [The negative case](../Tests/Storage.lean) specializes `invoke` at that completed interpretation and tries to use it with a local handle. The call fails. Applying `invoke code f` directly at the local stage succeeds. Boxing grants repeatability at the same stage. It cannot establish the callback's progress premise.
+[The linked program](../Examples/Shared/LinkedLock.lean) calls `invoke code f` directly in both threads. [The negative case](../Tests/Storage.lean) deliberately specializes `invoke` to the empty environment and tries to use it with a local handle. The call fails. Applying `invoke code f` directly inside the uniform proof succeeds. Boxing grants repeatability with the same assumptions. It cannot establish the callback's progress premise.
 
-The choice of code has a lifetime. A codec must accept **every** future value satisfying its public `P`. Packing one observed witness of `∃ f, P f` would in general yield only a converter for that particular `f`. Hence there is no blanket lifting of `Storable` through existential quantification. Represented families can still use `repEx`. A replaceable callback cell needs a uniform representation or an explicit protocol justifying changes of descriptor.
+The choice of code has a lifetime. A codec must accept **every** future value satisfying its public `P`. Packing one observed witness of `∃ f, P f` would in general yield only a converter for that particular `f`. Hence there is no blanket lifting of `Storable` through existential quantification. Represented families can still use `storeEx`. A replaceable callback cell needs a uniform representation or an explicit protocol justifying changes of representation.
 
 ### Combining the lock and a recursive callback
 
 [The linked lock](../Examples/Shared/LinkedLock.lean) installs a completed non-tail recursive contract alongside a linear data resource. Its two threads receive the same persistent handle. Each must retrieve the data before invoking the callback. The caller supplies only `dataWord ⊢ WP f { dataWord }`. It has no registration class, syntax tree or recursion parameter to construct. `linked` specializes this contract to a callback at a second physical address. Its `Safe` conclusion requires progress for every thread. The pure result is intentionally unconstrained.
 
-[The tactic regressions](../Tests/Stage.lean) also check a contract about an entire sequence, a pure result, empty preconditions and one-way import of a completed WP into a stage. `wp_apply` follows the language's evaluation frames from the innermost call outwards. It commits only after proving the precondition at a matching position, so a single contract can cover multiple nested calls. [Search tests](../Tests/Focus.lean) exercise both partial and total goals.
+[The tactic regressions](../Tests/Hypotheses.lean) also check a contract about an entire sequence, a pure result, empty preconditions and one-way import of a completed WP under hypotheses. `wp_apply` follows the language's evaluation frames from the innermost call outwards. It commits only after proving the precondition at a matching position, so a single contract can cover multiple nested calls. [Search tests](../Tests/Focus.lean) exercise both partial and total goals.
 
 ## A recursive pointer stored in a reference
 
@@ -122,7 +122,7 @@ The choice of code has a lifetime. A codec must accept **every** future value sa
 The reference is private after the initial store. Its invariant is `inv ns (∃ g, pt g ∗ ⌜g = f⌝)`. The private predicate `loaded f g` pairs `g = f` with the reference handle. It can itself be installed in an invariant.
 
 1. `fetch` opens the invariant for one physical load and restores it before returning the equality.
-2. `checkBody` takes cases on the argument. At a successor it calls `fetch`, rewrites the loaded address and consumes the local callback assumption. Carol lifts the ordinary `fetch` contract into the current stage automatically.
+2. `checkBody` takes cases on the argument. At a successor it calls `fetch`, rewrites the loaded address and consumes the local callback assumption. Carol lifts the ordinary `fetch` contract into the current proof automatically.
 3. `call` checks all physical entry equations and closes the family through `Canon.recursive`. Only then does `realize` derive the reusable semantic contract `ReturnsZero g` from that private predicate.
 4. `loadCallback` combines a fresh load and realization. The [separately compiled client](../Examples/Landin/Interface.lean) assumes only `WP Expr.load { f => ReturnsZero f }`. It cannot refer to the descriptor, the implementation or the local induction hypothesis.
 5. `run` connects a physical store, logical installation and that client. `linked` starts from compatible authority and fragment at `s`, supplies an actual code table and concludes `Safe` via the [shared initialization rule](../Examples/Shared/Machine.lean).

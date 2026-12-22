@@ -21,10 +21,7 @@ def wsat : Assertion R :=
 def pool (E : CoPset) : Assertion R :=
   (S.wsat ∗ₙ S.masks.en E)
 
-/-- The concrete update is constructed in every fiber before closing it. -/
-def indexed : Fiber.Update CoPset (Assertion R) := Fiber.Update.world S.pool
-
-def shift (E F : CoPset) (P : Assertion R) : Assertion R := S.indexed.eval E F P
+def shift (E F : CoPset) (P : Assertion R) : Assertion R := worldShift S.pool E F P
 
 theorem shift_eq (E F : CoPset) (P : Assertion R) :
     S.shift E F P = (S.pool E -∗ₙ BasicUpdate.upd (S.pool F ∗ₙ P)) := rfl
@@ -74,17 +71,10 @@ theorem extendMask {E F D : CoPset} {P : Assertion R} (h : E ## D) :
 @[instance_reducible] def updates : MaskedUpdate (Assertion R) where
   shift := S.shift
   subset := S.restrictMask
-  mono := S.indexed.eval_mono
-  trans := S.indexed.eval_trans
+  mono := worldShift.mono S.pool
+  trans := worldShift.trans S.pool
   mask_frame_right_strong := S.extendMask
-  frame_right := S.indexed.eval_frame
-
-/-- The closed class used by clients recovers the native indexed update. -/
-theorem indexed_eq {Γ : Type} (E F : Γ → CoPset) (P : Fiber.Pred Γ (Assertion R)) :
-    letI := S.updates
-    (Fiber.masked (Assertion R)).run E F P = S.indexed.run E F P := by
-  letI := S.updates
-  exact funext fun x => (S.indexed.point E F P x).symm
+  frame_right := worldShift.frame_right S.pool
 
 private theorem foldr_sep_perm {A X : Type} [BI A] (f : X → A) {l₁ l₂ : List X}
     (h : l₁.Perm l₂) :
@@ -720,7 +710,7 @@ theorem token_persistent (ok : S.Valid) (N : Namespace) (c : K) :
 theorem install (ok : S.Valid) (E : CoPset) (N : Namespace) (c : K) :
     S.denote c ⊢ₙ S.shift E E (box (S.token N c)) :=
   Complete.trans (S.alloc_code ok E N c)
-    (S.indexed.eval_mono (S.token_persistent ok N c))
+    (worldShift.mono S.pool (S.token_persistent ok N c))
 
 end Store
 

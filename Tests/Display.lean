@@ -132,7 +132,7 @@ example : (TOTAL { R } e { R }) ∗ R ⊢ TWP e { R } := by
 end CarolTests
 
 namespace CarolTests.Nested
-variable [c : Logic] (σ : Canon.Stage c.world) (e : Expr) (P : Assertion)
+variable [c : Logic] (σ : Canon.Hypotheses c.world) (e : Expr) (P : Assertion)
 /--
 info:
 ∗H :
@@ -143,9 +143,9 @@ letI := ofWorld Logic.world;
 -/
 #guard_msgs in
 example :
-    letI := ofStage σ
+    letI := ofWorld c.world σ
     (letI := ofWorld c.world; { P } e { P }) ∗ P ⊢ WP e { P } := by
-  letI := ofStage σ
+  letI := ofWorld c.world σ
   iintro ⟨H,HP⟩
   show_goal
   wp_apply H using [HP] as v Hr

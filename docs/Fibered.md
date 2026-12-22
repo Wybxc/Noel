@@ -1,8 +1,8 @@
-# Fibered separation logic in Noel
+# Fiber as a mathematical toolkit
 
 Consider a callback whose input is `x` and whose result is `v`. Its caller owns a resource `R x` that the callback should leave untouched. When the callback returns, the proof can use both `Φ x v` and the original `R x`. The frame can depend on the input. It cannot be chosen retroactively after learning `v`.
 
-This is the concrete problem that the indexed semantics solves. The [client](../Examples/Twice.lean) still uses an ordinary Lean function and `iframe`. A library author never supplies a category, a fibration or a proof that substitution is functorial.
+The user writes an ordinary Lean function and calls `iframe`, as in [the callback proof](../Examples/Twice.lean). The distinction between input and result gives a useful check on the type of the frame. The program rules themselves can be proved at a single input.
 
 [Fiber and modular libraries](FiberAndLibraries.md) tests what survives changes of ghost resources, operation signatures and recursive assumptions.
 
@@ -19,9 +19,9 @@ Li, Doenges and Azevedo de Amorim describe bunched fibrations, their relation to
 | Equality | `equalF`, the left adjoint of pullback along duplication | `equal_adj` and `equal_bc` |
 | Generic predicate | `id : A → A` | `classify` identifies its unique classifying map |
 | Framing | `Frame.core` and `Frame.Strong` | `refines`, `strong`, `universal`, `fixed_iff` and `idempotent` |
-| Masked update | `Fiber.Update` over two varying endpoints | `Store.indexed_eq` and `Store.shift_eq` |
+| Masked update | `Fiber.masked` at varying endpoints | `masked_subst`, `masked_frame`, `world_subst` |
 | Indexed recursion | `FP.solve` in the fiber over `Γ × I` | `over_subst` and `over_at` |
-| Open program | `Fiber.Equation.lifting` at either extremum | `lift_value`, `wp_subst` and `wp_contextual_frame` |
+| Program with free parameters | `Frame.inContext` applied to either WP | `lift_value`, `lift_subst`, `lift_frame`, `lift_bind` |
 
 The [implementation](../Noel/Core/Fiber.lean) places pointwise instances under a scope. A function in a client's Lean environment does not become a BI model merely because the client imports Noel. The abstract fixed-point arguments in [Core/FixedPoint](../Noel/Core/FixedPoint.lean) only use a complete order until they need to transport a resource.
 
@@ -45,21 +45,20 @@ For a family of predicate transformers `W x` the contextual form applies `W x` t
 inContext W Φ ∗ R ≤ inContext W (Φ ∗ pull π R)
 ```
 
-[The program theorem](../Noel/Program/Rules.lean) specializes this statement to `W x = wp w (mask x) (expr x)`. The type of `R` forbids dependence on a future return. Physical state changes still require program steps and update laws. Reindexing alone cannot allocate a name or open an invariant.
+[The program theorem](../Noel/Program/Lifting.lean) specializes this statement to `W x = wp w (mask x) (expr x)`. The type of `R` forbids dependence on a future return. Physical state changes still require program steps and update laws. Reindexing alone cannot allocate a name or open an invariant.
 
 ## Indexed updates
 
-[Core/Update](../Noel/Core/Update.lean) takes a world-index type `M` and an assertion type `A`. The endpoints `E F : Γ → M` may vary independently. The update `U.run E F` maps predicates in the current fiber to predicates in that same fiber. Reindexing acts simultaneously on both masks, the updated assertion and its frame.
+[The update on a single assertion](../Noel/Core/Update.lean) is `worldShift pool E F P = pool E -∗ update (pool F ∗ P)`. It needs only a BI with basic updates. [The store](../Noel/Vault/Update.lean) supplies its pool, then proves the two laws specific to masks. [The indexed operation](../Noel/Core/Mask.lean) applies the resulting dictionary at each input.
 
 ```text
-f* (U.run E F P) = U.run (E ∘ f) (F ∘ f) (f* P)
-U.run E F (U.run F G P) ≤ U.run E G P
-U.run E F P ∗ R ≤ U.run E F (P ∗ R)
+masked E F P x = shift (E x) (F x) (P x)
+f* (masked E F P) = masked (E ∘ f) (F ∘ f) (f* P)
+masked E F (masked F G P) ≤ masked E G P
+masked E F P ∗ R ≤ masked E F (P ∗ R)
 ```
 
-A constant mask pair per context would lose information as soon as a Boolean argument selects between the empty and full mask. [The test](../Tests/Updates.lean) swaps those branches, checks the masks differ, and checks restoration after the change of parameter. Substitution along each point `Unit → Γ` proves that every natural update is determined by its closed action. A model implementing the usual `MaskedUpdate A` therefore needs no additional typeclass instance.
-
-The [Vault implementation](../Noel/Vault/Update.lean) constructs the action in the entire fiber first. For a family of pools `pool : M → A` its formula is `E* pool -∗ update (F* pool ∗ P)`. The inner update is the pointwise basic update. The closed action defines `Store.shift`. `Store.indexed_eq` proves that lifting the closed dictionary recovers the original indexed operation. Reservation and extension are the only mask-specific proofs, both using the enabled-token split. This separates the generic update reasoning from the concrete obligations for constructing the pool.
+A constant mask pair would lose information when a Boolean selects between the empty and full masks. [The test](../Tests/Updates.lean) swaps those branches, checks that their masks differ, composes updates with a spatial frame and checks mask restoration. It also relates two calculations. Lifting the concrete store update gives the same result as applying `worldShift` in the family BI with pool `m ↦ pull m pool`. This equality reduces by definition. There is one set of update laws for an implementer to supply.
 
 ## Indexed fixed points
 
@@ -75,23 +74,19 @@ In `FP.over` a parameter `γ` selects an equation over a complete query type `I`
 
 ## WP lifting
 
-The dependency starts with the [abstract order and BI](../Noel/Core/BI/Base.lean). [Fiber](../Noel/Core/Fiber.lean) equips families with that order and BI. [Updates](../Noel/Core/Update.lean) and [fixed points](../Noel/Core/FixedPoint.lean) use it independently. The [lifting](../Noel/Core/Lifting.lean) turns a recursive equation into a predicate transformer. [Program](../Noel/Program/WP.lean) supplies a small-step instance. [Canon](../Noel/Canon/Closure.lean) forms the seed of a group as the direct image of its preconditions along the map from entries to queries. [Boundary tests](../Tests/Boundary.lean) inspect the dependencies of definitions and proofs as well as imports.
+The internal query type is `mask × expression × postcondition`. Recursive calls on this type can change every coordinate. For instance a child thread starts at full mask with the world's fork postcondition. The [step operator](../Noel/Program/Step.lean) quantifies over physical transitions directly. [WP and TWP](../Noel/Program/WP.lean) evaluate its greatest and least fixed points on one query. The [scalar rules](../Noel/Program/Rules.lean) prove both bind simulations, using a certificate that the selected context reflects and preserves steps.
 
-For computations `C` with results in `B`, one indexed lifting has the following interface. The frame `R` lives over the input context, while `P` and `Q` live over the extended context.
+An **external parameter** `x : Γ` can select a different world, mask and expression. Once a computation starts, its parameter stays fixed. [Frame.inContext](../Noel/Core/Frame.lean) suffices for the derived [program lifting](../Noel/Program/Lifting.lean). For either choice of `W = wp` or `W = twp`, define
 
 ```text
-run    (Γ → C) → Pred (Γ × B) A → Pred Γ A
-subst  f* (run c P) = run (c ∘ f) ((f × id)* P)
-linear P ∗ π* R ≤ Q  implies  run c P ∗ R ≤ run c Q
+lift W w E e Φ x = W (w x) (E x) (e x) (fun v => Φ (x,v))
+f* (lift W w E e Φ) = lift W (w ∘ f) (E ∘ f) (e ∘ f) ((f × id)* Φ)
+lift W w E e Φ ∗ R ≤ lift W w E e (Φ ∗ π* R)
 ```
 
-A computation selects a world, mask and expression. An equation supplies the recursive step, an entrance query, monotonicity and preservation of a linear relation on queries. The [one-step operator](../Noel/Program/Step.lean) quantifies over the initial state, residual expression, final state and fork list using `forallF`. Its opening update lives over queries and states. Its restoration update lives over the full transition context. `stepWP_eq` reduces to the original small-step formula by `rfl`.
+[The comparison theorem](../Tests/Modularity/Fiber.lean) shows that solving a global equation over `Γ × Query` would give the same result. That construction also requires a commutation proof to recover a single input. The definition above gives substitution by reduction and bind by applying the scalar rule at `x`. [Dependency checks](../Tests/Boundary.lean) enforce the direction of reuse.
 
-For `c : Γ → C`, solve the equation globally over `Γ × Query`. At `x` enter that solution with the selected mask, expression and `fun v => P (x,v)`. Here `Γ` is an external parameter. The residual expression, mask and postcondition are internal query coordinates and can change in a recursive call. A fork can therefore select the full mask and its own postcondition. Substitution follows from `FP.over_subst` and evaluation at one parameter from `FP.over_at`. Both proofs use change of base for fixed points.
-
-The [experiment](../Tests/Lifting.lean) swaps the two inputs of a family, varying the world, mask, expression and postcondition. Both solutions select the expected mask and result on return. An input-dependent frame is valid. A postcondition that chooses two distinct resources based on a future Boolean result cannot be such a frame.
-
-The public `wp` and `twp` evaluate the single lifting at `Unit`. The equations `wp_eq` and `twp_eq` recover the usual closed fixed points propositionally. Existing specifications and Carol tactics take no context, equation or naturality arguments. Returning gives the same-mask update of the chosen postcondition. Sequencing requires `Language.IsCtx`, since every step of the outer expression needs a matching inner step. [`lift_bind`](../Noel/Program/Rules.lean) proves this operational law for both extrema. The lifting, substitution, return and frame theorems are independent of bind.
+[The experiment](../Tests/Lifting.lean) swaps two inputs, varying the world, mask, expression, evaluation context and postcondition. Both solutions select the expected mask and result on return. An input-dependent frame is valid. A postcondition that chooses two distinct resources based on a future Boolean result cannot be such a frame.
 
 ## Why the frame construction matters
 

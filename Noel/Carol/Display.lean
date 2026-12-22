@@ -78,25 +78,25 @@ private meta def printBody (isTriple isTotal : Bool) : Delab := do
 
 @[scoped delab app.Noel.Carol.Local.triple, scoped delab app.Noel.Carol.Local.totalTriple,
   scoped delab app.Noel.Carol.Local.safety, scoped delab app.Noel.Carol.Local.total,
-  scoped delab app.Noel.Canon.Stage.run, scoped delab app.Noel.wp, scoped delab app.Noel.twp]
+  scoped delab app.Noel.Canon.Hypotheses.judges, scoped delab app.Noel.wp, scoped delab app.Noel.twp]
 meta def printSpec : Delab := do
   let t ← getExpr
   let xs := t.getAppArgs
   guard !(← getPPOption pp.explicit.get)
   let isTriple := t.isAppOf ``triple || t.isAppOf ``totalTriple
   let isTotal := t.isAppOf ``total || t.isAppOf ``totalTriple || t.isAppOf ``twp
-  if t.isAppOf ``Canon.Stage.run then
+  if t.isAppOf ``Canon.Hypotheses.judges then
     let c ← current
     guard (xs.size == 9)
     same xs[2]! (mkApp (mkConst ``Logic.world) c)
-    same xs[5]! (mkApp (mkConst ``Logic.stage) c)
+    same xs[5]! (mkApp (mkConst ``Logic.hypotheses) c)
   else if t.isAppOf ``wp || t.isAppOf ``twp then
     let c ← current
     guard (xs.size == 8)
     same xs[4]! (mkApp (mkConst ``Logic.world) c)
     unless isTotal do
-      let stage := mkApp (mkConst ``Logic.stage) c
-      guard ((← withReducible <| whnf stage).isAppOf ``Canon.Stage.closed)
+      let assumptions := mkApp (mkConst ``Logic.hypotheses) c
+      guard ((← withReducible <| whnf assumptions).isAppOf ``Canon.Hypotheses.closed)
   else
     guard (xs.size == if isTriple then 5 else 4)
     let active ← (do same xs[0]! (← current); pure true) <|> pure false

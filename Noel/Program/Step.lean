@@ -1,23 +1,23 @@
-import Noel.Core.Lifting
+import Noel.Core.FixedPoint
 import Noel.Program.Language
 import Noel.Core.Mask
 
-/-! The one-step operator is a predicate over all queries. Quantification
-extends the logical context. Each update acts in that extended context. -/
+/-! Each query fixes one expression, mask and postcondition. Recursive calls
+can change all three, including the postcondition of each forked thread. -/
 namespace Noel
 open Iris.Std Connectives MaskedUpdate
 open scoped Noel.Logic
 
 structure World (L : Language) (A : Type) where
-  state : Fiber.Pred L.State A
-  forkPost : Fiber.Pred L.Val A
+  state : L.State → A
+  forkPost : L.Val → A
 
 structure Query (L : Language) (A : Type) where
   mask : CoPset
   expr : L.Expr
-  post : Fiber.Pred L.Val A
+  post : L.Val → A
 
-abbrev Family (L : Language) (A : Type) := Fiber.Pred (Query L A) A
+abbrev Family (L : Language) (A : Type) := Query L A → A
 
 variable {L : Language} {A : Type}
 
@@ -37,61 +37,25 @@ theorem children_mono {X Y : Family L A} (h : FP.Below X Y) (fs : List L.Expr) :
 
 variable [MaskedUpdate A]
 
-namespace Step
-open scoped Noel.Fiber
-
-/-- Query, initial state, residual expression, final state and fork list. -/
-abbrev Edge (L : Language) (A : Type) :=
-  (((Query L A × L.State) × L.Expr) × L.State) × List L.Expr
-
-def restore (X : Family L A) : Fiber.Pred (Edge L A) A :=
-  (Fiber.masked A).run (fun _ => ∅) (fun ⟨⟨⟨⟨q,_⟩,_⟩,_⟩,_⟩ => q.mask)
-    (fun ⟨⟨⟨⟨q,_⟩,e'⟩,s'⟩,fs⟩ =>
-      w.state s' ∗ₙ X ⟨q.mask,e',q.post⟩ ∗ₙ children w X fs)
-
-def occurs : Fiber.Pred (Edge L A) A :=
-  fun ⟨⟨⟨⟨q,s⟩,e'⟩,s'⟩,fs⟩ => Connectives.pure (L.step q.expr s e' s' fs)
-
-def moving (X : Family L A) : Family L A :=
-  Fiber.forallF (Fiber.pull Prod.snd w.state -∗ₙ
-    (Fiber.masked A).run (fun z => z.1.mask) (fun _ => ∅)
-      ((fun z => Connectives.pure (L.Reducible z.1.expr z.2)) ∧ₙ
-        Fiber.forallF (Fiber.forallF (Fiber.forallF (occurs →ₙ restore w X)))))
-
-theorem moving_mono {X Y : Family L A} (h : FP.Below X Y) :
-    moving w X ⊢ₙ moving w Y := by
-  unfold moving
-  refine Fiber.forall_mono (BI.wand_right ((Fiber.masked A).mono (BI.and_right ?_)))
-  refine Fiber.forall_mono (Fiber.forall_mono (Fiber.forall_mono (BI.imp_right ?_)))
-  unfold restore
-  apply (Fiber.masked A).mono
-  rintro ⟨⟨⟨⟨q,_⟩,e'⟩,_⟩,fs⟩
-  exact BI.sep_right (BI.sep_mono (h ⟨q.mask,e',q.post⟩) (children_mono w h fs))
-
-end Step
-
-def stepWP (X : Family L A) : Family L A := fun q =>
-  match L.toVal q.expr with
-  | some v => (Fiber.masked A).run Query.mask Query.mask (fun a => a.post v) q
-  | none => Step.moving w X q
-
-/-- Computation at one query gives the familiar small-step clause by reduction. -/
-theorem stepWP_eq (X : Family L A) (q : Query L A) :
-    stepWP w X q =
+def stepWP (X : Family L A) (q : Query L A) : A :=
   match L.toVal q.expr with
   | some v => shift q.mask q.mask (q.post v)
   | none => all fun s => w.state s -∗ₙ shift q.mask ∅ (
       Connectives.pure (L.Reducible q.expr s) ∧ₙ
       all fun e' => all fun s' => all fun fs =>
         Connectives.pure (L.step q.expr s e' s' fs) →ₙ shift ∅ q.mask
-          (w.state s' ∗ₙ X ⟨q.mask, e', q.post⟩ ∗ₙ children w X fs)) := rfl
+          (w.state s' ∗ₙ X ⟨q.mask, e', q.post⟩ ∗ₙ children w X fs))
 
 theorem step_mono : FP.Mono (stepWP w) := by
   intro X Y h q
   unfold stepWP
   cases L.toVal q.expr with
   | some => exact Complete.refl
-  | none => exact Step.moving_mono w h q
+  | none =>
+    refine BI.all_mono fun _ => BI.wand_right (MaskedUpdate.mono (BI.and_right ?_))
+    refine BI.all_mono fun e => BI.all_mono fun _ => BI.all_mono fun fs => BI.imp_right ?_
+    exact MaskedUpdate.mono (BI.sep_right (BI.sep_mono
+      (h ⟨q.mask,e,q.post⟩) (children_mono w h fs)))
 
 /-- A resource accompanies the main residual thread and converts its post.
 No resource is duplicated for a forked child. -/
@@ -117,7 +81,7 @@ theorem step_post_frame {X Y : Family L A} (h : FP.Carries (PostFrame L A) X Y) 
   intro i j R rel
   cases rel with
   | @change E e P Q _ k =>
-    simp only [stepWP_eq]
+    simp only [stepWP]
     cases L.toVal e with
     | some v => exact Complete.trans frame_right (MaskedUpdate.mono (k v))
     | none =>

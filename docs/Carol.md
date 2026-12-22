@@ -179,9 +179,9 @@ example : uniform w =>
   iexact Hv
 ```
 
-The closed premise can enter the current stage by `Stage.known`. The reverse would leak an unfinished assumption. The [stage tests](../Tests/Stage.lean) reject it. TWP always denotes total correctness in the underlying world. An unfinished safety hypothesis provides no decreasing argument for a recursive total proof.
+The closed premise can enter the current proof by `Hypotheses.known`. The reverse would leak an unfinished assumption. The [scope tests](../Tests/Hypotheses.lean) reject it. TWP always denotes total correctness in the underlying world. An unfinished safety hypothesis provides no decreasing argument for a recursive total proof.
 
-For a recursive family, `recursive_spec` checks the physical entry step and accepts the uniform body directly. See [map](../Examples/Map/Client.lean) and [Landin's knot](../Examples/Landin.lean). For a single entry, [the spin loop](../Examples/Shared/SpinLock.lean) and [the CAS retry](../Examples/Counter/Retry.lean) use `loop_spec`. Their induction hypothesis is one boxed triple. Use `iapply IH` without producing a dummy argument. In a body proof, `iapply wp_update` lets `imod` perform a same-mask update. No stage selection is needed inside the script.
+For a recursive family, `recursive_spec` checks the physical entry step and accepts the uniform body directly. See [map](../Examples/Map/Client.lean) and [Landin's knot](../Examples/Landin.lean). For a single entry, [the spin loop](../Examples/Shared/SpinLock.lean) and [the CAS retry](../Examples/Counter/Retry.lean) use `loop_spec`. Their induction hypothesis is one boxed triple. Use `iapply IH` without producing a dummy argument. In a body proof, `iapply wp_update` lets `imod` perform a same-mask update. Ordinary clients call uniform theorems directly. The library binder selects any pending hypotheses for recursive proofs.
 
 ## How Lean chooses a reading
 
@@ -204,7 +204,7 @@ example (P : Nat → A) (i : Nat) : family P ⊢ P i ∨ P (i + 1) := by
   iapply H
 ```
 
-When switching stages inside a generic definition, the types of `f` and `P` may still mention the outer environment. Give a standalone use of a named contract an expected type, for example `let h : Assertion := Preserves f P`. Without that type, Lean can try to infer the outer instance from the arguments and reject the application. The precondition and postcondition of a triple already supply this type. [The scope regression](../Tests/Notation.lean) checks that the inner application really denotes the new stage.
+When rebinding the world inside a generic definition, the types of `f` and `P` may still mention the outer environment. Give a standalone use of a named contract an expected type, for example `let h : Assertion := Preserves f P`. Without that type, Lean can try to infer the outer instance from the arguments and reject the application. The precondition and postcondition of a triple already supply this type. [The scope regression](../Tests/Notation.lean) checks that the inner application really denotes the active judgment.
 
 The [printer](../Noel/Carol/Display.lean) shows nested calls in program positions, retains triples through proof-mode introductions and reconstructs the postcondition after a call. It omits a full mask and an unused result binder. It shows a lexical binding for a contract from another environment. An explicit semantic WP outside the current interpretation keeps its explicit form. Setting `pp.explicit` lets you inspect the underlying applications.
 
@@ -213,7 +213,7 @@ The [printer](../Noel/Carol/Display.lean) shows nested calls in program position
 | Looking for | Source |
 |---|---|
 | `WP`, `TWP`, triples, `TOTAL`, masks, result binders, `uniform` | [Notation](../Noel/Carol/Notation.lean) |
-| `Logic`, `ofWorld`, `ofStage`, `Ambient`, `Val`, `Expr`, `Assertion` | [Logic](../Noel/Carol/Logic.lean) |
+| `Logic`, `ofWorld`, `Val`, `Expr`, `Assertion` | [Logic](../Noel/Carol/Logic.lean) |
 | Calls and composition in a program position | [Application](../Noel/Carol/Application.lean) |
 | Proof state and nested calls | [Display](../Noel/Carol/Display.lean) |
 | Finding the next evaluation position | [Focus](../Noel/Carol/Focus.lean) |

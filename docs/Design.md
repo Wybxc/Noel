@@ -52,7 +52,7 @@ theorem twice (x : Val) :
   iexact Hy
 ```
 
-The local environment `[c : Logic]` fixes the language, the assertion type and its laws, the interpretation of machine states and the proof stage. A particular language supplies `[c.lang.HasSeq]`, including the evaluation-context laws and a real step from a finished operand into its continuation. In this program position `f (f x)` elaborates to `seq (f x) f`. Carol applies `Stage.focus`. Its closed case uses the checked bind theorem.
+The local environment `[c : Logic]` fixes the language, the assertion type and its laws, the interpretation of machine states and the pending specifications. A particular language supplies `[c.lang.HasSeq]`, including the evaluation-context laws and a real step from a finished operand into its continuation. In this program position `f (f x)` elaborates to `seq (f x) f`. Carol applies `Hypotheses.focus`. Its continuation rule works in every proof environment.
 
 The first line opens the specification and separates its input. The second line chooses the first call, passes exactly `Hx` to it, and names its result. The remaining two lines reuse the same specification. An author never supplies a formula code, a contract ID, an execution bound or a proof that a functor is contractive.
 
@@ -143,7 +143,7 @@ This single choice also fixes the role of Program Logics à la Carte. Use its di
 
 ### A small public vocabulary
 
-The [client guide](Carol.md) gives executable examples. Use ordinary Lean declarations in the scope `Noel.Carol.Local`. A [local interpretation](../Noel/Carol/Logic.lean) supplies a world `w` and a stage `σ`. A world chooses the language, the state interpretation and the postcondition for forked threads. At the closed stage, `σ.run` reduces to `wp w`. In a recursive body the same spelling uses the local closure. Total correctness always uses the least fixed point at `w`.
+The [client guide](Carol.md) gives executable examples. Use ordinary Lean declarations in the scope `Noel.Carol.Local`. A [local interpretation](../Noel/Carol/Logic.lean) supplies the world `w` and pending specifications. `w` fixes the language, the state interpretation and the postcondition for forked threads. With no hypotheses the judgment reduces to `wp w`. Under hypotheses it uses the local closure. Total correctness always uses the least fixed point at `w`.
 
 | User form | Meaning | Purpose |
 |---|---|---|
@@ -313,14 +313,14 @@ The [program tactics](../Noel/Carol/Tactics.lean) operate inside the proof mode.
 | Goal | Call with a continuation | Whole program | Return |
 |---|---|---|---|
 | Closed WP | `wp_focus` | `wp_wand` | `wp_return` |
-| Staged WP | `Stage.focus` | `Stage.wand` | `Stage.ret` |
+| WP under hypotheses | `Hypotheses.focus` | `Hypotheses.wand` | `Hypotheses.ret` |
 | TWP | `twp_focus` | `twp_wand` | `twp_return` |
 
 The [search](../Noel/Carol/Focus.lean) follows one chain of [language certificates](../Noel/Program/Context.lean). An instance `EvalFrame L e a K k` selects `a`, proves `K a = e` and supplies `IsCtx K`. On return, `K (ofVal v)` either equals `k v` or reaches it in a certified pure step. The generic sequence instance uses `HasSeq.ret`. A language can expose its own constructors by delegating to that instance, as in [Cell](../Examples/Cell.lean), or use `EvalFrame.direct` when the result goes straight into the hole. There is no frame for an unchosen alternative or the child of a fork.
 
 For nested contexts `K (J a)` the proof combines both directions of both context laws. The continuation resumes the inner frame and keeps the outer one, yielding `K (j v)`. The [tests](../Tests/Focus.lean) cover the innermost program, an intermediate specification, and failure to find a legal position. Carol tries the deepest position first, works outward and finally tries the entire goal. No extra bind premise is generated for the client. The three sequence-specific rules remain specializations of the focus rules.
 
-The macro uses `ihave` to materialize its argument once, then tries `iapply`, `isplitl` and `iframe` together. It commits only after solving the chosen precondition. This permits a specification for the whole sequence when the head call does not match. A completed safety assertion may enter a local stage through `Stage.known`. There is no promotion to total correctness. The left premise receives exactly the named spatial inputs plus the selected contract. A linear contract is consumed. A reusable contract stays available under its original name. Carol clears any temporary copy before `iintro` and `icases` expose the result. Duplicate inputs, wrong masks and mixing safety with termination are covered by [negative tests](../Tests/Notation.lean).
+The macro uses `ihave` to materialize its argument once, then tries `iapply`, `isplitl` and `iframe` together. It commits only after solving the chosen precondition. This permits a specification for the whole sequence when the head call does not match. A completed safety assertion may enter a local proof through `Hypotheses.known`. There is no promotion to total correctness. The left premise receives exactly the named spatial inputs plus the selected contract. A linear contract is consumed. A reusable contract stays available under its original name. Carol clears any temporary copy before `iintro` and `icases` expose the result. Duplicate inputs, wrong masks and mixing safety with termination are covered by [negative tests](../Tests/Notation.lean).
 
 ### Direction for later work
 
@@ -516,7 +516,7 @@ The pure progress check uses additive conjunction. The pure transition premise u
 
 The order of obligations is significant. The update that opens the state comes before the universal choice of successor. The client must establish progress and cover every permitted step. Proving one convenient transition does not eliminate a demonic alternative. The update back to `E` returns the new state and splits the resources required by the residual expression and all children. The full mask on each child describes its next scheduled step. The scheduler owns only one concrete full mask at a time.
 
-[Step.lean](../Noel/Program/Step.lean) defines this operator once using indexed updates and quantifiers. [WP.lean](../Noel/Program/WP.lean) evaluates the [indexed lifting](Fibered.md#wp-lifting) at the unit context. The step case uses the same query postcondition on the residual main thread. A spawned expression receives `forkPost`. No caller continuation is transferred to a child. This is precisely where a naive duplication of a linear effect continuation would fail. [Program Logics à la Carte §6.1](https://maxv.dk/program_logics_a_la_carte.pdf#page=17) analyzes the analogous fork problem.
+[Step.lean](../Noel/Program/Step.lean) defines this operator directly for a query. [WP.lean](../Noel/Program/WP.lean) evaluates the two fixed points. [Parameterized rules](Fibered.md#wp-lifting) follow pointwise. The step case uses the same query postcondition on the residual main thread. A spawned expression receives `forkPost`. No caller continuation is transferred to a child. This is precisely where a naive duplication of a linear effect continuation would fail. [Program Logics à la Carte §6.1](https://maxv.dk/program_logics_a_la_carte.pdf#page=17) analyzes the analogous fork problem.
 
 ### Why this fixed point
 
@@ -538,7 +538,7 @@ The core interface has a single command for each proof obligation. [Rules.lean](
 | `fupd_wp` | Unfold once. At a value compose the updates. Otherwise frame the supplied state through the first update and compose with the opening update. |
 | `wp_pure_step` | Establish reducibility by the supplied step. Use mask restriction and restoration. Uniqueness gives the unchanged state, target expression and empty fork list. Checked first for any successor family, then specialized to WP. |
 | `wp_atomic` | Frame the state through the initial mask change. Unfold the inner WP. Every main successor is a value, so its return update restores the original mask before the next scheduling boundary. Fork resources are preserved. |
-| `wp_bind`, `twp_bind` | Specialize `lift_bind` at `Unit`. The context simulation is checked for both extrema. |
+| `wp_bind`, `twp_bind` | Prove the context simulation for both extrema. `lift_bind` applies these proofs at each input. |
 | `wp_wand` and `twp_wand` | Specialize postcondition transport to a linear continuation. Checked for both fixed points. |
 | `wp_frame` and `twp_frame` | Carry a resource through the main thread. The proof preserves the resources of all forked children. Both are checked. |
 | `wp_cut`, `wp_focus` and `wp_seq_cut` | The cut uses `wp_wand` and the bind rule. Focusing also handles the frame's return certificate. |
@@ -607,14 +607,16 @@ Every occurrence of `Y` is positive. The intermediate postcondition `Q` is an in
 
 [Canon.sound](../Noel/Canon/Soundness.lean) discharges the closure premise for `wp_group`. Here `∧` between families is pointwise additive conjunction, so both projections can be used to prove separate entailments from the same source.
 
-1. Prove monotonicity of `G_S` and apply `FP.unfoldLeast`. Obtain `G_S(C) ≤ C`.
+1. Prove monotonicity of `G_S` and apply `FP.rollLeast`. Obtain `G_S(C) ≤ C`.
 2. Assume `S ≤ F(C)`. Set `D = C ∧ F(C)`. Prove `G_S(D) ≤ D`. The `C` projection follows from `D ≤ C` and closure. For the other projection, handle the five alternatives separately.
 3. For the seed use the assumption. For known WP unfold once and use `WP ≤ C`. For the step layer use `D ≤ C`. For the same-mask update use `D ≤ F(C)` and prove `U(E,E,F(C)(q)) ⊢ F(C)(q)` by cases on value recognition.
 4. In the context layer, first consider a value at the hole. Project the head to `F(C)`, which returns `U(E,E,Q v)`. Frame in the single continuation, specialize it and project the result to `F(C)`. Absorb the update as in the previous case.
 5. For a non-value at the hole, lift progress. Reflect each outer step and use the corresponding inner transition. Carry the continuation through both updates as a frame. The next main-thread obligation is assembled with `B(C) ≤ C` using the residual hole and the continuation projected to `C`. Preserve the children's obligations exactly. Do not duplicate the continuation.
-6. Least-fixed-point induction yields `C ≤ D` and hence `C ≤ F(C)`. Greatest-fixed-point coinduction gives `C ≤ WP`. Conclude `S ≤ WP`.
+6. Least-fixed-point induction yields `C ≤ D` and hence `C ≤ F(C)`. Greatest-fixed-point coinduction gives `C ≤ WP`. Since `WP ≤ C` by injection, the whole judgment collapses to WP. In particular `S ≤ WP`.
 
-The [bind proofs](../Noel/Program/Rules.lean) work independently of Canon. For the greatest solution, coinduct on the union of completed WP and the family of computations placed under the fixed context. For the least solution, strengthen the induction family at the selected mask and postcondition with the contextual conclusion. The value case absorbs an update. The step case uses `IsCtx.lift` for progress and `IsCtx.reflect` for every outer step. Only the main residual carries the context. `Fiber.Lifting.point` moves these proofs to a parameterized judgment.
+There is a useful converse. If `S ≤ WP`, unfolding WP and using monotonicity gives `S ≤ F(WP) ≤ F(C)`. Thus [`conservative`](../Noel/Canon/Soundness.lean) proves `C = WP ↔ S ≤ WP`. Taking `S` to be false gives the empty-hypothesis theorem. In particular we can read the judgment `H ; P ⊢ WP(e, Φ)` as `P ⊢ C_H(E,e,Φ)`. [The proof rules](../Noel/Canon/Hypotheses.lean) use this equality to share one continuation, update and frame argument across closed and open proofs. The ordinary case computes to WP so existing program rules still apply directly.
+
+The [bind proofs](../Noel/Program/Rules.lean) work independently of Canon. For the greatest solution, coinduct on the union of completed WP and the family of computations placed under the fixed context. For the least solution, strengthen the induction family at the selected mask and postcondition with the contextual conclusion. The value case absorbs an update. The step case uses `IsCtx.lift` for progress and `IsCtx.reflect` for every outer step. Only the main residual carries the context. [The parameterized rule](../Noel/Program/Lifting.lean) instantiates both proofs pointwise.
 
 The [compatibility criterion](ModularLibraries.md#when-a-new-recursive-rule-is-safe) gives a separate proof of closure soundness by composing four rule certificates.
 
@@ -634,13 +636,13 @@ Three patterns cover common uses of Löb induction.
 | Mutual recursion or retry after a failed CAS | A group of entries, with the failure edge justified by a real step |
 | Recursive ownership or data relation | Ordinary induction on finite data or an external monotone fixed point on the semantic predicate family, with a separate representation if stored |
 
-There is deliberately no replacement for arbitrary negative recursive equations. A proof needing such an equation must exhibit a descriptor and an independent realization theorem, or it lies outside this design. Coinduction by itself only justifies positive operators. It cannot turn a self-referential promise about storage into a semantic contract.
+There is deliberately no replacement for arbitrary negative recursive equations. A proof needing such an equation must exhibit a positive code and an independent realization theorem, or it lies outside this design. Coinduction by itself only justifies positive operators. It cannot turn a self-referential promise about storage into a semantic contract.
 
 ### Module assembly
 
 Make each library theorem parametric in the completed physical environment. A provider proves facts about its own code entries. The client uses only exported entailments at that environment. [Cell.lean](../Examples/Cell.lean) demonstrates the boundary with `client`, `identity` and `linked`. The final theorem has a physical code equation and no callback assumption. There is no step that searches the code table for a logical theorem.
 
-For several libraries, form the dependency graph of the exported specifications. Discharge acyclic dependencies by ordinary theorem application. Prove each strongly connected component with `wp_group`. A dependency on an unproved member of the same component must be expressed through the local closure after progress. A pair of Lean theorems parameterized by one another is insufficient. An external combinator that requires the ordinary WP of the very function being proved needs special care. The local seed is not that WP. For a reusable higher-order combinator, export a [stage-polymorphic theorem](Modularity.md#recursive-callbacks-through-a-separate-map-library) once. The recursive client can then instantiate both its callback and its conclusion at the local stage without importing its implementation. There is no automatic conversion from the local closure to a callback contract before group soundness. Export a boxed specification only after proving that all captured assumptions can be reused. One-shot specifications stay wands.
+For several libraries, form the dependency graph of the exported specifications. Discharge acyclic dependencies by ordinary theorem application. Prove each strongly connected component with `wp_group`. A dependency on an unproved member of the same component must be expressed through the local closure after progress. A pair of Lean theorems parameterized by one another is insufficient. An external combinator that requires the ordinary WP of the very function being proved needs special care. The local seed is not that WP. For a reusable higher-order combinator, export a [uniform theorem](Modularity.md#recursive-callbacks-through-a-separate-map-library) once. The recursive client can then instantiate both its callback and its conclusion under the same hypotheses without importing its implementation. There is no automatic conversion from the local closure to a callback contract before group soundness. Export a boxed specification only after proving that all captured assumptions can be reused. One-shot specifications stay wands.
 
 
 ## 11. Adequacy
@@ -696,11 +698,11 @@ Each row links to the defining module. For a shorter route from a specification 
 | [Core/Resource](../Noel/Core/Resource.lean) | Resource algebra, validity and extension | Increasing assertions on valid resources |
 | [Core/BI/Base](../Noel/Core/BI/Base.lean) | Complete BI interface | Independent of the resource model |
 | [Core/BI](../Noel/Core/BI.lean) | Resource interpretation | Persistence and basic updates |
-| [Core/Fiber](../Noel/Core/Fiber.lean) | Context-indexed assertions | Substitution, adjoints and frame-preserving core |
-| [Core/Update](../Noel/Core/Update.lean) | Indexed world updates | Substitution and composition |
+| [Core/Fiber](../Noel/Core/Fiber.lean) | Context-indexed assertions | Pointwise BI, substitution and adjoints |
+| [Core/Update](../Noel/Core/Update.lean) | World updates | Pool change and substitution |
 | [Core/Mask](../Noel/Core/Mask.lean) | Masked updates | Reservation and same-mask introduction |
 | [Core/FixedPoint](../Noel/Core/FixedPoint.lean) | Least and greatest solutions | Unfolding and [change of parameters](Fibered.md#indexed-fixed-points) |
-| [Core/Lifting](../Noel/Core/Lifting.lean) | Recursive predicate lifting | Point evaluation and linear postcondition transport |
+| [Core/Frame](../Noel/Core/Frame.lean) | Predicate transformers | Largest frame-preserving refinement and substitution |
 | [Ghost/Bank](../Noel/Ghost/Bank.lean) | Typed names, banks and `SubG` | Algebra embeddings independent of storage |
 | [Ghost/Signature](../Noel/Ghost/Signature.lean) | Role selection and recursive arguments | `InG.read` connects the resource and operation selected by one path |
 | [Ghost/Naming](../Noel/Ghost/Naming.lean) | Abstract client view of names | Agreement on semantic assertions |
@@ -716,16 +718,17 @@ Each row links to the defining module. For a shorter route from a specification 
 | [Program/Language](../Noel/Program/Language.lean) | Language and physical step interface | Values, threads and evaluation contexts |
 | [Program/Context](../Noel/Program/Context.lean) | Evaluation frames | Composition and descent through certified positions |
 | [Program/Step](../Noel/Program/Step.lean) | Open physical step operator | Monotonicity and postcondition framing |
-| [Program/WP](../Noel/Program/WP.lean) | WP and TWP | One lifting with two fixed points |
+| [Program/WP](../Noel/Program/WP.lean) | WP and TWP | One step operator with two fixed points |
 | [Program/Rules](../Noel/Program/Rules.lean) | Derived program rules | Bind, updates, atomicity and fork |
+| [Program/Lifting](../Noel/Program/Lifting.lean) | Derived rules for varying inputs | Value, frame, bind and substitution for WP and TWP |
 | [Program/Invariant](../Noel/Program/Invariant.lean) | Atomic invariant access | Close the row during the same step |
 | [Program/Adequacy](../Noel/Program/Adequacy.lean) | Thread pools | Safety and strong termination |
 | [Program/Progress](../Noel/Program/Progress.lean) | Labelled steps | Erasure and conditional fair response |
 | [Canon/Closure](../Noel/Canon/Closure.lean) | Named entries and least closure | Seed, cuts and progress |
 | [Canon/Compatibility](../Noel/Canon/Compatibility.lean) | Criterion for combining recursive rules | Composition and soundness of compatible rules |
 | [Canon/Soundness](../Noel/Canon/Soundness.lean) | Productivity of the concrete closure | Export checked groups as completed WP |
-| [Canon/Stage](../Noel/Canon/Stage.lean) | Shared interpretation of recursive hypotheses | Uniform rules for providers and callbacks |
-| [Carol/Logic](../Noel/Carol/Logic.lean) | Local specification environment | World, current stage and language types |
+| [Canon/Hypotheses](../Noel/Canon/Hypotheses.lean) | Judgments under pending specifications | Shared rules for closed and open proofs |
+| [Carol/Logic](../Noel/Carol/Logic.lean) | Local specification environment | World, assumptions and language types |
 | [Carol/Notation](../Noel/Carol/Notation.lean) | Surface grammar | WP, TWP, triples, masks, connectives and `uniform` |
 | [Carol/Application](../Noel/Carol/Application.lean) | Program expressions | Language-specific calls and nested evaluation |
 | [Carol/Display](../Noel/Carol/Display.lean) | Proof-state printer | Reconstruct client syntax in the current environment |

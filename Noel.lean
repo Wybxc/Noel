@@ -4,7 +4,7 @@ import Noel.Core.Fiber
 import Noel.Core.Update
 import Noel.Core.Mask
 import Noel.Core.FixedPoint
-import Noel.Core.Lifting
+import Noel.Core.Frame
 import Noel.Ghost.Bank
 import Noel.Ghost.Signature
 import Noel.Ghost.Naming
@@ -22,13 +22,14 @@ import Noel.Program.Context
 import Noel.Program.Step
 import Noel.Program.WP
 import Noel.Program.Rules
+import Noel.Program.Lifting
 import Noel.Program.Invariant
 import Noel.Program.Adequacy
 import Noel.Program.Progress
 import Noel.Canon.Closure
 import Noel.Canon.Compatibility
 import Noel.Canon.Soundness
-import Noel.Canon.Stage
+import Noel.Canon.Hypotheses
 import Noel.Carol.Bridge
 import Noel.Carol.Storage
 import Noel.Carol.Logic

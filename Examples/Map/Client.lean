@@ -19,7 +19,7 @@ theorem copyBody (map_spec : MapSpec m w) : uniform w => ∀ t : Tree,
     rw [List.map_id] at call
     exact call
 
-/-- The external result contains no stage, code equation or recursive premise. -/
+/-- The external result contains no code equation or pending assumption. -/
 theorem copy (map_spec : MapSpec m w) (t : Tree) :
     letI := Local.ofWorld w
     R ⊢ WP (Expr.copy t) { y => ⌜y = t⌝ ∗ R } :=

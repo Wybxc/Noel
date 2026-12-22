@@ -27,15 +27,13 @@ private theorem use_pure_and {p : Prop} {P Q : A} (h : p → P ⊢ₙ Q) :
 theorem bindLayer_mono {X Y : Family L A} (h : FP.Below X Y) :
     FP.Below (bindLayer X) (bindLayer Y) := by
   intro q
-  change Fiber.existsF _ q ⊢ₙ Fiber.existsF _ q
-  apply Fiber.exists_mono
-  apply Fiber.exists_mono
-  apply Fiber.exists_mono
-  rintro ⟨⟨⟨q', K⟩, e⟩, P⟩
+  unfold bindLayer
+  refine BI.some_elim fun K => BI.some_elim fun e => BI.some_elim fun P => ?_
+  refine BI.witness K (BI.witness e (BI.witness P ?_))
   exact BI.and_intro BI.and_elim_l
     (Complete.trans BI.and_elim_r
-      (BI.sep_mono (h ⟨q'.mask, e, P⟩)
-        (BI.all_mono fun v => BI.wand_right (h ⟨q'.mask, K (L.ofVal v), q'.post⟩))))
+      (BI.sep_mono (h ⟨q.mask, e, P⟩)
+        (BI.all_mono fun v => BI.wand_right (h ⟨q.mask, K (L.ofVal v), q.post⟩))))
 
 variable [MaskedUpdate A] (w : World L A)
 
@@ -45,7 +43,7 @@ theorem bindLayer_step {C : Family L A}
     FP.Below (bindLayer (fun q => C q ∧ₙ stepWP w C q)) (stepWP w C) := by
   intro q
   rcases q with ⟨E, ex, Q⟩
-  dsimp only [bindLayer, Fiber.existsF]
+  dsimp only [bindLayer]
   refine BI.some_elim fun K => ?_
   refine BI.some_elim fun e => ?_
   refine BI.some_elim fun P => ?_
@@ -64,7 +62,7 @@ theorem bindLayer_step {C : Family L A}
       have hDsrc : D ⟨E, L.ofVal v, P⟩ ⊢ₙ shift E E (P v) := by
         refine Complete.trans BI.and_elim_r ?_
         have hstep : stepWP w C ⟨E, L.ofVal v, P⟩ = shift E E (P v) := by
-          rw [stepWP_eq]
+          rw [stepWP]
           simp only [L.to_of]
         rw [hstep]
         exact Complete.refl
@@ -83,7 +81,7 @@ theorem bindLayer_step {C : Family L A}
       have hn : L.toVal e = none := hv
       have hnK : L.toVal (K e) = none := hKp.nonvalue hn
       have hsim : stepWP w C ⟨E, e, P⟩ ∗ₙ W ⊢ₙ stepWP w C ⟨E, K e, Q⟩ := by
-        rw [stepWP_eq, stepWP_eq]
+        rw [stepWP, stepWP]
         simp only [hn, hnK]
         let Src : L.State → A := fun s =>
           Connectives.pure (L.Reducible e s) ∧ₙ
@@ -99,7 +97,7 @@ theorem bindLayer_step {C : Family L A}
           (all fun s => w.state s -∗ₙ shift E ∅ (Tgt s))
         have hBind (a : L.Expr) : C ⟨E, a, P⟩ ∗ₙ W ⊢ₙ C ⟨E, K a, Q⟩ := by
           refine Complete.trans ?_ (hbindC ⟨E, K a, Q⟩)
-          dsimp only [bindLayer, Fiber.existsF]
+          dsimp only [bindLayer]
           refine BI.witness K ?_
           refine BI.witness a ?_
           refine BI.witness P ?_
@@ -182,29 +180,43 @@ theorem bindLayer_step {C : Family L A}
 theorem bindOK : Compatible (stepWP w) bindLayer :=
   ⟨fun _ _ h => bindLayer_mono h, fun _ h => bindLayer_step w h⟩
 
-/-- The combined layer with the seed added back is definitionally Canon.layer.
-All four component proofs are independent of the choice of seed. -/
+theorem rulesOK : Compatible (stepWP w) (rules w) :=
+  (knownOK w).merge ((maskOK w).merge ((bindOK w).merge (stepRule (step_mono w))))
+
+theorem includesWP {S : Family L A} : FP.Below (FP.greatest (stepWP w)) (sat w S) :=
+  fun q => Complete.trans BI.or_intro_l (rules_le (rulesOK w).mono S q)
+
+/-- A productive group closes to exactly the ordinary WP for every query. -/
 theorem checkedClosure (S : Family L A)
     (progress : FP.Below S (stepWP w (sat w S))) :
-    FP.Below (sat w S) (FP.greatest (stepWP w)) :=
-  ((knownOK w).merge ((maskOK w).merge
-    ((bindOK w).merge (stepRule (step_mono w))))).sound S progress
+    sat w S = FP.greatest (stepWP w) := by
+  funext q
+  exact Complete.antisymm ((rulesOK w).sound S progress q) (includesWP w q)
 
-/-- Every seed belongs to the saturated family. The four compatible rules
-then justify export from a group that has established progress. -/
+/-- A proof environment changes the judgment precisely when it includes
+a claim that does not yet hold in the ordinary semantics. -/
+theorem conservative (S : Family L A) :
+    sat w S = FP.greatest (stepWP w) ↔ FP.Below S (FP.greatest (stepWP w)) := by
+  constructor
+  · intro eq
+    rw [← eq]
+    exact seed_le (rulesOK w).mono S
+  · intro h
+    exact checkedClosure w S (fun q => Complete.trans (h q)
+      (Complete.trans (FP.unroll (step_mono w) q) (step_mono w (includesWP w) q)))
+
+theorem emptyClosure :
+    sat w (fun _ => Connectives.pure False) = FP.greatest (stepWP w) :=
+  (conservative w _).mpr fun _ => BI.pure_spec.mpr fun h _ => h.elim
+
 theorem sound (S : Family L A) (h : FP.Below S (stepWP w (sat w S))) :
-    FP.Below S (FP.greatest (stepWP w)) := by
-  intro q
-  refine Complete.trans ?_ (checkedClosure w S h q)
-  apply BI.sForall_intro
-  rintro _ ⟨Y,pf,rfl⟩
-  exact Complete.trans BI.or_intro_l (pf q)
+    FP.Below S (FP.greatest (stepWP w)) :=
+  (conservative w S).mp (checkedClosure w S h)
 
 theorem wp_group (d : I → Entry L A)
     (body : ∀ i, (d i).pre ⊢ₙ stepWP w (Canon.sat w (Canon.seed d)) (d i).query)
     (i : I) :
     (d i).pre ⊢ₙ wp w (d i).query.mask (d i).query.expr (d i).query.post := by
-  rw [wp_eq]
   have h : FP.Below (seed d) (stepWP w (sat w (seed d))) :=
     (Fiber.existsAlong_adj _ _ _).mpr body
   exact (Fiber.existsAlong_adj _ _ _).mp (sound w (seed d) h) i

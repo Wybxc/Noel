@@ -63,8 +63,19 @@ For total correctness use `TWP e { v => Q v }` or `TOTAL { P } e { v => Q v }`. 
 | A dedicated saved table and a bank for agreement | One [agreement bank](../Noel/Ghost/Agreement.lean) | Single propositions specialize predicates to a singleton input. [Nested publication](../Tests/Modularity/Reorder.lean) survives a layout change. |
 | Exact representation, allocation-time storage, persistent conversion | One [support-dependent judgment](../Noel/Vault/Representation.lean) | `Storable P H` asks what information `H` suffices to choose a reusable conversion for `P`. The theorem at `emp` recovers exact representation. |
 | Resource membership and algebra embeddings | Derive the embedding on selection | [Resource transport](../Noel/Ghost/Transport.lean) also has an independent adjunction between different carriers. Client proofs never need to build its paths. |
+| Open and closed program judgments | Keep WP as the semantics and quantify over pending hypotheses when needed | [Conservativity](../Noel/Canon/Soundness.lean) gives equality with WP for every query once a group is productive. [Negative tests](../Tests/Modularity/Uniform.lean) prevent unguarded export and unfolding. |
+| Ordinary and parameterized program rules | Derive [the latter](../Noel/Program/Lifting.lean) by applying the former to each input | Both extrema preserve input-dependent frames and varying evaluation contexts. [Tests](../Tests/Lifting.lean) also rule out a frame chosen by the result. |
+| Scalar and indexed updates | Lift one masked update pointwise | [Swapping two branches](../Tests/Updates.lean) agrees with changing the pool in the family BI. No second update dictionary is required. |
 | Proof-mode operations and semantic connectives | Derive proof-mode views | [Carol](../Noel/Carol/Storage.lean) uses the checked native rules. [The semantic import test](../Tests/Boundary.lean) excludes the proof-mode model. |
 | Storage and cyclic reasoning | Share the assertion type, keep their checks independent | [The slot](../Examples/Once/Store.lean) can transfer a payload after one CAS. Only [the body proof](../Examples/Once/Client.lean) can justify a recursive callback. A name alone implies neither fact. |
+
+### How far one level reaches
+
+A program author works with predicates and triples. A library author works with the same objects. The extra information at the library boundary records what a client must provide. For example, a lock takes any predicate `P`. Its constructor needs the ability to install the initial state. Acquire and release only need the handle. A callback client can put a triple inside `P` without describing its representation.
+
+There is one additional binder for libraries that can receive a callback still being proved. The signature of the [map provider](../Examples/Map/Interface.lean) starts with `uniform w =>`. This means that the callback and the result may use the same pending specifications. A caller writes `map_spec Expr.copy id R xs`. [The proof of the recursive caller](../Examples/Map/Client.lean) selects the hypotheses for the entire call. [A closed caller](../Tests/Once.lean) uses the identical calling convention. Replacing a closed *conclusion* by an open one is sound. Replacing a closed *input* by an unchecked local assumption could export that assumption. [The failed negative transport law](../Tests/Modularity/Fiber.lean) makes this distinction precise.
+
+Only a model author describes a new resource algebra or an assertion-valued operation. A language implementer supplies the transition relation and any certified evaluation positions. Those tasks have different proof obligations from using the resulting predicates. Neither adds arguments to `WP` or to `wp_apply`.
 
 ### A limit that a user may encounter
 

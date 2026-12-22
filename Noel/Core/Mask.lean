@@ -31,21 +31,32 @@ end MaskedUpdate
 namespace Fiber
 variable {Γ A : Type} [BI A] [MaskedUpdate A]
 
-/-- Extend the existing model dictionary to varying mask pairs. -/
-def masked (A : Type) [BI A] [MaskedUpdate A] : Update CoPset A where
-  run E F P x := MaskedUpdate.shift (E x) (F x) (P x)
-  subst := fun _ _ _ _ => rfl
-  mono := fun h x => MaskedUpdate.mono (h x)
-  trans := fun _ => MaskedUpdate.trans
-  frame := fun _ => MaskedUpdate.frame_right
+/-- Each branch can select its own pair of masks. -/
+def masked (E F : Γ → CoPset) (P : Pred Γ A) : Pred Γ A :=
+  fun x => MaskedUpdate.shift (E x) (F x) (P x)
+
+theorem masked_subst {Δ : Type} (f : Δ → Γ) (E F : Γ → CoPset) (P : Pred Γ A) :
+    pull f (masked E F P) = masked (E ∘ f) (F ∘ f) (pull f P) := rfl
+
+theorem masked_mono {E F : Γ → CoPset} {P Q : Pred Γ A} (h : Below P Q) :
+    Below (masked E F P) (masked E F Q) :=
+  fun x => MaskedUpdate.mono (h x)
+
+theorem masked_trans {E F G : Γ → CoPset} {P : Pred Γ A} :
+    Below (masked E F (masked F G P)) (masked E G P) :=
+  fun _ => MaskedUpdate.trans
+
+theorem masked_frame {E F : Γ → CoPset} {P R : Pred Γ A} :
+    Below (masked E F P ∗ₙ R) (masked E F (P ∗ₙ R)) :=
+  fun _ => MaskedUpdate.frame_right
 
 theorem mask_subset {E F : Γ → CoPset} (h : ∀ x, F x ⊆ E x) :
-    Below emp ((masked A).run E F ((masked A).run F E emp)) :=
+    Below (emp : Pred Γ A) (masked E F (masked F E emp)) :=
   fun x => MaskedUpdate.subset (h x)
 
 theorem mask_frame {E F D : Γ → CoPset} (P : Pred Γ A) (h : ∀ x, E x ## D x) :
-    Below ((masked A).run E F (fun x => Connectives.pure (F x ## D x) →ₙ P x))
-      ((masked A).run (fun x => E x ∪ D x) (fun x => F x ∪ D x) P) :=
+    Below (masked E F (fun x => Connectives.pure (F x ## D x) →ₙ P x))
+      (masked (fun x => E x ∪ D x) (fun x => F x ∪ D x) P) :=
   fun x => MaskedUpdate.mask_frame_right_strong (h x)
 
 end Fiber

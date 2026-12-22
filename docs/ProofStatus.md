@@ -12,7 +12,7 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 8 proof holes in 8 declarations. The 272 named audit checkpoints comprise 201 clean declarations and 71 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 7 proof holes in 7 declarations. The 272 named audit checkpoints comprise 209 clean declarations and 63 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -40,7 +40,6 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 
 | ID | Declaration | Obligation |
 |---|---|---|
-| M1 | `Shared.primitive` | Agree on the physical state and update the authority and fragment together. |
 | L1 | `Shared.SpinLock.takeStep` | Perform CAS and decode the payload on success. Restore the occupied branch on failure. |
 | L2 | `Shared.SpinLock.putStep` | Exclude a second ticket and re-encode the payload on release. |
 | K1 | `Shared.Counter.mark` | Use worker agreement to update the zero bit and its fragment to one. Preserve the other worker and prove the sum bound. |
@@ -61,19 +60,14 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Traversal.ordinary` | Instantiates the provider at the closed stage |
 | via | `Traversal.copy` | Uses G1 and a supplied uniform map theorem |
 | via | `Traversal.linked` | Combines G1 with the provider using R2 |
-| via | `Shared.read` | M1 with a concrete physical step. |
-| via | `Shared.write` | M1 with a concrete physical step. |
-| via | `Shared.cas` | M1 with a concrete physical step. |
 | via | `Shared.SpinLock.tryAcquire` | Atomic access, CAS and L1. |
 | via | `Shared.SpinLock.spinBody` | Staged sequencing and tryAcquire. |
 | via | `Shared.SpinLock.acquire` | The retry body and G1. |
 | via | `Shared.SpinLock.release` | Atomic access, store and L2. |
 | via | `Shared.LockClient.roundTrip` | Both public lock operations and sequencing. |
 | via | `Shared.LockClient.invoke` | Acquire, apply a stored callback and release. |
-| via | `Shared.safe` | The initial pool C11, resource split M2 and safety adequacy A1. |
+| via | `Shared.safe` | The initial pool C11 and safety adequacy A1. |
 | via | `Shared.Landin.applyLoaded` | Client sequencing uses R2 and the concrete model. |
-| via | `Shared.Landin.readCell` | Apply the physical load rule and reassemble the existential. |
-| via | `Shared.Landin.fetch` | Open the invariant for one load. |
 | via | `Shared.Landin.checkBody` | Combine the ordinary read with a staged callback. |
 | via | `Shared.Landin.call` | Guarded export G1 with a checked body. |
 | via | `Shared.Landin.realize` | Apply the closed call theorem to the descriptor. |
@@ -83,8 +77,6 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Shared.Landin.linked` | Supply the concrete code table. |
 | via | `Shared.Counter.checkBody` | Use staged sequencing with the two protocol operations. |
 | via | `Shared.Counter.increment` | Check the loop entry and export its recursive specification. |
-| via | `Shared.Counter.readRow` | Reassemble the row after a physical load. |
-| via | `Shared.Counter.snapshot` | Atomic read and frame the unspent ticket. |
 | via | `Shared.Counter.casRow` | M1 and K1, update absorption and the two CAS outcomes. |
 | via | `Shared.Counter.attempt` | Atomic access and the success and retry postconditions. |
 | via | `Shared.Counter.worker` | Instantiate the protocol at each worker. |

@@ -7,6 +7,7 @@ import Noel.Canon.Stage
 the physical word, a lock ticket, client data and two worker contributions. -/
 namespace Noel.Shared
 open Cell Iris.Std
+open Connectives MaskedUpdate
 open scoped Noel.Logic
 
 inductive Slot where
@@ -79,13 +80,378 @@ theorem casAtomic (old new : Nat) : (lang ρ).Atomic (.cas old new) where
   nonvalue := rfl
   returns := by intro _ _ _ _ h; cases h; exact ⟨_,rfl⟩
 
+abbrev userRes (u : User) : Vault.Res User :=
+  { Vault.empty with user := u }
+
+def setSlot (sl : Slot) (m : Memory) (r : Vault.Res User) : Vault.Res User :=
+  { r with user := fun j => if j = sl then m else r.user j }
+
+theorem mem_full_left {a b : Nat} {f : Memory}
+    (h : RA.valid (RA.op (⟨.one a, .one b⟩ : Memory) f)) :
+    f = ⟨.unit, .unit⟩ := by
+  change ∃ n, permits (Vault.Exclusive.merge (.one a) f.auth) n ∧
+    permits (Vault.Exclusive.merge (.one b) f.view) n at h
+  obtain ⟨n, h1, h2⟩ := h
+  cases f with
+  | mk fa fv =>
+    cases fa <;> cases fv <;> simp_all [permits, Vault.Exclusive.merge]
+
+theorem valid_setSlot {r : Vault.Res User} {sl : Slot} {m' : Memory}
+    (hr : Vault.Valid r) (hm' : RA.valid m') :
+    Vault.Valid (setSlot sl m' r) := by
+  refine ⟨?_, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1,
+    hr.2.2.2.2.2.1, hr.2.2.2.2.2.2⟩
+  intro j
+  by_cases hj : j = sl
+  · simpa [setSlot, hj] using hm'
+  · simpa [setSlot, hj] using hr.1 j
+
+theorem valid_op_setSlot {r f : Vault.Res User} {sl : Slot} {a b : Nat}
+    {m' : Memory}
+    (hvalid : Vault.Valid (RA.op r f))
+    (hsl : r.user sl = ⟨.one a, .one b⟩)
+    (hm' : RA.valid m') :
+    Vault.Valid (RA.op (setSlot sl m' r) f) := by
+  have hv := hvalid
+  change Vault.Valid (Vault.join r f) at hv
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro j
+    change RA.valid (RA.op ((setSlot sl m' r).user j) (f.user j))
+    by_cases hj : j = sl
+    · subst j
+      have hfunit : f.user sl = ⟨.unit, .unit⟩ := by
+        apply mem_full_left (a := a) (b := b)
+        have hu := hv.1 sl
+        change RA.valid (RA.op (r.user sl) (f.user sl)) at hu
+        simpa [hsl] using hu
+      have h1 : (setSlot sl m' r).user sl = m' := by simp [setSlot]
+      rw [h1, hfunit]
+      change RA.valid (RA.op m' (RA.unit : Memory))
+      rw [RA.unit_r]
+      exact hm'
+    · have h1 : (setSlot sl m' r).user j = r.user j := by simp [setSlot, hj]
+      rw [h1]
+      have hu := hv.1 j
+      change RA.valid (RA.op (r.user j) (f.user j)) at hu
+      exact hu
+  · exact hv.2.1
+  · exact hv.2.2.1
+  · exact hv.2.2.2.1
+  · exact hv.2.2.2.2.1
+  · exact hv.2.2.2.2.2.1
+  · exact hv.2.2.2.2.2.2
+
+theorem own_userRes_user_slot {u : User} {r : Good (Vault.Res User)}
+    (h : (Assertion.own (userRes u)).holds r) {sl : Slot} {a b : Nat}
+    (hu : u sl = ⟨.one a, .one b⟩) :
+    r.val.user sl = ⟨.one a, .one b⟩ := by
+  change Extends (userRes u) r.val at h
+  obtain ⟨f, hf⟩ := h
+  have hv : Vault.Valid (RA.op (userRes u) f) := by
+    rw [hf]; exact r.property
+  change Vault.Valid (Vault.join (userRes u) f) at hv
+  have hvj := hv.1 sl
+  change RA.valid (RA.op (u sl) (f.user sl)) at hvj
+  have hfunit : f.user sl = ⟨.unit, .unit⟩ := by
+    apply mem_full_left (a := a) (b := b)
+    simpa [hu] using hvj
+  have hru : r.val.user = RA.op u f.user := by
+    have hf' : Vault.join (userRes u) f = r.val := hf
+    have := (congrArg Vault.Res.user hf').symm
+    simpa [userRes, Vault.join, Vault.empty] using this
+  have hruj := congrFun hru sl
+  change r.val.user sl = RA.op (u sl) (f.user sl) at hruj
+  rw [hruj, hu, hfunit]
+  exact RA.unit_r (⟨.one a, .one b⟩ : Memory)
+
+theorem own_slot_update {u v : User} {sl : Slot} {a b : Nat}
+    {m' : Memory}
+    (hu_full : u sl = ⟨.one a, .one b⟩)
+    (hagree : ∀ j, j ≠ sl → v j = u j)
+    (hv_slot : v sl = m')
+    (hm' : RA.valid m') :
+    Assertion.own (userRes u) ⊢ₙ BasicUpdate.upd (Assertion.own (userRes v)) := by
+  intro r hr
+  change (Assertion.own (userRes u)).holds r at hr
+  unfold BasicUpdate.upd Assertion.basic Assertion.update
+  change ∃ a0 : Good (Vault.Res User), Extends a0.val r.val ∧
+    (∀ f : Vault.Res User, RA.valid (RA.op a0.val f) →
+      ∃ t : Good (Vault.Res User), RA.valid (RA.op t.val f) ∧
+        (Assertion.own (userRes v)).holds t)
+  refine ⟨r, extends_refl r.val, ?_⟩
+  intro f hf
+  have hr_slot : r.val.user sl = ⟨.one a, .one b⟩ :=
+    own_userRes_user_slot hr hu_full
+  have htvalid : Vault.Valid (setSlot sl m' r.val) := valid_setSlot r.property hm'
+  refine ⟨⟨setSlot sl m' r.val, htvalid⟩, valid_op_setSlot hf hr_slot hm', ?_⟩
+  change Extends (userRes v) (setSlot sl m' r.val)
+  change Extends (userRes u) r.val at hr
+  obtain ⟨f0, hf0⟩ := hr
+  have hf0' : Vault.join (userRes u) f0 = r.val := hf0
+  have hruser : r.val.user = RA.op u f0.user := by
+    have := (congrArg Vault.Res.user hf0').symm
+    simpa [userRes, Vault.join, Vault.empty] using this
+  let g : Vault.Res User :=
+    { r.val with user := fun j => if j = sl then (RA.unit : Memory) else f0.user j }
+  refine ⟨g, ?_⟩
+  change Vault.join (userRes v) g = setSlot sl m' r.val
+  apply Vault.Res.ext
+  · funext j
+    by_cases hj : j = sl
+    · subst j
+      simp only [Vault.join, Vault.empty]
+      change RA.op (v sl) (if sl = sl then (RA.unit : Memory) else f0.user sl) =
+        (if sl = sl then m' else r.val.user sl)
+      rw [ite_eq_left rfl, ite_eq_left rfl, hv_slot]
+      exact RA.unit_r m'
+    · simp only [Vault.join, Vault.empty, setSlot, g, ite_eq_right hj]
+      have hop : RA.op v (fun k => if k = sl then (RA.unit : Memory) else f0.user k) j =
+          RA.op (v j) (if j = sl then (RA.unit : Memory) else f0.user j) := rfl
+      rw [hop, ite_eq_right hj]
+      rw [hagree j hj]
+      have := congrFun hruser j
+      change r.val.user j = RA.op (u j) (f0.user j) at this
+      exact this.symm
+  · simp [setSlot, g, Vault.join, Vault.empty, Vault.Exclusive.merge]
+  · funext i c; simp [setSlot, g, Vault.join, Vault.empty, Vault.Exclusive.merge]
+  · funext i c; simp [setSlot, g, Vault.join, Vault.empty, Vault.Exclusive.merge]
+  · funext i; simp [setSlot, g, Vault.join, Vault.empty, Vault.Exclusive.merge]
+  · funext i; simp [setSlot, g, Vault.join, Vault.empty, Vault.Exclusive.merge]
+
+theorem userRes_op (u v : User) :
+    RA.op (userRes u) (userRes v) = userRes (RA.op u v) := by
+  change Vault.join (userRes u) (userRes v) = userRes (RA.op u v)
+  apply Vault.Res.ext
+  · rfl
+  · simp [Vault.join, Vault.empty, Vault.Exclusive.merge]
+  · funext i c; simp [Vault.join, Vault.empty]
+  · funext i c; simp [Vault.join, Vault.empty]
+  · funext i; simp [Vault.join, Vault.empty]
+  · funext i; simp [Vault.join, Vault.empty]
+
+theorem valid_userRes {u : User} (hu : RA.valid u) : Vault.Valid (userRes u) := by
+  simp only [Vault.Valid, Vault.empty]
+  refine ⟨hu, Vault.agrees_empty, Vault.agrees_empty, ?_, ?_, ?_, ?_⟩
+  · intro i; simp
+  · intro i; simp
+  · refine ⟨[], ?_⟩
+    intro i hi
+    simp at hi
+  · trivial
+
+theorem valid_auth (sl : Slot) (n : Nat) : RA.valid (auth sl n) := by
+  intro j
+  by_cases hj : j = sl
+  · subst j
+    simp [auth, single]
+    exact ⟨n, Or.inr rfl, Or.inl rfl⟩
+  · simp [auth, single, hj]
+    exact RA.unit_ok
+
+theorem valid_frag (sl : Slot) (n : Nat) : RA.valid (frag sl n) := by
+  intro j
+  by_cases hj : j = sl
+  · subst j
+    simp [frag, single]
+    exact ⟨n, Or.inl rfl, Or.inr rfl⟩
+  · simp [frag, single, hj]
+    exact RA.unit_ok
+
+theorem auth_frag_op_word (a b : Nat) :
+    RA.op (auth .word a) (frag .word b) = single .word ⟨.one a, .one b⟩ := by
+  funext j
+  by_cases hj : j = .word
+  · subst j
+    change RA.op (⟨.one a, .unit⟩ : Memory) ⟨.unit, .one b⟩ =
+      (⟨.one a, .one b⟩ : Memory)
+    rfl
+  · have h1 : (auth .word a) j = RA.unit := by simp [auth, single, hj]
+    have h2 : (frag .word b) j = RA.unit := by simp [frag, single, hj]
+    have h3 : (single .word (⟨.one a, .one b⟩ : Memory)) j = RA.unit := by
+      simp [single, hj]
+    change RA.op ((auth .word a) j) ((frag .word b) j) =
+      (single .word (⟨.one a, .one b⟩ : Memory)) j
+    rw [h1, h2, h3]
+    change RA.op (RA.unit : Memory) RA.unit = RA.unit
+    exact RA.unit_r _
+
+theorem mem_valid_eq {a b : Nat}
+    (h : RA.valid (⟨.one a, .one b⟩ : Memory)) : a = b := by
+  change ∃ n, permits (Vault.Exclusive.merge (.one a) .unit) n ∧
+    permits (Vault.Exclusive.merge (.one b) .unit) n at h
+  obtain ⟨n, h1, h2⟩ := h
+  simp only [permits, Vault.Exclusive.merge] at h1 h2
+  have ha : a = n := by
+    rcases h1 with h | h
+    · cases h
+    · cases h; rfl
+  have hb : b = n := by
+    rcases h2 with h | h
+    · cases h
+    · cases h; rfl
+  exact ha.trans hb.symm
+
+theorem own_auth_frag_eq {a b : Nat} :
+    V.own (auth .word a) ∗ₙ pt b ⊢ₙ Connectives.pure (a = b) := by
+  intro r hr
+  let u : User := single .word ⟨.one a, .one b⟩
+  have hvalid1 : Vault.Valid (userRes (auth .word a)) := valid_userRes (valid_auth .word a)
+  have hvalid2 : Vault.Valid (userRes (frag .word b)) := valid_userRes (valid_frag .word b)
+  have hEq : RA.op (userRes (auth .word a)) (userRes (frag .word b)) = userRes u := by
+    rw [userRes_op]
+    congr 1
+    exact auth_frag_op_word a b
+  have hSep := Vault.own_sep (U := User) hvalid1 hvalid2
+  have h' : (Assertion.own (RA.op (userRes (auth .word a))
+        (userRes (frag .word b)))).holds r := by
+    rw [← hSep]
+    exact hr
+  rw [hEq] at h'
+  have hslot : r.val.user .word = ⟨.one a, .one b⟩ :=
+    own_userRes_user_slot (u := u) h' (sl := .word) (a := a) (b := b) rfl
+  have hv := r.property.1 .word
+  change RA.valid (r.val.user .word) at hv
+  rw [hslot] at hv
+  exact mem_valid_eq hv
+
+theorem own_auth_frag_op (a b : Nat) :
+    (V.own (auth .word a) ∗ₙ pt b) =
+      Assertion.own (userRes (single .word ⟨.one a, .one b⟩)) := by
+  have hv1 : Vault.Valid (userRes (auth .word a)) :=
+    valid_userRes (valid_auth .word a)
+  have hv2 : Vault.Valid (userRes (frag .word b)) :=
+    valid_userRes (valid_frag .word b)
+  have hSep := Vault.own_sep (U := User) hv1 hv2
+  have h1 : V.own (auth .word a) = Assertion.own (userRes (auth .word a)) := rfl
+  have h2 : pt b = Assertion.own (userRes (frag .word b)) := rfl
+  rw [h1, h2, hSep, userRes_op, auth_frag_op_word]
+
+theorem valid_full_slot (t : Nat) : RA.valid (⟨.one t, .one t⟩ : Memory) := by
+  change ∃ n, permits (Vault.Exclusive.merge (.one t) .unit) n ∧
+    permits (Vault.Exclusive.merge (.one t) .unit) n
+  refine ⟨t, ?_, ?_⟩ <;> simp [permits, Vault.Exclusive.merge]
+
+theorem upd_sep {P Q : PropS} :
+    BasicUpdate.upd P ∗ₙ BasicUpdate.upd Q ⊢ₙ BasicUpdate.upd (P ∗ₙ Q) := by
+  have h1 : BasicUpdate.upd P ∗ₙ BasicUpdate.upd Q ⊢ₙ
+      BasicUpdate.upd (P ∗ₙ BasicUpdate.upd Q) :=
+    BasicUpdate.frame_right (P := P) (R := BasicUpdate.upd Q)
+  have h2 : P ∗ₙ BasicUpdate.upd Q ⊢ₙ BasicUpdate.upd (P ∗ₙ Q) := by
+    have hstep : P ∗ₙ BasicUpdate.upd Q ⊢ₙ BasicUpdate.upd (Q ∗ₙ P) :=
+      Complete.trans BI.sep_symm (BasicUpdate.frame_right (P := Q) (R := P))
+    exact Complete.trans hstep
+      (BasicUpdate.mono (BI.entails_of_eq (BI.comm (P := Q) (Q := P))))
+  refine Complete.trans h1 ?_
+  exact Complete.trans (BasicUpdate.mono h2) BasicUpdate.trans
+
+theorem shift_basic {E F : CoPset} {P Q : PropS}
+    (h : P ⊢ₙ BasicUpdate.upd Q) :
+    S.shift E F emp ∗ₙ P ⊢ₙ S.shift E F Q := by
+  rw [S.shift_eq (E := E) (F := F) (P := Q)]
+  apply BI.wand_intro
+  have hpool : S.shift E F emp ∗ₙ S.pool E ⊢ₙ BasicUpdate.upd (S.pool F) := by
+    have hstep : S.shift E F emp ∗ₙ S.pool E ⊢ₙ
+        BasicUpdate.upd (S.pool F ∗ₙ emp) := by
+      change (S.pool E -∗ₙ BasicUpdate.upd (S.pool F ∗ₙ emp)) ∗ₙ S.pool E ⊢ₙ _
+      exact BI.wand_elim Complete.refl
+    have hs : S.pool F ∗ₙ emp ⊢ₙ S.pool F :=
+      (BI.sep_emp (A := PropS) (P := S.pool F)).mp
+    exact Complete.trans hstep (BasicUpdate.mono hs)
+  have hComb : ((S.shift E F emp ∗ₙ P) ∗ₙ S.pool E) ⊢ₙ
+      BasicUpdate.upd (S.pool F) ∗ₙ BasicUpdate.upd Q := by
+    have heq : ((S.shift E F emp ∗ₙ P) ∗ₙ S.pool E) =
+        ((S.shift E F emp ∗ₙ S.pool E) ∗ₙ P) := by ac_rfl
+    rw [heq]
+    exact BI.sep_mono hpool h
+  exact Complete.trans hComb upd_sep
+
+theorem pure_uses {p : Prop} {P Q : PropS}
+    (hpq : P ⊢ₙ Connectives.pure p) (h : p → P ⊢ₙ Q) : P ⊢ₙ Q := by
+  intro r hr
+  exact (h (hpq r hr)) r hr
+
 /-- Physical ownership for a deterministic, non-forking transition.
 The state authority and the client view must be updated together. -/
 theorem primitive {e : Expr} {s t v : Nat}
     (step : Step ρ e s (.ret v) t [])
     (only : ∀ e' t' fs, Step ρ e s e' t' fs → e' = .ret v ∧ t' = t ∧ fs = []) :
     pt s ⊢ₙ wp (world ρ) E e (fun r => Connectives.pure (r = v) ∗ₙ pt t) := by
-  sorry -- GAP M1
+  let w : World (lang ρ) PropS := world ρ
+  let X : Family (lang ρ) PropS := FP.greatest (stepWP w)
+  let Q : Nat → PropS := fun r => Connectives.pure (r = v) ∗ₙ pt t
+  change pt s ⊢ₙ wp w E e Q
+  refine Complete.trans ?_ (wp_unfold w E e Q).mpr
+  change pt s ⊢ₙ stepWP w (FP.greatest (stepWP w)) ⟨E, e, Q⟩
+  rw [stepWP_eq]
+  have hn : (lang ρ).toVal e = none := (lang ρ).no_value_step step
+  have hn' : asVal e = none := hn
+  dsimp only
+  rw [hn']
+  apply BI.all_intro
+  intro s0
+  apply BI.wand_intro
+  have heq : pt s ∗ₙ w.state s0 ⊢ₙ Connectives.pure (s0 = s) :=
+    Complete.trans BI.sep_symm (own_auth_frag_eq (a := s0) (b := s))
+  refine pure_uses heq ?_
+  intro hs0
+  subst s0
+  let A : PropS := shift ∅ E emp ∗ₙ (w.state s ∗ₙ pt s)
+  have hGoal : w.state s ∗ₙ pt s ⊢ₙ
+      shift E ∅ (Connectives.pure ((lang ρ).Reducible e s) ∧ₙ
+        all fun e' => all fun s' => all fun fs =>
+          Connectives.pure ((lang ρ).step e s e' s' fs) →ₙ
+            shift ∅ E (w.state s' ∗ₙ X ⟨E, e', Q⟩ ∗ₙ children w X fs)) := by
+    refine Complete.trans
+      (MaskedUpdate.reserve (E := E) (F := ∅)
+        (P := w.state s ∗ₙ pt s) (LawfulSet.empty_subset (s := E))) ?_
+    refine MaskedUpdate.mono ?_
+    change A ⊢ₙ _
+    refine BI.and_intro (BI.pure_intro ⟨.ret v, t, [], step⟩) ?_
+    refine BI.all_intro fun e' => BI.all_intro fun s' => BI.all_intro fun fs =>
+      BI.pure_imp fun hist => ?_
+    obtain ⟨he', hs', hfs⟩ := only e' s' fs hist
+    subst e'
+    subst s'
+    subst fs
+    have hPtX : pt t ⊢ₙ X ⟨E, .ret v, Q⟩ := by
+      have hQv : pt t ⊢ₙ Q v := by
+        change pt t ⊢ₙ Connectives.pure (v = v) ∗ₙ pt t
+        rw [BI.pure_eq_emp rfl, BI.unit]
+        exact Complete.refl
+      refine Complete.trans hQv ?_
+      exact Complete.trans (wp_return w (E := E) (Q := Q) v)
+        (BI.entails_of_eq (wp_eq w E (.ret v) Q))
+    have hTarget : w.state t ∗ₙ pt t ⊢ₙ
+        w.state t ∗ₙ X ⟨E, .ret v, Q⟩ ∗ₙ children w X [] := by
+      have hChild : children w X [] = emp := rfl
+      rw [hChild]
+      refine BI.sep_right ?_
+      exact Complete.trans hPtX BI.sep_emp.mpr
+    let u : User := full .word s
+    let v' : User := full .word t
+    have hOwnUpd : Assertion.own (userRes u) ⊢ₙ
+        BasicUpdate.upd (Assertion.own (userRes v')) := by
+      refine own_slot_update (u := u) (v := v') (sl := .word)
+        (a := s) (b := s) (m' := ⟨.one t, .one t⟩) ?_ ?_ ?_ (valid_full_slot t)
+      · simp [u, full, single]
+      · intro j hj
+        simp [u, v', full, single, hj]
+      · simp [v', full, single]
+    have hSrc : (w.state s ∗ₙ pt s) = Assertion.own (userRes u) := by
+      change (V.own (auth .word s) ∗ₙ pt s) = Assertion.own (userRes u)
+      simpa [u, full] using own_auth_frag_op (a := s) (b := s)
+    have hDst : Assertion.own (userRes v') ⊢ₙ
+        w.state t ∗ₙ X ⟨E, .ret v, Q⟩ ∗ₙ children w X [] := by
+      have hEq : Assertion.own (userRes v') = (w.state t ∗ₙ pt t) := by
+        change Assertion.own (userRes v') = (V.own (auth .word t) ∗ₙ pt t)
+        simpa [v', full] using (own_auth_frag_op (a := t) (b := t)).symm
+      exact Complete.trans (BI.entails_of_eq hEq) hTarget
+    have hUpd : w.state s ∗ₙ pt s ⊢ₙ
+        BasicUpdate.upd (w.state t ∗ₙ X ⟨E, .ret v, Q⟩ ∗ₙ children w X []) := by
+      refine Complete.trans (BI.entails_of_eq hSrc) ?_
+      exact Complete.trans hOwnUpd (BasicUpdate.mono hDst)
+    exact shift_basic hUpd
+  exact Complete.trans BI.sep_symm hGoal
 
 theorem read (s : Nat) :
     pt s ⊢ₙ wp (world ρ) E .load (fun r => Connectives.pure (r = s) ∗ₙ pt s) :=

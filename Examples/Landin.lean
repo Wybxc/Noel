@@ -59,7 +59,7 @@ def rhs (next : Nat → Nat) : Nat → Expr
 
 theorem checkBody (σ : Stage (world p.code)) (next : Nat → Nat) (f x : Nat) :
     letI := Local.ofStage σ
-    (□ ∀ n, { ref f } (Expr.call f n) { v => ⌜v = 0⌝ }) ∗ ref f ⊢
+    (□ ∀ n, { ref f } (f n) { v => ⌜v = 0⌝ }) ∗ ref f ⊢
       WP (rhs next x) { v => ⌜v = 0⌝ } := by
   letI := Local.ofStage σ
   iintro ⟨#IH,#Hr⟩
@@ -79,7 +79,7 @@ theorem checkBody (σ : Stage (world p.code)) (next : Nat → Nat) (f x : Nat) :
 variable {next : Nat → Nat}
 
 theorem call (code : ∀ n, p.code f n = some (rhs next n)) (n : Nat) :
-    ref f ⊢ WP (Expr.call f n) { v => ⌜v = 0⌝ } :=
+    ref f ⊢ WP (f n) { v => ⌜v = 0⌝ } :=
   recursive (world p.code) ⊤ (Expr.call f) (rhs next) (fun _ => ref f)
     (fun _ v => ⌜v = 0⌝) (fun j => entry (code j))
     (fun σ => checkBody σ next f) n

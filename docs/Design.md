@@ -30,30 +30,29 @@ The [roadmap](Roadmap.md) connects this first target to strong total correctness
 
 ### An unknown callback used twice
 
-A callback preserves the caller's predicate `P`. The [checked client](../Examples/Twice.lean) has no access to the implementation. Here it is in a fresh file.
+A callback preserves the caller's predicate `P` whenever it returns. The [client](../Examples/Twice.lean) has no access to the implementation. Here it is in a fresh file.
 
 ```lean
 import Noel
 
 open Noel.Carol Noel.Carol.Local Iris.BI
 
-variable [c : Logic] (f : Val → Expr) (P : Val → Assertion)
+variable [c : Logic]
 
-/-- Each invocation returns the predicate at its result. -/
-abbrev Preserves : Assertion :=
+abbrev Preserves (f : Val → Expr) (P : Val → Assertion) : Assertion :=
   □ ∀ x, { P x } (f x) { y => P y }
 
-variable [c.lang.HasSeq]
+variable (f : Val → Expr) (P : Val → Assertion) [c.lang.HasSeq]
 
 theorem twice (x : Val) :
-    Preserves f P ∗ P x ⊢ WP (seq (f x) f) { y => P y } := by
+    Preserves f P ∗ P x ⊢ WP (f (f x)) { y => P y } := by
   iintro ⟨#Hf, Hx⟩
   wp_apply Hf using [Hx] as y Hy
   iapply Hf
   iexact Hy
 ```
 
-The local environment `[c : Logic]` fixes the language, the assertion type and its laws, the interpretation of machine states and the proof stage. A particular language supplies `[c.lang.HasSeq]`, including the evaluation-context laws and a real step from a finished operand into its continuation. The library derives `wp_seq_cut` from the checked pure-step and wand rules and the pending bind theorem R2. The companion proof `twiceUnder` takes the cut as a premise and is independent of the pending proof.
+The local environment `[c : Logic]` fixes the language, the assertion type and its laws, the interpretation of machine states and the proof stage. A particular language supplies `[c.lang.HasSeq]`, including the evaluation-context laws and a real step from a finished operand into its continuation. In this program position `f (f x)` elaborates to `seq (f x) f`. Carol applies `Stage.focus`. Its closed case depends on the pending bind theorem R2. The companion proof `twiceUnder` takes the cut as a premise and is independent of the pending proof.
 
 The first line opens the specification and separates its input. The second line chooses the first call, passes exactly `Hx` to it, and names its result. The remaining two lines reuse the same specification. An author never supplies a formula code, a contract ID, an execution bound or a proof that a functor is contractive.
 
@@ -69,12 +68,12 @@ After `wp_apply` the [proof-state regression](../Tests/Display.lean) checks exac
 
 ### A callback obtained from storage
 
-The library that installs a callback provides a *representation predicate* `R` and a proved elimination lemma `realize : R ⊢ Preserves f P`. Once the client has obtained `R`, the only extra step is the ordinary application of that lemma. This is **checked** with `realize` as a premise.
+The library that installs a callback provides a *representation predicate* `R` and a proved elimination lemma `realize : R ⊢ Preserves f P`. Once the client has obtained `R`, the only extra step is the ordinary application of that lemma. The script takes `realize` as a premise and still uses R2 for sequencing.
 
 ```lean
 theorem fromStoredData [Noel.Affine Assertion] (R : Assertion)
     (realize : R ⊢ Preserves f P) (x : Val) :
-    R ∗ P x ⊢ WP (seq (f x) f) { y => P y } := by
+    R ∗ P x ⊢ WP (f (f x)) { y => P y } := by
   iintro ⟨HR, Hx⟩
   icases realize $$ HR with #Hf
   wp_apply Hf using [Hx] as y Hy
@@ -133,7 +132,7 @@ The two answers agree on all 384 queries, including the 216 robust ones. Program
 
 ### Client effort
 
-The Lean experiment holds the specification fixed. In [Twice.lean](../Examples/Twice.lean), `twiceUnder` takes eight tactic lines, and `twice` takes four. The same commands work after eliminating a representation predicate. [Carol.lean](../Tests/Carol.lean) checks rollback on incorrect or duplicate selections, disappearance of consumed resources and a one-shot specification with two spatial inputs. In [Cell.lean](../Examples/Cell.lean), a concrete expression initially failed to focus because the sequence wrapper was opaque to reducible matching. Making `World.seq` and the language record abbreviations lets both clients use the same script without a simplification step.
+The Lean experiment holds the specification fixed. In [Twice.lean](../Examples/Twice.lean), `twiceUnder` takes eight tactic lines, and `twice` takes four. The same commands work after eliminating a representation predicate. [Carol.lean](../Tests/Carol.lean) checks rollback on incorrect or duplicate selections, disappearance of consumed resources and a one-shot specification with two spatial inputs. In [Cell.lean](../Examples/Cell.lean), the same notation calls a natural-number address. The [execution check](../Tests/Execution.lean) verifies that a successor callback is invoked at `x` and `x + 1` and that the machine returns `x + 2`.
 
 **Decision.** Implement the direct WP. Eliminate registration from the call rule entirely. A descriptor in storage is ordinary data with a theorem about it. A cyclic collection of implementations needs a simultaneous proof of that theorem. An unverified table cannot produce a logical assumption.
 
@@ -159,6 +158,8 @@ The [client guide](Carol.md) gives executable examples. Use ordinary Lean declar
 | `P ∗ Q`, `P -∗ Q`, `⌜b⌝`, `∃ x, P x` | BI connectives | Resource composition, implication, facts and witnesses |
 
 All four program forms share the same postcondition grammar and optional `@ E`. An omitted mask is full. Parenthesize an application such as `(f x)` and a compound mask such as `(⊤ \ nclose N)`. A postcondition `{ Q }` is constant, so a function `Q` must be applied as `{ v => Q v }`. Lean binders outside the entailment select parameters of the theorem. BI binders in a contract let the caller specialize it. A logical return witness belongs under an existential in the postcondition. Boxing is always explicit.
+
+The [application elaborator](../Noel/Carol/Application.lean) runs only in the four program slots and in an explicit `program(…)`. Ordinary Lean applications take priority. A language can implement `Local.Calls` to interpret a value as a unary call target. With `HasSeq` a computation in argument position becomes a sequence whose continuation is the callee. For example, `h (g (f x))` becomes `seq (seq (f x) g) h` when each call takes a value and produces a computation. The elaborator preserves the spelling of nested applications for the proof-state printer. No global function coercion is installed.
 
 One cut principle suffices for each correctness mode. For a legal evaluation context `K` and expression `e`, write `K[v]` for `K[ofVal v]`.
 
@@ -200,11 +201,11 @@ The [scoped macros](../Noel/Carol/Local.lean) use transparent abbreviations so [
 
 ### A realistic client proof
 
-A framed client starts with an extra assertion `R`, which can be a second cell. This example is **checked**.
+A framed client starts with an extra assertion `R`, which can be a second cell. The [README](../README.md) gives the complete script. Its proof depends on R2.
 
 ```lean
 theorem twice_frame (x : Val) (R : Assertion) :
-    Preserves f P ∗ P x ∗ R ⊢ WP (seq (f x) f) { r => P r ∗ R } := by
+    Preserves f P ∗ P x ∗ R ⊢ WP (f (f x)) { r => P r ∗ R } := by
   iintro ⟨#Hf, Hx, HR⟩
   wp_apply Hf using [Hx] as y Hy
   wp_apply Hf using [Hy] as r Hr
@@ -309,19 +310,23 @@ At fixed mask and expression the transformer `W` admits a frame-preserving refin
 
 ### The working slice
 
-The project adds two tactics in [Tactics.lean](../Noel/Carol/Tactics.lean). `wp_ret` proves a value goal from its postcondition, including under a mask. `wp_apply H using [Hx HR] as v pat` applies a specification to the first call of a sequence or to the whole program. The goal determines the rule.
+The project adds two tactics in [Tactics.lean](../Noel/Carol/Tactics.lean). `wp_ret` proves a value goal from its postcondition, including under a mask. `wp_apply H using [Hx HR] as v pat` applies a specification at a certified evaluation position or to the whole program. The goal determines the rule.
 
 | Goal | Call with a continuation | Whole program | Return |
 |---|---|---|---|
-| Closed WP | `wp_seq_cut` | `wp_wand` | `wp_return` |
-| Staged WP | `Stage.seqCut` | `Stage.wand` | `Stage.ret` |
-| TWP | `twp_seq_cut` | `twp_wand` | `twp_return` |
+| Closed WP | `wp_focus` | `wp_wand` | `wp_return` |
+| Staged WP | `Stage.focus` | `Stage.wand` | `Stage.ret` |
+| TWP | `twp_focus` | `twp_wand` | `twp_return` |
+
+The [search](../Noel/Carol/Focus.lean) follows one chain of [language certificates](../Noel/Program/Context.lean). An instance `EvalFrame L e a K k` selects `a`, proves `K a = e` and supplies `IsCtx K`. On return, `K (ofVal v)` either equals `k v` or reaches it in a certified pure step. The generic sequence instance uses `HasSeq.ret`. A language can expose its own constructors by delegating to that instance, as in [Cell](../Examples/Cell.lean), or use `EvalFrame.direct` when the result goes straight into the hole. There is no frame for an unchosen alternative or the child of a fork.
+
+For nested contexts `K (J a)` the proof combines both directions of both context laws. The continuation resumes the inner frame and keeps the outer one, yielding `K (j v)`. The [tests](../Tests/Focus.lean) cover the innermost program, an intermediate specification, and failure to find a legal position. Carol tries the deepest position first, works outward and finally tries the entire goal. No extra bind premise is generated for the client. The three sequence-specific rules remain specializations of the focus rules.
 
 The macro uses `ihave` to materialize its argument once, then tries `iapply`, `isplitl` and `iframe` together. It commits only after solving the chosen precondition. This permits a specification for the whole sequence when the head call does not match. A completed safety assertion may enter a local stage through `Stage.known`. There is no promotion to total correctness. The left premise receives exactly the named spatial inputs plus the selected contract. A linear contract is consumed. A reusable contract stays available under its original name. Carol clears any temporary copy before `iintro` and `icases` expose the result. Duplicate inputs, wrong masks and mixing safety with termination are covered by [negative tests](../Tests/Local.lean).
 
 ### Direction for later work
 
-Start from the next client that is awkward to express. For nested calls, let the language provide a certified evaluation context and use `wp_cut`. For invariants, reuse the existing accessor and modal classes with the namespace and mask side conditions of Section 8. For recursion, expose the local closure of Section 10 only during the proof of a group. Keep pure side goals in Lean and preserve ordinary IPM intro patterns for spatial results.
+For invariants, reuse the existing accessor and modal classes with the namespace and mask side conditions of Section 8. For recursion, expose the local closure of Section 10 only during the proof of a group. Keep pure side goals in Lean and preserve ordinary IPM intro patterns for spatial results.
 
 When macros stop being sufficient, use [ProofModeM](https://github.com/leanprover-community/iris-lean/blob/v4.33.1/Iris/Iris/ProofMode/ProofModeM.lean) and [the IPM classes](https://github.com/leanprover-community/iris-lean/blob/v4.33.1/Iris/Iris/ProofMode/Classes.lean) to produce the same proof terms. A tactic can suggest a split, but it must still construct a proof of the resource partition. Keep inference optional. Explicit names should always work.
 
@@ -548,7 +553,7 @@ The core interface has a single command for each proof obligation. [Rules.lean](
 | `wp_bind`, `twp_bind` | Specialize `lift_bind` at `Unit`. Its context simulation is pending for both extrema. |
 | `wp_wand` and `twp_wand` | Specialize postcondition transport to a linear continuation. Checked for both fixed points. |
 | `wp_frame` and `twp_frame` | Carry a resource through the main thread. The proof preserves the resources of all forked children. Both are checked. |
-| `wp_cut` and `wp_seq_cut` | Use `wp_wand` followed by the pending bind rule. |
+| `wp_cut`, `wp_focus` and `wp_seq_cut` | The cut uses `wp_wand` and the pending bind rule. Focusing also handles the frame's return certificate. |
 
 An evaluation context `K` must preserve non-values, lift each step with the same state and children, and reflect **every** step of `K[e]` back to the hole when `e` is a non-value. Forward simulation alone permits a new failing branch in the context. The context law says nothing about `K[ofVal v]`. That expression is handled by the continuation. `HasSeq.ret` proves that sequencing a value really resumes the given continuation.
 

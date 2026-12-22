@@ -104,6 +104,14 @@ def explore (ρ : Code) : Nat → List Expr → Nat → List Action → List Run
       | 0 => [⟨.cutoff,s,acc.reverse⟩]
       | n+1 => next.flatMap fun d => explore ρ n d.pool d.word (d.action :: acc)
 
+/-- The README program with a successor callback. The second invocation
+receives the first result. The silent step resumes the continuation. -/
+theorem twiceTrace (f x s : Nat) :
+    let ρ : Code := fun _ n => some (.ret (n + 1))
+    let runs := explore ρ 3 [.seq (.call f x) (.call f)] s []
+    runs.map (fun r => (r.trace.map (·.event), r.stop, r.word)) =
+      [([.call f x, .silent, .call f (x + 1)], .finished [x + 2], s)] := rfl
+
 namespace Map
 open Traversal
 

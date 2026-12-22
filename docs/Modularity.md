@@ -93,7 +93,7 @@ The choice of code has a lifetime. A codec must accept **every** future value sa
 
 [The linked lock](../Examples/Shared/LinkedLock.lean) installs a completed non-tail recursive contract alongside a linear data resource. Its two threads receive the same persistent handle. Each must retrieve the data before invoking the callback. The caller supplies only `dataWord ⊢ WP f { dataWord }`. It has no registration class, syntax tree or recursion parameter to construct. `linked` specializes this contract to a callback at a second physical address. Its `Safe` conclusion requires progress for every thread. The pure result is intentionally unconstrained.
 
-[The tactic regressions](../Tests/Stage.lean) also check a contract about an entire sequence, a pure result, empty preconditions and one-way import of a completed WP into a stage. `wp_apply` tries the sequence rule first and only commits if the left premise can be solved. A theorem about the entire compound expression can therefore be used at the final goal.
+[The tactic regressions](../Tests/Stage.lean) also check a contract about an entire sequence, a pure result, empty preconditions and one-way import of a completed WP into a stage. `wp_apply` follows the language's evaluation frames from the innermost call outwards. It commits only after proving the precondition at a matching position, so a single contract can cover multiple nested calls. [Search tests](../Tests/Focus.lean) exercise both partial and total goals.
 
 ## A recursive pointer stored in a reference
 
@@ -110,8 +110,8 @@ The reference is private after the initial store. Its invariant encodes `∃ g, 
 After the load, the client sees the following proof state.
 
 ```text
-□Hcall : ∀ n, { emp } (Expr.call g n) { v => ⌜v = 0⌝ }
-⊢ WP (Expr.call g n) { v => ⌜v = 0⌝ }
+□Hcall : ∀ n, { emp } (g n) { v => ⌜v = 0⌝ }
+⊢ WP (g n) { v => ⌜v = 0⌝ }
 ```
 
 The parameter `next` is arbitrary. Choosing `id` on the predecessor counts down. Choosing `Nat.succ` repeats every positive input. Neither the invariant nor the partial proof needs a well-founded measure. Only the former example could justify termination by this measure. The benchmark has one fixed code address in a private cell. Replacement by unknown extensions would require a new agreement protocol.

@@ -9,7 +9,7 @@ open scoped Noel.Carol.Local
 variable [p : Program]
 
 abbrev ReturnsZero (f : Nat) : PropS :=
-  □ ∀ n, { emp } (Expr.call f n) { v => ⌜v = 0⌝ }
+  □ ∀ n, { emp } (f n) { v => ⌜v = 0⌝ }
 
 def dispatch (n : Nat) : Expr := .seq .load fun g => .call g n
 

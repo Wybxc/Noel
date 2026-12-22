@@ -7,29 +7,34 @@ Noel is a Lean research skeleton for writing Iris-style contracts without a late
 > [!WARNING]
 > This is an incomplete mechanization. The Lean build includes 29 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, frame and wand rules are checked, as is the body of a non-tail recursive example. The concrete Vault resource, invariant access and allocation, program rules, recursive group theorem and adequacy still have proof obligations. Examples using those rules are demonstrations of the interface.
 
-## A contract you can call twice
+## A contract you can use twice
 
-The caller gives the callback a resource satisfying `P x`. If the callback returns `y`, it must give back `P y`. The box `□` lets the caller use that contract twice. The resource itself is consumed on each call.
+Suppose a callback `f` requires `P x` on input `x` and gives you `P y` if it returns `y`. The box `□` makes its contract reusable. Can you pass the first result to `f` again and keep a separate resource `R` throughout?
 
 ```lean
 import Noel
 
 open Noel.Carol Noel.Carol.Local Iris.BI
 
-variable [c : Logic] (f : Val → Expr) (P : Val → Assertion)
+variable [c : Logic]
 
-abbrev Preserves : Assertion :=
+abbrev Preserves (f : Val → Expr) (P : Val → Assertion) : Assertion :=
   □ ∀ x, { P x } (f x) { y => P y }
 
-example [c.lang.HasSeq] (x : Val) (R : Assertion) :
-    Preserves f P ∗ P x ∗ R ⊢ WP (seq (f x) f) { r => P r ∗ R } := by
+theorem twice_frame [c.lang.HasSeq] (f : Val → Expr) (P : Val → Assertion)
+    (x : Val) (R : Assertion) :
+    Preserves f P ∗ P x ∗ R ⊢ WP (f (f x)) { r => P r ∗ R } := by
   iintro ⟨#Hf, Hx, HR⟩
   wp_apply Hf using [Hx] as y Hy
   wp_apply Hf using [Hy] as r Hr
   iframe
 ```
 
-The first call turns `Hx` into `Hy`. The second turns `Hy` into `Hr`. The unrelated frame `HR` survives both calls. [The concrete machine](Examples/Cell.lean) supplies a particular language and interpretation. Here `[c : Logic]` lets the same contract work in any such environment. `Assertion`, `Val` and `Expr` are the local types.
+In this program position, `f (f x)` means `seq (f x) f`. Run `f x` first. If it returns `y`, run `f y`. Carol inserts the sequencing operation supplied by `[c.lang.HasSeq]`. Ordinary Lean would reject the nested application because `f x` has type `Expr` and `f` expects a `Val`.
+
+After the first `wp_apply`, the [proof state](Tests/Display.lean) contains `Hy : P y` and `HR : R`. The remaining goal is `WP (f y) { r => P r ∗ R }`. The second call uses `Hy`, and `iframe` combines `Hr : P r` with `HR`. The local instance `[c : Logic]` supplies `Val`, `Expr` and `Assertion`. [Cell](Examples/Cell.lean) gives a concrete instance.
+
+**Proof status.** This is a partial-correctness example. Neither call is required to terminate. The script compiles, and `#print axioms twice_frame` reports `sorryAx` through the pending bind proof [R2](docs/ProofStatus.md). The [unframed variant](Examples/Twice.lean) `twiceUnder` takes sequencing as an explicit premise. An independent [execution test](Tests/Execution.lean) uses a callback that adds one. It checks both calls, on `x` and `x + 1`, and the final result `x + 2`. These two checks have no `sorryAx` dependency.
 
 | What to express | Safety | Strong termination |
 |---|---|---|
@@ -55,7 +60,7 @@ python3 scripts/progress.py
 The first build fetches dependencies. Warnings for tracked proof holes are expected. The default Lake targets build the library, examples and negative tests. No Rattle installation or AnTT compiler is required.
 
 * `lake env lean scripts/Audit.lean` prints the axiom dependencies of named checkpoints.
-* `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports. It also compiles the complete examples in this README and the Carol guide.
+* `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports. It compiles the complete examples in this README and the Carol guide. For the callback above, it checks the contract and the theorem against the underlying semantic definitions.
 * `python3 scripts/check.py --strict` fails while holes remain. Use it as the eventual release check.
 * `lake env lean --run scripts/Modularity.lean` runs the [four higher-order and concurrency experiments](docs/Modularity.md#running-the-programs) and checks that deliberately broken variants are detected.
 * `python3 scripts/decision.py` compares a greatest fixed point with exhaustive reachability on 2,304 closed queries and checks 384 open-client queries against all compatible implementations in a finite language.

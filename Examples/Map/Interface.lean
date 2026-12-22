@@ -62,6 +62,11 @@ instance sequencing (m : MapOp) : (lang m).HasSeq where
       | resume => exact ⟨rfl, rfl, rfl⟩
   }
 
+/-- Register the concrete constructor for Carol's evaluation search. -/
+instance seqFrame {m : MapOp} {e : Expr} {k : Tree → Expr} :
+    Language.EvalFrame (lang m) (.seq e k) e (fun x => .seq x k) k :=
+  Language.EvalFrame.seq (L := lang m)
+
 theorem entry (m : MapOp) (t : Tree) :
     (lang m).PureStep (.copy t) (m .copy t.children) where
   nonvalue := rfl

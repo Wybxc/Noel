@@ -31,12 +31,42 @@ private meta def printPost : DelabM (TSyntax `noelPost) := do
   else
     `(noelPost| { $q })
 
+/- A language rule may expose its raw call constructor in a continuation.
+Only abbreviate it if the active language interprets this very operation
+as a value call. Leave similar constructors in other languages alone. -/
+private meta def isConcreteCall (t : Lean.Expr) : DelabM Bool := do
+  unless t.isApp && t.appFn!.isApp && t.getAppFn.isConst do return false
+  let lang := mkApp (mkConst ``Logic.lang) (← current)
+  let some calls ← synthInstance? (mkApp (mkConst ``Calls) lang) | return false
+  withNewMCtxDepth <| withReducibleAndInstances <|
+    isDefEq t.appFn!.appFn! (mkApp2 (mkConst ``Calls.call) lang calls)
+
+/- Applications are reconstructed only inside the program slot. This keeps
+host-level Lean applications and numeric values untouched elsewhere. -/
+private partial def printProgram : Delab := do
+  let t ← getExpr
+  if t.isAppOfArity ``chain 4 || t.isAppOfArity ``invoke 4 then
+    let f ← withNaryArg 2 printProgram
+    let x ← withNaryArg 3 printProgram
+    return ← `($f $x)
+  if t.isAppOfArity ``Language.HasSeq.seq 4 && t.appArg!.isAppOfArity ``invoke 3 then
+    let f ← withNaryArg 3 printProgram
+    let x ← withNaryArg 2 printProgram
+    return ← `($f $x)
+  if t.isAppOfArity ``invoke 3 then
+    return ← withNaryArg 2 delab
+  if ← isConcreteCall t then
+    let f ← withAppFn <| withAppArg delab
+    let x ← withAppArg delab
+    return ← `($f $x)
+  delab
+
 private meta def printBody (isTriple isTotal : Bool) : Delab := do
   let xs := (← getExpr).getAppArgs
   let E := xs.size - 3
   let m ← if xs[E]!.isAppOf ``Iris.Std.Top.top then pure none
     else some <$> withNaryArg E delab
-  let e ← withNaryArg (E+1) delab
+  let e ← withNaryArg (E+1) printProgram
   let q ← withAppArg printPost
   if isTriple then
     let p ← Iris.BI.unpackIprop (← withNaryArg 1 delab)

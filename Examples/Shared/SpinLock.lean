@@ -60,7 +60,7 @@ def spin (tag : Nat) : Expr :=
 
 theorem spinBody (tag : Nat) (σ : Stage (world p.code)) :
     letI := Local.ofStage σ
-    (□ ∀ _u : Unit, { isLock P } (Expr.call tag 0) { locked ∗ P }) ∗ isLock P ⊢
+    (□ ∀ _u : Unit, { isLock P } (tag 0) { locked ∗ P }) ∗ isLock P ⊢
       WP (spin tag) { locked ∗ P } := by
   letI := Local.ofStage σ
   unfold spin
@@ -76,7 +76,7 @@ theorem spinBody (tag : Nat) (σ : Stage (world p.code)) :
     iframe #
 
 theorem acquire {tag : Nat} (code : p.code tag 0 = some (spin tag)) :
-    isLock P ⊢ WP (Expr.call tag 0) { locked ∗ P } :=
+    isLock P ⊢ WP (tag 0) { locked ∗ P } :=
   recursive (world p.code) ⊤ (fun _ : Unit => .call tag 0) (fun _ => spin tag)
     (fun _ => isLock P) (fun _ _ => locked ∗ P) (fun _ => entry code)
     (fun σ _ => spinBody P tag σ) ()

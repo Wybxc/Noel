@@ -120,7 +120,7 @@ theorem attempt (i : Bool) (n : Nat) :
     iframe ∗ #
 
 theorem worker (i : Bool) (code : p.code tag 0 = some (loop tag)) :
-    shared ∗ ticket i ⊢ WP (Expr.call tag 0) { v => done i v } :=
+    shared ∗ ticket i ⊢ WP (tag 0) { v => done i v } :=
   increment (R := ready i) ⟨snapshot i,attempt i⟩ code
 
 end Noel.Shared.Counter

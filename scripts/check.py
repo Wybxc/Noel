@@ -65,11 +65,29 @@ def lean_audit():
     names = {name for _, name in rows}
     require(len(rows) == len(names), "Duplicate audit checkpoint")
     required = {"Noel.wp_unfold", "Noel.Examples.twiceUnder",
-                "Noel.Examples.twice", "Noel.adequacy", "Noel.Tests.BI.noLoeb",
+                "Noel.Examples.twice", "Noel.Examples.twice_frame", "Noel.Tests.Execution.twiceTrace",
+                "Noel.adequacy", "Noel.Tests.BI.noLoeb", "Noel.Language.EvalFrame.descend",
                 "Noel.Frame.universal", "Noel.Tests.wipe_strict", "Noel.wp_contextual_frame",
                 "Noel.total_adequacy", "Noel.Language.Run.response"}
     require(required <= names, f"Missing checkpoints {required - names}")
     return names, {name for status, name in rows if status == "pending"}
+
+
+# Check the README's actual declarations against the semantic primitives.
+# No Carol program notation occurs on the reference side of either check.
+README_SEMANTICS = """
+open Iris.Std
+
+example (f : Val → Expr) (P : Val → Assertion) :
+    Preserves f P = iprop(□ ∀ x, P x -∗ c.stage.run ⊤ (f x) (fun y => P y)) := rfl
+
+example [c.lang.HasSeq] (f : Val → Expr) (P : Val → Assertion)
+    (x : Val) (R : Assertion) :
+    Preserves f P ∗ P x ∗ R ⊢
+      c.stage.run ⊤ (Noel.Language.HasSeq.seq (L := c.lang) (f x) f)
+        (fun r => iprop(P r ∗ R)) :=
+  twice_frame f P x R
+"""
 
 
 def check_examples():
@@ -84,8 +102,11 @@ def check_examples():
             require(snippets, f"Missing Lean example in {source}")
             for i, snippet in enumerate(snippets, 1):
                 path = Path(tmp) / f"{Path(source).stem}{i}.lean"
+                if source == "README.md" and i == 1:
+                    snippet += README_SEMANTICS
                 path.write_text(snippet)
-                subprocess.run(["lake", "env", "lean", str(path)], cwd=ROOT, check=True)
+                subprocess.run(["lake", "env", "lean", "-DwarningAsError=true", str(path)],
+                               cwd=ROOT, check=True)
 
 
 def main():

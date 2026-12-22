@@ -24,7 +24,7 @@ structure Protocol (w : World (lang ρ) A) (R : A) (Q : Nat → A) : Prop where
 
 theorem checkBody (p : Protocol w R Q) (tag : Nat) (σ : Stage w) :
     letI := Local.ofStage σ
-    (□ ∀ _u : Unit, { R } (Expr.call tag 0) { r => Q r }) ∗ R ⊢
+    (□ ∀ _u : Unit, { R } (tag 0) { r => Q r }) ∗ R ⊢
       WP (loop tag) { v => Q v } := by
   letI := Local.ofStage σ
   unfold loop
@@ -43,7 +43,7 @@ theorem checkBody (p : Protocol w R Q) (tag : Nat) (σ : Stage w) :
 
 theorem increment (p : Protocol w R Q) (code : ρ tag 0 = some (loop tag)) :
     letI := Local.ofWorld w
-    R ⊢ WP (Expr.call tag 0) { v => Q v } :=
+    R ⊢ WP (tag 0) { v => Q v } :=
   recursive w ⊤ (fun _ : Unit => .call tag 0) (fun _ => loop tag)
     (fun _ => R) (fun _ => Q) (fun _ => entry code) (fun σ _ => checkBody p tag σ) ()
 

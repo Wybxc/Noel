@@ -66,7 +66,7 @@ theorem nonTailBody (zero : ρ f 0 = some (.ret 0))
 theorem nonTail (zero : ρ f 0 = some (.ret 0))
     (succ : ∀ n, ρ f (n + 1) = some (.seq (.call f n) increment)) (n : Nat) :
     letI := Local.ofWorld w
-    R ⊢ WP (Expr.call f n) { v => ⌜v = n⌝ ∧ R } :=
+    R ⊢ WP (f n) { v => ⌜v = n⌝ ∧ R } :=
   wp_group w (nonTailSpec ρ f R) (nonTailBody w f R zero succ) n
 
 end Noel.Cell

@@ -12,7 +12,7 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 29 proof holes in 22 declarations. The 258 named audit checkpoints comprise 164 clean declarations and 94 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 29 proof holes in 22 declarations. The 272 named audit checkpoints comprise 173 clean declarations and 99 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -26,7 +26,8 @@ There are 29 proof holes in 22 declarations. The 258 named audit checkpoints com
 * [The step equation](../Noel/Program/Step.lean) proves monotonicity and recovers the previous small-step clause by reduction. [The lifting](../Noel/Core/Lifting.lean) proves substitution and linear postcondition transport for both extrema. [WP](../Noel/Program/WP.lean) derives the closed equations `wp_eq` and `twp_eq`, the indexed value law `lift_value`, `wp_unfold` and `wp_value`. [The return rule](../Noel/Program/Rules.lean) and its [proof-mode test](../Tests/Carol.lean) are clean. These statements use arbitrary `Noel.BI` and `MaskedUpdate` instances. Contextual substitution, `twp_unfold`, `twp_value`, `twp_implies_wp`, `twp_pure_step` and `Cell.identityTotal` are clean. The physical termination theorem is stated with gap A2.
 * [Run observations](../Noel/Program/Progress.lean) prove that scheduling labels preserve and cover pool steps. `Run.response` derives completion of a request on an infinite weakly fair run from explicit enabledness and rank conditions. Establishing those premises for a particular program and handling finite maximal runs require further work.
 * [Local contracts](Carol.md) reduce to the existing semantics. [Scope regressions](../Tests/Local.lean) check these equalities and reject changes of mode or mask. [Display tests](../Tests/Display.lean) check the actual IPM output, including [all four experiments](../Tests/ExperimentDisplay.lean). The tests check interface behavior even when a proof term depends on a pending rule.
-* [Client proof](../Examples/Twice.lean) `twiceUnder` has the sequencing rule as a visible parameter. No constant is declared to inhabit that parameter. The ordinary client `twice` applies the actual library rule and has the dependencies listed below.
+* [Evaluation frames](../Noel/Program/Context.lean) compose and lift pure steps with proofs of both directions of the context law. [Search tests](../Tests/Focus.lean) check nesting, fallback, masks and rejection of positions inside a fork or a choice. Applying the resulting context to WP or TWP uses R2.
+* [Client proof](../Examples/Twice.lean) `twiceUnder` has the sequencing rule as a visible parameter. No constant is declared to inhabit that parameter. The ordinary clients `twice` and `twice_frame` apply the library rule and have the dependencies listed below. The independent [trace theorem](../Tests/Execution.lean) `twiceTrace` checks the two calls and their result for a concrete successor callback by computation.
 * [One-cell language](../Examples/Cell.lean) supplies concrete evaluation-context, sequencing and entry proofs. The theorem `unresolved` proves that a missing implementation is stuck. The identity provider is checked. The client and composition rely on the unfinished program rules.
 * [Concrete resources](../Noel/Vault/Resource.lean) include the full representation of the table, masks and saved families. `start_valid` checks validity of the initial resource without relying on the pending RA instance. The one-cell [memory algebra](../Examples/Closed.lean) implements every RA law. The proof that the resource splits into the initial assertions still needs C11.
 * [Non-tail recursion](../Examples/Recursion.lean) proves `nonTailBody` without `sorryAx`. It builds the group premise for a concrete recursive function with a continuation. The physical lifting rules `step_pure` and `wp_pure_step` are also checked. The original gap label R3 is retired.
@@ -134,14 +135,19 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Shared.LockClient.invokeAt` | Close the critical section with the same stage as the stored specification. |
 | via | `twp_cut` | R2 specialized to total correctness |
 | via | `twp_seq_cut` | R2 and the checked total pure-step rule |
+| via | `wp_focus` | Uses R2 through `wp_cut` for the selected context. |
+| via | `twp_focus` | Uses R2 through `twp_cut` for the selected context. |
+| via | `Canon.Stage.cut` | Its closed case uses `wp_cut`. |
+| via | `Canon.Stage.focus` | Uses `Stage.cut` and the checked pure-step rule. |
+| via | `Canon.Stage.wand` | Specializes `Stage.cut` to the identity context. |
 | via | `wp_bind` | Unit specialization of R2 at the greatest fixed point |
 | via | `twp_bind` | Unit specialization of R2 at the least fixed point |
 | via | `wp_cut` | R2 |
 | via | `wp_seq_cut` | R2, with the checked pure-step rule |
-| via | `Examples.twice` | Uses `wp_seq_cut` through `wp_apply` |
-| via | `Examples.twice_frame` | Uses `wp_seq_cut` and `wp_wand` |
-| via | `Examples.fromStoredData` | Uses `wp_seq_cut` and requires a separate `realize` premise |
-| via | `Cell.client` | Applies `wp_seq_cut` to a real evaluation context |
+| via | `Examples.twice` | Uses `Canon.Stage.focus` through `wp_apply` |
+| via | `Examples.twice_frame` | Uses `Canon.Stage.focus` and `Canon.Stage.wand` |
+| via | `Examples.fromStoredData` | Uses `Canon.Stage.focus` and requires a separate `realize` premise |
+| via | `Cell.client` | Applies `wp_focus` to a real evaluation context |
 | via | `Cell.linked` | Composes the client and identity provider |
 | via | `Cell.nonTail` | Applies G1 through `wp_group` to the checked body |
 | via | `Cell.totalIdentity` | Uses C11 and total adequacy on the checked total identity provider |
@@ -169,4 +175,4 @@ python3 scripts/check.py --strict
 
 The ordinary check matches every marked hole against this ledger and compares named checkpoints against Lean's transitive axiom analysis. The last command is a release gate. It **currently exits with failure** by design. Run `lake build` after editing sources so the audit sees current module files.
 
-The source check also compiles the README example, the complete examples in the [Carol guide](Carol.md) and the standalone client in the [design](Design.md). [Audit.lean](../scripts/Audit.lean) uses `Lean.collectAxioms` on declarations in the project namespaces. It permits the usual `propext`, `Quot.sound` and `Classical.choice`, along with `sorryAx` for development. The [source check](../scripts/check.py) rejects unmarked holes and explicit axiom declarations. This is a regression aid. It cannot establish consistency of class assumptions, adequacy of an operational model, or the impossibility of metaprogramming tricks. To inspect a theorem interactively, import its module and run `#print axioms Noel.Examples.twice` or `#print axioms Noel.wp_unfold`.
+The source check also compiles the README example, the complete examples in the [Carol guide](Carol.md) and the standalone client in the [design](Design.md). For the README it checks `Preserves` by definitional equality and specializes `twice_frame` to an explicit sequencing operation, full mask and framed result. [Audit.lean](../scripts/Audit.lean) uses `Lean.collectAxioms` on declarations in the project namespaces. It permits the usual `propext`, `Quot.sound` and `Classical.choice`, along with `sorryAx` for development. The [source check](../scripts/check.py) rejects unmarked holes and explicit axiom declarations. This is a regression aid. It cannot establish consistency of class assumptions, adequacy of an operational model, or the impossibility of metaprogramming tricks. To inspect a theorem interactively, import its module and run `#print axioms Noel.Examples.twice` or `#print axioms Noel.wp_unfold`.

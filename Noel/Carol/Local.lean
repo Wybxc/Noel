@@ -1,4 +1,4 @@
-import Noel.Carol.Context
+import Noel.Carol.Application
 
 /-! Client notation in ordinary Lean declarations. A postcondition without
 a binder ignores the result. All four forms use the same mask and post syntax. -/
@@ -73,8 +73,8 @@ private meta def specArgs (head e : Term) (mask : Option Term)
     | some m => pure m
     | none => `(⊤)
   match post with
-  | `(noelPost| { $v:ident => $q }) => `($head $E $e (fun $v => iprop($q)))
-  | `(noelPost| { $q }) => `($head $E $e (fun _result => iprop($q)))
+  | `(noelPost| { $v:ident => $q }) => `($head $E program($e) (fun $v => iprop($q)))
+  | `(noelPost| { $q }) => `($head $E program($e) (fun _result => iprop($q)))
   | _ => Macro.throwUnsupported
 
 /- Resolve the environment before checking the operands. Otherwise the

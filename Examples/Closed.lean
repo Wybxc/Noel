@@ -66,7 +66,7 @@ theorem closed (ρ : Code) (f x s : Nat) (code : ∀ y, ρ f y = some (.ret y)) 
   let u : Memory := ⟨.one s, .unit⟩
   have hu : RA.valid u := ⟨s, Or.inr rfl, Or.inl rfl⟩
   let p : Nat → PropM := fun y => ⌜y = x⌝
-  have startCall : emp ⊢ WP (Expr.seq (.call f x) (.call f)) { y => p y } :=
+  have startCall : emp ⊢ WP (f (f x)) { y => p y } :=
     BI.entails_trans (BI.pure_intro rfl) (linked (model ρ) f p x code)
   refine ⟨⟨start u, start_valid hu⟩, ?_⟩
   exact BI.sep_right (BI.entails_trans BI.sep_emp.mpr (BI.sep_right startCall))

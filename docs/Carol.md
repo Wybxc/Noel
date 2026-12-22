@@ -18,14 +18,14 @@ def MakeCallback (make : Expr) (call : Val → Val → Expr)
   { emp } make { f => Preserves (call f) P }
 
 example [c.lang.HasSeq] (f : Val → Expr) (P : Val → Assertion) (x : Val) :
-    Preserves f P ∗ P x ⊢ WP (seq (f x) f) { y => P y } := by
+    Preserves f P ∗ P x ⊢ WP (f (f x)) { y => P y } := by
   iintro ⟨#Hf, Hx⟩
   wp_apply Hf using [Hx] as y Hy
   iapply Hf
   iexact Hy
 ```
 
-`Preserves f P` says that a call on `x` consumes `P x` and returns `P y` at its result `y`. The caller can invoke the callback again because of `□`. The caller must provide the resource again because `P x` sits inside the triple. `MakeCallback` shows the same specification used as a result.
+`Preserves f P` requires `P x` for each input `x`. If the call returns `y`, it provides `P y`. The box `□` lets the caller reuse the contract. The first result supplies the precondition for the second call. `MakeCallback` shows the same specification used as a result.
 
 The local instance `[c : Logic]` supplies the types `Expr`, `Val` and `Assertion`. For a language with sequential composition, `[c.lang.HasSeq]` justifies the evaluation order of `seq`. Ordinary contracts can be defined without this extra assumption. `abbrev` makes the contract transparent to proof mode. Use `def` when the client should work through lemmas.
 
@@ -38,6 +38,40 @@ After the first `wp_apply` the [checked proof state](../Tests/Display.lean) read
 ```
 
 The prefixes on the left indicate reusable and spatial hypotheses. The name `y` in `f y` refers to the first result. The binder in the final braces scopes over the second result only.
+
+## Writing calls and finding the next one
+
+In a program position, `g (f x)` can run a computation before calling `g`. With `f g : Val → Expr`, it means `seq (f x) g`. Carol tries ordinary Lean application first. If `f x` already yields a value accepted by `g`, the program contains no extra sequencing step. Write `seq e k` explicitly when you want to show the continuation, especially when a language uses the same type for values and expressions.
+
+A language can also give meaning to a value in function position. In [Cell](../Examples/Cell.lean), a function address is a natural number. The following equalities check the code that Carol builds.
+
+```lean
+import Examples.Cell
+open Noel Noel.Cell Noel.Carol
+open scoped Noel.Carol.Local
+
+variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable (w : World (lang ρ) A) (f g x : Nat) (P : Nat → A)
+
+example : letI := Local.ofWorld w
+    (WP (g (f x)) { r => P r }) =
+      WP (Expr.seq (.call f x) (.call g)) { r => P r } := rfl
+
+example : letI := Local.ofWorld w
+    program(f Expr.load) = Expr.seq .load (.call f) := rfl
+```
+
+The four program forms below select this syntax automatically. Use `program(…)` to construct a program separately. The extension handles nested unary calls. It installs no coercion on naturals. In a precondition, a pure fact, or an ordinary Lean definition, `f x` still requires a Lean function.
+
+For `WP (h (g (f x))) @ E { r => P r }`, the contract chosen in `wp_apply` determines how much to do.
+
+| Chosen contract covers | Remaining goal on result `y` |
+|---|---|
+| `f x` | `WP (h (g y)) @ E { r => P r }` |
+| `g (f x)` | `WP (h y) @ E { r => P r }` |
+| `h (g (f x))` | `P y` |
+
+A contract for `g x` cannot skip the computation of `f x`. The language supplies [evaluation frames](../Noel/Program/Context.lean) identifying where execution can proceed. Carol tries the innermost such position first, works outward, and finally tries the whole program. Unsuccessful attempts restore the original resources. The [tests](../Tests/Focus.lean) also reject a choice branch and a forked child as positions in the parent.
 
 ## Masks and total correctness
 
@@ -65,7 +99,7 @@ abbrev TotalStep (f : Val → Expr) : Assertion :=
   □ ∀ x, TOTAL { P x } (f x) @ E { y => P y }
 
 example [c.lang.HasSeq] (f : Val → Expr) (x : Val) :
-    TotalStep E P f ∗ P x ⊢ TWP (seq (f x) f) @ E { y => P y } := by
+    TotalStep E P f ∗ P x ⊢ TWP (f (f x)) @ E { y => P y } := by
   iintro ⟨#Hf, Hx⟩
   wp_apply Hf using [Hx] as y Hy
   wp_apply Hf using [Hy] as z Hz
@@ -78,9 +112,9 @@ example (x : Val) :
   iexact Hx
 ```
 
-`wp_apply H using [H₁ H₂] as v pat` selects the contract and its spatial inputs. Use `[]` when only reusable hypotheses or `emp` are needed. Use `⟨%h, HR⟩` to unpack a returned pure fact and a resource. The tactic tries the head of a sequence, then the whole program. An unsuccessful attempt rolls back the resource split. Each continuation keeps the goal's mode and mask. A different mask needs a justified mask change. A safety contract cannot prove termination.
+`wp_apply H using [H₁ H₂] as v pat` selects the contract and its spatial inputs. Use `[]` when only reusable hypotheses or `emp` are needed. Use `⟨%h, HR⟩` to unpack a returned pure fact and a resource. Each continuation keeps the goal's mode and mask. A different mask needs a justified mask change. A safety contract cannot prove termination.
 
-The [two total rules](../Noel/Program/Rules.lean) for a general context and a sequence share the pending bind proof R2. The value rule uses the checked total value equation. See the [ledger](ProofStatus.md) for the exact dependencies.
+The [context rules](../Noel/Program/Rules.lean) that justify the nested WP and TWP examples depend on the pending bind proof R2. The value rule uses the checked total value equation. See the [ledger](ProofStatus.md) for the exact dependencies.
 
 ## Supplying the environment
 
@@ -134,7 +168,7 @@ The closed premise can enter the current stage by `Stage.known`. The reverse wou
 
 When switching stages inside a generic definition, the types of `f` and `P` may still mention the outer environment. Give a standalone use of a named contract an expected type, for example `let h : Assertion := Preserves f P`. Without that type, Lean can try to infer the old instance from the arguments and reject the application. The precondition and postcondition of a triple already supply this type. [The scope regression](../Tests/Local.lean) checks that the inner application really denotes the new stage.
 
-The [printer](../Noel/Carol/Display.lean) retains triples through proof-mode introductions and reconstructs the postcondition after a call. It omits a full mask and an unused result binder. It shows a lexical binding for a contract from another environment. An explicit semantic WP outside the current interpretation keeps its explicit form. Setting `pp.explicit` lets you inspect the underlying applications.
+The [printer](../Noel/Carol/Display.lean) shows nested calls in program positions, retains triples through proof-mode introductions and reconstructs the postcondition after a call. It omits a full mask and an unused result binder. It shows a lexical binding for a contract from another environment. An explicit semantic WP outside the current interpretation keeps its explicit form. Setting `pp.explicit` lets you inspect the underlying applications.
 
 ## Migrating explicit specifications
 

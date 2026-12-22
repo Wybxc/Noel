@@ -47,6 +47,8 @@ abbrev lang (ρ : Code) : Language where
     rw [h]
   no_value_step := by intro _ _ _ _ _ h; cases h <;> rfl
 
+instance calls (ρ : Code) : Local.Calls (lang ρ) := ⟨Expr.call⟩
+
 instance sequencing (ρ : Code) : (lang ρ).HasSeq where
   seq := Expr.seq
   ctx k := {
@@ -67,6 +69,11 @@ instance sequencing (ρ : Code) : (lang ρ).HasSeq where
       | move h => cases h
       | resume => exact ⟨rfl, rfl, rfl⟩
   }
+
+/-- Register the concrete constructor for Carol's evaluation search. -/
+instance seqFrame {ρ : Code} {e : Expr} {k : Nat → Expr} :
+    Language.EvalFrame (lang ρ) (.seq e k) e (fun x => .seq x k) k :=
+  Language.EvalFrame.seq (L := lang ρ)
 
 theorem entry {ρ : Code} {f x : Nat} {b : Expr} (h : ρ f x = some b) :
     (lang ρ).PureStep (.call f x) b where
@@ -92,7 +99,7 @@ open scoped Noel.Carol.Local
 theorem client (x : Nat) :
     letI := Local.ofWorld w
     Examples.Preserves (Expr.call f) P ∗ P x ⊢
-      WP (Expr.seq (.call f x) (.call f)) { y => P y } := by
+      WP (f (f x)) { y => P y } := by
   letI := Local.ofWorld w
   iintro ⟨#Hf, Hx⟩
   wp_apply Hf using [Hx] as y Hy
@@ -114,7 +121,7 @@ theorem identity (code : ∀ x, ρ f x = some (.ret x)) :
 /-- The same entry proof works under the least fixed point. -/
 theorem identityTotal (code : ∀ x, ρ f x = some (.ret x)) (x : Nat) :
     letI := Local.ofWorld w
-    P x ⊢ TWP (Expr.call f x) { y => P y } := by
+    P x ⊢ TWP (f x) { y => P y } := by
   letI := Local.ofWorld w
   iintro HP
   iapply (twp_pure_step w (entry (code x)))
@@ -124,7 +131,7 @@ theorem identityTotal (code : ∀ x, ρ f x = some (.ret x)) (x : Nat) :
 /-- Composition eliminates the contract assumption at the same world. -/
 theorem linked (x : Nat) (code : ∀ y, ρ f y = some (.ret y)) :
     letI := Local.ofWorld w
-    P x ⊢ WP (Expr.seq (.call f x) (.call f)) { v => P v } :=
+    P x ⊢ WP (f (f x)) { v => P v } :=
   BI.entails_trans BI.emp_sep.mpr
     (BI.entails_trans (BI.sep_mono (identity w f P code) BI.entails_refl)
       (client w f P x))

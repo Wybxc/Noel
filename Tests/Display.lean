@@ -1,4 +1,4 @@
-import Noel.Carol.Tactics
+import Examples.Twice
 /-! Compare the actual proof-mode printer before and after a call.
 A leftover Hspec or a raw semantic application must fail the build. -/
 open Noel hiding Assertion
@@ -13,11 +13,41 @@ namespace CarolTests
 variable [c : Logic] [c.lang.HasSeq] (P : Val → Assertion) (x : Val)
     (E F : CoPset) (f : Val → Expr) (R : Assertion) (e : Expr)
 
+/- The framed client in the README, including both continuations. -/
 /--
 info:
 □Hf : ∀ x, { P x } (f x) { y => P y }
 ∗Hx : P x
-⊢ WP (seq (f x) f) { y => P y }
+∗HR : R
+⊢ WP (f (f x)) { r => P r ∗ R }
+---
+info:
+□Hf : ∀ x, { P x } (f x) { y => P y }
+∗HR : R
+∗Hy : P y
+⊢ WP (f y) { r => P r ∗ R }
+---
+info:
+□Hf : ∀ x, { P x } (f x) { y => P y }
+∗HR : R
+∗Hr : P r
+⊢ P r ∗ R
+-/
+#guard_msgs in
+example : Examples.Preserves f P ∗ P x ∗ R ⊢ WP (f (f x)) { r => P r ∗ R } := by
+  iintro ⟨#Hf, Hx, HR⟩
+  show_goal
+  wp_apply Hf using [Hx] as y Hy
+  show_goal
+  wp_apply Hf using [Hy] as r Hr
+  show_goal
+  iframe
+
+/--
+info:
+□Hf : ∀ x, { P x } (f x) { y => P y }
+∗Hx : P x
+⊢ WP (f (f x)) { y => P y }
 ---
 info:
 □Hf : ∀ x, { P x } (f x) { y => P y }
@@ -25,7 +55,7 @@ info:
 ⊢ WP (f y) { y => P y }
 -/
 #guard_msgs in
-example : (□ ∀ x, { P x } (f x) { y => P y }) ∗ P x ⊢ WP (seq (f x) f) { y => P y } := by
+example : (□ ∀ x, { P x } (f x) { y => P y }) ∗ P x ⊢ WP (f (f x)) { y => P y } := by
   iintro ⟨#Hf, Hx⟩
   show_goal
   wp_apply Hf using [Hx] as y Hy
@@ -37,7 +67,7 @@ example : (□ ∀ x, { P x } (f x) { y => P y }) ∗ P x ⊢ WP (seq (f x) f) {
 info:
 □Hf : ∀ x, TOTAL { P x } (f x) @ E { y => P y }
 ∗Hx : P x
-⊢ TWP (seq (f x) f) @ E { y => P y }
+⊢ TWP (f (f x)) @ E { y => P y }
 ---
 info:
 □Hf : ∀ x, TOTAL { P x } (f x) @ E { y => P y }
@@ -46,7 +76,7 @@ info:
 -/
 #guard_msgs in
 example : (□ ∀ x, TOTAL { P x } (f x) @ E { y => P y }) ∗ P x ⊢
-    TWP (seq (f x) f) @ E { y => P y } := by
+    TWP (f (f x)) @ E { y => P y } := by
   iintro ⟨#Hf, Hx⟩
   show_goal
   wp_apply Hf using [Hx] as y Hy

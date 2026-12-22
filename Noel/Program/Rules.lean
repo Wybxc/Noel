@@ -1,4 +1,5 @@
 import Noel.Program.WP
+import Noel.Program.Context
 
 /-! The public call rule is ordinary WP elimination. Proof gaps are tracked in
 docs/ProofStatus.md. Do not rely on any theorem depending on sorryAx. -/
@@ -115,22 +116,38 @@ theorem wp_cut {K : L.Expr → L.Expr} (h : L.IsCtx K) :
     wp w E e P ∗ₙ (all fun v => P v -∗ₙ wp w E (K (L.ofVal v)) Q) ⊢ₙ wp w E (K e) Q :=
   BI.entails_trans (wp_wand w) (wp_bind w h)
 
+theorem wp_focus {a : L.Expr} {K : L.Expr → L.Expr} {k : L.Val → L.Expr}
+    (frame : L.EvalFrame e a K k) :
+    wp w E a P ∗ₙ (all fun v => P v -∗ₙ wp w E (k v) Q) ⊢ₙ wp w E e Q := by
+  rw [← frame.fill]
+  refine Complete.trans (BI.sep_right (BI.all_mono fun v => BI.wand_right ?_))
+    (wp_cut w frame.ctx)
+  rcases frame.resume v with eq | step
+  · rw [eq]
+    exact Complete.refl
+  · exact wp_pure_step w step
+
 theorem wp_seq_cut [L.HasSeq] {k : L.Val → L.Expr} :
     wp w E e P ∗ₙ (all fun v => P v -∗ₙ wp w E (k v) Q) ⊢ₙ wp w E (w.seq e k) Q :=
-  BI.entails_trans
-    (BI.sep_right (BI.all_mono fun v =>
-      BI.wand_right (wp_pure_step w (Language.HasSeq.ret (L := L) v k))))
-    (wp_cut w (Language.HasSeq.ctx (L := L) k))
+  wp_focus w Language.EvalFrame.seq
 
 theorem twp_cut {K : L.Expr → L.Expr} (h : L.IsCtx K) :
     twp w E e P ∗ₙ (all fun v => P v -∗ₙ twp w E (K (L.ofVal v)) Q) ⊢ₙ twp w E (K e) Q :=
   BI.entails_trans (twp_wand w) (twp_bind w h)
 
+theorem twp_focus {a : L.Expr} {K : L.Expr → L.Expr} {k : L.Val → L.Expr}
+    (frame : L.EvalFrame e a K k) :
+    twp w E a P ∗ₙ (all fun v => P v -∗ₙ twp w E (k v) Q) ⊢ₙ twp w E e Q := by
+  rw [← frame.fill]
+  refine Complete.trans (BI.sep_right (BI.all_mono fun v => BI.wand_right ?_))
+    (twp_cut w frame.ctx)
+  rcases frame.resume v with eq | step
+  · rw [eq]
+    exact Complete.refl
+  · exact twp_pure_step w step
+
 theorem twp_seq_cut [L.HasSeq] {k : L.Val → L.Expr} :
     twp w E e P ∗ₙ (all fun v => P v -∗ₙ twp w E (k v) Q) ⊢ₙ twp w E (w.seq e k) Q :=
-  BI.entails_trans
-    (BI.sep_right (BI.all_mono fun v =>
-      BI.wand_right (twp_pure_step w (Language.HasSeq.ret (L := L) v k))))
-    (twp_cut w (Language.HasSeq.ctx (L := L) k))
+  twp_focus w Language.EvalFrame.seq
 
 end Noel

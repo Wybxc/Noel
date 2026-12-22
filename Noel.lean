@@ -11,6 +11,7 @@ import Noel.Vault.Storage
 import Noel.Vault.Resource
 import Noel.Vault.Update
 import Noel.Program.Language
+import Noel.Program.Context
 import Noel.Program.Step
 import Noel.Program.WP
 import Noel.Program.Rules
@@ -22,7 +23,9 @@ import Noel.Canon.Soundness
 import Noel.Canon.Stage
 import Noel.Carol.Bridge
 import Noel.Carol.Context
+import Noel.Carol.Application
 import Noel.Carol.Local
 import Noel.Carol.Display
 import Noel.Carol.Notation
+import Noel.Carol.Focus
 import Noel.Carol.Tactics

@@ -111,12 +111,20 @@ theorem cut {K : L.Expr → L.Expr} (ctx : L.IsCtx K) :
       (BI.sep_mono (FP.induct h ⟨E,e,P⟩)
         (BI.all_mono fun v => BI.wand_right (FP.induct h ⟨E,K (L.ofVal v),Q⟩)))
 
+theorem focus {a : L.Expr} {K : L.Expr → L.Expr} {k : L.Val → L.Expr}
+    (frame : L.EvalFrame e a K k) :
+    σ.run E a P ∗ₙ (all fun v => P v -∗ₙ σ.run E (k v) Q) ⊢ₙ σ.run E e Q := by
+  rw [← frame.fill]
+  refine Complete.trans (BI.sep_right (BI.all_mono fun v => BI.wand_right ?_))
+    (σ.cut frame.ctx)
+  rcases frame.resume v with eq | step
+  · rw [eq]
+    exact Complete.refl
+  · exact σ.pureStep step
+
 theorem seqCut [L.HasSeq] {k : L.Val → L.Expr} :
     σ.run E e P ∗ₙ (all fun v => P v -∗ₙ σ.run E (k v) Q) ⊢ₙ σ.run E (w.seq e k) Q :=
-  Complete.trans
-    (BI.sep_right (BI.all_mono fun v =>
-      BI.wand_right (σ.pureStep (Language.HasSeq.ret (L := L) v k))))
-    (σ.cut (Language.HasSeq.ctx (L := L) k))
+  σ.focus Language.EvalFrame.seq
 
 theorem wand :
     σ.run E e P ∗ₙ (all fun v => P v -∗ₙ Q v) ⊢ₙ σ.run E e Q :=

@@ -33,8 +33,8 @@ example (f : Expr) (code : p.code tag 0 = some (spin tag)) :
 
 /--
 info:
-□Hcall : ∀ n, { emp } (Expr.call g n) { v => ⌜v = 0⌝ }
-⊢ WP (Expr.call g n) { v => ⌜v = 0⌝ }
+□Hcall : ∀ n, { emp } (g n) { v => ⌜v = 0⌝ }
+⊢ WP (g n) { v => ⌜v = 0⌝ }
 -/
 #guard_msgs in
 example (n : Nat) :
@@ -51,7 +51,7 @@ open Counter in
 info:
 □Hs : V.inv Counter.ns row
 ∗Hf : ticket false
-⊢ WP (Expr.call tag 0) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ }
+⊢ WP (tag 0) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ }
 -/
 #guard_msgs in
 example (code : p.code tag 0 = some (loop tag)) :

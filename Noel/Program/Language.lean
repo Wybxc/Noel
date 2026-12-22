@@ -41,7 +41,7 @@ structure IsCtx (K : L.Expr → L.Expr) : Prop where
   reflect : ∀ {e s t s' fs}, L.toVal e = none → L.step (K e) s t s' fs →
     ∃ e', t = K e' ∧ L.step e s e' s' fs
 
-/-- The explicit-sequence front end used by the first client example. -/
+/-- A language with sequential composition and a real step into its continuation. -/
 class HasSeq where
   seq : L.Expr → (L.Val → L.Expr) → L.Expr
   ctx : ∀ k, L.IsCtx (fun e => seq e k)

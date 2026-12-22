@@ -3,6 +3,7 @@ import Studies.Modularity.Link
 import Studies.Modularity.Limits
 import Studies.Modularity.Lock
 import Studies.Modularity.Criterion
+import Studies.Modularity.Reorder
 
 /-! Optional design studies. The default library imports none of them.
 The integration example must continue to exercise all three interfaces. -/
@@ -24,6 +25,8 @@ run_cmd do
         ``Noel.Vault.packBox, ``Noel.Vault.Store.install, ``Noel.Vault.Store.access,
         ``Noel.Study.serviceBody, ``Noel.Study.dispatch, ``Noel.Study.traversal,
         ``Noel.Study.absorb]),
+      (``Noel.Study.Reorder.install, #[``Noel.Vault.Store.install]),
+      (``Noel.Study.Reorder.readCollection, #[``Noel.Study.readInject]),
       (``Noel.Study.checkedClosure, #[``Noel.Study.Compatible.sound,
         ``Noel.Study.Compatible.merge, ``Noel.Canon.bindLayer_step]),
       (``Noel.Study.Lock.runLocked, #[``Noel.Shared.SpinLock.acquire,

@@ -1,4 +1,4 @@
-import Studies.Modularity.Presentation
+import Studies.Modularity.Signature
 import Studies.Modularity.Roles
 import Noel.Vault.Update
 
@@ -50,8 +50,16 @@ def familyEmitter (D U : Type) [RA U] [InG U FamilyKey (Agreement (Nat → D))] 
   fun γ ds => InG.route (Role := FamilyKey) |>.put
     (Bank.single (Name.index (Role := FamilyKey) γ) (Agreement.single (D := Nat → D) ds))
 
+def note {B : Type} {s : Signature} [InSig one s]
+    (γ : Name Entry) (d : Desc B s) : Desc B s := inject one γ (fun _ => d)
+def book {B : Type} {s : Signature} [InSig many s]
+    (γ : Name FamilyKey) (ds : Nat → Desc B s) : Desc B s := inject many γ ds
+
 /- Only the linker knows the product layout. -/
 abbrev language := one.sum many
+scoped instance : InSig one language := ⟨.left .here⟩
+scoped instance : InSig many language := ⟨.right .here⟩
+
 abbrev D := Desc Base language
 abbrev Books := Bank (Agreement D) ⊗ᵍ Bank (Agreement (Nat → D))
 abbrev U := Base ⊗ᵍ Books
@@ -73,8 +81,6 @@ def backend : Backend Base language U :=
 abbrev receipt (γ : Name Entry) (d : D) : A := announce γ d
 abbrev row (γ : Name FamilyKey) (ds : Nat → D) : A := announce γ ds
 
-def note (γ : Name Entry) (d : D) : D := .atom (.inl γ) (fun _ => d)
-def book (γ : Name FamilyKey) (ds : Nat → D) : D := .atom (.inr γ) ds
 def ticket (γ : Name TicketRole) : D :=
   .base ((SubG.left _ _).put (Bank.single γ.index (view 1)))
 

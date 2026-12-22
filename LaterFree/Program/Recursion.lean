@@ -21,7 +21,7 @@ def seed (d : I → Entry L A) (q : Query L A) : A :=
 /-- A single context with a linear continuation. -/
 def bindLayer (Y : Family L A) (q : Query L A) : A :=
   iprop(∃ (K : L.Expr → L.Expr) (e : L.Expr) (P : L.Val → A),
-    ⌜L.IsCtx K ∧ q.expr = K e⌝ ∗ Y ⟨q.mask, e, P⟩ ∗
+    ⌜L.IsCtx K ∧ q.expr = K e⌝ ∧ Y ⟨q.mask, e, P⟩ ∗
       ∀ v, P v -∗ Y ⟨q.mask, K (L.ofVal v), q.post⟩)
 
 def layer (S Y : Family L A) (q : Query L A) : A :=

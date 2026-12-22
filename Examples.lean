@@ -1,2 +1,4 @@
 import Examples.Twice
 import Examples.Cell
+import Examples.Closed
+import Examples.Recursion

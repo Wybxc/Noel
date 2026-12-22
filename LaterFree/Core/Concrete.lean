@@ -1,0 +1,137 @@
+import LaterFree.Core.Update
+
+/-! The concrete resource for invariant storage, parameterized by user
+resources. Invalid elements remain in the carrier to keep composition total.
+Finite support is a validity condition. No decision procedure compares codes. -/
+namespace LaterFree.Concrete
+open Iris Iris.BI Iris.Std
+
+inductive Exclusive (X : Type) where
+  | unit
+  | one (x : X)
+  | conflict
+
+def Exclusive.merge {X : Type} : Exclusive X → Exclusive X → Exclusive X
+  | .unit, x => x
+  | x, .unit => x
+  | _, _ => .conflict
+
+/-- Graphs represent finite partial maps on valid resources. -/
+abbrev Graph (K X : Type) := K → X → Prop
+
+def Bounded {K : Type} (used : K → Prop) : Prop :=
+  ∃ keys : List K, ∀ k, used k → k ∈ keys
+
+def Agrees {K X : Type} (g : Graph K X) : Prop :=
+  Bounded (fun k => ∃ x, g k x) ∧ ∀ k x y, g k x → g k y → x = y
+
+@[ext] structure Res (U : Type) where
+  user : U
+  table : Exclusive (Graph Pos (Form U))
+  handles : Graph Pos (Form U)
+  saved : Graph Nat (Nat → Form U)
+  enabled : Pos → Nat
+  disabled : Pos → Nat
+
+variable {U : Type} [RA U]
+
+def empty : Res U where
+  user := RA.unit
+  table := .unit
+  handles := fun _ _ => False
+  saved := fun _ _ => False
+  enabled := fun _ => 0
+  disabled := fun _ => 0
+
+def join (a b : Res U) : Res U where
+  user := RA.op a.user b.user
+  table := a.table.merge b.table
+  handles := fun i c => a.handles i c ∨ b.handles i c
+  saved := fun n c => a.saved n c ∨ b.saved n c
+  enabled := fun i => a.enabled i + b.enabled i
+  disabled := fun i => a.disabled i + b.disabled i
+
+def retain (r : Res U) : Res U :=
+  { empty with user := RA.core r.user, handles := r.handles, saved := r.saved }
+
+def Valid (r : Res U) : Prop :=
+  RA.valid r.user ∧ Agrees r.handles ∧ Agrees r.saved ∧
+  (∀ i, r.enabled i ≤ 1) ∧ (∀ i, r.disabled i ≤ 1) ∧
+  Bounded (fun i => r.disabled i ≠ 0) ∧
+  match r.table with
+  | .unit => True
+  | .conflict => False
+  | .one t => Agrees t ∧ ∀ i c, r.handles i c → t i c
+
+/-- All addresses are initially enabled. No handle, disabled name or
+saved family is allocated. The injection accepts arbitrary valid user data. -/
+def start (u : U) : Res U :=
+  { empty with table := .one (fun _ _ => False), user := u, enabled := fun _ => 1 }
+
+theorem start_valid {u : U} (hu : RA.valid u) : Valid (start u) := by
+  simp [Valid, start, empty, Agrees, Bounded, hu]
+
+instance resource : RA (Res U) where
+  op := join
+  unit := empty
+  valid := Valid
+  core := retain
+  assoc := by
+    intro a b c
+    apply Res.ext <;> simp [join, RA.assoc, Nat.add_assoc, or_assoc]
+    cases a.table <;> cases b.table <;> cases c.table <;> rfl
+  comm := by
+    intro a b
+    apply Res.ext <;> simp [join, RA.comm, Nat.add_comm, or_comm]
+    cases a.table <;> cases b.table <;> rfl
+  unit_r := by
+    intro a
+    apply Res.ext <;> simp [join, empty, RA.unit_r]
+    cases a.table <;> rfl
+  unit_ok := by simp [Valid, empty, Agrees, Bounded, RA.unit_ok]
+  valid_left := by sorry -- GAP C1
+  core_left := by
+    intro a
+    apply Res.ext <;> simp [join, retain, empty, RA.core_left, Exclusive.merge]
+  core_idem := by
+    intro a
+    apply Res.ext <;> simp [retain, empty, RA.core_idem]
+  core_mono := by
+    intro a b
+    obtain ⟨z, hz⟩ := RA.core_mono a.user b.user
+    refine ⟨{ retain b with user := z }, ?_⟩
+    apply Res.ext <;> simp [join, retain, empty, hz, Exclusive.merge]
+
+def vault (U : Type) [RA U] : Vault U (Assertion (Res U)) where
+  own u := Assertion.own { empty with user := u }
+  handle i c := Assertion.own { empty with handles := fun j d => j = i ∧ d = c }
+  saved n c := Assertion.own { empty with saved := fun m d => m = n ∧ d = c }
+  authority t := Assertion.own { empty with table := .one (fun i c => (i, c) ∈ t) }
+
+def masks (U : Type) [RA U] : Enabled (Res U) where
+  en E := Assertion.own { empty with enabled := fun i => if CoPsetRaw.ElemOf i E.tree then 1 else 0 }
+  zero := by sorry -- GAP C2
+  combine := by sorry -- GAP C3
+
+def store (U : Type) [RA U] : Store U (Res U) where
+  vault := vault U
+  masks := masks U
+  dis i := Assertion.own { empty with disabled := fun j => if i = j then 1 else 0 }
+
+theorem store_valid (U : Type) [RA U] : (store U).Valid where
+  handle_copy := by sorry -- GAP C4
+  saved_copy := by sorry -- GAP C5
+  saved_agree := by sorry -- GAP C6
+  saved_alloc := by sorry -- GAP C7
+  lookup := by sorry -- GAP C8
+  disable_once := by sorry -- GAP C9
+  extend := by sorry -- GAP C10
+
+/-- Split the explicit initial element into the empty table, the full mask
+and the initial user component. -/
+theorem start_pool {u : U} (hu : RA.valid u) :
+    (iprop((store U).pool ⊤ ∗ (vault U).own u)).holds
+      ⟨start u, start_valid hu⟩ := by
+  sorry -- GAP C11
+
+end LaterFree.Concrete

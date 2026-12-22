@@ -10,9 +10,9 @@ This repository contains a buildable research skeleton. A successful build check
 | Clean with an explicit client premise | A conditional proof is complete. A caller must provide the premise. | `twiceUnder cut` |
 | Direct gap | One or more proof bodies in the declaration are `sorry`. All fields that determine computation have definitions. | `wp_bind`, `Assertion.bi` |
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
-| Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | Concrete heap, complete invariant RA, recursion tactic |
+| Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, concurrency benchmarks and richer tactics |
 
-There are 22 proof holes in 12 declarations. The 48 named audit checkpoints comprise 26 clean declarations and 22 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 32 proof holes in 15 declarations. The 58 named audit checkpoints comprise 32 clean declarations and 26 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -22,7 +22,9 @@ There are 22 proof holes in 12 declarations. The 48 named audit checkpoints comp
 * [Storage](../LaterFree/Core/Storage.lean) defines the code datatype, denotation, composition of representation witnesses and world satisfaction. For example `repEx` proves preservation of a natural-number existential. A dictionary supplies the tokens. Constructing and validating those tokens is separate work.
 * [WP](../LaterFree/Program/WP.lean) proves monotonicity for the thread list and the full transformer, then derives `wp_unfold` and `wp_value`. [The return rule](../LaterFree/Program/Rules.lean) and its [proof-mode test](../Tests/ProofMode.lean) are clean. These statements use arbitrary `BI` and `BIFUpdate` instances.
 * [Client proof](../Examples/Twice.lean) `twiceUnder` has the sequencing rule as a visible parameter. No constant is declared to inhabit that parameter. The ordinary client `twice` applies the actual library rule and has the dependencies listed below.
-* [One-cell language](../Examples/Cell.lean) supplies concrete evaluation-context, sequencing and entry proofs. The theorem `unresolved` proves that a missing implementation is stuck. The client, provider and their composition rely on the program rules in the next section.
+* [One-cell language](../Examples/Cell.lean) supplies concrete evaluation-context, sequencing and entry proofs. The theorem `unresolved` proves that a missing implementation is stuck. The identity provider is checked. The client and composition rely on the unfinished program rules.
+* [Concrete resources](../LaterFree/Core/Concrete.lean) include the full representation of the table, masks and saved families. `start_valid` checks validity of the initial resource without relying on the pending RA instance. The one-cell [memory algebra](../Examples/Closed.lean) implements every RA law. The proof that the resource splits into the initial assertions still needs C11.
+* [Non-tail recursion](../Examples/Recursion.lean) proves `nonTailBody` without `sorryAx`. It builds the group premise for a concrete recursive function with a continuation. The physical lifting rules `step_pure` and `wp_pure_step` are also checked. The original gap label R3 is retired.
 * [Adapter probe](../Tests/Bridge.lean) constructs a small independent BI and refutes `BILoeb One`. [Boundary tests](../Tests/Storage.lean) exercise representation synthesis and check that automatic instances for arbitrary WP, Löb and later contractiveness are absent. Failure of instance search only tests the current instance environment.
 
 ## Direct gaps
@@ -39,6 +41,17 @@ IDs appear beside their proof terms. Names below omit the `LaterFree.` prefix. R
 | B6 | `Assertion.bi` | Project a persistent left operand through a split. |
 | B7 | `Assertion.basic` | Compose two updates against the same arbitrary frame. |
 | B8 | `Assertion.basic` | Include the preserved resource in the frame passed to the update. |
+| C1 | `Concrete.resource` | Show that restricting a valid product to a subresource preserves all validity clauses. |
+| C2 | `Concrete.masks` | Identify ownership of the zero indicator with the unit. |
+| C3 | `Concrete.masks` | Split and combine mask indicators, using the pointwise bound of one. |
+| C4 | `Concrete.store_valid` | Duplicate invariant handle graphs via the core. |
+| C5 | `Concrete.store_valid` | Duplicate saved-family graphs via the core. |
+| C6 | `Concrete.store_valid` | Use single-valuedness of the saved graph. |
+| C7 | `Concrete.store_valid` | Allocate a saved name outside the frame's finite support. |
+| C8 | `Concrete.store_valid` | Use authority inclusion to establish lookup. |
+| C9 | `Concrete.store_valid` | Exclude two disabled counts at the same name. |
+| C10 | `Concrete.store_valid` | Extend inside the namespace off the finite table and disabled supports. |
+| C11 | `Concrete.start_pool` | Split the initial resource into the empty world, full mask and user resource. |
 | U1 | `Store.updates` | Set aside the mask difference and return its restoration update. |
 | U2 | `Store.updates` | Map an entailment under the world update. |
 | U3 | `Store.updates` | Thread world satisfaction through consecutive mask changes. |
@@ -48,13 +61,12 @@ IDs appear beside their proof terms. Names below omit the `LaterFree.` prefix. R
 | I2 | `Store.alloc` | Extend the authoritative table, package a closed row and return a handle. |
 | R1 | `wp_wand` | Transfer a linear postcondition transformer through the main thread. |
 | R2 | `wp_bind` | Lift and reflect all active-context steps, preserving all children. |
-| R3 | `wp_pure_step` | Lift a deterministic state-preserving reduction with no forks. |
 | R4 | `fupd_wp` | Absorb a same-mask update into a WP. |
 | R5 | `wp_atomic` | Change masks around a non-value whose every successor is a value. |
 | G1 | `Group.sound` | Prove the least closure productive, then use external coinduction. |
 | A1 | `adequacy` | Maintain thread and state resources along arbitrary finite executions. |
 
-The concrete update and invariant rules live in [Update.lean](../LaterFree/Core/Update.lean). `Store.Valid` states obligations of the eventual resource provider. Its fields include lookup, fresh extension, exclusivity, saved-family agreement and allocation. There is no global witness. The provider must be implemented before the corresponding API can be used for a real heap.
+The [update interface](../LaterFree/Core/Update.lean) records the required provider laws. [Concrete.lean](../LaterFree/Core/Concrete.lean) supplies the operations, a proof of initial validity and pending proof terms for the remaining laws. None of the admitted terms chooses a resource, update, formula interpreter or WP.
 
 ## Indirect dependencies
 
@@ -62,20 +74,21 @@ The concrete update and invariant rules live in [Update.lean](../LaterFree/Core/
 |---|---|---|
 | via | `wp_frame` | R1 |
 | via | `wp_cut` | R1 and R2 |
-| via | `wp_seq_cut` | R1 through R3 |
+| via | `wp_seq_cut` | R1 and R2, with the checked pure-step rule |
 | via | `Examples.twice` | Uses `wp_seq_cut` through `wp_apply` |
 | via | `Examples.twice_frame` | Uses `wp_seq_cut` and `wp_wand` |
 | via | `Examples.fromStoredData` | Uses `wp_seq_cut` and requires a separate `realize` premise |
 | via | `Cell.client` | Applies `wp_seq_cut` to a real evaluation context |
-| via | `Cell.identity` | Uses R3 to enter the provider's body |
 | via | `Cell.linked` | Composes the client and identity provider |
+| via | `Cell.nonTail` | Applies G1 through `wp_group` to the checked body |
+| via | `Cell.closed` | Specializes the model, uses C11, the linked client and A1 |
 | via | `wp_group` | Applies G1 to a group of named entries |
 
 These rows describe the selected checkpoints. Other declarations such as local instances built with `Assertion.bi` can also inherit gaps. `Initial` uses `Store.updates`. Finishing A1 alone therefore leaves a dependency on the adapter until the upstream records are complete. If a direct proof is filled in and the declaration still depends on other holes, keep a `via` row for it.
 
 ## What has no implementation yet
 
-The [implementation order](Design.md#12-implementation-order) covers the concrete product and finite-map RAs, initialization of a real language, heap and fork rules, the reference evaluator, the group elaborator, general context search, invariant automation and the client benchmarks. There is no theorem lifting an arbitrary semantic predicate into storage. The design rules out that operation. Future work on storage consists of representations for specific data and proofs of their elimination lemmas.
+The [design and effort boundary](DesignAndEffort.md) classifies the open work. The [implementation order](Design.md#12-implementation-order) covers general finite-heap support, heap and fork lifting rules, client benchmarks and possible future proof-mode extensions. There is no theorem lifting an arbitrary semantic predicate into storage. The design rules out that operation. Future work on storage consists of representations for specific data and proofs of their elimination lemmas.
 
 ## Reproduce the audit
 

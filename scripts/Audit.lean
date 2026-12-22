@@ -18,7 +18,7 @@ run_cmd do
     ``LaterFree.FP.unfoldGreatest, ``LaterFree.children_mono,
     ``LaterFree.step_mono, ``LaterFree.wp, ``LaterFree.wp_unfold,
     ``LaterFree.wp_value, ``LaterFree.wp_return,
-    ``LaterFree.wp_wand, ``LaterFree.wp_bind, ``LaterFree.wp_pure_step,
+    ``LaterFree.wp_wand, ``LaterFree.wp_bind, ``LaterFree.step_pure, ``LaterFree.wp_pure_step,
     ``LaterFree.fupd_wp, ``LaterFree.wp_atomic,
     ``LaterFree.wp_cut, ``LaterFree.wp_seq_cut, ``LaterFree.wp_frame,
     ``LaterFree.Group.sat, ``LaterFree.Group.sound, ``LaterFree.wp_group,
@@ -27,7 +27,11 @@ run_cmd do
     ``LaterFree.Examples.twice, ``LaterFree.Examples.twice_frame,
     ``LaterFree.Examples.fromStoredData, ``LaterFree.Examples.returns, ``Probe.noLoeb,
     ``LaterFree.Cell.sequencing, ``LaterFree.Cell.entry, ``LaterFree.Cell.unresolved,
-    ``LaterFree.Cell.client, ``LaterFree.Cell.identity, ``LaterFree.Cell.linked]
+    ``LaterFree.Cell.client, ``LaterFree.Cell.identity, ``LaterFree.Cell.linked,
+    ``LaterFree.Cell.nonTailBody, ``LaterFree.Cell.nonTail,
+    ``LaterFree.Concrete.start_valid, ``LaterFree.Concrete.resource,
+    ``LaterFree.Concrete.masks, ``LaterFree.Concrete.store_valid,
+    ``LaterFree.Concrete.start_pool, ``LaterFree.Cell.memory, ``LaterFree.Cell.closed]
   for (n, _) in env.constants do
     if (`LaterFree).isPrefixOf n || (`Probe).isPrefixOf n then
       for ax in ← collectAxioms n do

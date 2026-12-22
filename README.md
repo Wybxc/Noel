@@ -2,10 +2,10 @@
 
 A research skeleton for writing Iris-style contracts without a later obligation in client proofs. It defines **one open weakest precondition** for small-step languages. It uses the proof mode from [Iris-Lean](https://github.com/leanprover-community/iris-lean) and separates ordinary specifications from the codes used to store invariant bodies.
 
-**[Read the design](docs/Design.md)** · **[Inspect proof status](docs/ProofStatus.md)** · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
+**[Design and effort](docs/DesignAndEffort.md)** · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
 
 > [!WARNING]
-> This is an incomplete mechanization. The Lean build includes 22 tracked `sorry` terms. The generic WP unfolding and value rules are checked. The concrete BI adapter, update laws, program rules, recursive group theorem and adequacy still have proof obligations. Examples using those rules are demonstrations of the interface.
+> This is an incomplete mechanization. The Lean build includes 32 tracked `sorry` terms. The generic WP unfolding, value and pure-step rules are checked, as is the body of a non-tail recursive example. The concrete BI adapter, update laws, program rules, recursive group theorem and adequacy still have proof obligations. Examples using those rules are demonstrations of the interface.
 
 ## A contract you can call twice
 
@@ -49,6 +49,14 @@ The first build fetches dependencies. Warnings for tracked proof holes are expec
 * `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports.
 * `python3 scripts/check.py --strict` fails while holes remain. Use it as the eventual release check.
 * `python3 scripts/decision.py` compares a greatest fixed point with exhaustive reachability on 2,304 closed queries and checks 384 open-client queries against all compatible implementations in a finite language.
+
+## What is fixed
+
+[Design and effort](docs/DesignAndEffort.md) gives the construction behind each design choice and what remains to prove. Three test cases guard the interfaces.
+
+* [Non-tail recursion](Examples/Recursion.lean) uses a recursive result and performs another operation. The body proof is independent of `sorryAx`. Its export as a WP uses a pending soundness theorem.
+* [Concrete storage](LaterFree/Core/Concrete.lean) fixes the resource carrier, tokens and fresh-name policy. Initial resource validity is checked.
+* [Closed execution](Examples/Closed.lean) connects a one-cell memory algebra, code, two calls and the physical safety statement. This example depends on pending proofs.
 
 ## Where the ideas live
 

@@ -40,8 +40,8 @@ def stepWP (X : Family L A) (q : Query L A) : A :=
   match L.toVal q.expr with
   | some v => iprop(|={q.mask}=> q.post v)
   | none => iprop(∀ s, w.state s -∗ |={q.mask,∅}=>
-      ⌜L.Reducible q.expr s⌝ ∗
-      ∀ e' s' fs, ⌜L.step q.expr s e' s' fs⌝ -∗ |={∅,q.mask}=>
+      ⌜L.Reducible q.expr s⌝ ∧
+      ∀ e' s' fs, ⌜L.step q.expr s e' s' fs⌝ → |={∅,q.mask}=>
         w.state s' ∗ X ⟨q.mask, e', q.post⟩ ∗ children w X fs)
 
 def wp (E : CoPset) (e : L.Expr) (Φ : L.Val → A) : A :=
@@ -54,9 +54,9 @@ theorem step_mono : FP.Mono (stepWP w) := by
   cases L.toVal q.expr with
   | some => exact BI.entails_refl
   | none =>
-    refine forall_mono fun s => wand_mono_right (fupd_mono (sep_mono_right ?_))
+    refine forall_mono fun s => wand_mono_right (fupd_mono (and_mono_right ?_))
     refine forall_mono fun e => forall_mono fun t => forall_mono fun fs => ?_
-    exact wand_mono_right (fupd_mono (sep_mono_right
+    exact imp_mono_right (fupd_mono (sep_mono_right
       (BI.sep_mono (h ⟨q.mask, e, q.post⟩) (children_mono w h fs))))
 
 theorem wp_unfold (E : CoPset) (e : L.Expr) (Φ : L.Val → A) :

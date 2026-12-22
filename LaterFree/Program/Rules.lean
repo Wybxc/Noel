@@ -1,4 +1,5 @@
 import LaterFree.Program.WP
+import Iris.ProofMode
 
 /-! The public call rule is ordinary WP elimination. Proof gaps are tracked in
 docs/ProofStatus.md. Do not rely on any theorem depending on sorryAx. -/
@@ -22,10 +23,27 @@ theorem wp_bind {K : L.Expr → L.Expr} (h : L.IsCtx K) :
     wp w E e (fun v => wp w E (K (L.ofVal v)) Q) ⊢ wp w E (K e) Q := by
   sorry -- GAP R2
 
-/-- Lifting a deterministic state-preserving reduction. -/
+/-- The same physical step can lead into an ordinary WP or a group closure. -/
+theorem step_pure (X : Family L A) (h : L.PureStep e e') :
+    X ⟨E, e', Q⟩ ⊢ stepWP w X ⟨E, e, Q⟩ := by
+  simp only [stepWP, h.nonvalue]
+  iintro HX %s Hs
+  iapply (fupd_mask_intro (LawfulSet.empty_subset (s := E)))
+  iintro Hclose
+  isplit
+  · ipureintro
+    exact ⟨_, _, _, h.progress s⟩
+  · iintro %t %s' %fs %hs
+    obtain ⟨rfl, rfl, rfl⟩ := h.unique hs
+    imod Hclose with Hemp
+    imodintro
+    iframe
+    istop
+    exact BI.entails_refl
+
 theorem wp_pure_step (h : L.PureStep e e') :
-    wp w E e' Q ⊢ wp w E e Q := by
-  sorry -- GAP R3
+    wp w E e' Q ⊢ wp w E e Q :=
+  BI.entails_trans (step_pure w (FP.greatest (stepWP w)) h) (wp_unfold w E e Q).mpr
 
 /-- Same-mask absorption. -/
 theorem fupd_wp : (|={E}=> wp w E e Q) ⊢ wp w E e Q := by

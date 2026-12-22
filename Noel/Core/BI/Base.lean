@@ -71,6 +71,9 @@ variable {ι : Sort _} {F G : ι → A}
 
 theorem entails_refl : P ⊢ₙ P := Complete.refl
 theorem entails_trans (h : P ⊢ₙ Q) (k : Q ⊢ₙ T) : P ⊢ₙ T := Complete.trans h k
+theorem entails_of_eq {P Q : A} (h : P = Q) : P ⊢ₙ Q := by
+  rw [h]
+  exact Complete.refl
 theorem equiv_iff : P = Q ↔ P ⊣⊢ₙ Q :=
   ⟨by rintro rfl; exact ⟨entails_refl, entails_refl⟩, fun h => Complete.antisymm h.mp h.mpr⟩
 
@@ -192,6 +195,9 @@ theorem sep_perm4 {P Q R S : A} :
   rw [h]
   exact entails_refl
 
+theorem sep_rotate {P Q R : A} : ((P ∗ₙ Q) ∗ₙ R) = ((P ∗ₙ R) ∗ₙ Q) := by
+  rw [assoc, comm (P := Q) (Q := R), ← assoc]
+
 theorem keep_and_sep [Persistence A] (P Q : A) :
     Persistence.keep (P ∧ₙ Q) ⊢ₙ Persistence.keep (P ∗ₙ Q) := by
   have h1 : Persistence.keep (P ∧ₙ Q) ⊢ₙ
@@ -216,6 +222,74 @@ theorem keep_sep [Persistence A] (P Q : A) :
       (entails_trans sep_symm Persistence.absorb)
   exact entails_trans hAnd (entails_trans Persistence.conj (keep_and_sep P Q))
 
+theorem keep_dup [Persistence A] (P : A) :
+    Persistence.keep P ⊢ₙ Persistence.keep P ∗ₙ Persistence.keep P :=
+  entails_trans
+    (and_intro Persistence.idem entails_refl)
+    (Persistence.split (P := Persistence.keep P) (Q := Persistence.keep P))
+
+theorem keep_elim [Persistence A] [Affine A] (P : A) :
+    Persistence.keep P ⊢ₙ P :=
+  entails_trans
+    (entails_trans
+      (and_intro entails_refl (Affine.drop (P := Persistence.keep P)))
+      (Persistence.split (P := P) (Q := emp)))
+    sep_emp.mp
+
+theorem box_elim [Persistence A] [Affine A] (P : A) :
+    box P ⊢ₙ P :=
+  entails_trans and_elim_r (keep_elim P)
+
+theorem box_dup [Persistence A] [Affine A] (P : A) :
+    box P ⊢ₙ box P ∗ₙ box P := by
+  have hBox : Persistence.keep P ⊢ₙ box P :=
+    and_intro (Affine.drop (P := Persistence.keep P)) entails_refl
+  exact entails_trans and_elim_r
+    (entails_trans (keep_dup P) (sep_mono hBox hBox))
+
+theorem pure_eq_emp [Affine A] {p : Prop} (h : p) :
+    (Connectives.pure p : A) = emp :=
+  Complete.antisymm (Affine.drop (P := Connectives.pure p)) (pure_intro h)
+
+theorem pure_mono {p q : Prop} (h : p → q) :
+    (Connectives.pure p : A) ⊢ₙ Connectives.pure q :=
+  pure_elim' (fun hp => pure_intro (h hp))
+
+theorem false_elim (P : A) : (Connectives.pure False : A) ⊢ₙ P :=
+  pure_spec.mpr (fun h => False.elim h)
+
+theorem sep_and_affine [Affine A] {P Q : A} : P ∗ₙ Q ⊢ₙ P ∧ₙ Q :=
+  and_intro
+    (entails_trans (sep_right (Affine.drop (P := Q))) sep_emp.mp)
+    (entails_trans (entails_trans sep_symm (sep_right (Affine.drop (P := P)))) sep_emp.mp)
+
+theorem sep_or_right {P Q R : A} :
+    (P ∨ₙ Q) ∗ₙ R ⊢ₙ (P ∗ₙ R) ∨ₙ (Q ∗ₙ R) := by
+  refine wand_elim ?_
+  apply or_elim
+  · apply wand_intro
+    exact or_intro_l
+  · apply wand_intro
+    exact or_intro_r
+
+theorem sep_or_left {P Q R : A} :
+    R ∗ₙ (P ∨ₙ Q) ⊢ₙ (R ∗ₙ P) ∨ₙ (R ∗ₙ Q) := by
+  refine entails_trans sep_symm ?_
+  refine entails_trans sep_or_right ?_
+  apply or_elim
+  · exact entails_trans sep_symm (or_intro_l (P := R ∗ₙ P) (Q := R ∗ₙ Q))
+  · exact entails_trans sep_symm (or_intro_r (P := R ∗ₙ P) (Q := R ∗ₙ Q))
+
+theorem or_resolve_right {P Q C : A} (h : P ∗ₙ C ⊢ₙ Connectives.pure False) :
+    (P ∨ₙ Q) ∗ₙ C ⊢ₙ Q ∗ₙ C :=
+  entails_trans sep_or_right
+    (or_elim (entails_trans h (false_elim (Q ∗ₙ C))) entails_refl)
+
+theorem or_resolve_left {P Q C : A} (h : Q ∗ₙ C ⊢ₙ Connectives.pure False) :
+    (P ∨ₙ Q) ∗ₙ C ⊢ₙ P ∗ₙ C :=
+  entails_trans sep_or_right
+    (or_elim entails_refl (entails_trans h (false_elim (P ∗ₙ C))))
+
 theorem sep_some_left {ι : Type} (P : A) (F : ι → A) :
     P ∗ₙ someOf F ⊢ₙ someOf fun i => P ∗ₙ F i := by
   have h : someOf F ⊢ₙ P -∗ₙ someOf (fun i => P ∗ₙ F i) := by
@@ -237,6 +311,26 @@ theorem some_sep {ι κ : Type} (F : ι → A) (G : κ → A) :
   intro c1
   exact entails_trans sep_symm
     (some_intro (F := fun p : ι × κ => F p.1 ∗ₙ G p.2) (c1, c2))
+
+theorem some_left_elim {ι : Type} {F : ι → A} {P T : A}
+    (h : ∀ i, F i ∗ₙ P ⊢ₙ T) : someOf F ∗ₙ P ⊢ₙ T := by
+  have h1 : someOf F ∗ₙ P ⊢ₙ someOf (fun i => F i ∗ₙ P) := by
+    refine entails_trans sep_symm ?_
+    refine entails_trans (sep_some_left P F) ?_
+    apply some_elim
+    intro i
+    exact entails_trans sep_symm (some_intro (F := fun j => F j ∗ₙ P) i)
+  exact entails_trans h1 (some_elim h)
+
+theorem some_elim_mid {ι : Type} {F : ι → A} {P Q T : A}
+    (h : ∀ i, P ∗ₙ (F i ∗ₙ Q) ⊢ₙ T) : P ∗ₙ (someOf F ∗ₙ Q) ⊢ₙ T := by
+  have hrw : (P ∗ₙ (someOf F ∗ₙ Q)) = (someOf F ∗ₙ (P ∗ₙ Q)) :=
+    sep_mid P (someOf F) Q
+  rw [hrw]
+  apply some_left_elim
+  intro i
+  rw [sep_mid (F i) P Q]
+  exact h i
 
 end BI
 

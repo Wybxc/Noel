@@ -12,14 +12,14 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 15 proof holes in 15 declarations. The 272 named audit checkpoints comprise 182 clean declarations and 90 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 14 proof holes in 14 declarations. The 272 named audit checkpoints comprise 183 clean declarations and 89 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
 * [Resource semantics](../Noel/Core/Resource.lean) defines a unital discrete RA interface, extension, the valid carrier and increasing assertions. Reflexivity and transitivity of extension and preservation of increasingness are proved. The fields of `RA` are specifications for each algebra.
 * [Native BI](../Noel/Core/BI.lean) proves the resource interpretation of the complete order, both residuals, the separating monoid, persistence, weakening and basic updates. B1–B8 are retired. [Carol](../Noel/Carol/Bridge.lean) derives the additional interface laws for the proof mode.
 * [Fibered predicates](../Noel/Core/Fiber.lean) prove pointwise BI, classification, substitution, three adjunctions and their base-change laws. The frame-preserving core has checked strength, refinement, universality and idempotence proofs. The ordinary frame and wand rules, their TWP counterparts, and removal of the frame quantifier for each WP are checked. Contextual framing permits a frame that depends on the current parameter. [The wipe test](../Tests/Fiber.lean) proves that framing strictly changes a transformer that erases an owned resource. R1 is retired.
-* [Indexed updates](../Noel/Core/Update.lean) establish substitution, composition, framing and basic-to-world lifting. [The store](../Noel/Vault/Update.lean) proves the two mask-specific laws, giving a checked `Store.updates` for any supplied store. U1–U5 are retired. The concrete provider and its invariant operations still have separate obligations.
+* [Indexed updates](../Noel/Core/Update.lean) establish substitution, composition, framing and basic-to-world lifting. [The store](../Noel/Vault/Update.lean) proves the two mask-specific laws, giving a checked `Store.updates` for any supplied store, and `Store.access` opens a represented row for one step with a linear close wand using lookup, the mask split, and the two exclusivity laws. U1–U5 are retired. The concrete provider and allocation still have separate obligations.
 * [Fixed points](../Noel/Core/FixedPoint.lean) defines both extrema in entailment order. It proves induction, coinduction, unfolding for both fixed points and the comparison of the least and greatest solutions. These results require only a complete order.
 * [Storage](../Noel/Vault/Representation.lean) defines the code datatype, denotation, composition of representation witnesses and world satisfaction. For example `repEx` proves preservation of a natural-number existential. `Tests.storedContract` checks inference for a composite stored assertion, with no manually chosen code. [The saved-predicate probe](../Tests/Indirection.lean) also checks implicit selection of represented predicates, preservation of that choice by substitution, and rejection of an arbitrary WP by instance search. `packBox` and `packSep` prove that a boxed fact can be stored using only truth and that two chosen codes combine in both directions. `token_persistent` proves that a concrete handle token keeps its existential name and namespace fact. A dictionary supplies the tokens. Constructing and validating those tokens is separate work.
 * [Representation transport](../Noel/Vault/Representation.lean) retains the original code under equality of assertions. `inv_transport` and the [saved-family regression](../Tests/Indirection.lean) reduce to reflexivity. None of these results depends on the pending storage provider.
@@ -40,7 +40,6 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 
 | ID | Declaration | Obligation |
 |---|---|---|
-| I1 | `Vault.Store.access` | Use lookup, a unique row and mask splitting to return the body and its close wand. |
 | I2 | `Vault.Store.alloc` | Extend the authoritative table, package a closed row and return a handle. |
 | R6 | `wp_access` | Consume the closing wand at the same physical atomic step and restore the original mask. |
 | M1 | `Shared.primitive` | Agree on the physical state and update the authority and fragment together. |

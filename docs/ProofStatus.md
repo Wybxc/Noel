@@ -8,11 +8,11 @@ This repository contains a buildable research skeleton. A successful build check
 |---|---|---|
 | Clean | The declaration has no transitive dependency on `sorryAx`. Read the parameters to see the mathematical assumptions. | `wp_unfold` for an arbitrary BI and masked update |
 | Clean with an explicit client premise | A conditional proof is complete. A caller must provide the premise. | `twiceUnder cut` |
-| Direct gap | One or more proof bodies in the declaration are `sorry`. All fields that determine computation have definitions. | `adequacy`, `total_adequacy` |
-| Indirect gap | The proof body is present and uses incomplete rules or instances. | `Shared.safe`, `Cell.closed` |
+| Direct gap | One or more proof bodies in the declaration are `sorry`. All fields that determine computation have definitions. | `total_adequacy`, `Vault.masks` |
+| Indirect gap | The proof body is present and uses incomplete rules or instances. | `Cell.totalIdentity` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 2 proof holes in 2 declarations. The 272 named audit checkpoints comprise 263 clean declarations and 9 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 1 proof holes in 1 declarations. The 272 named audit checkpoints comprise 270 clean declarations and 2 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -31,7 +31,7 @@ There are 2 proof holes in 2 declarations. The 272 named audit checkpoints compr
 * [One-cell language](../Examples/Cell.lean) supplies concrete evaluation-context, sequencing and entry proofs. The theorem `unresolved` proves that a missing implementation is stuck. The identity provider is checked, and so are the ordinary client and its composition with that provider. The exported recursion and total execution still depend on G1 and A1.
 * [Concrete resources](../Noel/Vault/Resource.lean) include the full representation of the table, masks and saved families. C1 is checked: restricting a valid product resource preserves every validity clause, including finite support, single-valuedness, counts, and authority agreement. C2 and C3 are checked: the mask indicators satisfy their identity and additive splitting laws, including disjointness forced by validity. `store_valid` checks persistent handles and saved families, saved-family agreement, fresh saved allocation, authority lookup, single-use disabled names, and extension inside a namespace off the finite table and disabled supports. `start_valid` checks validity of the initial resource without relying on the pending RA instance, and `start_pool` splits it into the empty world, full mask and initial user component. `Shared.splitOwn` splits a valid composed user resource into its two ownership pieces without weakening the concrete product algebra. The one-cell [memory algebra](../Examples/Closed.lean) implements every RA law.
 * [Non-tail recursion](../Examples/Recursion.lean) proves `nonTailBody` without `sorryAx`. It builds the group premise for a concrete recursive function with a continuation. The physical lifting rules `step_pure` and `wp_pure_step`, same-mask absorption (`fupd_wp`), the atomic access rule `wp_atomic`, and the fork rule `wp_fork` are also checked. The original gap label R3 is retired.
-* [Modularity](Modularity.md) links a recursive map client, a packed lock, a recursive reference and a concurrent counter. Public client terms are present. The operational [negative tests](../Tests/Modularity.lean) and [executable transitions](../Tests/Execution.lean) have no transitive proof holes. The recursive closure theorem is checked; the remaining closed-execution examples depend on adequacy A1 or A2.
+* [Modularity](Modularity.md) links a recursive map client, a packed lock, a recursive reference and a concurrent counter. Public client terms are present. The operational [negative tests](../Tests/Modularity.lean) and [executable transitions](../Tests/Execution.lean) have no transitive proof holes. The recursive closure theorem and partial-correctness adequacy are checked; strong termination remains under A2.
 * [Adapter probe](../Tests/BI.lean) refutes `BILoeb (Assertion R)` for every `RA R`. [Boundary tests](../Tests/Vault.lean) exercise representation synthesis and check that automatic instances for arbitrary WP, Löb and later contractiveness are absent. Failure of instance search only tests the current instance environment.
 
 ## Direct gaps
@@ -40,8 +40,7 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 
 | ID | Declaration | Obligation |
 |---|---|---|
-| A1 | `adequacy` | Maintain thread and state resources along arbitrary finite executions. |
-| A2 | `total_adequacy` | Prove accessibility of the pool from the least fixed point. The safety field also uses A1. |
+| A2 | `total_adequacy` | Prove accessibility of the pool from the least fixed point. The safety field uses the checked A1 adequacy theorem. |
 
 The [update interface](../Noel/Vault/Update.lean) records the required provider laws. [Resource.lean](../Noel/Vault/Resource.lean) supplies the operations, a proof of initial validity and pending proof terms for the remaining laws. None of the admitted terms chooses a resource, update, formula interpreter or WP.
 
@@ -49,13 +48,7 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 
 | Kind | Declaration | Why the checkpoint is pending |
 |---|---|---|
-| via | `Shared.safe` | The initial pool C11 and safety adequacy A1. |
-| via | `Shared.Landin.closed` | Use the concrete starting resource and A1. |
-| via | `Shared.Landin.linked` | Supply the concrete code table. |
-| via | `Shared.Counter.linked` | Concrete code, resource split and A1. |
-| via | `Shared.LinkedLock.linked` | Compose the callback, the lock client, the two workers and A1. |
-| via | `Cell.totalIdentity` | Uses C11 and total adequacy on the checked total identity provider |
-| via | `Cell.closed` | Specializes the model, uses C11, the linked client and A1 |
+| via | `Cell.totalIdentity` | Uses C11 and total adequacy A2 on the checked total identity provider. |
 
 These rows describe the selected checkpoints. When a direct proof is filled in and the declaration still depends on other holes, keep a `via` row for it.
 

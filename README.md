@@ -5,7 +5,7 @@ Noel is a Lean research skeleton for writing Iris-style contracts without a late
 **[Writing specifications](docs/Carol.md)** · [Design and effort](docs/DesignAndEffort.md) · [Four modularity experiments](docs/Modularity.md) · [Fibered semantics](docs/Fibered.md) · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
 
 > [!WARNING]
-> This is an incomplete mechanization. The Lean build includes 2 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, sequence, frame, wand and bind rules are checked, as are the concrete physical and lock protocol steps, the recursive closure theorem and a non-tail recursive example. Adequacy still has proof obligations. Examples using that rule are demonstrations of the interface.
+> This is an incomplete mechanization. The Lean build includes 1 tracked `sorry` term. The generic WP and TWP unfolding, value, pure-step, sequence, frame, wand and bind rules are checked, as are the concrete physical and lock protocol steps, the recursive closure theorem, partial-correctness adequacy and a non-tail recursive example. Strong termination adequacy still has a proof obligation. Examples using that rule are demonstrations of the interface.
 
 ## A contract you can use twice
 
@@ -78,7 +78,7 @@ The first build fetches dependencies. Warnings for tracked proof holes are expec
 * [Recursive map client](Examples/Map/Client.lean) imports an interface and proves the recursive body without access to the library implementation.
 * [Landin’s knot](Examples/Landin.lean) writes a code pointer into a cell and realizes the loaded [callback contract](Examples/Landin/Interface.lean) through a guarded family of entry steps.
 * [Concurrent counter](Examples/Counter.lean) forks a worker and shares a CAS loop. Its [retry proof](Examples/Counter/Retry.lean) is independent of the invariant implementation.
-* [Closed execution](Examples/Closed.lean) connects a one-cell memory algebra, code, two calls and the physical safety statement. This example depends on pending proofs.
+* [Closed execution](Examples/Closed.lean) connects a one-cell memory algebra, code, two calls and the physical safety statement. The safety example is checked; the total variant depends on the pending termination proof.
 
 ## Where the ideas live
 

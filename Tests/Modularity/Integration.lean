@@ -1,11 +1,10 @@
 import Lean.Util.CollectAxioms
 import Examples.Directory.Link
-import Examples.Lock
+import Examples.Shared.LinkedLock
 import Examples.Counter
 import Examples.Landin
 import Examples.Map.Client
 import Examples.Once
-import Examples.Recursion
 import Tests.Modularity.Fiber
 import Tests.Modularity.Reorder
 
@@ -44,7 +43,9 @@ run_cmd do
       (``Noel.Shared.Counter.increment, #[``Noel.Carol.loop_spec]),
       (``Noel.Shared.SpinLock.acquire, #[``Noel.Carol.loop_spec]),
       (``Noel.Traversal.copy, #[``Noel.Carol.recursive_spec]),
-      (``Noel.Shared.LockClient.invokeAt, #[``Noel.Shared.SpinLock.acquire,
+      (``Noel.Shared.LinkedLock.linked, #[``Noel.Shared.LockClient.invoke,
+        ``Noel.Shared.LockClient.register, ``Noel.Cell.nonTail]),
+      (``Noel.Shared.LockClient.invoke, #[``Noel.Shared.SpinLock.acquire,
         ``Noel.Shared.SpinLock.release]),
       (``Noel.Tests.Uniformity.noUnfold, #[``Noel.Tests.Uniformity.noExport, ``Noel.adequacy])] do
     let mut todo := [root]

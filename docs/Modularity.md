@@ -39,7 +39,7 @@ abbrev MapSpec (m : MapOp) (w : World (lang m) A) : Prop :=
 
 ### Why the extra quantifier matters
 
-Every seed belongs to its own closure, even a seed promising safety for an unimplemented call. Only the group theorem checks that the seed makes real progress. There is no conversion from an arbitrary local claim to a completed WP. [The regression](../Tests/Stage.lean) checks the closed reduction and rejects accidental definitional identification of a local claim with WP or with a physical step.
+Every seed belongs to its own closure, even a seed promising safety for an unimplemented call. Only the group theorem checks that the seed makes real progress. There is no conversion from an arbitrary local claim to a completed WP. The [stage tests](../Tests/Stage.lean) apply a completed specification in a local proof and reject the reverse call. The [counterexamples](../Tests/Modularity/Uniform.lean) prove that unrestricted export and unfolding would each contradict adequacy.
 
 A pre-existing opaque library exposing only an ordinary WP theorem cannot be used with an unfinished callback on that evidence alone. Its provider must export the uniform theorem once. Completed WP facts can enter either stage by `Stage.known`. This design concerns partial correctness. Recursive total specifications need a separate decreasing argument.
 
@@ -49,7 +49,7 @@ The stage definitions, callback packaging and abstract body of `copy` are checke
 
 ## A spin lock with an abstract payload
 
-The [lock](../Examples/Shared/SpinLock.lean) is parameterized by a semantic assertion `P`. Its free branch owns the physical word at zero, one exclusive ticket and the stored payload. Its held branch owns the word at one. The successful CAS hands the caller the ticket and `P`. A failed CAS leaves both with the current holder and retries by an actual call step. Release requires the ticket even for `P = emp`.
+The [lock](../Examples/Shared/SpinLock.lean) is parameterized by a semantic assertion `P`. It needs a shared word and a bank for `Ticket`. The following client also asks for a bank for its `Payload`. Its free branch owns the physical word at zero, one exclusive ticket and the stored payload. Its held branch owns the word at one. The successful CAS hands the caller the ticket and `P`. A failed CAS leaves both with the current holder and retries by an actual call step. Release requires the ticket even for `P = emp`.
 
 There are three distinct obligations.
 
@@ -64,14 +64,13 @@ There are three distinct obligations.
 A represented assertion supplies its usual code. For a boxed specification we choose truth, keeping the reusable fact in the converter. Separating conjunction combines these choices. This distinction matters for the [client](../Examples/Lock.lean).
 
 ```lean
-variable [m : Model] [InG User Ticket Memory] [p : Program]
+inductive Payload
+def payloadName : Name Payload := ⟨0⟩
 variable [InG User Payload Memory]
 
 abbrev dataWord : PropS := own payloadName (Memory.fragment 1)
 abbrev payload [c : Local.Logic] (P : Local.Assertion) (f : Local.Expr) : Local.Assertion :=
   P ∗ □ { P } f { P }
-
-abbrev content (f : Expr) : PropS := payload dataWord f
 ```
 
 The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spends that data and obtains it back. The client retains the ticket for release. The callback can be an arbitrary expression with this contract. The callback assertion itself never enters the syntax of stored formulas. Its reusable meaning is attached to the handle, so this design does not enforce secrecy of the boxed fact.
@@ -82,9 +81,25 @@ The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spe
 
 ### Passing a local callback through storage
 
-The two boundaries compose. In [the lock client](../Examples/Lock.lean), `registerAt f` packages `dataWord ∗ □ { dataWord } f { dataWord }` at any stage. `invokeAt code f` uses ordinary acquire and release contracts and invokes the protected callback at the current stage. Its conclusion `WP (withLock tag f) { emp }` is interpreted at the same stage. The ordinary `register` and `invoke` specialize these theorems at `closed` by reduction.
+[The lock client](../Examples/Lock.lean) packages `dataWord ∗ □ { dataWord } f { dataWord }` with `register f`. Both `register` and `invoke` are uniform. The callback stays at the caller's stage across storage and retrieval.
 
-[The negative case](../Tests/Storage.lean) supplies an arbitrary stage, including a possible local hypothesis. Using the completed `invoke` theorem fails on that handle. Using `invokeAt code f` succeeds. Boxing grants repeatability at the same stage. It cannot establish the callback's progress premise.
+```lean
+theorem invoke (code : p.code tag 0 = some (spin tag)) :
+    uniform => ∀ f : Expr,
+      isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
+  wp_library
+  intro f
+  unfold withLock
+  iintro #HL
+  wp_apply (acquire (payload dataWord f) code) using [] as v ⟨Ht,HR,#Hf⟩
+  wp_apply Hf using [HR] as x HR
+  wp_apply (release (payload dataWord f)) using [Ht HR] as z Hz
+  iexact Hz
+```
+
+The acquire and release contracts have already been proved. Carol can use them at every stage. During release it unfolds the transparent `payload` to match the ticket, the returned data and the persistent facts. No separate unfolding command is needed.
+
+[The linked program](../Examples/Shared/LinkedLock.lean) selects `inWorld (world p.code)` once for both threads. [The negative case](../Tests/Storage.lean) specializes `invoke` at that completed interpretation and tries to use it with a local handle. The call fails. Applying `invoke code f` directly at the local stage succeeds. Boxing grants repeatability at the same stage. It cannot establish the callback's progress premise.
 
 The choice of code has a lifetime. A codec must accept **every** future value satisfying its public `P`. Packing one observed witness of `∃ f, P f` would in general yield only a converter for that particular `f`. Hence there is no blanket lifting of `Storable` through existential quantification. Represented families can still use `repEx`. A replaceable callback cell needs a uniform representation or an explicit protocol justifying changes of descriptor.
 
@@ -122,8 +137,9 @@ The [reference provider](../Examples/Landin.lean) and its client are checked thr
 The [retry algorithm](../Examples/Counter/Retry.lean) is independent of the store, the ghost state and the number of workers. A provider instantiates a linear precondition `R` and a postcondition `Q`. A load preserves `R`. Compare-exchange returns the observed word `seen`. Its postcondition is `Q (n + 1)` when `seen = n` and `R` otherwise. This is the entire dependency of the recursive proof on the protocol. In the [concrete provider](../Examples/Counter/Protocol.lean), the resource inside a single atomic step is governed by the smaller mask `E`.
 
 ```lean
-row ∗ ticket i ⊢
-  WP (Expr.cas n (n + 1)) @ E { seen => row ∗ exchange i n seen }
+theorem casRow (E : CoPset) (i : Bool) (n : Nat) :
+    row ∗ ticket i ⊢
+      WP (Expr.cas n (n + 1)) @ E { seen => row ∗ exchange i n seen }
 ```
 
 The public operation restores the full mask. A caller sees `WP (Expr.cas n (n + 1)) { v => outcome (ready i) (done i) n v }`.

@@ -12,7 +12,7 @@ variable [m : Model] [p : Program] {tag : Nat}
 
 /--
 info:
-□HL : V.withCode (content f) fun c => V.token ns (body c)
+□HL : V.withCode (payload dataWord f) fun c => V.token ns (body c)
 ∗Ht : locked
 ∗HR : dataWord
 □Hf : { dataWord } f { dataWord }
@@ -21,15 +21,13 @@ info:
 #guard_msgs in
 example [Ghost.InG User Ticket Memory] [Ghost.InG User Payload Memory]
     (f : Expr) (code : p.code tag 0 = some (spin tag)) :
-    isLock (content f) ⊢ WP (withLock tag f) { emp } := by
+    isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
   unfold withLock
   iintro #HL
-  wp_apply (acquire (content f) code) using [] as v ⟨Ht,HR,#Hf⟩
+  wp_apply (acquire (payload dataWord f) code) using [] as v ⟨Ht,HR,#Hf⟩
   show_goal
   wp_apply Hf using [HR] as x HR
-  have put := release (content f)
-  unfold content payload at put
-  wp_apply put using [Ht HR] as z Hz
+  wp_apply (release (payload dataWord f)) using [Ht HR] as z Hz
   iexact Hz
 
 /--

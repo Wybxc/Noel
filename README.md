@@ -110,6 +110,8 @@ Open [the local scope](Noel/Carol/Notation.lean) to write contracts as ordinary 
 
 ## Modules
 
+The [repository map](docs/Design.md#repository-map) links each operation to its defining Lean module.
+
 | Module | Role |
 |---|---|
 | [Core](Noel/Core) | Resources, native BI, predicate families, indexed updates, fixed points and lifting |

@@ -701,40 +701,58 @@ For countably branching codes use well-founded labelled trees with children inde
 
 ### Repository map
 
-| Module | Responsibility | Current boundary |
+Each row links to the defining module. For a shorter route from a specification or a tactic to its implementation, use the [Carol index](Carol.md#where-to-find-a-definition). [Examples](../Examples) contains the language instances, clients and linkers. [Tests](../Tests) checks the proof state, rejected calls, proof dependencies and executions.
+
+| Module | Responsibility | Key results or operations |
 |---|---|---|
-| [Core/Resource](../Noel/Core/Resource.lean) | Unital discrete RA and upward-closed assertions | Operations and increasingness |
-| [Core/BI/Base](../Noel/Core/BI/Base.lean) | Abstract complete BI and capabilities | No model dependency |
-| [Core/BI](../Noel/Core/BI.lean) | Interpretation, persistence and basic updates | Checked for any RA |
-| [Core/Fiber](../Noel/Core/Fiber.lean) | Contexts and frame-preserving core | Checked |
-| [Core/Update](../Noel/Core/Update.lean) | Indexed world updates | Substitution and closed view checked |
-| [Core/Mask](../Noel/Core/Mask.lean) | Abstract masked updates | Mask reservation and identity-mask introduction |
-| [Vault/Formula](../Noel/Vault/Formula.lean) | Storage grammar | No semantic carrier parameter |
-| [Vault/Representation](../Noel/Vault/Representation.lean) | Code, interpretation, witnesses, world rows | Generic over token operations |
-| [Vault/Resource](../Noel/Vault/Resource.lean) | Resource carrier, concrete provider and startup | Concrete laws and initial split checked |
-| [Vault/Update](../Noel/Vault/Update.lean) | Masks, concrete shift, storage provider laws | Access, allocation and sharing checked |
-| [Core/FixedPoint](../Noel/Core/FixedPoint.lean) | Extremal solutions in a fiber | Unfolding and [change of parameters](Fibered.md#indexed-fixed-points) |
-| [Program/Language](../Noel/Program/Language.lean) | Language and context laws | Instantiated by the one-cell example |
-| [Core/Lifting](../Noel/Core/Lifting.lean) | Recursive predicate lifting | Substitution, point evaluation and frame transport |
-| [Program/Step](../Noel/Program/Step.lean) | Indexed physical step | Scalar formula by reduction |
-| [Program/WP](../Noel/Program/WP.lean) | Open WP and TWP | One lifting, two unfoldings and indexed return |
-| [Program/Rules](../Noel/Program/Rules.lean) | Derived rules | Bind, updates, atomicity and fork checked |
-| [Canon/Closure](../Noel/Canon/Closure.lean) | Seed and least closure | Defined |
-| [Canon/Soundness](../Noel/Canon/Soundness.lean) | Group soundness | Checked |
-| [Program/Adequacy](../Noel/Program/Adequacy.lean) | Thread-pool safety and strong termination | Both checked |
-| [Program/Progress](../Noel/Program/Progress.lean) | Labelled steps and conditional progress | Erasure and fair response checked |
-| [Carol](../Noel/Carol) | Notation and thin IPM tactics | Explicit call and return |
-| [Examples](../Examples) | Library interfaces and clients | Generic and concrete-language examples |
-| [Tests](../Tests) | Boundary regressions | Adapter, resource selection and storage |
-| [Ghost](../Noel/Ghost), [Vault signatures](../Noel/Vault/Signature.lean) and [uniform rules](../Noel/Carol/Recursion.lean) | Modular libraries | Linked registry and dependency checks |
+| [Core/Resource](../Noel/Core/Resource.lean) | Resource algebra, validity and extension | Increasing assertions on valid resources |
+| [Core/BI/Base](../Noel/Core/BI/Base.lean) | Complete BI interface | Independent of the resource model |
+| [Core/BI](../Noel/Core/BI.lean) | Resource interpretation | Persistence and basic updates |
+| [Core/Fiber](../Noel/Core/Fiber.lean) | Context-indexed assertions | Substitution, adjoints and frame-preserving core |
+| [Core/Update](../Noel/Core/Update.lean) | Indexed world updates | Substitution and composition |
+| [Core/Mask](../Noel/Core/Mask.lean) | Masked updates | Reservation and same-mask introduction |
+| [Core/FixedPoint](../Noel/Core/FixedPoint.lean) | Least and greatest solutions | Unfolding and [change of parameters](Fibered.md#indexed-fixed-points) |
+| [Core/Lifting](../Noel/Core/Lifting.lean) | Recursive predicate lifting | Point evaluation and linear postcondition transport |
+| [Ghost/Bank](../Noel/Ghost/Bank.lean) | Typed names, banks and embeddings | `InG` selects a role, `SubG` embeds the selected resource |
+| [Ghost/Transport](../Noel/Ghost/Transport.lean) | Change of resource carrier | Adjunction, separation and [one-way update](FiberAndLibraries.md#one-change-of-carrier-that-works) |
+| [Ghost/Ownership](../Noel/Ghost/Ownership.lean) | Named fragments | Splitting, allocation and local updates |
+| [Ghost/Agreement](../Noel/Ghost/Agreement.lean) | Publishing a value under a fresh name | Uniqueness of a published value |
+| [Vault/Formula](../Noel/Vault/Formula.lean) | Stored formula grammar | No semantic carrier parameter |
+| [Vault/Representation](../Noel/Vault/Representation.lean) | Denotation and representation evidence | Generic over token operations |
+| [Vault/Storage](../Noel/Vault/Storage.lean) | Packing a semantic assertion | Store a code and keep its converter on the handle |
+| [Vault/Resource](../Noel/Vault/Resource.lean) | Invariant resource carrier | Validity and initial pool split |
+| [Vault/Update](../Noel/Vault/Update.lean) | Concrete masked updates | Allocation, opening and closing |
+| [Vault/Descriptor](../Noel/Vault/Descriptor.lean) | Positive extension language | Compile descriptors after choosing banks |
+| [Vault/Signature](../Noel/Vault/Signature.lean) | Typed positions in sums of operations | Injection and restriction of emitters |
+| [Vault/Named](../Noel/Vault/Named.lean) | Descriptor receipts | Agreement on the resource denoted by a descriptor |
+| [Program/Language](../Noel/Program/Language.lean) | Language and physical step interface | Values, threads and evaluation contexts |
+| [Program/Context](../Noel/Program/Context.lean) | Evaluation frames | Composition and descent through certified positions |
+| [Program/Step](../Noel/Program/Step.lean) | Open physical step operator | Monotonicity and postcondition framing |
+| [Program/WP](../Noel/Program/WP.lean) | WP and TWP | One lifting with two fixed points |
+| [Program/Rules](../Noel/Program/Rules.lean) | Derived program rules | Bind, updates, atomicity and fork |
+| [Program/Invariant](../Noel/Program/Invariant.lean) | Atomic invariant access | Close the row during the same step |
+| [Program/Adequacy](../Noel/Program/Adequacy.lean) | Thread pools | Safety and strong termination |
+| [Program/Progress](../Noel/Program/Progress.lean) | Labelled steps | Erasure and conditional fair response |
+| [Canon/Closure](../Noel/Canon/Closure.lean) | Named entries and least closure | Seed, cuts and progress |
+| [Canon/Compatibility](../Noel/Canon/Compatibility.lean) | Criterion for combining recursive rules | Composition and soundness of compatible rules |
+| [Canon/Soundness](../Noel/Canon/Soundness.lean) | Productivity of the concrete closure | Export checked groups as completed WP |
+| [Canon/Stage](../Noel/Canon/Stage.lean) | Shared interpretation of recursive hypotheses | Uniform rules for providers and callbacks |
+| [Carol/Logic](../Noel/Carol/Logic.lean) | Local specification environment | World, current stage and language types |
+| [Carol/Notation](../Noel/Carol/Notation.lean) | Surface grammar | WP, TWP, triples, masks, connectives and `uniform` |
+| [Carol/Application](../Noel/Carol/Application.lean) | Program expressions | Language-specific calls and nested evaluation |
+| [Carol/Display](../Noel/Carol/Display.lean) | Proof-state printer | Reconstruct client syntax in the current environment |
+| [Carol/Bridge](../Noel/Carol/Bridge.lean) | Proof mode adapter | Native BI, modalities and storage inference |
+| [Carol/Focus](../Noel/Carol/Focus.lean) | Evaluation-position search | Try certified subcomputations from the inside out |
+| [Carol/Tactics](../Noel/Carol/Tactics.lean) | Client commands | `wp_apply`, `wp_ret`, `wp_library` and `wp_update` |
+| [Carol/Recursion](../Noel/Carol/Recursion.lean) | Recursive proof interface | `recursive_spec` for groups and `loop_spec` for one entry |
 
 ### Sequence of work
 
-1. **Preserve the verified foundation.** Keep the store, both bind proofs, recursive closure and both adequacy theorems in the strict audit.
-2. **Separate resource requirements.** Move ghost tickets and worker contributions to [named banks](ModularLibraries.md#named-first-order-ownership). Check the two existing protocols against a shared layout.
-3. **Generalize the library proof surface.** Promote the [lexical binder](ModularLibraries.md#uniform-partial-correctness). Keep physical progress at recursive boundaries and the usual application rule in clients.
-4. **Extend stored protocols.** Package the checked [descriptor compiler](ModularLibraries.md#extensible-ownership-of-formulas). Retain the [three-operation assembly](../Tests/Modularity/Reorder.lean) and test a registry with concurrent callers.
-5. **Scale the data model.** Retain the one-cell example and add a finite heap language including allocation, load, store, CAS, named closure values and threads. Give values a countable encoding. Reuse the same `Language`, `World` and `wp`. Port the existing cyclic descriptor, shared callback and retrying counter to that language.
+1. **Keep the foundation checked.** The strict audit covers the store, the two bind proofs, recursive closure and both adequacy theorems.
+2. **Select resources by role.** The [lock](../Examples/Shared/LinkedLock.lean), [counter](../Examples/Counter.lean) and [job slot](Once.md) share a language and use distinct layouts built from [named banks](ModularLibraries.md#named-first-order-ownership).
+3. **Prove a library contract once.** The [uniform binder](ModularLibraries.md#uniform-partial-correctness) covers both callbacks and conclusions. The [map](../Examples/Map/Client.lean) and [mutually recursive job](../Examples/Once/Client.lean) discharge physical entry steps at their recursive boundaries.
+4. **Assemble stored protocols.** The [descriptor compiler](ModularLibraries.md#extensible-ownership-of-formulas) supports a [reordered assembly](../Tests/Modularity/Reorder.lean), the [directory](../Examples/Directory/Link.lean) and the [concurrent slot](../Examples/Once.lean). Their dependency checks run in the default build.
+5. **Next, scale the data model.** Retain the one-cell example and add a finite heap language including allocation, load, store, CAS, named closure values and threads. Give values a countable encoding. Reuse the same `Language`, `World` and `wp`. Port the existing cyclic descriptor, shared callback and retrying counter to that language.
 
 The proof-mode slice stays usable during these steps. Each tactic enhancement should remove a concrete burden from an existing client. Completing a large interactive tactic language is not a prerequisite for evaluating the logic.
 

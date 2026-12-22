@@ -11,19 +11,22 @@ section
 variable [m : Model] [InG User Ticket Memory] [InG User Payload Memory]
 variable [p : Program] {tag : Nat}
 
+/-- Both threads use the same completed contracts in this linked program. -/
+local instance : Ambient (world p.code) := inWorld (world p.code)
+
 def race (tag : Nat) (f : Expr) : Expr :=
   .seq (.fork (withLock tag f)) fun _ => withLock tag f
 
 theorem child (f : Expr) (code : p.code tag 0 = some (spin tag)) :
-    isLock (content f) ⊢ WP (Expr.fork (withLock tag f)) { v => ⌜v = 0⌝ } :=
-  Complete.trans (invoke f code) (spawn (withLock tag f))
+    isLock (payload dataWord f) ⊢ WP (Expr.fork (withLock tag f)) { v => ⌜v = 0⌝ } :=
+  Complete.trans (invoke code f) (spawn (withLock tag f))
 
 theorem parallel (f : Expr) (code : p.code tag 0 = some (spin tag)) :
-    isLock (content f) ⊢ WP (race tag f) { ⌜True⌝ } := by
+    isLock (payload dataWord f) ⊢ WP (race tag f) { ⌜True⌝ } := by
   unfold race
   iintro #HL
   wp_apply (child f code) using [] as v _
-  wp_apply (invoke f code) using [] as w _
+  wp_apply (invoke code f) using [] as w _
   ipureintro
   trivial
 
@@ -35,9 +38,8 @@ theorem run (f : Expr) (code : p.code tag 0 = some (spin tag))
     V.own initial ⊢ WP (race tag f) { ⌜True⌝ } := by
   have split : V.own initial ⊢ pt 0 ∗ locked ∗ dataWord :=
     Complete.trans (splitOwn _ _) (Noel.BI.sep_right (splitOwn _ _))
-  have pack : dataWord ⊢ content f := by
+  have pack : dataWord ⊢ payload dataWord f := by
     iintro Hd
-    iunfold content
     iunfold payload
     iframe
     imodintro

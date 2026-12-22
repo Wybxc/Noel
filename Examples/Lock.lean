@@ -23,24 +23,17 @@ abbrev dataWord : PropS := own payloadName (Memory.fragment 1)
 abbrev payload [c : Local.Logic] (P : Local.Assertion) (f : Local.Expr) : Local.Assertion :=
   P ∗ □ { P } f { P }
 
-abbrev content (f : Expr) : PropS := payload dataWord f
-
-theorem registerAt : uniform => ∀ f : Expr,
+theorem register : uniform => ∀ f : Expr,
     pt 0 ∗ locked ∗ payload dataWord f ⊢ |={⊤}=> isLock (payload dataWord f) := by
   wp_library
   intro f
   exact make (payload dataWord f)
 
-theorem register (f : Expr) :
-    pt 0 ∗ locked ∗ content f ⊢ |={⊤}=> isLock (content f) := by
-  letI := inWorld (world p.code)
-  exact registerAt f
-
 def withLock (tag : Nat) (f : Expr) : Expr :=
   .seq (.call tag 0) fun _ => .seq f fun _ => .store 0
 
 /-- Acquire and release use completed contracts. Hf belongs to the caller's stage. -/
-theorem invokeAt (code : p.code tag 0 = some (spin tag)) :
+theorem invoke (code : p.code tag 0 = some (spin tag)) :
     uniform => ∀ f : Expr,
       isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
   wp_library
@@ -49,14 +42,7 @@ theorem invokeAt (code : p.code tag 0 = some (spin tag)) :
   iintro #HL
   wp_apply (acquire (payload dataWord f) code) using [] as v ⟨Ht,HR,#Hf⟩
   wp_apply Hf using [HR] as x HR
-  have put := release (payload dataWord f)
-  unfold payload at put
-  wp_apply put using [Ht HR] as z Hz
+  wp_apply (release (payload dataWord f)) using [Ht HR] as z Hz
   iexact Hz
-
-theorem invoke (f : Expr) (code : p.code tag 0 = some (spin tag)) :
-    isLock (content f) ⊢ WP (withLock tag f) { emp } := by
-  letI := inWorld (world p.code)
-  exact invokeAt code f
 
 end Noel.Shared.LockClient

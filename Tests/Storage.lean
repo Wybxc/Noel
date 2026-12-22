@@ -44,8 +44,9 @@ example [m : Model] [Ghost.InG User Ticket Memory] [Ghost.InG User Payload Memor
   wp_library
   intro f
   iintro #HL
-  fail_if_success wp_apply (invoke f code) using [] as v H
-  wp_apply (invokeAt code f) using [] as v H
+  have closed := (letI := inWorld (world p.code); invoke code f)
+  fail_if_success wp_apply closed using [] as v H
+  wp_apply (invoke code f) using [] as v H
   iexact H
 
 open Shared Cell Ghost in

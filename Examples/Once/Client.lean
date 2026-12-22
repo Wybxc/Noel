@@ -58,9 +58,8 @@ theorem checkBody : uniform w => ∀ i : Request,
     iframe #
     imodintro
     iintro %x HP
-    iapply IH $$ %(Request.job x)
-    isimp only [pre,handle]
-    iframe ∗ #
+    wp_apply IH $$ %(Request.job x) using [HP] as v H
+    iexact H
   | job n =>
     rw [pre,post]
     iintro ⟨#IH,⟨#Hs,#Hname⟩,HP⟩

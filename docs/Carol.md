@@ -86,7 +86,7 @@ When a precondition is a named bundle of resources, `wp_apply` first tries to fr
 | Goal | `WP e { R }` | `TWP e { R }` |
 | Goal with a mask | `WP e @ E { v => Q v }` | `TWP e @ E { v => Q v }` |
 
-`TOTAL` always introduces a triple with a precondition. `TWP` always introduces a weakest precondition. For example, `TOTAL { P } e { R }` means `P -∗ TWP e { R }`. To migrate an earlier total triple, change its leading keyword to `TOTAL`. Leave all WP goals as written.
+`TOTAL` always introduces a triple with a precondition. `TWP` always introduces a weakest precondition. Use `TOTAL { P } e { R }` for a caller that supplies `P`. While proving the call, the corresponding goal after introducing `P` is `TWP e { R }`.
 
 * Omit `@ E` for the full mask `⊤`. Write a compound mask as `@ (⊤ \ nclose N)`. A mask records which invariants are available to open.
 * Parenthesize compound programs, for example `(f x)`. The position accepts a single Lean term at maximum precedence.
@@ -204,7 +204,7 @@ example (P : Nat → A) (i : Nat) : family P ⊢ P i ∨ P (i + 1) := by
   iapply H
 ```
 
-When switching stages inside a generic definition, the types of `f` and `P` may still mention the outer environment. Give a standalone use of a named contract an expected type, for example `let h : Assertion := Preserves f P`. Without that type, Lean can try to infer the old instance from the arguments and reject the application. The precondition and postcondition of a triple already supply this type. [The scope regression](../Tests/Notation.lean) checks that the inner application really denotes the new stage.
+When switching stages inside a generic definition, the types of `f` and `P` may still mention the outer environment. Give a standalone use of a named contract an expected type, for example `let h : Assertion := Preserves f P`. Without that type, Lean can try to infer the outer instance from the arguments and reject the application. The precondition and postcondition of a triple already supply this type. [The scope regression](../Tests/Notation.lean) checks that the inner application really denotes the new stage.
 
 The [printer](../Noel/Carol/Display.lean) shows nested calls in program positions, retains triples through proof-mode introductions and reconstructs the postcondition after a call. It omits a full mask and an unused result binder. It shows a lexical binding for a contract from another environment. An explicit semantic WP outside the current interpretation keeps its explicit form. Setting `pp.explicit` lets you inspect the underlying applications.
 

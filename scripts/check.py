@@ -90,16 +90,30 @@ def check_examples():
                                cwd=ROOT, check=True)
 
 
+def check_module_map():
+    """Every module in the library should be discoverable by its actual name."""
+    design = (ROOT / "docs/Design.md").read_text()
+    index = design.partition("### Repository map\n")[2].partition("\n### ")[0]
+    links = re.findall(r"^\| \[([^\]]+)\]\(\.\./Noel/([^)]+)\.lean\)", index, re.M)
+    library = ROOT / "Noel"
+    expected = {f.relative_to(library).with_suffix("").as_posix()
+                for f in library.rglob("*.lean")}
+    actual = {path for _, path in links}
+    require(actual == expected, f"Update the module index in docs/Design.md: {expected ^ actual}")
+    require(len(actual) == len(links) and all(label == path for label, path in links),
+            "The module index needs one entry per module, labelled by its path")
+
+
 def check_excerpts():
     """Keep excerpts in the guides in sync with built examples and Carol goals."""
     examples = [p.read_text() for p in (ROOT / "Examples").rglob("*.lean")]
     tests = [p.read_text() for p in (ROOT / "Tests").rglob("*.lean")]
-    for guide in ("Carol", "Design", "ModularLibraries", "Once"):
+    for guide in ("Carol", "Design", "Modularity", "ModularLibraries", "Once"):
         path = ROOT / "docs" / f"{guide}.md"
         doc = path.read_text()
         for block in re.finditer(r"```(lean|text)\n(.*?)```", doc, re.S):
             fragment = block[2].strip()
-            if block[1] == "lean" and guide in ("ModularLibraries", "Once"):
+            if block[1] == "lean" and guide in ("Modularity", "ModularLibraries", "Once"):
                 files = examples
             elif block[1] == "text" and fragment.startswith(("□H", "∗H")):
                 files = tests
@@ -134,6 +148,7 @@ def main():
             "README.md proof hole count is stale")
     check_examples()
     check_excerpts()
+    check_module_map()
     if args.strict and (actual or pending):
         for key, loc in actual.items():
             print(f"{key}  {gaps[key]}  {loc}", file=sys.stderr)

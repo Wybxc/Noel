@@ -62,9 +62,8 @@ theorem parallel (f n : Nat) (k : Name Key) (P : PropS) :
   unfold race
   iintro ⟨#Hs,#Hk⟩
   wp_apply (child f n k P) using [] as z _
-  iapply (worker (slot (table f)) k P n)
-  iunfold handle
-  iframe #
+  wp_apply (worker (slot (table f)) k P n) using [] as r H
+  iexact H
 
 theorem run (f n : Nat) :
     letI : Program := ⟨table f⟩

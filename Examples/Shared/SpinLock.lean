@@ -33,26 +33,27 @@ abbrev acquired (seen : Nat) : PropS :=
 
 variable [p : Program]
 
-closed (world p.code) where
-  theorem tryAcquire : isLock P ⊢ TWP (Expr.cas 0 1) { v => acquired P v } := by
-    iintro #HL
-    iinv HL with (⟨Hw,Ht,HP⟩ | Hw)
-    · wp_apply (cas 0 0 1) using [Hw] as v ⟨%eq,Hw⟩
-      subst v
-      isimp only [ite_true] at Hw
-      isimp only [acquired,ite_true]
-      isplitl [Hw]
-      · iright
-        iexact Hw
-      iframe
-    · wp_apply (cas 1 0 1) using [Hw] as v ⟨%eq,Hw⟩
-      subst v
-      isimp only [Nat.one_ne_zero,ite_false] at Hw
-      isimp only [acquired,Nat.one_ne_zero,ite_false]
-      isplitr []
-      · iright
-        iexact Hw
-      iempintro
+theorem tryAcquire :
+    closed (world p.code) => isLock P ⊢ TWP (Expr.cas 0 1) { v => acquired P v } := by
+  wp_library
+  iintro #HL
+  iinv HL with (⟨Hw,Ht,HP⟩ | Hw)
+  · wp_apply (cas 0 0 1) using [Hw] as v ⟨%eq,Hw⟩
+    subst v
+    isimp only [ite_true] at Hw
+    isimp only [acquired,ite_true]
+    isplitl [Hw]
+    · iright
+      iexact Hw
+    iframe
+  · wp_apply (cas 1 0 1) using [Hw] as v ⟨%eq,Hw⟩
+    subst v
+    isimp only [Nat.one_ne_zero,ite_false] at Hw
+    isimp only [acquired,Nat.one_ne_zero,ite_false]
+    isplitr []
+    · iright
+      iexact Hw
+    iempintro
 
 def spin (tag : Nat) : Expr :=
   .seq (.cas 0 1) fun v => if v = 0 then .ret 0 else .call tag 0
@@ -60,41 +61,42 @@ def spin (tag : Nat) : Expr :=
 section
 variable (tag : Nat)
 
-library (world p.code) where
-  theorem spinBody :
+theorem spinBody :
+    library (world p.code) =>
       (□ { isLock P } (tag 0) { locked ∗ P }) ∗ isLock P ⊢
         WP (spin tag) { locked ∗ P } := by
-    unfold spin
-    iintro ⟨#IH,#HL⟩
-    wp_apply (tryAcquire P) using [] as v Hv
-    by_cases h : v = 0
-    · rw [ite_eq_left h]
-      wp_ret
-      isimp only [acquired, ite_eq_left h] at Hv
-      iexact Hv
-    · rw [ite_eq_right h]
-      iapply IH
-      iframe #
+  wp_library
+  unfold spin
+  iintro ⟨#IH,#HL⟩
+  wp_apply (tryAcquire P) using [] as v Hv
+  by_cases h : v = 0
+  · rw [ite_eq_left h]
+    wp_ret
+    isimp only [acquired, ite_eq_left h] at Hv
+    iexact Hv
+  · rw [ite_eq_right h]
+    iapply IH
+    iframe #
 end
 
-closed (world p.code) where
-  theorem acquire {tag : Nat} (code : p.code tag 0 = some (spin tag)) :
-      isLock P ⊢ WP (tag 0) { locked ∗ P } :=
-    loop_spec (world p.code) ⊤ (.call tag 0) (spin tag) (isLock P)
-      (fun _ => locked ∗ P) (entry code) (spinBody P tag)
+theorem acquire {tag : Nat} (code : p.code tag 0 = some (spin tag)) :
+    closed (world p.code) => isLock P ⊢ WP (tag 0) { locked ∗ P } :=
+  loop_spec (world p.code) ⊤ (.call tag 0) (spin tag) (isLock P)
+    (fun _ => locked ∗ P) (entry code) (spinBody P tag)
 
-  /-- The holder's ticket rules out a second ticket in the free state. -/
-  theorem release :
-      isLock P ∗ locked ∗ P ⊢ WP (Expr.store 0) { emp } := by
-    iintro ⟨#HL,Ht,HP⟩
-    iinv HL with (⟨_,Ht',_⟩ | Hw)
-    · ihave %bad := Memory.exclusive ticketName 1 1 $$ [$Ht $Ht']
-      exact bad.elim
-    · wp_apply (write 1 0) using [Hw] as v ⟨_,Hw⟩
-      isplitr []
-      · ileft
-        iunfold free
-        iframe
-      iempintro
+/-- The holder's ticket rules out a second ticket in the free state. -/
+theorem release :
+    closed (world p.code) => isLock P ∗ locked ∗ P ⊢ WP (Expr.store 0) { emp } := by
+  wp_library
+  iintro ⟨#HL,Ht,HP⟩
+  iinv HL with (⟨_,Ht',_⟩ | Hw)
+  · ihave %bad := Memory.exclusive ticketName 1 1 $$ [$Ht $Ht']
+    exact bad.elim
+  · wp_apply (write 1 0) using [Hw] as v ⟨_,Hw⟩
+    isplitr []
+    · ileft
+      iunfold free
+      iframe
+    iempintro
 
 end Noel.Shared.SpinLock

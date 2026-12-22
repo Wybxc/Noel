@@ -62,31 +62,36 @@ abbrev offer [c : Local.Logic] [Local.Calls c.lang]
 
 variable (Φ : Nat → Nat → A)
 
-library w where
-  /-- Neither component discloses its precondition to the caller. -/
-  theorem dispatch (k : b.Key) (f n : Nat) :
+/-- Neither component discloses its precondition to the caller. -/
+theorem dispatch :
+    library w => ∀ (k : b.Key) (f n : Nat),
       offer (b.names k) f Φ ∗ grant (b.names k) ⊢ WP (f n) { v => Φ n v ∗ grant (b.names k) } := by
-    iintro ⟨⟨%P,#Hname,#Hjob⟩,%Q,Hreceipt,Hdata⟩
-    ihave %eq := b.agree k P Q $$ [$Hname $Hreceipt]
-    subst Q
-    wp_apply Hjob using [Hdata] as v ⟨HΦ,Hdata⟩
-    iframe
-    iexists P
-    iframe ∗ #
+  wp_library
+  intro k f n
+  iintro ⟨⟨%P,#Hname,#Hjob⟩,%Q,Hreceipt,Hdata⟩
+  ihave %eq := b.agree k P Q $$ [$Hname $Hreceipt]
+  subst Q
+  wp_apply Hjob using [Hdata] as v ⟨HΦ,Hdata⟩
+  iframe
+  iexists P
+  iframe ∗ #
 
-  theorem tryRun_spec (k : b.Key) (f n : Nat) :
+theorem tryRun_spec :
+    library w => ∀ (k : b.Key) (f n : Nat),
       b.shared k f ∗ offer (b.names k) f Φ ⊢ WP (tryRun f n) { r => outcome b k (Φ n) r } := by
-    unfold tryRun
-    iintro ⟨Hs,Hoffer⟩
-    wp_apply (b.take k f) using [Hs] as seen H
-    by_cases h : seen = f + 1
-    · rw [ite_eq_left h,h,Nat.add_sub_cancel]
-      isimp only [claimed, h, ite_true] at H
-      wp_apply (dispatch b Φ k f n) using [Hoffer H] as v H
-      wp_ret
-      iexact H
-    · rw [ite_eq_right h]
-      wp_ret
-      iempintro
+  wp_library
+  intro k f n
+  unfold tryRun
+  iintro ⟨Hs,Hoffer⟩
+  wp_apply (b.take k f) using [Hs] as seen H
+  by_cases h : seen = f + 1
+  · rw [ite_eq_left h,h,Nat.add_sub_cancel]
+    isimp only [claimed, h, ite_true] at H
+    wp_apply (dispatch b Φ k f n) using [Hoffer H] as v H
+    wp_ret
+    iexact H
+  · rw [ite_eq_right h]
+    wp_ret
+    iempintro
 
 end Noel.Once

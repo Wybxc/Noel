@@ -22,11 +22,10 @@ The [provider's contract](../Examples/Map/Interface.lean) is the following excer
 ```lean
 variable (m : MapOp) (w : World (lang m) A)
 
-library w where
-  /-- Both calls use the same hypotheses, including in a recursive proof. -/
-  abbrev MapSpec : Prop :=
-    ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
-      Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
+/-- Both calls use the same hypotheses, including in a recursive proof. -/
+abbrev MapSpec : Prop :=
+  library w => ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
+    Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
 ```
 
 `Callback f g R` means `□ ∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }`. The box allows reuse of the contract. Each call consumes and returns its own `R`. In the [provider](../Examples/Map/Provider.lean), `wp_library` introduces the local interpretation. The two calls are ordinary Carol commands.
@@ -36,9 +35,9 @@ library w where
     wp_apply ih using [HR] as ys ⟨%hys, HR⟩
 ```
 
-The [recursive caller](../Examples/Map/Client.lean) writes `have call := map_spec Expr.copy id R xs`. A language-independent definition such as `Callback` takes the existing `[c : Local.Logic]`. A library for a particular machine declares its world once. Neither caller supplies a list of assumptions or a compatibility proof.
+The [recursive caller](../Examples/Map/Client.lean) writes `have call := map_spec Expr.copy id R xs`. A language-independent definition such as `Callback` takes the existing `[c : Local.Logic]`. A contract for a particular machine binds its world’s assumptions with `library w => …`. The caller supplies no list of assumptions or compatibility proof.
 
-The [display regression](../Tests/Modularity/Uniform.lean) checks the actual proof state under the new binder, including a non-default mask.
+The [display regression](../Tests/Modularity/Uniform.lean) checks the actual proof state under the library binder, including a non-default mask.
 
 ```text
 □Hf : { P } e @ E { P }
@@ -133,18 +132,19 @@ A [counter with an assertion parameter](../Tests/Ownership.lean) checks an updat
 
 ## Uniform partial correctness
 
-Start a group of declarations with [`library w where`](../Noel/Carol/Notation.lean). The block accepts `theorem`, `example`, `abbrev` and `def` with bracketed parameters, an explicit type and a `:=` body. Put the parameters of the world in the enclosing section. Lean checks the declarations separately, so they can refer to earlier members of the block.
+In [`library w => J`](../Noel/Carol/Notation.lean), the specification `J` is checked for every choice of [pending hypotheses](../Noel/Canon/Hypotheses.lean) at `w`. In `closed w => J` it is checked with no pending hypotheses. Both forms are terms. Lean handles declarations, parameters, attributes and sections in the usual way.
 
-| Declaration in the block | What Lean checks |
+| What you are writing | Where the environment belongs |
 |---|---|
-| A theorem or example | One implicit choice of [pending hypotheses](../Noel/Canon/Hypotheses.lean) for the full statement and proof, including callback premises in the parameter list. Start the proof with ordinary tactics. |
-| A predicate returning an assertion | The same choice precedes the arguments. Writing `ReturnsZero f` in a postcondition specializes it to the surrounding judgment. |
-| A named law written `abbrev Law … : Prop := …` or `def Law … : Prop := …` | A proposition that itself quantifies over the hypotheses. Parameters of the name stay outside. Put assumptions about program execution inside its body. A provider proving `theorem provider : Law …` uses `wp_library` once. |
-| A law inside another type | Write `library w => …` at that position. The same form appears in printed theorem types. |
+| A named proposition such as [`MapSpec`](../Examples/Map/Interface.lean) | `abbrev Law : Prop := library w => ∀ …`. The name refers to the whole reusable law. |
+| A theorem or a field of a class | `run : library w => ∀ …`. A proof can open the law with `wp_library` and then introduce its arguments. |
+| A concrete predicate such as [`ReturnsZero`](../Examples/Landin/Interface.lean) | `abbrev ReturnsZero : library (world p.code) => Nat → PropS := …`. A use of `ReturnsZero f` inherits the current assumptions. |
+| One completed input in an open law | `library w => (closed w => WP e { P }) ⊢ WP e { P }`. Only the first occurrence of WP is fixed. |
+| Several definitions with a common interpretation | Use a native Lean [section with variables and a local instance](Carol.md#supplying-the-environment). A language-independent `[c : Local.Logic]` already supplies this interpretation. |
 
-For completed judgments use `closed w where` or the term form `closed w => …`. For a single completed premise, write `(closed w => WP e { P })` inside the library law. There is no default instance for an empty context. Even the low-level `Local.ofWorld w σ` requires a choice of hypotheses. A world alone cannot silently specialize a library. A language-independent `[c : Local.Logic]` already supplies the current hypotheses. In particular [the lock client](../Examples/Lock.lean) calls the completed acquire and release rules on either side of a callback that depends on the recursive group.
+**Which arguments go inside?** Parameters such as a code table can precede the term. Put every premise that should depend on the caller’s assumptions after `library w =>`, including premises expressed through named predicates. For instance, `library w => ∀ f, CallbackSpec f → ClientSpec f` binds one choice for both specifications. Giving each side its own `library` binder would require a callback that itself works in *every* environment. A recursive client may have the callback only in its current environment.
 
-**Why a declaration block?** A fallback instance could only choose an existing interpretation. Generalization needs a binder before Lean checks any parameter that might mention a callback. Scanning for `WP` misses contracts hidden inside predicates. An ambient instance for a concrete machine could also capture a bare reference outside the block. [The tests](../Tests/Modularity/Uniform.lean) check hidden predicates, callback premises, an unrelated outer world, ordinary application and the rejection of a completed theorem at a recursive input. [The storage tests](../Tests/Storage.lean) reject bare specifications and named calls with no environment. [The integration tests](../Tests/Modularity/Integration.lean) inspect the exported types as well as the proof dependencies.
+**What prevents accidental specialization?** There is no default closed instance. An earlier parameter cannot see a binder placed later in the result. Without an enclosing environment such a parameter fails to elaborate. If an enclosing environment exists, the parameter keeps that choice. [Scope tests](../Tests/Modularity/Uniform.lean) cover hidden callbacks, nested worlds, shadowing, native class fields and the rejection of a completed theorem at a recursive input. [Storage tests](../Tests/Storage.lean) reject bare specifications and named calls with no environment. [Integration tests](../Tests/Modularity/Integration.lean) inspect the exported types and the proof dependencies.
 
 A completed conclusion lifts to the current proof, while the same move on an input would require converting an unchecked callback into a completed one. The distinction is visible at the boundary where `Canon.recursive` supplies the recursive hypotheses and discharges them after checking progress.
 

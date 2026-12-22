@@ -26,23 +26,24 @@ section
 variable (p : Protocol w R Q) (tag : Nat)
 include p
 
-library w where
-  theorem checkBody :
+theorem checkBody :
+    library w =>
       (□ { R } (tag 0) { r => Q r }) ∗ R ⊢
         WP (loop tag) { v => Q v } := by
-    unfold loop
-    iintro ⟨#IH, H⟩
-    wp_apply p.snapshot using [H] as n H
-    wp_apply (p.attempt n) using [H] as seen H
-    by_cases h : seen = n
-    · rw [ite_eq_left h]
-      wp_ret
-      isimp only [outcome, ite_eq_left h] at H
-      iexact H
-    · rw [ite_eq_right h]
-      isimp only [outcome, ite_eq_right h] at H
-      iapply IH
-      iexact H
+  wp_library
+  unfold loop
+  iintro ⟨#IH, H⟩
+  wp_apply p.snapshot using [H] as n H
+  wp_apply (p.attempt n) using [H] as seen H
+  by_cases h : seen = n
+  · rw [ite_eq_left h]
+    wp_ret
+    isimp only [outcome, ite_eq_left h] at H
+    iexact H
+  · rw [ite_eq_right h]
+    isimp only [outcome, ite_eq_right h] at H
+    iapply IH
+    iexact H
 end
 
 theorem increment (p : Protocol w R Q) (code : ρ tag 0 = some (loop tag)) :

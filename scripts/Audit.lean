@@ -19,6 +19,7 @@ run_cmd do
     ``Noel.Tests.Once.keys, ``Noel.Tests.Ownership.publish, ``Noel.Tests.Ownership.advance,
     ``Noel.Tests.Ownership.framed, ``Noel.Tests.Uniformity.applyCallback,
     ``Noel.Tests.Uniformity.consume, ``Noel.Tests.Uniformity.fixed, ``Noel.Tests.Uniformity.reuse,
+    ``Noel.Tests.Uniformity.throughField, ``Noel.Tests.Uniformity.viaFixed,
     ``Noel.Ghost.SubG.adjunction, ``Noel.Ghost.SubG.push_id, ``Noel.Ghost.SubG.push_comp,
     ``Noel.Ghost.SubG.push_own, ``Noel.Ghost.SubG.push_sep, ``Noel.Ghost.SubG.push_update,
     ``Noel.Ghost.SubG.push_pull, ``Noel.Ghost.InG.read, ``Noel.Canon.Hypotheses.family_eq,

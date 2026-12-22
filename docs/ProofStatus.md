@@ -12,7 +12,7 @@ This repository contains a buildable research mechanization. A successful build 
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | None in this snapshot |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 0 proof holes in 0 declarations. The 394 named audit checkpoints comprise 394 clean declarations and 0 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 0 proof holes in 0 declarations. The 396 named audit checkpoints comprise 396 clean declarations and 0 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -36,7 +36,7 @@ There are 0 proof holes in 0 declarations. The 394 named audit checkpoints compr
 
 ## Modular library checks
 
-The [modular library interfaces](ModularLibraries.md) and their [linked regression tests](../Tests/Modularity/Integration.lean) run in the default build. They check the concurrent job slot, the directory client, [resource transport and recursive assumptions](FiberAndLibraries.md), a reordered signature, lock callbacks, the actual Canon compatibility argument and the failure of unrestricted unfolding. The [positivity rejection](../scripts/Positivity.lean) runs separately so error recovery cannot introduce a declaration into the library.
+The [modular library interfaces](ModularLibraries.md) and their [linked regression tests](../Tests/Modularity/Integration.lean) run in the default build. They check [open and closed calls through a class field](../Tests/Modularity/Uniform.lean), the concurrent job slot, the directory client, [resource transport and recursive assumptions](FiberAndLibraries.md), a reordered signature, lock callbacks, the actual Canon compatibility argument and the failure of unrestricted unfolding. The [positivity rejection](../scripts/Positivity.lean) runs separately so error recovery cannot introduce a declaration into the library.
 
 ## Direct gaps
 

@@ -14,45 +14,49 @@ variable [p : Program] {tag : Nat}
 def race (tag : Nat) (f : Expr) : Expr :=
   .seq (.fork (withLock tag f)) fun _ => withLock tag f
 
-closed (world p.code) where
-  theorem child (f : Expr) (code : p.code tag 0 = some (spin tag)) :
-      isLock (payload dataWord f) ⊢ WP (Expr.fork (withLock tag f)) { v => ⌜v = 0⌝ } :=
-    Complete.trans (invoke code f) (spawn (withLock tag f))
+theorem child (f : Expr) (code : p.code tag 0 = some (spin tag)) :
+    closed (world p.code) =>
+      isLock (payload dataWord f) ⊢ WP (Expr.fork (withLock tag f)) { v => ⌜v = 0⌝ } := by
+  wp_library
+  exact Complete.trans (invoke code f) (spawn (withLock tag f))
 
-  theorem parallel (f : Expr) (code : p.code tag 0 = some (spin tag)) :
-      isLock (payload dataWord f) ⊢ WP (race tag f) { ⌜True⌝ } := by
-    unfold race
-    iintro #HL
-    wp_apply (child f code) using [] as v _
-    wp_apply (invoke code f) using [] as w _
-    ipureintro
-    trivial
+theorem parallel (f : Expr) (code : p.code tag 0 = some (spin tag)) :
+    closed (world p.code) => isLock (payload dataWord f) ⊢ WP (race tag f) { ⌜True⌝ } := by
+  wp_library
+  unfold race
+  iintro #HL
+  wp_apply (child f code) using [] as v _
+  wp_apply (invoke code f) using [] as w _
+  ipureintro
+  trivial
 
 def initial : User := RA.op (wordView 0)
   (RA.op (component ticketName (Memory.fragment 1)) (component payloadName (Memory.fragment 1)))
 
-closed (world p.code) where
-  theorem run (f : Expr) (code : p.code tag 0 = some (spin tag))
-      (callback : dataWord ⊢ WP f { dataWord }) :
+theorem run (f : Expr) (code : p.code tag 0 = some (spin tag)) :
+    closed (world p.code) =>
+      (dataWord ⊢ WP f { dataWord }) →
       Vault.userOwn (s := resources) initial ⊢ WP (race tag f) { ⌜True⌝ } := by
-    have split : Vault.userOwn (s := resources) initial ⊢ pt 0 ∗ locked ∗ dataWord := by
-      simp only [pt, locked, dataWord, own_plain]
-      exact Complete.trans (splitOwn _ _) (Noel.BI.sep_right (splitOwn _ _))
-    have pack : dataWord ⊢ payload dataWord f := by
-      iintro Hd
-      iunfold payload
-      iframe
-      imodintro
-      iintro H
-      iapply callback
-      iexact H
+  wp_library
+  intro callback
+  have split : Vault.userOwn (s := resources) initial ⊢ pt 0 ∗ locked ∗ dataWord := by
+    simp only [pt, locked, dataWord, own_plain]
+    exact Complete.trans (splitOwn _ _) (Noel.BI.sep_right (splitOwn _ _))
+  have pack : dataWord ⊢ payload dataWord f := by
+    iintro Hd
+    iunfold payload
+    iframe
+    imodintro
     iintro H
-    icases split $$ H with ⟨Hp,Ht,Hd⟩
-    ihave Hc := pack $$ Hd
-    imod (register f) $$ [Hp Ht Hc] with HL
-    · iframe
-    iapply (parallel f code)
-    iexact HL
+    iapply callback
+    iexact H
+  iintro H
+  icases split $$ H with ⟨Hp,Ht,Hd⟩
+  ihave Hc := pack $$ Hd
+  imod (register f) $$ [Hp Ht Hc] with HL
+  · iframe
+  iapply (parallel f code)
+  iexact HL
 
 end
 
@@ -80,12 +84,12 @@ theorem valid : RA.valid (RA.op (authority 0) initial) := by
   have hv : RA.valid x := (Bank.single_valid _ _).mpr ⟨1, Or.inl rfl, Or.inr rfl⟩
   exact ⟨by rw [← Bank.single_op, Bank.single_valid]; exact Memory.full_valid 0, hv, hv⟩
 
-closed (world table) where
-  theorem callback (n : Nat) :
-      dataWord ⊢ WP (Expr.call 1 n) { dataWord } := by
-    iintro Hd
-    wp_apply (nonTail (world table) 1 dataWord (fun _ => rfl) n) using [Hd] as y ⟨_,Hd⟩
-    iexact Hd
+theorem callback (n : Nat) :
+    closed (world table) => dataWord ⊢ WP (Expr.call 1 n) { dataWord } := by
+  wp_library
+  iintro Hd
+  wp_apply (nonTail (world table) 1 dataWord (fun _ => rfl) n) using [Hd] as y ⟨_,Hd⟩
+  iexact Hd
 
 theorem linked (n : Nat) :
     (lang table).Safe (race 0 (.call 1 n)) 0 (fun _ => True) :=

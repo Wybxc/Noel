@@ -1,6 +1,6 @@
 # What Fiber buys modular libraries
 
-Use [Fiber](Fibered.md) where a change of parameters needs a law. Library authors use typed names, ordinary Lean parameters and a `library w where` block. Does a proposed indexed interface state a preservation law, remove a repeated proof or rule out a plausible mistake?
+Use [Fiber](Fibered.md) where a change of parameters needs a law. Library authors use typed names, ordinary Lean parameters and [`library w => …`](Carol.md#supplying-the-environment) around the specification. Does a proposed indexed interface state a preservation law, remove a repeated proof or rule out a plausible mistake?
 
 ## Results
 
@@ -52,7 +52,7 @@ The adjunction concerns `Assertion X` and `Assertion Y`. Embedding the user comp
 J[σ(x)] E(x) e(x) P(x,–) ∗ R(x) ⊢ J[σ(x)] E(x) e(x) Q(x,–)
 ```
 
-The two sides use the same hypotheses at each point. A completed WP can also enter a proof by `Hypotheses.known`. To see why polarity matters, assume this replacement works inside the antecedent of any wand. Choose its conclusion to be the completed WP. Applying the transformed identity wand would export a local assumption. [`noExport`](../Tests/Modularity/Uniform.lean) refutes this using a local seed claiming a false result for a value and physical adequacy. `noNegative` turns that example into a refutation of the proposed higher-order rule. This is why a `library` declaration binds both callback and conclusion together.
+The two sides use the same hypotheses at each point. A completed WP can also enter a proof by `Hypotheses.known`. To see why polarity matters, assume this replacement works inside the antecedent of any wand. Choose its conclusion to be the completed WP. Applying the transformed identity wand would export a local assumption. [`noExport`](../Tests/Modularity/Uniform.lean) refutes this using a local seed claiming a false result for a value and physical adequacy. `noNegative` turns that example into a refutation of the proposed higher-order rule. This is why the term `library w => …` encloses both the callback and the conclusion.
 
 ## Cost of the foundation
 

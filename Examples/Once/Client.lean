@@ -43,40 +43,42 @@ abbrev post : Request → Nat → A
   | .worker n => outcome b k (echo n)
   | .job n => fun v => ⌜v = n⌝ ∗ P
 
-library w where
-  theorem checkBody (i : Request) :
+theorem checkBody :
+    library w => ∀ (i : Request),
       (□ ∀ j, { pre b k f P j } (call f j) { v => post b k P j v }) ∗ pre b k f P i ⊢
         WP (body f i) { v => post b k P i v } := by
-    cases i with
-    | worker n =>
-      rw [pre,post,body]
-      iintro ⟨#IH,#Hs,#Hname⟩
-      iapply (tryRun_spec b echo k f n)
-      iframe #
-      iexists P
-      iframe #
-      imodintro
-      iintro %x HP
-      wp_apply IH $$ %(Request.job x) using [HP] as v H
-      iexact H
-    | job n =>
-      rw [pre,post]
-      iintro ⟨#IH,⟨#Hs,#Hname⟩,HP⟩
-      cases n with
-      | zero =>
-        rw [body]
-        wp_apply IH $$ %(Request.worker 0) using [] as r _
-        wp_ret
-        iframe
-        ipureintro
-        rfl
-      | succ n =>
-        rw [body]
-        wp_apply IH $$ %(Request.job n) using [HP] as v ⟨%hv,HP⟩
-        wp_ret
-        iframe
-        ipureintro
-        exact congrArg Nat.succ hv
+  wp_library
+  intro i
+  cases i with
+  | worker n =>
+    rw [pre,post,body]
+    iintro ⟨#IH,#Hs,#Hname⟩
+    iapply (tryRun_spec b echo k f n)
+    iframe #
+    iexists P
+    iframe #
+    imodintro
+    iintro %x HP
+    wp_apply IH $$ %(Request.job x) using [HP] as v H
+    iexact H
+  | job n =>
+    rw [pre,post]
+    iintro ⟨#IH,⟨#Hs,#Hname⟩,HP⟩
+    cases n with
+    | zero =>
+      rw [body]
+      wp_apply IH $$ %(Request.worker 0) using [] as r _
+      wp_ret
+      iframe
+      ipureintro
+      rfl
+    | succ n =>
+      rw [body]
+      wp_apply IH $$ %(Request.job n) using [HP] as v ⟨%hv,HP⟩
+      wp_ret
+      iframe
+      ipureintro
+      exact congrArg Nat.succ hv
 
 /-- A client can recover the linear resource on success. Empty returns
 zero and carries no grant. The group hypothesis has been discharged. -/

@@ -42,7 +42,7 @@ The first `wp_apply` finds the inner call in `f (f x)`. It consumes `Hx` and nam
 
 The second call uses `Hy`. Then `iframe` combines its result with `HR`. The language supplies sequencing through `HasSeq`. In a program position, `f (f x)` therefore means `seq (f x) f`. [An execution test](Tests/Execution.lean) checks the same two calls with a concrete successor function.
 
-The parameter `[c : Logic]` makes this theorem reusable in any program proof. For a concrete language, put a group of contracts and proofs under [`library w where`](docs/Carol.md#supplying-the-environment). Each theorem can then accept callbacks from a recursive proof. A [map client](Examples/Map/Client.lean) simply writes `map_spec Expr.copy id R xs`. Use `closed w where` when a proof needs completed WP, for example to establish physical safety.
+With `[c : Logic]` the same definition works across languages. For a concrete world `w`, write [`library w => …`](docs/Carol.md#supplying-the-environment) around the whole specification, including any callback premises. A [recursive client](Examples/Map/Client.lean) can then call `map_spec Expr.copy id R xs` using its pending assumptions. Write `closed w => …` where the proof needs completed WP. Both forms are terms in ordinary Lean declarations.
 
 | What to express | Safety | Strong termination |
 |---|---|---|

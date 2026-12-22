@@ -87,10 +87,9 @@ variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 
 variable (m : MapOp) (w : World (lang m) A)
 
-library w where
-  /-- Both calls use the same hypotheses, including in a recursive proof. -/
-  abbrev MapSpec : Prop :=
-    ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
-      Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
+/-- Both calls use the same hypotheses, including in a recursive proof. -/
+abbrev MapSpec : Prop :=
+  library w => ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
+    Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
 
 end Noel.Traversal

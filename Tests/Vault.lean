@@ -29,14 +29,16 @@ example (P : iProp s) (N : Namespace) :
 section
 variable {L : Language} (w : World L (iProp s))
 
-library w where
-  example (e : L.Expr) (Φ : L.Val → iProp s) :
+example :
+    library w => ∀ (e : L.Expr) (Φ : L.Val → iProp s),
       Storable (WP e { v => Φ v }) → Storable (WP e { v => Φ v }) := by
-    fail_if_success have _ : Storable (WP e { v => Φ v }) := inferInstance
-    fail_if_success have _ : Storable (TWP e { v => Φ v }) := inferInstance
-    let nested : iProp s := ⌜True⌝ ∧ WP e { v => Φ v }
-    fail_if_success have _ : Storable nested := inferInstance
-    exact id
+  wp_library
+  intro e Φ
+  fail_if_success have _ : Storable (WP e { v => Φ v }) := inferInstance
+  fail_if_success have _ : Storable (TWP e { v => Φ v }) := inferInstance
+  let nested : iProp s := ⌜True⌝ ∧ WP e { v => Φ v }
+  fail_if_success have _ : Storable nested := inferInstance
+  exact id
 end
 
 example {R : Type} [RA R] : True := by

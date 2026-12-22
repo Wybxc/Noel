@@ -70,7 +70,22 @@ macro "wp_ret" : tactic =>
   `(tactic| (first | iapply wp_return | iapply Canon.Hypotheses.ret | iapply twp_return) <;>
     try ieval (dsimp only))
 
-scoped macro "wp_library" : tactic =>
-  `(tactic| (intro h; letI := Local.ofWorld _ h))
+open Elab Tactic in
+/-- Bring the environment of the specification into the proof. A library
+law supplies a parameter. A completed law supplies a local definition. -/
+scoped elab "wp_library" : tactic => withMainContext do
+  -- Stop at the outer quantifier or let, even inside a named law.
+  -- An inner closed premise may belong to another world.
+  let goal ← getMainGoal
+  let target ← Meta.withConfig (fun c => { c with zeta := false }) <| Meta.whnf (← goal.getType)
+  let isContext := match target with
+    | .forallE _ ty _ .instImplicit | .letE _ ty _ _ _ => ty.isAppOf ``Canon.Hypotheses
+    | _ => false
+  unless isContext do
+    throwError "wp_library expects a library or closed specification"
+  -- This is the goal's own weak head normal form. Keep the resulting
+  -- predicate transparent to proof mode by avoiding a cast around it.
+  goal.setType target
+  evalTactic (← `(tactic| (intro h; letI := Local.ofWorld _ h)))
 
 end Noel.Carol

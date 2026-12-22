@@ -12,13 +12,13 @@ theorem returns (E : CoPset) (x : Val) :
   wp_ret
   iexact Hx
 
-closed c.world where
-  /-- Test the ordinary frame rule directly, independently of sequencing under hypotheses. -/
-  theorem framed (e : Expr) (R : Local.Assertion) :
-      WP e { v => P v } ∗ R ⊢ WP e { v => P v ∗ R } := by
-    iintro ⟨H, HR⟩
-    iapply wp_frame
-    iframe
+/-- Test the ordinary frame rule directly, independently of sequencing under hypotheses. -/
+theorem framed (e : Expr) (R : Local.Assertion) :
+    closed c.world => WP e { v => P v } ∗ R ⊢ WP e { v => P v ∗ R } := by
+  wp_library
+  iintro ⟨H, HR⟩
+  iapply wp_frame
+  iframe
 
 theorem totalFramed (e : Expr) (R : Local.Assertion) :
     TWP e { v => P v } ∗ R ⊢ TWP e { v => P v ∗ R } := by

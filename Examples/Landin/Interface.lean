@@ -10,16 +10,19 @@ variable [m : Model] [p : Program]
 
 def dispatch (n : Nat) : Expr := .seq .load fun g => .call g n
 
-library (world p.code) where
-  abbrev ReturnsZero (f : Nat) : PropS :=
-    □ ∀ n, { emp } (f n) { v => ⌜v = 0⌝ }
+abbrev ReturnsZero : library (world p.code) => Nat → PropS := by
+  wp_library
+  exact fun f => □ ∀ n, { emp } (f n) { v => ⌜v = 0⌝ }
 
-  theorem applyLoaded (n : Nat) :
+theorem applyLoaded :
+    library (world p.code) => ∀ (n : Nat),
       WP Expr.load { f => ReturnsZero f } ⊢ WP (dispatch n) { v => ⌜v = 0⌝ } := by
-    unfold dispatch
-    iintro Hread
-    wp_apply Hread using [] as g #Hcall
-    iapply Hcall
-    iempintro
+  wp_library
+  intro n
+  unfold dispatch
+  iintro Hread
+  wp_apply Hread using [] as g #Hcall
+  iapply Hcall
+  iempintro
 
 end Noel.Shared.Landin

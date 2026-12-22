@@ -92,7 +92,7 @@ outer types of e and p can force the previous assumptions inside a nested letI. 
 open Lean in
 scoped elab "noel_logic%" : term => do
   let some c ← Meta.synthInstance? (mkConst ``Logic) |
-    throwError "No program environment. Put the declaration in `library w where`, use `closed w where` for a completed judgment, or supply a generic `[c : Logic]`."
+    throwError "No program environment. Use `library w => …` for a reusable specification, `closed w => …` for a completed one, or supply `[c : Logic]`."
   return c
 
 scoped macro_rules
@@ -115,73 +115,13 @@ abbrev libraryIn {L : Language} {A : Type} (w : World L A)
 larger specification. Calls inside the expression use that same choice. -/
 abbrev closedIn {L : Language} {A : Type} (w : World L A) {α : Sort u}
     (goal : [Canon.Hypotheses w] → α) : α :=
-  @goal .closed
+  let h : Canon.Hypotheses w := .closed
+  @goal h
 
 scoped macro "library " w:term:max " => " goal:term : term =>
   `(libraryIn $w (fun [h : Canon.Hypotheses $w] => letI := Local.ofWorld $w h; $goal))
 
 scoped macro "closed " w:term:max " => " goal:term : term =>
   `(closedIn $w (fun [h : Canon.Hypotheses $w] => letI := Local.ofWorld $w h; $goal))
-
-section
-open Lean
-
-/- This expansion is confined to a declaration block. It never searches
-the statement for WP syntax. A callback hidden in a named predicate or
-a binder receives exactly the same environment as the conclusion. -/
-private meta def bindLaw (w : Term) (isClosed : Bool) (t : Term) : MacroM Term := do
-  if isClosed then `(closed $w => $t) else `(library $w => $t)
-
-private meta def bindDeclaration (w : Term) (isClosed : Bool)
-    (bs : Array (TSyntax `Lean.Parser.Term.bracketedBinder)) (t proof : Term) :
-    MacroM (Term × Term) := do
-  -- The quantifier is generated. Give the user-written names to the
-  -- lambda and its result annotation, so Lean sees uses in both the
-  -- statement and the proof (including a bare inferInstance).
-  let params := bs.map fun b => TSyntax.mk (ks := `Lean.Parser.Term.bracketedBinder)
-    (b.raw.modifyArg 1 fun names => names.modifyArgs (·.map (·.setInfo .none)))
-  let claim ← if bs.isEmpty then pure t else `(∀ $[$params:bracketedBinder]*, $t)
-  let args : Array (TSyntax `Lean.Parser.Term.funBinder) := bs.map fun b => ⟨b.raw⟩
-  let body ← if bs.isEmpty then pure proof else `(fun $args:funBinder* => ($proof : $t))
-  -- Keep implicit binders in the supplied lambda. Without @, Lean can
-  -- insert another implicit lambda in front of the local instance.
-  let result ← if isClosed then
-    `(@(letI : Canon.Hypotheses $w := .closed; @(letI := Local.ofWorld $w .closed; $body)))
-    else
-      `(fun [h : Canon.Hypotheses $w] => @(letI := Local.ofWorld $w h; $body))
-  return (← bindLaw w isClosed claim, result)
-
-private meta def lawDecl (w : Term) (isClosed : Bool) (d : TSyntax `command) :
-    MacroM (TSyntax `command) := do
-  match d with
-  | `(command| $mods:declModifiers theorem $id:declId $[$bs:bracketedBinder]* : $t := $proof) =>
-    let (law, body) ← bindDeclaration w isClosed bs t proof
-    `(command| $mods:declModifiers theorem $id:declId : $law := $body)
-  | `(command| $mods:declModifiers example $[$bs:bracketedBinder]* : $t := $proof) =>
-    let (law, body) ← bindDeclaration w isClosed bs t proof
-    `(command| $mods:declModifiers example : $law := $body)
-  | `(command| $mods:declModifiers abbrev $id:declId $[$bs:bracketedBinder]* : Prop := $t) =>
-    let law ← bindLaw w isClosed t
-    `(command| $mods:declModifiers abbrev $id:declId $[$bs:bracketedBinder]* : Prop := $law)
-  | `(command| $mods:declModifiers def $id:declId $[$bs:bracketedBinder]* : Prop := $t) =>
-    let law ← bindLaw w isClosed t
-    `(command| $mods:declModifiers def $id:declId $[$bs:bracketedBinder]* : Prop := $law)
-  | `(command| $mods:declModifiers abbrev $id:declId $[$bs:bracketedBinder]* : $t := $b) =>
-    let (ty, body) ← bindDeclaration w isClosed bs t b
-    `(command| $mods:declModifiers abbrev $id:declId : $ty := $body)
-  | `(command| $mods:declModifiers def $id:declId $[$bs:bracketedBinder]* : $t := $b) =>
-    let (ty, body) ← bindDeclaration w isClosed bs t b
-    `(command| $mods:declModifiers def $id:declId : $ty := $body)
-  | _ => Macro.throwErrorAt d "expected a theorem, example, abbrev or def with an explicit type and := body"
-
-scoped macro "library " w:term:max " where" ppLine body:(colGt command)+ : command => do
-  let decls ← body.mapM fun d => lawDecl w false ⟨d.raw⟩
-  return ⟨mkNullNode (decls.map (·.raw))⟩
-
-scoped macro "closed " w:term:max " where" ppLine body:(colGt command)+ : command => do
-  let decls ← body.mapM fun d => lawDecl w true ⟨d.raw⟩
-  return ⟨mkNullNode (decls.map (·.raw))⟩
-
-end
 
 end Noel.Carol

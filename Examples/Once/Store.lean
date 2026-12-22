@@ -44,29 +44,30 @@ theorem install (k : Name Key) (f : Nat) (P : PropS) :
 
 variable [p : Program]
 
-closed (world p.code) where
-  /-- Both branches close the invariant as empty before any callback. -/
-  theorem take (k : Name Key) (f : Nat) :
+/-- Both branches close the invariant as empty before any callback. -/
+theorem take (k : Name Key) (f : Nat) :
+    closed (world p.code) =>
       shared k f ⊢ WP (Expr.cas (f+1) 0) { seen => claimed (saved k) f seen } := by
-    iintro ⟨%P,H⟩
-    iinv H with (⟨Hw,Hk,Hd⟩ | Hw)
-    · wp_apply (cas (f+1) (f+1) 0) using [Hw] as seen ⟨%eq,Hw⟩
-      subst seen
-      isimp only [ite_true] at Hw
-      isimp only [claimed,ite_true]
-      isplitl [Hw]
-      · iright
-        iexact Hw
-      iexists P
-      iframe
-    · wp_apply (cas 0 (f+1) 0) using [Hw] as seen ⟨%eq,Hw⟩
-      subst seen
-      isimp only [Nat.zero_ne_add_one,ite_false] at Hw
-      isimp only [claimed,Nat.zero_ne_add_one,ite_false]
-      isplitr []
-      · iright
-        iexact Hw
-      iempintro
+  wp_library
+  iintro ⟨%P,H⟩
+  iinv H with (⟨Hw,Hk,Hd⟩ | Hw)
+  · wp_apply (cas (f+1) (f+1) 0) using [Hw] as seen ⟨%eq,Hw⟩
+    subst seen
+    isimp only [ite_true] at Hw
+    isimp only [claimed,ite_true]
+    isplitl [Hw]
+    · iright
+      iexact Hw
+    iexists P
+    iframe
+  · wp_apply (cas 0 (f+1) 0) using [Hw] as seen ⟨%eq,Hw⟩
+    subst seen
+    isimp only [Nat.zero_ne_add_one,ite_false] at Hw
+    isimp only [claimed,Nat.zero_ne_add_one,ite_false]
+    isplitr []
+    · iright
+      iexact Hw
+    iempintro
 
 abbrev slot (ρ : Code) : Slot (world ρ) :=
   letI : Program := ⟨ρ⟩

@@ -5,7 +5,7 @@ Noel is a Lean research skeleton for writing Iris-style contracts without a late
 **[Writing specifications](docs/Carol.md)** · [Design and effort](docs/DesignAndEffort.md) · [Four modularity experiments](docs/Modularity.md) · [Fibered semantics](docs/Fibered.md) · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
 
 > [!WARNING]
-> This is an incomplete mechanization. The Lean build includes 4 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, frame and wand rules are checked, as are the concrete physical and lock protocol steps and a non-tail recursive example. Sequencing rules, the recursive group theorem and adequacy still have proof obligations. Examples using those rules are demonstrations of the interface.
+> This is an incomplete mechanization. The Lean build includes 3 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, sequence, frame, wand and bind rules are checked, as are the concrete physical and lock protocol steps and a non-tail recursive example. The recursive group theorem and adequacy still have proof obligations. Examples using those rules are demonstrations of the interface.
 
 ## A contract you can use twice
 
@@ -34,7 +34,7 @@ In this program position, `f (f x)` means `seq (f x) f`. Run `f x` first. If it 
 
 After the first `wp_apply`, the [proof state](Tests/Display.lean) contains `Hy : P y` and `HR : R`. The remaining goal is `WP (f y) { r => P r ∗ R }`. The second call uses `Hy`, and `iframe` combines `Hr : P r` with `HR`. The local instance `[c : Logic]` supplies `Val`, `Expr` and `Assertion`. [Cell](Examples/Cell.lean) gives a concrete instance.
 
-**Proof status.** This is a partial-correctness example. Neither call is required to terminate. The script compiles, and `#print axioms twice_frame` reports `sorryAx` through the pending bind proof [R2](docs/ProofStatus.md). The [unframed variant](Examples/Twice.lean) `twiceUnder` takes sequencing as an explicit premise. An independent [execution test](Tests/Execution.lean) uses a callback that adds one. It checks both calls, on `x` and `x + 1`, and the final result `x + 2`. These two checks have no `sorryAx` dependency.
+**Proof status.** This is a partial-correctness example. Neither call is required to terminate. The script compiles, and `#print axioms twice_frame` reports no `sorryAx` dependency. The [unframed variant](Examples/Twice.lean) `twiceUnder` takes sequencing as an explicit premise. An independent [execution test](Tests/Execution.lean) uses a callback that adds one. It checks both calls, on `x` and `x + 1`, and the final result `x + 2`. These two checks have no `sorryAx` dependency.
 
 | What to express | Safety | Strong termination |
 |---|---|---|

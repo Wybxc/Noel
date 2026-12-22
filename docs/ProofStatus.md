@@ -8,11 +8,11 @@ This repository contains a buildable research skeleton. A successful build check
 |---|---|---|
 | Clean | The declaration has no transitive dependency on `sorryAx`. Read the parameters to see the mathematical assumptions. | `wp_unfold` for an arbitrary BI and masked update |
 | Clean with an explicit client premise | A conditional proof is complete. A caller must provide the premise. | `twiceUnder cut` |
-| Direct gap | One or more proof bodies in the declaration are `sorry`. All fields that determine computation have definitions. | `lift_bind`, `Vault.masks` |
-| Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
+| Direct gap | One or more proof bodies in the declaration are `sorry`. All fields that determine computation have definitions. | `Canon.sound`, `adequacy` |
+| Indirect gap | The proof body is present and uses incomplete rules or instances. | `Canon.wp_group`, `Shared.safe` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 4 proof holes in 4 declarations. The 272 named audit checkpoints comprise 216 clean declarations and 56 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 3 proof holes in 3 declarations. The 272 named audit checkpoints comprise 240 clean declarations and 32 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -23,15 +23,15 @@ There are 4 proof holes in 4 declarations. The 272 named audit checkpoints compr
 * [Fixed points](../Noel/Core/FixedPoint.lean) defines both extrema in entailment order. It proves induction, coinduction, unfolding for both fixed points and the comparison of the least and greatest solutions. These results require only a complete order.
 * [Storage](../Noel/Vault/Representation.lean) defines the code datatype, denotation, composition of representation witnesses and world satisfaction. For example `repEx` proves preservation of a natural-number existential. `Tests.storedContract` checks inference for a composite stored assertion, with no manually chosen code. [The saved-predicate probe](../Tests/Indirection.lean) also checks implicit selection of represented predicates, preservation of that choice by substitution, and rejection of an arbitrary WP by instance search. `packBox` and `packSep` prove that a boxed fact can be stored using only truth and that two chosen codes combine in both directions. `token_persistent` proves that a concrete handle token keeps its existential name and namespace fact. A dictionary supplies the tokens. Constructing and validating those tokens is separate work.
 * [Representation transport](../Noel/Vault/Representation.lean) retains the original code under equality of assertions. `inv_transport` and the [saved-family regression](../Tests/Indirection.lean) reduce to reflexivity. None of these results depends on the pending storage provider.
-* [The step equation](../Noel/Program/Step.lean) proves monotonicity and recovers the previous small-step clause by reduction. [The lifting](../Noel/Core/Lifting.lean) proves substitution and linear postcondition transport for both extrema. [WP](../Noel/Program/WP.lean) derives the closed equations `wp_eq` and `twp_eq`, the indexed value law `lift_value`, `wp_unfold` and `wp_value`. [The return rule](../Noel/Program/Rules.lean) and its [proof-mode test](../Tests/Carol.lean) are clean. These statements use arbitrary `Noel.BI` and `MaskedUpdate` instances. Contextual substitution, `twp_unfold`, `twp_value`, `twp_implies_wp`, `twp_pure_step` and `Cell.identityTotal` are clean. The physical termination theorem is stated with gap A2.
+* [The step equation](../Noel/Program/Step.lean) proves monotonicity and recovers the previous small-step clause by reduction. [The lifting](../Noel/Core/Lifting.lean) proves substitution and linear postcondition transport for both extrema. [WP](../Noel/Program/WP.lean) derives the closed equations `wp_eq` and `twp_eq`, the indexed value law `lift_value`, `wp_unfold` and `wp_value`. [The return rule](../Noel/Program/Rules.lean) and its [proof-mode test](../Tests/Carol.lean) are clean. These statements use arbitrary `Noel.BI` and `MaskedUpdate` instances. Contextual substitution, `twp_unfold`, `twp_value`, `twp_implies_wp`, `twp_pure_step` and `Cell.identityTotal` are clean. Both bind rules `wp_bind` and `twp_bind` are checked by coinduction and induction respectively, with the certified context laws lifting and reflecting every active-context step while preserving children. The physical termination theorem is stated with gap A2.
 * [Run observations](../Noel/Program/Progress.lean) prove that scheduling labels preserve and cover pool steps. `Run.response` derives completion of a request on an infinite weakly fair run from explicit enabledness and rank conditions. Establishing those premises for a particular program and handling finite maximal runs require further work.
 * [Local contracts](Carol.md) reduce to the existing semantics. [Scope regressions](../Tests/Local.lean) check these equalities and reject changes of mode or mask. [Display tests](../Tests/Display.lean) check the actual IPM output, including [all four experiments](../Tests/ExperimentDisplay.lean). The tests check interface behavior even when a proof term depends on a pending rule.
-* [Evaluation frames](../Noel/Program/Context.lean) compose and lift pure steps with proofs of both directions of the context law. [Search tests](../Tests/Focus.lean) check nesting, fallback, masks and rejection of positions inside a fork or a choice. Applying the resulting context to WP or TWP uses R2.
-* [Client proof](../Examples/Twice.lean) `twiceUnder` has the sequencing rule as a visible parameter. No constant is declared to inhabit that parameter. The ordinary clients `twice` and `twice_frame` apply the library rule and have the dependencies listed below. The independent [trace theorem](../Tests/Execution.lean) `twiceTrace` checks the two calls and their result for a concrete successor callback by computation.
-* [One-cell language](../Examples/Cell.lean) supplies concrete evaluation-context, sequencing and entry proofs. The theorem `unresolved` proves that a missing implementation is stuck. The identity provider is checked. The client and composition rely on the unfinished program rules.
+* [Evaluation frames](../Noel/Program/Context.lean) compose and lift pure steps with proofs of both directions of the context law. [Search tests](../Tests/Focus.lean) check nesting, fallback, masks and rejection of positions inside a fork or a choice. Applying the resulting context to WP or TWP is checked through `wp_cut` and `twp_cut`.
+* [Client proof](../Examples/Twice.lean) `twiceUnder` has the sequencing rule as a visible parameter. No constant is declared to inhabit that parameter. The ordinary clients `twice` and `twice_frame` apply the library rule and are clean. The independent [trace theorem](../Tests/Execution.lean) `twiceTrace` checks the two calls and their result for a concrete successor callback by computation.
+* [One-cell language](../Examples/Cell.lean) supplies concrete evaluation-context, sequencing and entry proofs. The theorem `unresolved` proves that a missing implementation is stuck. The identity provider is checked, and so are the ordinary client and its composition with that provider. The exported recursion and total execution still depend on G1 and A1.
 * [Concrete resources](../Noel/Vault/Resource.lean) include the full representation of the table, masks and saved families. C1 is checked: restricting a valid product resource preserves every validity clause, including finite support, single-valuedness, counts, and authority agreement. C2 and C3 are checked: the mask indicators satisfy their identity and additive splitting laws, including disjointness forced by validity. `store_valid` checks persistent handles and saved families, saved-family agreement, fresh saved allocation, authority lookup, single-use disabled names, and extension inside a namespace off the finite table and disabled supports. `start_valid` checks validity of the initial resource without relying on the pending RA instance, and `start_pool` splits it into the empty world, full mask and initial user component. `Shared.splitOwn` splits a valid composed user resource into its two ownership pieces without weakening the concrete product algebra. The one-cell [memory algebra](../Examples/Closed.lean) implements every RA law.
 * [Non-tail recursion](../Examples/Recursion.lean) proves `nonTailBody` without `sorryAx`. It builds the group premise for a concrete recursive function with a continuation. The physical lifting rules `step_pure` and `wp_pure_step`, same-mask absorption (`fupd_wp`), the atomic access rule `wp_atomic`, and the fork rule `wp_fork` are also checked. The original gap label R3 is retired.
-* [Modularity](Modularity.md) links a recursive map client, a packed lock, a recursive reference and a concurrent counter. Public client terms are present. The operational [negative tests](../Tests/Modularity.lean) and [executable transitions](../Tests/Execution.lean) have no transitive proof holes. Each linked WP example uses at least one pending rule.
+* [Modularity](Modularity.md) links a recursive map client, a packed lock, a recursive reference and a concurrent counter. Public client terms are present. The operational [negative tests](../Tests/Modularity.lean) and [executable transitions](../Tests/Execution.lean) have no transitive proof holes. The remaining linked examples still depend on G1 or A1.
 * [Adapter probe](../Tests/BI.lean) refutes `BILoeb (Assertion R)` for every `RA R`. [Boundary tests](../Tests/Vault.lean) exercise representation synthesis and check that automatic instances for arbitrary WP, Löb and later contractiveness are absent. Failure of instance search only tests the current instance environment.
 
 ## Direct gaps
@@ -40,7 +40,6 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 
 | ID | Declaration | Obligation |
 |---|---|---|
-| R2 | `lift_bind` | Prove operational sequencing for both extrema at varying parameters. Lift and reflect every active-context step, preserving all children. |
 | G1 | `Canon.sound` | Prove the least closure productive, then use external coinduction. |
 | A1 | `adequacy` | Maintain thread and state resources along arbitrary finite executions. |
 | A2 | `total_adequacy` | Prove accessibility of the pool from the least fixed point. The safety field also uses A1. |
@@ -52,25 +51,18 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | Kind | Declaration | Why the checkpoint is pending |
 |---|---|---|
 | via | `Canon.recursive` | Uses G1 after a certified entry step |
-| via | `Canon.Stage.seqCut` | The closed case uses R2 |
-| via | `Traversal.traverse_spec` | Uses staged sequencing and hence R2 |
-| via | `Traversal.ordinary` | Instantiates the provider at the closed stage |
 | via | `Traversal.copy` | Uses G1 and a supplied uniform map theorem |
 | via | `Traversal.linked` | Combines G1 with the provider using R2 |
-| via | `Shared.SpinLock.spinBody` | Uses tryAcquire and the staged sequencing rule. |
 | via | `Shared.SpinLock.acquire` | The retry body and G1. |
 | via | `Shared.LockClient.roundTrip` | Both public lock operations and sequencing. |
 | via | `Shared.LockClient.invoke` | Acquire, apply a stored callback and release. |
 | via | `Shared.safe` | The initial pool C11 and safety adequacy A1. |
-| via | `Shared.Landin.applyLoaded` | Client sequencing uses R2 and the concrete model. |
-| via | `Shared.Landin.checkBody` | Combine the ordinary read with a staged callback. |
 | via | `Shared.Landin.call` | Guarded export G1 with a checked body. |
 | via | `Shared.Landin.realize` | Apply the closed call theorem to the descriptor. |
 | via | `Shared.Landin.loadCallback` | Return the realized callback after the invariant has closed. |
 | via | `Shared.Landin.run` | Write, install and invoke the separate dispatch client. |
 | via | `Shared.Landin.closed` | Use the concrete starting resource and A1. |
 | via | `Shared.Landin.linked` | Supply the concrete code table. |
-| via | `Shared.Counter.checkBody` | Use staged sequencing with the two protocol operations. |
 | via | `Shared.Counter.increment` | Check the loop entry and export its recursive specification. |
 | via | `Shared.Counter.worker` | Instantiate the protocol at each worker. |
 | via | `Shared.Counter.child` | Discharge the child WP with its own ticket. |
@@ -83,22 +75,6 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Shared.LinkedLock.callback` | Apply the closed non-tail recursive theorem. |
 | via | `Shared.LinkedLock.linked` | Compose the callback, the lock client, the two workers and A1. |
 | via | `Shared.LockClient.invokeAt` | Close the critical section with the same stage as the stored specification. |
-| via | `twp_cut` | R2 specialized to total correctness |
-| via | `twp_seq_cut` | R2 and the checked total pure-step rule |
-| via | `wp_focus` | Uses R2 through `wp_cut` for the selected context. |
-| via | `twp_focus` | Uses R2 through `twp_cut` for the selected context. |
-| via | `Canon.Stage.cut` | Its closed case uses `wp_cut`. |
-| via | `Canon.Stage.focus` | Uses `Stage.cut` and the checked pure-step rule. |
-| via | `Canon.Stage.wand` | Specializes `Stage.cut` to the identity context. |
-| via | `wp_bind` | Unit specialization of R2 at the greatest fixed point |
-| via | `twp_bind` | Unit specialization of R2 at the least fixed point |
-| via | `wp_cut` | R2 |
-| via | `wp_seq_cut` | R2, with the checked pure-step rule |
-| via | `Examples.twice` | Uses `Canon.Stage.focus` through `wp_apply` |
-| via | `Examples.twice_frame` | Uses `Canon.Stage.focus` and `Canon.Stage.wand` |
-| via | `Examples.fromStoredData` | Uses `Canon.Stage.focus` and requires a separate `realize` premise |
-| via | `Cell.client` | Applies `wp_focus` to a real evaluation context |
-| via | `Cell.linked` | Composes the client and identity provider |
 | via | `Cell.nonTail` | Applies G1 through `wp_group` to the checked body |
 | via | `Cell.totalIdentity` | Uses C11 and total adequacy on the checked total identity provider |
 | via | `Cell.closed` | Specializes the model, uses C11, the linked client and A1 |

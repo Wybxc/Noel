@@ -109,4 +109,80 @@ meta def printSpec : Delab := do
       return ← `(letI := $inst; $body)
   printBody isTriple isTotal
 
+open Iris.BI
+
+/-- Render the native connectives with the existing proof-mode printer.
+Only use the view when re-elaborating this operation with the local BI
+would give back the original term. -/
+@[scoped delab app.Noel.OrderOps.entails,
+  scoped delab app.Noel.Connectives.emp,
+  scoped delab app.Noel.Connectives.pure,
+  scoped delab app.Noel.Connectives.and,
+  scoped delab app.Noel.Connectives.or,
+  scoped delab app.Noel.Connectives.imp,
+  scoped delab app.Noel.Connectives.sep,
+  scoped delab app.Noel.Connectives.wand,
+  scoped delab app.Noel.someOf,
+  scoped delab app.Noel.all,
+  scoped delab app.Noel.box,
+  scoped delab app.Noel.Persistence.keep,
+  scoped delab app.Noel.BasicUpdate.upd,
+  scoped delab app.Noel.MaskedUpdate.shift]
+meta def printNative : Delab := whenPPOption getPPNotation do
+  guard !(← getPPOption pp.explicit.get)
+  let e ← getExpr
+  let some n := e.getAppFn.constName? | failure
+  let (view, size, first) ← match n with
+    | ``Noel.OrderOps.entails => pure (``Iris.BI.BIBase.Entails, 4, 2)
+    | ``Noel.Connectives.emp => pure (``Iris.BI.BIBase.emp, 2, 2)
+    | ``Noel.Connectives.pure => pure (``Iris.BI.BIBase.pure, 3, 2)
+    | ``Noel.Connectives.and => pure (``Iris.BI.BIBase.and, 4, 2)
+    | ``Noel.Connectives.or => pure (``Iris.BI.BIBase.or, 4, 2)
+    | ``Noel.Connectives.imp => pure (``Iris.BI.BIBase.imp, 4, 2)
+    | ``Noel.Connectives.sep => pure (``Iris.BI.BIBase.sep, 4, 2)
+    | ``Noel.Connectives.wand => pure (``Iris.BI.BIBase.wand, 4, 2)
+    | ``Noel.someOf => pure (``Iris.BI.BIBase.«exists», 4, 2)
+    | ``Noel.all => pure (``Iris.BI.BIBase.«forall», 4, 2)
+    | ``Noel.box => pure (``Iris.BI.intuitionistically, 4, 3)
+    | ``Noel.Persistence.keep => pure (``Iris.BI.BIBase.persistently, 4, 3)
+    | ``Noel.BasicUpdate.upd => pure (``Iris.BUpd.bupd, 4, 3)
+    | ``Noel.MaskedUpdate.shift => pure (``Iris.FUpd.fupd, 6, 3)
+    | _ => failure
+  let xs := e.getAppArgs
+  guard (xs.size == size)
+  let args := #[some xs[0]!, none] ++ (xs.extract first xs.size).map some
+  let t ← withNewMCtxDepth do
+    let t ← try mkAppOptM view args catch _ => failure
+    guard (← isDefEq t e)
+    instantiateMVars t
+  let stx ← withTheReader SubExpr (fun ctx => {ctx with expr := t}) delab
+  match stx with
+  | `(iprop($_ ∗ $_)) | `(iprop(□ $_)) | `(iprop(⌜$_⌝)) | `(iprop($_ -∗ $_)) =>
+    Iris.BI.unpackIprop stx
+  | _ => return stx
+
 end Noel.Carol.Local
+
+namespace Noel.Carol
+open Lean Meta PrettyPrinter.Delaborator SubExpr
+
+/-- Recreate the lexical environment while printing the entire law. Keep
+foreign judgments explicit, even if the two worlds share a carrier. -/
+@[scoped delab app.Noel.Carol.uniformIn]
+meta def printUniform : Delab := do
+  guard !(← getPPOption pp.explicit.get)
+  let e ← getExpr
+  guard (e.isAppOfArity ``uniformIn 4 && e.appArg!.isLambda)
+  let w := e.getAppArgs[2]!
+  let name := (← getLCtx).getUnusedName `hyp
+  let body ← withAppArg <| withBindingBody' name pure fun h => do
+    let c ← mkAppM ``Local.ofWorld #[w,h]
+    withLetDecl `this (mkConst ``Local.Logic) c fun _ => delab
+  guard (body.raw.find? fun t => t.isIdent && t.getId == name).isNone
+  if w.isAppOf ``currentWorld then
+    `(uniform => $body)
+  else
+    let world ← withNaryArg 2 delab
+    `(uniform $world => $body)
+
+end Noel.Carol

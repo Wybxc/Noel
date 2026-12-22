@@ -8,6 +8,29 @@ namespace Noel.Tests.Ownership
 open Cell Ghost Iris.BI Iris.Std Carol
 open scoped Noel.Logic Carol.Local
 
+/- Library signatures and proof states use the same notation. -/
+/--
+info: Noel.Ghost.own_update {s : Signature} {Role M : Type} [RA M] [InG s Role M] (γ : Name Role) {x y : M}
+  (change : Changes x y) : own γ x ⊢ |==> own γ y
+-/
+#guard_msgs in
+#check own_update
+
+/--
+info: Noel.inv_open {s : Signature} {E : CoPset} {N : Namespace} (sub : ↑N ⊆ E) (P : iProp s) :
+  inv N P ⊢ |={E,E \ ↑N}=> P ∗ (P ={E \ ↑N,E}=∗ emp)
+-/
+#guard_msgs in
+#check inv_open
+
+/- A different ordering on the same carrier cannot use the BI display. -/
+section
+variable {s : Signature} (P Q : iProp s) (other : OrderOps (iProp s))
+/-- info: P ⊢ₙ Q : Prop -/
+#guard_msgs in
+#check @OrderOps.entails (iProp s) other P Q
+end
+
 inductive Word
 inductive Slot
 inductive Extra

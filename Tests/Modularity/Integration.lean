@@ -33,7 +33,9 @@ run_cmd Elab.Command.liftTermElabM do
     let uses ← exposed root
     for dep in #[``Noel.Vault.Formula, ``Noel.Vault.Res, ``Noel.Vault.denote, ``Noel.Vault.codeOf,
         ``Noel.Vault.codec, ``Noel.Vault.Store, ``Noel.Ghost.SubG, ``Noel.Ghost.component,
-        ``Noel.Canon.sat, ``Noel.Canon.seed, ``Noel.FP.greatest, ``Noel.FP.least] do
+        ``Noel.Canon.sat, ``Noel.Canon.seed, ``Noel.FP.greatest, ``Noel.FP.least,
+        ``Noel.Canon.Hypotheses, ``Noel.Carol.Local.ofWorld, ``Noel.Carol.uniformIn,
+        ``Noel.OrderOps.entails, ``Noel.MaskedUpdate.shift, ``Noel.BasicUpdate.upd] do
       if uses dep then throwError "The type of {root} exposes {dep}"
 
 open Lean in

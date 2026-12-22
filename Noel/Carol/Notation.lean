@@ -22,8 +22,9 @@ private meta def isAssertionType (ty? : Option Lean.Expr) : TermElabM Bool := do
   let ty ← instantiateMVars ty
   if ty.isAppOf ``Assertion then return true
   -- A language often gives its carrier a concrete name (e.g. PropS).
-  -- Never turn an unknown type, a Prop or a type signature into a BI goal.
-  if ty.isSort || ty.hasExprMVar then return false
+  -- An unknown signature in a known assertion type is harmless. A bare
+  -- variable, a Prop or a type signature must keep the ordinary reading.
+  if ty.isSort || ty.getAppFn.isMVar then return false
   -- A resource-only library can have a BI without a program or a world.
   -- Scope the search so recognition cannot solve the caller's metavariables.
   Meta.withNewMCtxDepth do
@@ -91,9 +92,15 @@ end Noel.Carol.Local
 
 namespace Noel.Carol
 
+/-- Preserve the binder when Lean prints part of a theorem's type. This
+reduces to an ordinary instance-implicit quantifier, including at calls. -/
+abbrev uniformIn {L : Language} {A : Type} (w : World L A)
+    (goal : [Canon.Hypotheses w] → Prop) : Prop :=
+  ∀ [h : Canon.Hypotheses w], @goal h
+
 /-- Bind one set of assumptions around the entire contract, including higher-order inputs. -/
 scoped macro "uniform " w:term:max " => " goal:term : term =>
-  `(∀ [h : Canon.Hypotheses $w], letI := Local.ofWorld $w h; $goal)
+  `(uniformIn $w (fun [h : Canon.Hypotheses $w] => letI := Local.ofWorld $w h; $goal))
 
 scoped macro "uniform" " => " goal:term : term =>
   `(uniform currentWorld => $goal)

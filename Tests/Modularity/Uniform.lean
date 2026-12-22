@@ -20,14 +20,30 @@ info:
 ⊢ WP e @ E { P }
 -/
 #guard_msgs in
-example {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
-    (w : World L A) (e : L.Expr) (P : A) (E : CoPset) :
-    uniform w => (□ { P } e @ E { P }) ∗ P ⊢ WP e @ E { P } := by
+theorem applyCallback {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+    (w : World L A) : uniform w => ∀ (e : L.Expr) (P : A) (E : CoPset),
+      (□ { P } e @ E { P }) ∗ P ⊢ WP e @ E { P } := by
   wp_library
+  intro e P E
   iintro ⟨#Hf, HP⟩
   show_library_goal
   wp_apply Hf using [HP] as v HP
   iexact HP
+
+/--
+info: Noel.Tests.Uniformity.applyCallback {L : Language} {A : Type} [BI A] [Persistence A] [MaskedUpdate A] (w : World L A) :
+  uniform w => ∀ (e : L.Expr) (P : A) (E : CoPset), □ { P } e @ E { P } ∗ P ⊢ WP e @ E { P }
+-/
+#guard_msgs in
+#check applyCallback
+
+section
+open Carol.Local
+variable [c : Logic] (P : Local.Assertion) (e : Expr) (E : CoPset)
+/-- info: uniform => { P } e @ E { P } ∗ P ⊢ WP e @ E { P } : Prop -/
+#guard_msgs in
+#check (uniform => ({ P } e @ E { P }) ∗ P ⊢ WP e @ E { P })
+end
 
 variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 

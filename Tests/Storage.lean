@@ -8,6 +8,14 @@ open scoped Noel.Carol.Local
 variable {s : Signature} {R M : Type} [RA M] [InG s R M] (γ : Name R)
 variable {L : Language} (w : World L (iProp s))
 
+/- The carrier is inferred from P even when the signature argument of
+the surrounding operation is still unknown. -/
+example {P Q : iProp s} [Storable P] [Storable Q] : Storable (P ∧ Q) := inferInstance
+example {P Q : iProp s} [Storable P] [Storable Q] : Storable (P ∨ Q) := inferInstance
+example (P : iProp s) [Storable P] : Storable (∀ n : Nat, ⌜n = 0⌝ ∗ P) := inferInstance
+example (N : Namespace) (P Q : iProp s) :
+    inv N (P → Q) ⊢ inv N (P → Q) := by iintro H; iexact H
+
 theorem callback (x : M) (f : L.Expr) (Q : L.Val → iProp s) :
     letI := Local.ofWorld w
     let P : iProp s := own γ x ∗ □ WP f { v => Q v }

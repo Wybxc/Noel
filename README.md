@@ -5,7 +5,7 @@ Noel is a Lean research skeleton for writing Iris-style contracts without a late
 **[Writing specifications](docs/Carol.md)** · [Design and effort](docs/DesignAndEffort.md) · [Four modularity experiments](docs/Modularity.md) · [Fibered semantics](docs/Fibered.md) · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
 
 > [!WARNING]
-> This is an incomplete mechanization. The Lean build includes 1 tracked `sorry` term. The generic WP and TWP unfolding, value, pure-step, sequence, frame, wand and bind rules are checked, as are the concrete physical and lock protocol steps, the recursive closure theorem, partial-correctness adequacy and a non-tail recursive example. Strong termination adequacy still has a proof obligation. Examples using that rule are demonstrations of the interface.
+> This mechanization includes 0 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, sequence, frame, wand and bind rules are checked, as are the concrete physical and lock protocol steps, the recursive closure and soundness theorems, both safety and strong-termination adequacy, and the closed recursive and concurrent examples.
 
 ## A contract you can use twice
 
@@ -59,11 +59,11 @@ python3 scripts/decision.py
 python3 scripts/progress.py
 ```
 
-The first build fetches dependencies. Warnings for tracked proof holes are expected. The default Lake targets build the library, examples and negative tests. No Rattle installation or AnTT compiler is required.
+The first build fetches dependencies. The default Lake targets build the library, examples and negative tests. No Rattle installation or AnTT compiler is required.
 
 * `lake env lean scripts/Audit.lean` prints the axiom dependencies of named checkpoints.
 * `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports. It compiles the complete examples in this README and the Carol guide. For the callback above, it checks the contract and the theorem against the underlying semantic definitions.
-* `python3 scripts/check.py --strict` fails while holes remain. Use it as the eventual release check.
+* `python3 scripts/check.py --strict` is the release gate. It checks that no proof holes remain and that all audited checkpoints are clean.
 * `lake env lean --run scripts/Modularity.lean` runs the [four higher-order and concurrency experiments](docs/Modularity.md#running-the-programs) and checks that deliberately broken variants are detected.
 * `python3 scripts/decision.py` compares a greatest fixed point with exhaustive reachability on 2,304 closed queries and checks 384 open-client queries against all compatible implementations in a finite language.
 * `python3 scripts/progress.py` separates scheduling fairness from propagation, checks a detached worker and a reactive server, and enumerates message-passing outcomes.
@@ -78,7 +78,7 @@ The first build fetches dependencies. Warnings for tracked proof holes are expec
 * [Recursive map client](Examples/Map/Client.lean) imports an interface and proves the recursive body without access to the library implementation.
 * [Landin’s knot](Examples/Landin.lean) writes a code pointer into a cell and realizes the loaded [callback contract](Examples/Landin/Interface.lean) through a guarded family of entry steps.
 * [Concurrent counter](Examples/Counter.lean) forks a worker and shares a CAS loop. Its [retry proof](Examples/Counter/Retry.lean) is independent of the invariant implementation.
-* [Closed execution](Examples/Closed.lean) connects a one-cell memory algebra, code, two calls and the physical safety statement. The safety example is checked; the total variant depends on the pending termination proof.
+* [Closed execution](Examples/Closed.lean) connects a one-cell memory algebra, code, two calls and the physical safety statement. Both the safety and total-execution variants are checked.
 
 ## Where the ideas live
 
@@ -125,6 +125,6 @@ The [source map](docs/Design.md#15-source-map) links individual implementation d
 
 ## Scope
 
-The first target is concurrent safety and partial correctness. The [roadmap](docs/Roadmap.md) distinguishes strong total correctness, fair main return, per-request liveness and weak memory. The [execution layer](Noel/Program/Progress.lean) already proves a conditional response lemma for one worker. The whole-pool termination proof is pending. The [adapter test](Tests/BI.lean) refutes the general Löb rule for every concrete resource model. The design intentionally restricts same-world storage to represented data. It makes no claim of complete Iris expressiveness, termination, or a finished proof mode.
+The first target is concurrent safety and strong total correctness. The [roadmap](docs/Roadmap.md) distinguishes those verified guarantees from fair main return, per-request liveness and weak memory. The [execution layer](Noel/Program/Progress.lean) proves a conditional response lemma for one worker. The whole-pool safety and termination theorems are checked. The [adapter test](Tests/BI.lean) refutes the general Löb rule for every concrete resource model. The design intentionally restricts same-world storage to represented data. It makes no claim of complete Iris expressiveness, fair-return or liveness guarantees beyond the stated hypotheses, weak memory, or a finished proof mode.
 
 The project does not yet declare a license for its original files. Dependencies retain their own licenses.

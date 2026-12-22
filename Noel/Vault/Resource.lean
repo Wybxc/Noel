@@ -1,5 +1,6 @@
 import Noel.Core.BI
 import Noel.Vault.Representation
+import Iris.Std.GenSetsInstances
 
 /-! The concrete resource for invariant storage, parameterized by user
 resources. Invalid elements remain in the carrier to keep composition total.
@@ -106,6 +107,63 @@ def start (u : U) : Res U :=
 theorem start_valid {u : U} (hu : RA.valid u) : Valid (start u) := by
   simp [Valid, start, empty, Agrees, Bounded, hu]
 
+private theorem valid_of_join_left {a b : Res U} (h : Valid (join a b)) : Valid a := by
+  simp only [Valid] at h
+  have hu : RA.valid a.user := by
+    apply @RA.valid_left U _
+    exact h.1
+  have hl0 := h.2.1
+  simp only [Agrees] at hl0
+  have hl : Agrees a.handles := by
+    refine ⟨?_, ?_⟩
+    · obtain ⟨keys, hk⟩ := hl0.1
+      exact ⟨keys, fun k ⟨x, hx⟩ => hk k ⟨x, Or.inl hx⟩⟩
+    · intro k x y hx hy
+      exact hl0.2 k x y (Or.inl hx) (Or.inl hy)
+  have hs0 := h.2.2.1
+  simp only [Agrees] at hs0
+  have hs : Agrees a.saved := by
+    refine ⟨?_, ?_⟩
+    · obtain ⟨keys, hk⟩ := hs0.1
+      exact ⟨keys, fun k ⟨x, hx⟩ => hk k ⟨x, Or.inl hx⟩⟩
+    · intro k x y hx hy
+      exact hs0.2 k x y (Or.inl hx) (Or.inl hy)
+  have he : ∀ i, a.enabled i ≤ 1 := by
+    intro i
+    have v := h.2.2.2.1 i
+    simp only [join] at v ⊢
+    omega
+  have hd : ∀ i, a.disabled i ≤ 1 := by
+    intro i
+    have v := h.2.2.2.2.1 i
+    simp only [join] at v ⊢
+    omega
+  have hr : Bounded (fun i => a.disabled i ≠ 0) := by
+    obtain ⟨keys, hk⟩ := h.2.2.2.2.2.1
+    refine ⟨keys, fun i hi => hk i ?_⟩
+    simp only [join] at hi ⊢
+    omega
+  have ht : match a.table with
+      | Exclusive.unit => True
+      | Exclusive.conflict => False
+      | Exclusive.one t => Agrees t ∧ ∀ i c, a.handles i c → t i c := by
+    have htFull := h.2.2.2.2.2.2
+    simp only [join] at htFull
+    cases hta : a.table with
+    | unit => exact trivial
+    | conflict =>
+      cases htb : b.table <;> simp_all [Exclusive.merge]
+    | one t =>
+      cases htb : b.table with
+      | unit =>
+        simp only [Exclusive.merge, hta, htb] at htFull
+        exact ⟨htFull.1, fun i c hc => htFull.2 i c (Or.inl hc)⟩
+      | one u =>
+        simp only [Exclusive.merge, hta, htb] at htFull
+      | conflict =>
+        simp only [Exclusive.merge, hta, htb] at htFull
+  exact ⟨hu, hl, hs, he, hd, hr, ht⟩
+
 instance resource : RA (Res U) where
   op := join
   unit := empty
@@ -124,63 +182,7 @@ instance resource : RA (Res U) where
     apply Res.ext <;> simp [join, empty, RA.unit_r]
     cases a.table <;> rfl
   unit_ok := by simp [Valid, empty, Agrees, Bounded, RA.unit_ok]
-  valid_left := by
-    intro a b h
-    simp only [Valid] at h
-    have hu : RA.valid a.user := by
-      apply @RA.valid_left U _
-      exact h.1
-    have hl0 := h.2.1
-    simp only [Agrees] at hl0
-    have hl : Agrees a.handles := by
-      refine ⟨?_, ?_⟩
-      · obtain ⟨keys, hk⟩ := hl0.1
-        exact ⟨keys, fun k ⟨x, hx⟩ => hk k ⟨x, Or.inl hx⟩⟩
-      · intro k x y hx hy
-        exact hl0.2 k x y (Or.inl hx) (Or.inl hy)
-    have hs0 := h.2.2.1
-    simp only [Agrees] at hs0
-    have hs : Agrees a.saved := by
-      refine ⟨?_, ?_⟩
-      · obtain ⟨keys, hk⟩ := hs0.1
-        exact ⟨keys, fun k ⟨x, hx⟩ => hk k ⟨x, Or.inl hx⟩⟩
-      · intro k x y hx hy
-        exact hs0.2 k x y (Or.inl hx) (Or.inl hy)
-    have he : ∀ i, a.enabled i ≤ 1 := by
-      intro i
-      have v := h.2.2.2.1 i
-      simp only [join] at v ⊢
-      omega
-    have hd : ∀ i, a.disabled i ≤ 1 := by
-      intro i
-      have v := h.2.2.2.2.1 i
-      simp only [join] at v ⊢
-      omega
-    have hr : Bounded (fun i => a.disabled i ≠ 0) := by
-      obtain ⟨keys, hk⟩ := h.2.2.2.2.2.1
-      refine ⟨keys, fun i hi => hk i ?_⟩
-      simp only [join] at hi ⊢
-      omega
-    have ht : match a.table with
-        | Exclusive.unit => True
-        | Exclusive.conflict => False
-        | Exclusive.one t => Agrees t ∧ ∀ i c, a.handles i c → t i c := by
-      have htFull := h.2.2.2.2.2.2
-      simp only [join] at htFull
-      cases hta : a.table with
-      | unit => exact trivial
-      | conflict =>
-        cases htb : b.table <;> simp_all [Exclusive.merge]
-      | one t =>
-        cases htb : b.table with
-        | unit =>
-          simp only [Exclusive.merge, hta, htb] at htFull
-          exact ⟨htFull.1, fun i c hc => htFull.2 i c (Or.inl hc)⟩
-        | one u =>
-          simp only [Exclusive.merge, hta, htb] at htFull
-        | conflict =>
-          simp only [Exclusive.merge, hta, htb] at htFull
-    exact ⟨hu, hl, hs, he, hd, hr, ht⟩
+  valid_left := valid_of_join_left
   core_left := by
     intro a
     apply Res.ext <;> simp [join, retain, empty, RA.core_left, Exclusive.merge]
@@ -192,6 +194,11 @@ instance resource : RA (Res U) where
     obtain ⟨z, hz⟩ := RA.core_mono a.user b.user
     refine ⟨{ retain b with user := z }, ?_⟩
     apply Res.ext <;> simp [join, retain, empty, hz, Exclusive.merge]
+
+private theorem valid_of_join_right {a b : Res U} (h : Valid (join a b)) : Valid b := by
+  have h' : Valid (RA.op a b) := h
+  rw [RA.comm a b] at h'
+  exact valid_of_join_left h'
 
 def vault (U : Type) [RA U] : Vault U (Assertion (Res U)) where
   own u := Assertion.own { empty with user := u }
@@ -337,13 +344,471 @@ def store (U : Type) [RA U] : Store U (Res U) where
   masks := masks U
   dis i := Assertion.own { empty with disabled := fun j => if i = j then 1 else 0 }
 
+private abbrev handleRes (i : Pos) (c : Formula U) : Res U :=
+  { empty with handles := fun j d => j = i ∧ d = c }
+
+private abbrev savedRes (n : Nat) (c : Nat → Formula U) : Res U :=
+  { empty with saved := fun m d => m = n ∧ d = c }
+
+private abbrev disRes (i : Pos) : Res U :=
+  { empty with disabled := fun j => if i = j then 1 else 0 }
+
+private abbrev authorityRes (t : List (Pos × Formula U)) : Res U :=
+  { empty with table := .one (fun i c => (i, c) ∈ t) }
+
+private theorem core_unit : RA.core (RA.unit : U) = RA.unit := by
+  calc RA.core RA.unit = RA.op (RA.core RA.unit) RA.unit := (RA.unit_r _).symm
+    _ = RA.unit := RA.core_left RA.unit
+
+private theorem core_standard (h : Graph Pos (Formula U)) (s : Graph Nat (Nat → Formula U)) :
+    RA.core ({ empty with handles := h, saved := s } : Res U) =
+      { empty with handles := h, saved := s } := by
+  apply Res.ext
+  · change RA.core RA.unit = RA.unit
+    exact core_unit
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+
+private theorem own_box {a : Res U} (hcore : RA.core a = a) :
+    Assertion.own a ⊢ₙ box (Assertion.own a) := by
+  intro r hr
+  constructor
+  · trivial
+  · change Extends a (RA.core r.val)
+    obtain ⟨f, hf⟩ := hr
+    obtain ⟨z, hz⟩ := RA.core_mono a f
+    refine ⟨z, ?_⟩
+    rw [← hcore]
+    exact hz.trans (by rw [hf])
+
+omit [RA U] in
+private theorem agrees_empty {K X : Type} :
+    Agrees (fun (_ : K) (_ : X) => False) := by
+  constructor
+  · refine ⟨[], ?_⟩
+    rintro k ⟨x, hx⟩
+    exact hx.elim
+  · intro k x y hx
+    exact hx.elim
+
+omit [RA U] in
+private theorem agrees_saved_single (n : Nat) (c : Nat → Formula U) :
+    Agrees (fun (m : Nat) (d : Nat → Formula U) => m = n ∧ d = c) := by
+  constructor
+  · refine ⟨[n], ?_⟩
+    rintro m ⟨d, rfl, rfl⟩
+    simp
+  · intro m x y hx hy
+    exact hx.2.trans hy.2.symm
+
+omit [RA U] in
+private theorem agrees_handle_single (i : Pos) (c : Formula U) :
+    Agrees (fun (j : Pos) (d : Formula U) => j = i ∧ d = c) := by
+  constructor
+  · refine ⟨[i], ?_⟩
+    rintro j ⟨d, rfl, rfl⟩
+    simp
+  · intro j x y hx hy
+    exact hx.2.trans hy.2.symm
+
+private theorem valid_saved_single (n : Nat) (c : Nat → Formula U) :
+    Valid (savedRes (U := U) n c) := by
+  simp only [Valid, empty]
+  refine ⟨RA.unit_ok, agrees_empty, agrees_saved_single n c, ?_, ?_, ?_, ?_⟩
+  · intro i; omega
+  · intro i; omega
+  · exact ⟨[], by intro i hi; simp at hi⟩
+  · trivial
+
+private theorem valid_handle_single (i : Pos) (c : Formula U) :
+    Valid (handleRes (U := U) i c) := by
+  simp only [Valid, empty]
+  refine ⟨RA.unit_ok, agrees_handle_single i c, agrees_empty, ?_, ?_, ?_, ?_⟩
+  · intro j; omega
+  · intro j; omega
+  · exact ⟨[], by intro j hj; simp at hj⟩
+  · trivial
+
+private theorem valid_dis_single (i : Pos) : Valid (disRes (U := U) i) := by
+  simp only [Valid, empty]
+  refine ⟨RA.unit_ok, agrees_empty, agrees_empty, ?_, ?_, ?_, ?_⟩
+  · intro j; omega
+  · intro j; by_cases h : i = j <;> simp [h]
+  · refine ⟨[i], ?_⟩
+    intro j hj
+    by_cases h : i = j
+    · simp [h]
+    · simp [h] at hj
+  · trivial
+
+private theorem authority_valid_of_agrees {t : List (Pos × Formula U)}
+    (ht : Agrees (fun j c => (j, c) ∈ t)) :
+    Valid (authorityRes (U := U) t) := by
+  simp only [Valid, empty]
+  refine ⟨RA.unit_ok, agrees_empty, agrees_empty, ?_, ?_, ?_, ?_⟩
+  · intro j; omega
+  · intro j; omega
+  · exact ⟨[], by intro j hj; simp at hj⟩
+  · exact ⟨ht, fun j c h => h.elim⟩
+
+private theorem table_of_authority_extends {t : List (Pos × Formula U)} {r : Res U}
+    (hr : Extends (authorityRes (U := U) t) r) (hv : Valid r) :
+    r.table = .one (fun j c => (j, c) ∈ t) := by
+  obtain ⟨rf, hrf⟩ := hr
+  have hjoin : join (authorityRes (U := U) t) rf = r := hrf
+  rw [← hjoin]
+  cases htab : rf.table with
+  | unit =>
+    simp [join, empty, htab, Exclusive.merge]
+  | one x =>
+    exfalso
+    have hvalid : Valid (join (authorityRes (U := U) t) rf) := by
+      rw [hjoin]
+      exact hv
+    simp only [Valid, Agrees, join, empty, htab, Exclusive.merge] at hvalid
+    exact hvalid.2.2.2.2.2.2.elim
+  | conflict =>
+    exfalso
+    have hvalid : Valid (join (authorityRes (U := U) t) rf) := by
+      rw [hjoin]
+      exact hv
+    simp only [Valid, Agrees, join, empty, htab, Exclusive.merge] at hvalid
+    exact hvalid.2.2.2.2.2.2.elim
+
+private theorem frame_table_unit {r f : Res U} {t : List (Pos × Formula U)}
+    (hrt : r.table = .one (fun j c => (j, c) ∈ t)) (hfv : Valid (join r f)) :
+    f.table = Exclusive.unit := by
+  cases hft : f.table with
+  | unit => rfl
+  | one x =>
+    exfalso
+    have hv := hfv
+    simp only [Valid, Agrees, join, hrt, hft, Exclusive.merge] at hv
+    exact hv.2.2.2.2.2.2.elim
+  | conflict =>
+    exfalso
+    have hv := hfv
+    simp only [Valid, Agrees, join, hrt, hft, Exclusive.merge] at hv
+    exact hv.2.2.2.2.2.2.elim
+
+omit [RA U] in
+private theorem agrees_cons_graph {t : List (Pos × Formula U)} {i : Pos} {c : Formula U}
+    (ht : Agrees (fun (j : Pos) (d : Formula U) => (j, d) ∈ t))
+    (hi : i ∉ t.map Prod.fst) :
+    Agrees (fun (j : Pos) (d : Formula U) => (j, d) = (i, c) ∨ (j, d) ∈ t) := by
+  constructor
+  · rcases ht.1 with ⟨keys, hkeys⟩
+    refine ⟨i :: keys, ?_⟩
+    rintro j ⟨d, hnew | hold⟩
+    · rw [List.mem_cons]
+      left
+      exact congrArg Prod.fst hnew
+    · exact List.mem_cons_of_mem i (hkeys j ⟨d, hold⟩)
+  · intro j d1 d2 h1 h2
+    rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
+    · exact congrArg Prod.snd (h1.trans h2.symm)
+    · exfalso
+      apply hi
+      exact List.mem_map.mpr ⟨(j, d2), h2, congrArg Prod.fst h1⟩
+    · exfalso
+      apply hi
+      exact List.mem_map.mpr ⟨(j, d1), h1, congrArg Prod.fst h2⟩
+    · exact ht.2 j d1 d2 h1 h2
+
 theorem store_valid (U : Type) [RA U] : (store U).Valid where
-  handle_copy := by sorry -- GAP C4
-  saved_copy := by sorry -- GAP C5
-  saved_agree := by sorry -- GAP C6
-  saved_alloc := by sorry -- GAP C7
-  lookup := by sorry -- GAP C8
-  disable_once := by sorry -- GAP C9
-  extend := by sorry -- GAP C10
+  handle_copy := by
+    intro i c
+    change Assertion.own (handleRes (U := U) i c) ⊢ₙ
+      box (Assertion.own (handleRes (U := U) i c))
+    apply own_box
+    exact core_standard (fun j d => j = i ∧ d = c) (fun _ _ => False)
+  saved_copy := by
+    intro n c
+    change Assertion.own (savedRes (U := U) n c) ⊢ₙ
+      box (Assertion.own (savedRes (U := U) n c))
+    apply own_box
+    exact core_standard (fun _ _ => False) (fun m d => m = n ∧ d = c)
+  saved_agree := by
+    intro n c d
+    change Assertion.own (savedRes (U := U) n c) ∗ₙ
+        Assertion.own (savedRes (U := U) n d) ⊢ₙ Connectives.pure (c = d)
+    rw [own_sep (valid_saved_single n c) (valid_saved_single n d)]
+    intro r hr
+    obtain ⟨f, hf⟩ := hr
+    have hrv : RA.valid (RA.op (RA.op (savedRes (U := U) n c) (savedRes n d)) f) := by
+      rw [hf]
+      exact r.property
+    have hv : RA.valid (RA.op (savedRes (U := U) n c) (savedRes n d)) :=
+      @RA.valid_left (Res U) _ (RA.op (savedRes (U := U) n c) (savedRes n d)) f hrv
+    change Valid (RA.op (savedRes (U := U) n c) (savedRes n d)) at hv
+    simp only [Valid, Agrees] at hv
+    have hsave := hv.2.2.1
+    exact hsave.2 n c d (Or.inl ⟨rfl, rfl⟩) (Or.inr ⟨rfl, rfl⟩)
+  saved_alloc := by
+    intro c
+    change (emp : Assertion (Res U)) ⊢ₙ
+      BasicUpdate.upd (someOf fun n => (store U).vault.saved n c)
+    intro r hr
+    unfold BasicUpdate.upd Assertion.basic Assertion.update
+    change ∃ a : Good (Res U), Extends a.val r.val ∧
+      (∀ f : Res U, RA.valid (RA.op a.val f) →
+        ∃ t : Good (Res U), RA.valid (RA.op t.val f) ∧
+          (someOf fun n => (store U).vault.saved n c).holds t)
+    refine ⟨r, extends_refl r.val, ?_⟩
+    intro f hrf
+    have hrf' : Valid (join r.val f) := hrf
+    have hf : Valid f := valid_of_join_right hrf'
+    have hf' := hf
+    simp only [Valid, Agrees] at hf'
+    obtain ⟨hfu, ⟨hBHand, hUHand⟩, ⟨hBSaved, hUSaved⟩, hfen, hfdis, hfbdis, hftab⟩ := hf'
+    obtain ⟨hkeysH, hkeyH⟩ := hBHand
+    obtain ⟨hkeysS, hkeyS⟩ := hBSaved
+    obtain ⟨n, hn⟩ := Iris.Std.List.fresh hkeysS
+    have hsavedn : ∀ d, f.saved n d → False := by
+      intro d hd
+      exact hn (hkeyS n ⟨d, hd⟩)
+    let tval := savedRes (U := U) n c
+    have htvalid : Valid tval := valid_saved_single n c
+    let t : Good (Res U) := ⟨tval, htvalid⟩
+    have hjoinvalid : Valid (RA.op t.val f) := by
+      change Valid (join (savedRes (U := U) n c) f)
+      simp only [Valid, Agrees]
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · change RA.valid (RA.op RA.unit f.user)
+        simpa [RA.comm, RA.unit_r] using hfu
+      · change Agrees (fun i c' => False ∨ f.handles i c')
+        constructor
+        · refine ⟨hkeysH, ?_⟩
+          intro i ⟨c', hc'⟩
+          rcases hc' with hfalse | hc'
+          · exact hfalse.elim
+          · exact hkeyH i ⟨c', hc'⟩
+        · intro i x y hx hy
+          rcases hx with hx | hx <;> rcases hy with hy | hy
+          · exact hx.elim
+          · exact hx.elim
+          · exact hy.elim
+          · exact hUHand i x y hx hy
+      · change Agrees (fun m d => (m = n ∧ d = c) ∨ f.saved m d)
+        constructor
+        · refine ⟨n :: hkeysS, ?_⟩
+          intro m ⟨d, hd⟩
+          rcases hd with ⟨hm, hd⟩ | hd
+          · simp [hm]
+          · exact List.mem_cons_of_mem n (hkeyS m ⟨d, hd⟩)
+        · intro m x y hx hy
+          rcases hx with ⟨hmx, hxc⟩ | hx <;> rcases hy with ⟨hmy, hyc⟩ | hy
+          · exact hxc.trans hyc.symm
+          · rw [hmx] at hy
+            exact (hsavedn y hy).elim
+          · rw [hmy] at hx
+            exact (hsavedn x hx).elim
+          · exact hUSaved m x y hx hy
+      · intro i
+        simpa only [join, savedRes, empty, Nat.zero_add] using hfen i
+      · intro i
+        simpa only [join, savedRes, empty, Nat.zero_add] using hfdis i
+      · refine ⟨hfbdis.choose, fun i hi => hfbdis.choose_spec i ?_⟩
+        simp only [join, empty, Nat.zero_add] at hi
+        exact hi
+      · simpa [join, savedRes, empty, Exclusive.merge] using hftab
+    have hP : (someOf fun n => (store U).vault.saved n c).holds t := by
+      change ∃ p : Assertion (Res U),
+        (∃ k, Assertion.own (savedRes (U := U) k c) = p) ∧ p.holds t
+      exact ⟨Assertion.own (savedRes (U := U) n c), ⟨n, rfl⟩, extends_refl _⟩
+    exact ⟨t, hjoinvalid, hP⟩
+  lookup := by
+    intro t i c
+    change Assertion.own (authorityRes (U := U) t) ∗ₙ
+        Assertion.own (handleRes (U := U) i c) ⊢ₙ Connectives.pure ((i, c) ∈ t)
+    intro r hr
+    obtain ⟨x, y, hxy, hx, hy⟩ := hr
+    obtain ⟨fx, hfx⟩ := hx
+    obtain ⟨fy, hfy⟩ := hy
+    obtain ⟨fr, hfr⟩ := hxy
+    let F : Res U := RA.op (RA.op fx fy) fr
+    have hEq : RA.op (RA.op (authorityRes (U := U) t) (handleRes i c)) F = r.val := by
+      change RA.op (RA.op (authorityRes (U := U) t) (handleRes i c))
+        (RA.op (RA.op fx fy) fr) = r.val
+      rw [← RA.assoc]
+      rw [op_perm4 (authorityRes (U := U) t) (handleRes (U := U) i c) fx fy]
+      rw [RA.assoc]
+      rw [hfx, hfy]
+      rw [← RA.assoc]
+      exact hfr
+    have hvprod : RA.valid (RA.op (RA.op (authorityRes (U := U) t) (handleRes i c)) F) := by
+      rw [hEq]
+      exact r.property
+    have hv : RA.valid (RA.op (authorityRes (U := U) t) (handleRes i c)) :=
+      @RA.valid_left (Res U) _ _ F hvprod
+    change Valid (RA.op (authorityRes (U := U) t) (handleRes i c)) at hv
+    change Valid (join (authorityRes (U := U) t) (handleRes i c)) at hv
+    simp only [Valid, join, empty, Exclusive.merge, Agrees] at hv
+    exact hv.2.2.2.2.2.2.2 i c (Or.inr ⟨rfl, rfl⟩)
+  disable_once := by
+    intro i
+    change Assertion.own (disRes (U := U) i) ∗ₙ
+        Assertion.own (disRes (U := U) i) ⊢ₙ Connectives.pure False
+    rw [own_sep (valid_dis_single i) (valid_dis_single i)]
+    intro r hr
+    obtain ⟨f, hf⟩ := hr
+    have hrv : RA.valid (RA.op (RA.op (disRes (U := U) i) (disRes i)) f) := by
+      rw [hf]
+      exact r.property
+    have hv : RA.valid (RA.op (disRes (U := U) i) (disRes i)) :=
+      @RA.valid_left (Res U) _ (RA.op (disRes (U := U) i) (disRes i)) f hrv
+    change Valid (RA.op (disRes (U := U) i) (disRes i)) at hv
+    simp only [Valid] at hv
+    have hle := hv.2.2.2.2.1 i
+    have he : (RA.op (disRes (U := U) i) (disRes i)).disabled i = 2 := by
+      change (join (disRes (U := U) i) (disRes i)).disabled i = 2
+      simp [join, empty]
+    rw [he] at hle
+    omega
+  extend := by
+    intro t N c
+    let Pfun : Pos → Assertion (Res U) := fun i =>
+      Connectives.pure (i ∈ nclose N ∧ i ∉ t.map Prod.fst) ∗ₙ
+        (Assertion.own (authorityRes (U := U) ((i, c) :: t)) ∗ₙ
+          (Assertion.own (handleRes (U := U) i c) ∗ₙ
+            Assertion.own (disRes (U := U) i)))
+    change Assertion.own (authorityRes (U := U) t) ⊢ₙ
+      BasicUpdate.upd (someOf Pfun)
+    intro r hr
+    unfold BasicUpdate.upd Assertion.basic Assertion.update
+    change ∃ a : Good (Res U), Extends a.val r.val ∧
+      (∀ f : Res U, RA.valid (RA.op a.val f) →
+        ∃ s : Good (Res U), RA.valid (RA.op s.val f) ∧ (someOf Pfun).holds s)
+    refine ⟨r, extends_refl r.val, ?_⟩
+    intro f hfvalid
+    have hfvalid' : Valid (join r.val f) := hfvalid
+    have hr_table : r.val.table = .one (fun j d => (j, d) ∈ t) :=
+      table_of_authority_extends hr r.property
+    obtain ⟨rf, hrf⟩ := hr
+    have hrf_eq : join (authorityRes (U := U) t) rf = r.val := hrf
+    have hrv : Valid (join (authorityRes (U := U) t) rf) := by
+      rw [hrf_eq]
+      exact r.property
+    have hauth_valid : Valid (authorityRes (U := U) t) :=
+      @RA.valid_left (Res U) _ _ rf hrv
+    have htAgree : Agrees (fun (j : Pos) (d : Formula U) => (j, d) ∈ t) := by
+      have hv := hauth_valid
+      simp only [Valid, empty] at hv
+      exact hv.2.2.2.2.2.2.1
+    have hf : Valid f := valid_of_join_right hfvalid'
+    have hf' := hf
+    simp only [Valid, Agrees] at hf'
+    obtain ⟨hfu, ⟨hBHand, hUHand⟩, ⟨hBSaved, hUSaved⟩, hfen, hfdis, hfbdis, hftab⟩ := hf'
+    obtain ⟨hkeysH, hkeyH⟩ := hBHand
+    obtain ⟨hkeysS, hkeyS⟩ := hBSaved
+    obtain ⟨keysD, hkeyD⟩ := hfbdis
+    let forbidden : Std.ExtTreeSet Pos :=
+      Iris.Std.LawfulSet.ofList (t.map Prod.fst ++ keysD)
+    obtain ⟨i, hiF, hiN⟩ := fresh_name forbidden N
+    have hiT : i ∉ t.map Prod.fst := by
+      intro hmem
+      apply hiF
+      change i ∈ Iris.Std.LawfulSet.ofList (t.map Prod.fst ++ keysD)
+      exact (Iris.Std.LawfulSet.mem_ofList (S := Std.ExtTreeSet Pos) (A := Pos)).mp
+        (List.mem_append.mpr (Or.inl hmem))
+    have hiD : f.disabled i = 0 := by
+      by_cases hzero : f.disabled i = 0
+      · exact hzero
+      · exfalso
+        apply hiF
+        change i ∈ Iris.Std.LawfulSet.ofList (t.map Prod.fst ++ keysD)
+        exact (Iris.Std.LawfulSet.mem_ofList (S := Std.ExtTreeSet Pos) (A := Pos)).mp
+          (List.mem_append.mpr (Or.inr (hkeyD i hzero)))
+    have hftUnit : f.table = .unit := frame_table_unit hr_table hfvalid'
+    have hgAgree : Agrees (fun (j : Pos) (d : Formula U) => (j, d) ∈ ((i, c) :: t)) := by
+      have hc := agrees_cons_graph (c := c) htAgree hiT
+      simpa only [List.mem_cons] using hc
+    have hfHandlesT : ∀ (j : Pos) (d : Formula U), f.handles j d → (j, d) ∈ t := by
+      have hv := hfvalid'
+      simp only [Valid, Agrees, join, hr_table, hftUnit, Exclusive.merge] at hv
+      exact fun j d hd => hv.2.2.2.2.2.2.2 j d (Or.inr hd)
+    let sval : Res U := join (authorityRes (U := U) ((i, c) :: t))
+      (join (handleRes (U := U) i c) (disRes (U := U) i))
+    have hsvalid : Valid (join sval f) := by
+      simp only [Valid, Agrees, sval, join, empty,
+        false_or, or_false, Nat.zero_add, Exclusive.merge, hftUnit]
+      refine ⟨?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+      · have huser : RA.op (RA.op RA.unit (RA.op RA.unit RA.unit)) f.user = f.user := by
+          rw [RA.unit_r RA.unit, RA.unit_r RA.unit, RA.comm RA.unit f.user, RA.unit_r]
+        rw [huser]
+        exact hfu
+      · refine ⟨i :: hkeysH, ?_⟩
+        rintro k ⟨x, hnew | hfhandles⟩
+        · exact List.mem_cons.mpr (Or.inl hnew.1)
+        · exact List.mem_cons_of_mem i (hkeyH k ⟨x, hfhandles⟩)
+      · intro k x y hx hy
+        rcases hx with ⟨hkx, hxc⟩ | hx <;> rcases hy with ⟨hky, hyc⟩ | hy
+        · exact hxc.trans hyc.symm
+        · subst k
+          have hmem := hfHandlesT i y hy
+          exact (hiT (List.mem_map.mpr ⟨(i, y), hmem, rfl⟩)).elim
+        · subst k
+          have hmem := hfHandlesT i x hx
+          exact (hiT (List.mem_map.mpr ⟨(i, x), hmem, rfl⟩)).elim
+        · exact hUHand k x y hx hy
+      · exact ⟨hkeysS, hkeyS⟩
+      · exact hUSaved
+      · intro j
+        simpa only [Nat.zero_add] using hfen j
+      · intro j
+        by_cases h : i = j
+        · subst j
+          simp [hiD]
+        · have hif : (if i = j then 1 else 0) = 0 := by simp [h]
+          rw [hif]
+          have hd := hfdis j
+          omega
+      · refine ⟨i :: keysD, ?_⟩
+        intro j hj
+        rw [List.mem_cons]
+        by_cases h : i = j
+        · exact Or.inl h.symm
+        · by_cases hz : f.disabled j = 0
+          · exfalso
+            apply hj
+            simp [h, hz]
+          · exact Or.inr (hkeyD j hz)
+      · refine ⟨hgAgree, ?_⟩
+        intro j d hd
+        rw [List.mem_cons]
+        rcases hd with ⟨hj, hd⟩ | hd
+        · exact Or.inl (Prod.ext hj hd)
+        · exact Or.inr (hfHandlesT j d hd)
+    have hsvalValid : Valid sval := by
+      have hrv : Valid (RA.op sval f) := hsvalid
+      exact @RA.valid_left (Res U) _ sval f hrv
+    let sout : Good (Res U) := ⟨sval, hsvalValid⟩
+    have hsoutF : Valid (RA.op sout.val f) := hsvalid
+    have hsoutP : (someOf Pfun).holds sout := by
+      change ∃ p : Assertion (Res U), (∃ k, Pfun k = p) ∧ p.holds sout
+      refine ⟨Pfun i, ⟨i, rfl⟩, ?_⟩
+      change ∃ a b : Good (Res U), Extends (RA.op a.val b.val) sout.val ∧
+        (Connectives.pure (i ∈ nclose N ∧ i ∉ t.map Prod.fst) : Assertion (Res U)).holds a ∧
+        (Assertion.own (authorityRes (U := U) ((i, c) :: t)) ∗ₙ
+          (Assertion.own (handleRes (U := U) i c) ∗ₙ
+            Assertion.own (disRes (U := U) i))).holds b
+      refine ⟨⟨RA.unit, RA.unit_ok⟩, sout, ?_, ⟨hiN, hiT⟩, ?_⟩
+      · refine ⟨RA.unit, ?_⟩
+        rw [RA.comm RA.unit sval, RA.unit_r, RA.unit_r]
+      · have hauthNewValid : Valid (authorityRes (U := U) ((i, c) :: t)) :=
+          authority_valid_of_agrees hgAgree
+        have hhdValid : Valid (join (handleRes (U := U) i c) (disRes (U := U) i)) :=
+          valid_of_join_right hsvalValid
+        refine ⟨⟨authorityRes (U := U) ((i, c) :: t), hauthNewValid⟩,
+          ⟨join (handleRes (U := U) i c) (disRes (U := U) i), hhdValid⟩, ?_,
+          extends_refl _, ?_⟩
+        · exact extends_refl _
+        · refine ⟨⟨handleRes (U := U) i c, valid_handle_single i c⟩,
+            ⟨disRes (U := U) i, valid_dis_single i⟩, ?_, extends_refl _, extends_refl _⟩
+          exact extends_refl _
+    exact ⟨sout, hsoutF, hsoutP⟩
 
 end Noel.Vault

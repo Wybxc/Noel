@@ -1,4 +1,5 @@
 import Noel.Ghost.Ownership
+import Noel.Ghost.Naming
 
 /-! A persistent agreement fragment. Allocation gives a fresh name and
 agreement is about the value at that name, including function-valued data. -/
@@ -37,28 +38,70 @@ theorem unique {a b : D} (v : valid (op (single a) (single b))) : a = b :=
 
 end Agreement
 
-section Publisher
-variable {U Role D : Type} [RA U] [InG U Role (Agreement D)]
+/-- One saved predicate is agreement on a family of codes. A single
+saved assertion is the same construction at the singleton index. -/
+abbrev Saved (I : Type) : Signature where
+  Op := Unit
+  Arg _ := I
+  Val D := Agreement (I → D)
+  alg _ := inferInstance
+  emit _ xs := Agreement.single xs
 
-abbrev announce (γ : Name Role) (d : D) : Assertion (Vault.Res U) :=
-  own γ (Agreement.single d)
+variable {s : Signature} {Role I : Type}
 
-theorem unique (γ : Name Role) (x y : D) :
-    announce (U := U) γ x ∗ₙ announce γ y ⊢ₙ Connectives.pure (x = y) := by
-  unfold announce
-  rw [own_op]
-  exact Complete.trans (own_valid _ _)
-    (BI.pure_spec.mpr fun h _ => BI.pure_intro (Agreement.unique h))
+abbrev savedPred [InG s Role (Saved I)] (γ : Name Role) (P : I → iProp s) : iProp s :=
+  atom γ () P
 
-theorem reusable (γ : Name Role) (x : D) :
-    announce (U := U) γ x ⊢ₙ box (announce γ x) :=
-  own_persist γ _ rfl
+abbrev saved [InG s Role (Saved Unit)] (γ : Name Role) (P : iProp s) : iProp s :=
+  savedPred γ (fun _ : Unit => P)
 
-theorem publish (U Role : Type) [RA U] [InG U Role (Agreement D)] (d : D) :
-    (emp : Assertion (Vault.Res U)) ⊢ₙ BasicUpdate.upd (someOf fun γ : Name Role =>
-      announce γ d) :=
-  Complete.trans (own_alloc U Role _ (Agreement.single_ok d) 0)
-    (BasicUpdate.mono (BI.some_elim fun i => Complete.trans BI.and_elim_r (BI.some_intro (F := fun γ : Name Role => announce (U := U) γ d) i)))
-end Publisher
+/-- These two heads let Lean synthesize storage under a dependent binder. -/
+instance storeSavedPred [InG s Role (Saved I)] (γ : Name Role) (P : I → iProp s) :
+    Storable (savedPred γ P) :=
+  storeAtom (s := s) (g := Saved I) γ () P
+
+instance storeSaved [InG s Role (Saved Unit)] (γ : Name Role) (P : iProp s) :
+    Storable (saved γ P) :=
+  storeSavedPred γ (fun _ : Unit => P)
+
+theorem savedPred_alloc (Role : Type) [InG s Role (Saved I)]
+    (P : I → iProp s) [∀ i, Storable (P i)] :
+    (emp : iProp s) ⊢ₙ BasicUpdate.upd (someOf fun γ : Name Role => savedPred γ P) :=
+  atom_alloc s Role () P Agreement.single_ok
+
+theorem savedPred_agree [InG s Role (Saved I)] (γ : Name Role) (P Q : I → iProp s) :
+    savedPred γ P ∗ₙ savedPred γ Q ⊢ₙ Connectives.pure (P = Q) :=
+  atom_agree (s := s) (g := Saved I) γ () P Q fun _ _ => Agreement.unique
+
+theorem savedPred_persist [InG s Role (Saved I)] (γ : Name Role) (P : I → iProp s) :
+    savedPred γ P ⊢ₙ box (savedPred γ P) :=
+  atom_persist (s := s) (g := Saved I) γ () P fun _ => rfl
+
+variable [InG s Role (Saved Unit)]
+
+theorem saved_alloc (Role : Type) [InG s Role (Saved Unit)]
+    (P : iProp s) [Storable P] :
+    (emp : iProp s) ⊢ₙ BasicUpdate.upd (someOf fun γ : Name Role => saved γ P) :=
+  savedPred_alloc Role (fun _ : Unit => P)
+
+theorem saved_agree (γ : Name Role) (P Q : iProp s) :
+    saved γ P ∗ₙ saved γ Q ⊢ₙ Connectives.pure (P = Q) :=
+  Complete.trans (savedPred_agree γ (fun _ : Unit => P) (fun _ => Q))
+    (BI.pure_spec.mpr fun h _ => BI.pure_intro (congrFun h ()))
+
+/-- A receipt certifies that the argument has an exact representation.
+This supplies the evidence needed to install a received payload. -/
+theorem saved_storable (γ : Name Role) (P : iProp s) :
+    saved γ P ⊢ₙ Connectives.pure (Storable P) := by
+  rintro r ⟨h,_⟩
+  exact Storable.ofCode _ (h ())
+
+theorem saved_persist (γ : Name Role) (P : iProp s) :
+    saved γ P ⊢ₙ box (saved γ P) :=
+  savedPred_persist γ (fun _ : Unit => P)
+
+/-- Forget the assembly and publication capabilities when exporting a client API. -/
+abbrev naming (s : Signature) (Role : Type) [InG s Role (Saved Unit)] : Naming (iProp s) :=
+  ⟨Name Role, saved, saved_agree⟩
 
 end Noel.Ghost

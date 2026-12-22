@@ -1,0 +1,87 @@
+# One assertion language for Noel
+
+A useful test of a logic is how far an author can carry the same assertion. Write a resource predicate once. Pass it to a callback, give it a name, put it inside an invariant, and read it back while proving a recursive client. At every use site the variable still has the same type.
+
+## A complete example
+
+A registry holds the name of a callback's precondition `P` and a reusable contract `X`. The caller must supply the actual `P` to invoke the callback. Here `X` may mention the very function whose body we are verifying.
+
+```lean
+import Noel
+
+namespace Service
+open Noel Noel.Ghost Noel.Carol Iris.Std Iris.BI
+open scoped Noel.Carol.Local
+
+inductive Key
+
+variable {s : Signature} [InG s Key (Saved Unit)]
+variable (N : Namespace) (k : Name Key) (P X : iProp s)
+
+abbrev record : iProp s := inv N (saved k P ∗ □ X)
+
+theorem register : saved k P ∗ □ X ⊢ |={⊤}=> record N k P X :=
+  inv_alloc ⊤ N (saved k P ∗ □ X)
+
+theorem read : record N k P X ⊢ |={⊤}=> saved k P ∗ □ X := by
+  iintro Hr
+  iinv Hr with ⟨#Hk,#HX⟩ Hclose
+  imod Hclose $$ [] with _
+  · iframe #
+  imodintro
+  iframe #
+
+end Service
+```
+
+The example is compiled as a standalone file by [the documentation check](../scripts/check.py). The declaration of `record` contains no storage evidence. The first line of `read` names the handle. The next line opens the invariant, splits the body and marks the two reusable facts. `Hclose` is spatial. The final two frames restore the body and return its reusable facts. If the body also contained an exclusive resource, the same script could not both restore it and return it.
+
+[The directory client](../Examples/Directory/Client.lean) and [the slot client](../Examples/Once/Slot.lean) are more abstract. They share the [naming law](../Noel/Ghost/Naming.lean) and can be compiled without importing the model. This is a difference in the laws available to a proof. Both clients still use ordinary assertions and the same proof commands.
+
+## Reading an Iris proof as a Noel proof
+
+The comparison uses Rocq Iris for the design of the public operations and [Iris-Lean](https://github.com/leanprover-community/iris-lean/tree/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/ProofMode) for the actual proof-mode classes. It compares workflows. It does not establish a sound translation between logics.
+
+| Task | Iris reference | Noel spelling | Condition that still matters |
+|---|---|---|---|
+| Choose resources | [`inG Σ A` and `own γ a`](https://plv.mpi-sws.org/coqdoc/iris/iris.base_logic.lib.own.html) | `[InG s Role M]` and `own γ a` | The role lets equal carriers denote independent banks. The surrounding `iProp s` fixes the layout. |
+| Allocate and update | [`own_alloc` and `own_update`](https://plv.mpi-sws.org/coqdoc/iris/iris.base_logic.lib.own.html) | `imod (own_alloc …)`, `own_update` | Supply validity or a frame-preserving update. A fresh name never charges the caller for unknown frames. |
+| Protect a body | [`inv N P` and opening](https://plv.mpi-sws.org/coqdoc/iris/iris.base_logic.lib.invariants.html) | `inv N P`, `inv_alloc`, `iinv Hr with H Hclose` | The mask must include the namespace. The chosen representation survives every close. Noel returns the body without a later. |
+| Name a proposition | [Saved propositions and predicates](https://plv.mpi-sws.org/coqdoc/iris/iris.base_logic.lib.saved_prop.html) | `saved γ P`, `savedPred γ Φ`, `saved_agree` | These are persistent agreement receipts. Iris also exposes fractions and guarded agreement. Noel requires exact representability on publication. |
+| State a program contract | [WP and triple notation](https://plv.mpi-sws.org/coqdoc/iris/iris.bi.weakestpre.html) | `WP e @ E { v => Q v }`, `{ P } e @ E { v => Q v }` | The Noel triple is a wand into WP. The Iris continuation-style triple binds a result pattern and continuation. Reuse is explicit in Noel with `□`. |
+| Focus a call | [HeapLang proof mode](https://plv.mpi-sws.org/coqdoc/iris/iris.heap_lang.proofmode.html) and [generic bind](https://plv.mpi-sws.org/coqdoc/iris/iris.program_logic.weakestpre.html) | `wp_apply Hf using [Hx] as y Hy` | The language supplies certified evaluation positions. Unrelated spatial hypotheses stay framed. |
+| Prove a recursive lock | [Spin lock, including `iLöb` and `iInv`](https://plv.mpi-sws.org/coqdoc/iris/iris.heap_lang.lib.spin_lock.html) | [`spinBody` and `acquire`](../Examples/Shared/SpinLock.lean) | `uniform` shares the current assumptions between a callback and its user. A physical entry step justifies each recursive use. There is no general Löb rule. |
+
+For total correctness use `TWP e { v => Q v }` or `TOTAL { P } e { v => Q v }`. A safety proof by a productive cycle does not justify termination. A proof of total correctness must account for every spawned thread. [The roadmap](Roadmap.md) states the execution guarantees separately.
+
+## Decisions about the level of abstraction
+
+| Candidate overlap | Decision | Reason and a check |
+|---|---|---|
+| Plain ownership and assertion-valued resources | One declaration and one `InG` | An ordinary algebra has no assertion arguments. [Membership commutes with interpretation](../Noel/Ghost/Signature.lean) for every path. |
+| A descriptor syntax compiled to another storage syntax | One positive grammar with extensible atoms | The [table rules](../Noel/Vault/Update.lean) quantify over any interpreted code type. [A new two-argument operation](../Examples/Directory/Transition.lean) needs no compiler pass. |
+| A dedicated saved table and a bank for agreement | One [agreement bank](../Noel/Ghost/Agreement.lean) | Single propositions specialize predicates to a singleton input. [Nested publication](../Tests/Modularity/Reorder.lean) survives a layout change. |
+| Exact representation, allocation-time storage, persistent conversion | One [support-dependent judgment](../Noel/Vault/Representation.lean) | `Storable P H` asks what information `H` suffices to choose a reusable conversion for `P`. The theorem at `emp` recovers exact representation. |
+| Resource membership and algebra embeddings | Derive the embedding on selection | [Resource transport](../Noel/Ghost/Transport.lean) also has an independent adjunction between different carriers. Client proofs never need to build its paths. |
+| Proof-mode operations and semantic connectives | Derive proof-mode views | [Carol](../Noel/Carol/Storage.lean) uses the checked native rules. [The semantic import test](../Tests/Boundary.lean) excludes the proof-mode model. |
+| Storage and cyclic reasoning | Share the assertion type, keep their checks independent | [The slot](../Examples/Once/Store.lean) can transfer a payload after one CAS. Only [the body proof](../Examples/Once/Client.lean) can justify a recursive callback. A name alone implies neither fact. |
+
+### A limit that a user may encounter
+
+`Storable P` abbreviates `Storable P emp`. For a generic holder, `Storable P P` may be enough to create an invariant. In particular `own γ x ∗ □ WP e { v => Q v }` can be installed with that payload in hand. An exact code for this arbitrary WP cannot be inferred. There is no automatic fresh agreement name for it either. To export such a callback, name the representable input and pair its receipt with the boxed contract, as in the example above. This is an observable limit on library design.
+
+Agreement says that two receipts at the same name identify equal semantic assertions. It cannot create the named resource. The [winning worker](../Examples/Once.lean) gets its actual input from a successful CAS. Two nonzero outcomes for the same exclusive job would entail two incompatible fragments.
+
+### A proof state as an interface test
+
+After acquiring the lock, [Carol prints](../Tests/ExperimentDisplay.lean) the caller's predicate, the ticket and the callback.
+
+```text
+□HL : isLock (payload dataWord f)
+∗Ht : locked
+∗HR : dataWord
+□Hf : { dataWord } f { dataWord }
+⊢ WP (f.seq fun x => Expr.store 0) { emp }
+```
+
+The next command is `wp_apply Hf using [HR] as x HR`. It neither opens the storage representation nor supplies a recursive proof object. [The checked lock client](../Examples/Lock.lean) shows the rest of the proof.

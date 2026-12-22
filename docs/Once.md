@@ -50,7 +50,6 @@ In [`dispatch`](../Examples/Once/Slot.lean), agreement proves that the callback'
 ```text
 □Hname : b.names k P
 □Hjob : ∀ n, { P } (f n) { v => Φ n v ∗ P }
-∗Hreceipt : b.names k P
 ∗Hdata : P
 ⊢ WP (f n) { v => Φ n v }
 ```
@@ -62,10 +61,23 @@ The call is `wp_apply Hjob using [Hdata] as v ⟨HΦ,Hdata⟩`. The reusable fac
 | Obligation | Implementation | Failure prevented |
 |---|---|---|
 | The two consumers cannot each keep the same input. | [Named ownership](../Noel/Ghost/Ownership.lean) allocates a fresh exclusive fragment in the job bank. A separate bank accounts for the physical word. | Duplicating the linear grant contradicts `Memory.exclusive`. |
-| The callback uses the precondition identified by the stored receipt. | [Vault.Named](../Noel/Vault/Named.lean) defines a unary descriptor operation. The backend compiles `note k d` to agreement on `d`. | A receipt alone supplies no callback input. The descriptor is distinct from the semantic assertion and the program proof. |
+| The callback uses the input identified by the stored receipt. | [Saved agreement](../Noel/Ghost/Agreement.lean) records the semantic assertion. The [client](../Examples/Once/Slot.lean) uses the same naming law as the directory. | Substituting a different private precondition would violate agreement. |
 | The callback may call the consumer while both proofs are still in progress. | [Carol](../Noel/Carol/Recursion.lean) binds one interpretation across the operation, callback and worker. Canon checks a real call step for each entry. | A local hypothesis cannot escape as an established theorem. |
 
-The [invariant](../Examples/Once/Store.lean) has two branches. The full branch owns the physical view of `f+1`, the compiled receipt, and the denotation of the job descriptor. The empty branch owns just the view of zero. `takeStep` restores the empty branch on both paths. `openAtomic` limits the change of mask to the CAS. The job runs at the original mask, so it can access the very same slot again.
+The [slot](../Examples/Once/Store.lean) uses the same syntax as the client.
+
+```lean
+abbrev full (k : Name Key) (f : Nat) (P : PropS) : PropS :=
+  pt (f+1) ∗ saved k P ∗ P
+
+abbrev row (k : Name Key) (f : Nat) (P : PropS) : PropS :=
+  full k f P ∨ pt 0
+
+abbrev shared (k : Name Key) (f : Nat) : PropS :=
+  ∃ P, inv ns (row k f P)
+```
+
+A receipt already certifies that `P` can be named. The initializer uses that fact to allocate the invariant, then returns a shared handle. The successful CAS returns both the receipt and the resource. Both branches restore the empty state before any callback.
 
 The [concrete client](../Examples/Once/Client.lean) chooses `echo n v := ⌜v = n⌝`. The job counts down and reconstructs its input on return. At zero it calls the worker again. Its linear resource stays framed while the nested worker checks the empty slot. The worker and the job are one simultaneous recursive group. There is no assumed implementation theorem for either member.
 
@@ -89,7 +101,7 @@ For a positive input, specialize the reusable contract to the job entry and pass
 
 ## Guarantees and evidence
 
-[`Once.linked`](../Examples/Once.lean) starts with the actual physical word. The proof allocates the job and descriptor names, installs the invariant, forks a child and supplies both workers with the same handle.
+[`Once.linked`](../Examples/Once.lean) starts with the actual physical word. The proof allocates the job and receipt names, installs the invariant, forks a child and supplies both workers with the same handle.
 
 ```lean
 theorem linked (f n : Nat) :

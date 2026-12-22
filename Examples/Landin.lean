@@ -10,10 +10,10 @@ def ns : Namespace := nroot.@(20 : Nat)
 variable [m : Model]
 
 abbrev cell (f : Nat) : PropS := ∃ g, pt g ∗ ⌜g = f⌝
-abbrev ref (f : Nat) : PropS := □ V.inv ns (cell f)
-abbrev Desc (f g : Nat) : PropS := ⌜g = f⌝ ∗ ref f
+abbrev ref (f : Nat) : PropS := inv ns (cell f)
+abbrev loaded (f g : Nat) : PropS := ⌜g = f⌝ ∗ ref f
 
-theorem representable (f g : Nat) : Nonempty (V.Rep (Desc f g)) := ⟨inferInstance⟩
+theorem representable (f g : Nat) : Storable (loaded f g) (loaded f g) := inferInstance
 
 theorem install (f : Nat) : pt f ⊢ |={⊤}=> ref f := by
   have pack : pt f ⊢ ∃ g, pt g ∗ ⌜g = f⌝ := by
@@ -22,7 +22,7 @@ theorem install (f : Nat) : pt f ⊢ |={⊤}=> ref f := by
     iframe
     ipureintro
     rfl
-  exact Complete.trans pack (S.share (Vault.store_valid User) ⊤ ns (cell f))
+  exact Complete.trans pack (inv_alloc ⊤ ns (cell f))
 
 section
 variable [p : Program] {f : Nat}
@@ -47,7 +47,7 @@ theorem readCell (f : Nat) (E : CoPset) :
 /-- Reclose the same row before any recursive use. -/
 theorem fetch (f : Nat) : ref f ⊢ WP Expr.load { g => ⌜g = f⌝ } := by
   iintro #Hr
-  iapply (S.atomicInv (world p.code) (Vault.store_valid User) CoPset.subseteq_top
+  iapply (wp_inv (world p.code) (N := ns) CoPset.subseteq_top
     (cell f) loadAtomic emp (fun g => ⌜g = f⌝)
     (readCell f _))
   iframe #
@@ -87,7 +87,7 @@ theorem call (code : ∀ n, p.code f n = some (rhs next n)) (n : Nat) :
 
 /-- Only the closed entry theorem can realize a descriptor as a contract. -/
 theorem realize (code : ∀ n, p.code f n = some (rhs next n)) (g : Nat) :
-    Desc f g ⊢ ReturnsZero g := by
+    loaded f g ⊢ ReturnsZero g := by
   iintro ⟨%hg,#Hr⟩
   subst g
   imodintro
@@ -100,7 +100,7 @@ theorem loadCallback (code : ∀ n, p.code f n = some (rhs next n)) :
   iintro #Hr
   wp_apply (fetch f) using [] as g %hg
   iapply (realize code g)
-  iunfold Desc
+  iunfold loaded
   iframe #
   ipureintro
   exact hg

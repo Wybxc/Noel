@@ -24,7 +24,6 @@ local elab "show_slot_goal" : tactic => withMainContext do
 info:
 □Hname : b.names k P
 □Hjob : ∀ n, { P } (f n) { v => Φ n v ∗ P }
-∗Hreceipt : b.names k P
 ∗Hdata : P
 ⊢ WP (f n) { v => Φ n v }
 -/

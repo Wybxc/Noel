@@ -10,7 +10,7 @@ def race (tag : Nat) : Expr :=
   .seq (.fork (.call tag 0)) fun _ => .call tag 0
 
 section
-variable [m : Model] [InG User Contribution Memory] [p : Program] {tag : Nat}
+variable [m : Model] [InG resources Contribution Memory] [p : Program] {tag : Nat}
 
 theorem child (code : p.code tag 0 = some (loop tag)) :
     shared ∗ ticket true ⊢ WP (Expr.fork (.call tag 0)) { v => ⌜v = 0⌝ } := by
@@ -34,13 +34,13 @@ def initial : User := RA.op (wordView 0) (RA.op (contribution true) (contributio
 
 omit p in
 theorem splitInitial :
-    V.own initial ⊢ pt 0 ∗ bits 0 0 ∗ ticket true ∗ ticket false := by
-  have divide (i : Bool) : V.own (contribution i) ⊢ part i 0 ∗ ticket i := by
-    change own (U := User) (workerName i) (Memory.both 0) ⊢ₙ
+    Vault.userOwn (s := resources) initial ⊢ pt 0 ∗ bits 0 0 ∗ ticket true ∗ ticket false := by
+  have divide (i : Bool) : Vault.userOwn (s := resources) (contribution i) ⊢ part i 0 ∗ ticket i := by
+    change own (s := resources) (workerName i) (Memory.both 0) ⊢ₙ
       own (workerName i) (Memory.owner 0) ∗ₙ own (workerName i) (Memory.fragment 0)
     rw [own_op]
     exact Complete.refl
-  have split : V.own initial ⊢ pt 0 ∗ (part true 0 ∗ ticket true) ∗ (part false 0 ∗ ticket false) :=
+  have split : Vault.userOwn (s := resources) initial ⊢ pt 0 ∗ (part true 0 ∗ ticket true) ∗ (part false 0 ∗ ticket false) :=
     Complete.trans (splitOwn _ _) (Noel.BI.sep_right (Complete.trans (splitOwn _ _)
       (Noel.BI.sep_mono (divide true) (divide false))))
   iintro H
@@ -49,7 +49,7 @@ theorem splitInitial :
   iframe
 
 theorem run (code : p.code tag 0 = some (loop tag)) :
-    V.own initial ⊢ WP (race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
+    Vault.userOwn (s := resources) initial ⊢ WP (race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
   iintro H
   icases splitInitial $$ H with ⟨Hp,Hb,Ht,Hf⟩
   iapply fupd_wp
@@ -66,9 +66,7 @@ def table (tag : Nat) : Code :=
 
 /-- A counter needs just the word bank and a bank of worker contributions. -/
 local instance layout : Model where
-  carrier := Bank Memory ⊗ᵍ Bank Memory
-  word := ⟨SubG.left _ _⟩
-local instance : InG User Contribution Memory := ⟨SubG.right _ _⟩
+  layout := bank Word Memory ⊕ᵍ bank Contribution Memory
 
 theorem valid : RA.valid (RA.op (authority 0) initial) := by
   let a := Bank.single 0 (Memory.owner 0)
@@ -77,7 +75,7 @@ theorem valid : RA.valid (RA.op (authority 0) initial) := by
   let y := Bank.single 0 (Memory.both 0)
   change RA.valid (RA.op a (RA.op b (RA.op RA.unit RA.unit))) ∧
     RA.valid (RA.op RA.unit (RA.op RA.unit (RA.op x y)))
-  rw [RA.unit_r, RA.unit_r, unit_left, unit_left]
+  repeat first | erw [RA.unit_r] | erw [unit_left]
   constructor
   · rw [← Bank.single_op, Bank.single_valid]
     exact Memory.full_valid 0

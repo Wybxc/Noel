@@ -1,5 +1,5 @@
 import Examples.Cell
-open Noel hiding Assertion
+open Noel
 open Noel.Carol Noel.Carol.Local Iris.BI Iris.Std
 /-! Regressions for Carol's program positions and evaluation-context search. -/
 open Lean Elab Tactic in

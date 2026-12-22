@@ -7,102 +7,36 @@ namespace Noel.Vault
 open Connectives
 open scoped Noel.Logic
 
-variable {U A : Type} [BI A] [Persistence A] (V : Vault U A)
+variable {s : Ghost.Signature}
 
-/-- Both directions require a spatial argument. The reusable information
-for interpreting this particular payload stays with the handle. -/
-def codec (P : A) (c : Formula U) : A :=
-  box ((P -∗ₙ V.denote c) ∧ₙ (V.denote c -∗ₙ P))
+/-- An exact representation can be used with any source of information. -/
+theorem weaken {P H K : iProp s} [p : Storable P H] (h : K ⊢ₙ H) : Storable P K :=
+  ⟨Complete.trans h p.choose⟩
 
-/-- Use the very same code for the conversion and the library's token. -/
-def withCode (P : A) (token : Formula U → A) : A :=
-  someOf fun c => V.codec P c ∗ₙ token c
+instance (priority := low) fromSelf (P : iProp s) [Storable P] : Storable P P :=
+  weaken (H := emp) Affine.drop
 
-/-- This is a capability of the initializer. It need not select one global
-code for P. Opening and closing an existing handle never run this class. -/
-class Storable (P : A) : Prop where
-  pack : P ⊢ₙ V.withCode P V.denote
+/-- Any boxed assertion can stay in the converter while the table stores truth. -/
+instance fromBox (P : iProp s) : Storable (box P) (box P) where
+  choose := by
+    apply BI.witness (.pure True)
+    intro r h
+    have hbox : (box P).holds (coreOf r) := ⟨trivial,Persistence.idem (P := P) r h.2⟩
+    refine ⟨trivial, ?_, ?_⟩
+    · exact BI.wand_intro (P := box P) (Q := box P) (BI.pure_intro trivial) _ hbox
+    · exact BI.wand_intro (P := box P)
+        (BI.entails_trans (BI.sep_right (Affine.drop (P := Connectives.pure True))) BI.sep_emp.mp)
+        _ hbox
 
-/-- Ordinary representations are a special case. -/
-instance (priority := low) storableRep (P : A) [r : V.Rep P] : V.Storable P where
-  pack := by
-    apply BI.witness r.code
-    unfold codec
-    rw [r.correct]
-    have id : emp ⊢ₙ P -∗ₙ P := BI.wand_intro BI.emp_sep.mp
-    exact Complete.trans BI.emp_sep.mpr (BI.sep_left (BI.and_intro Complete.refl
-      (Complete.trans Persistence.unit (Persistence.mono (BI.and_intro id id)))))
-
-/-- Keep an already boxed assertion with the converter. Only truth is
-stored. No occurrence of P needs to be quoted. -/
-private theorem pure_true_eq_emp {A : Type} [BI A] [Affine A] :
-    (Connectives.pure True : A) = emp :=
-  Complete.antisymm (Affine.drop (P := Connectives.pure True)) (BI.pure_intro trivial)
-
-private theorem box_persistent {A : Type} [BI A] [Persistence A] (P : A) :
-    box P ⊢ₙ Persistence.keep (box P) := by
-  have h1 : box P ⊢ₙ Persistence.keep emp :=
-    Complete.trans BI.and_elim_l Persistence.unit
-  have h2 : box P ⊢ₙ Persistence.keep (Persistence.keep P) :=
-    Complete.trans BI.and_elim_r Persistence.idem
-  exact Complete.trans (BI.and_intro h1 h2) Persistence.conj
-
-theorem packBox [Affine A] (P : A) :
-    box P ⊢ₙ V.codec (box P) (.pure True) ∗ₙ V.denote (.pure True) := by
-  let H : A := box P
-  let B : A := Connectives.pure True -∗ₙ H
-  have hA : (H -∗ₙ Connectives.pure True) = (Connectives.pure True : A) := by
-    apply Complete.antisymm
-    · exact BI.pure_intro trivial
-    · exact BI.wand_intro (BI.pure_intro trivial)
-  have hB1 : B ⊢ₙ H :=
-    Complete.trans BI.sep_emp.mpr
-      (Complete.trans (BI.sep_mono Complete.refl (BI.pure_intro trivial))
-        (BI.wand_elim Complete.refl))
-  have hB2 : H ⊢ₙ B := by
-    apply BI.wand_intro
-    exact Complete.trans (BI.sep_right (Affine.drop (P := Connectives.pure True))) BI.sep_emp.mp
-  have hB : B = H := Complete.antisymm hB1 hB2
-  have hBox : H ⊢ₙ emp ∧ₙ Persistence.keep H :=
-    BI.and_intro BI.and_elim_l (box_persistent P)
-  have hX : ((H -∗ₙ Connectives.pure True) ∧ₙ
-      (Connectives.pure True -∗ₙ H)) = H := by
-    dsimp only [B] at hB
-    rw [hA, hB, pure_true_eq_emp]
-    apply Complete.antisymm
-    · exact BI.and_elim_r
-    · exact BI.and_intro BI.and_elim_l Complete.refl
-  unfold codec denote
-  rw [show ((box P -∗ₙ Connectives.pure True) ∧ₙ
-      (Connectives.pure True -∗ₙ box P)) = H from hX]
-  rw [pure_true_eq_emp]
-  exact Complete.trans hBox BI.sep_emp.mpr
-
-instance storableBox [Affine A] (P : A) : V.Storable (box P) where
-  pack := BI.witness (.pure True) (V.packBox P)
-
-/-- Pair two chosen codes and their reusable conversions. -/
-theorem packSep [Affine A] (P Q : A) :
-    V.withCode P V.denote ∗ₙ V.withCode Q V.denote ⊢ₙ V.withCode (P ∗ₙ Q) V.denote := by
-  refine Complete.trans (BI.some_sep
-    (fun c => V.codec P c ∗ₙ V.denote c)
-    (fun c => V.codec Q c ∗ₙ V.denote c)) ?_
-  apply BI.some_elim
-  rintro ⟨c1, c2⟩
-  refine Complete.trans ?_ (BI.some_intro (Formula.sep c1 c2))
-  change (V.codec P c1 ∗ₙ V.denote c1) ∗ₙ (V.codec Q c2 ∗ₙ V.denote c2) ⊢ₙ
-    V.codec (P ∗ₙ Q) (Formula.sep c1 c2) ∗ₙ (V.denote c1 ∗ₙ V.denote c2)
-  refine Complete.trans (BI.sep_perm4
-    (P := V.codec P c1) (Q := V.codec Q c2)
-    (R := V.denote c1) (S := V.denote c2)) ?_
-  apply BI.sep_mono ?_ Complete.refl
-  dsimp only [codec]
-  let A1 : A := (P -∗ₙ V.denote c1) ∧ₙ (V.denote c1 -∗ₙ P)
-  let A2 : A := (Q -∗ₙ V.denote c2) ∧ₙ (V.denote c2 -∗ₙ Q)
-  let D1 : A := V.denote c1
-  let D2 : A := V.denote c2
-  let F : A := (P ∗ₙ Q) -∗ₙ (D1 ∗ₙ D2)
-  let B : A := (D1 ∗ₙ D2) -∗ₙ (P ∗ₙ Q)
+/-- Combine two independent conversions without consuming either payload. -/
+theorem codec_sep (P Q : iProp s) (c1 c2 : Formula s) :
+    codec P c1 ∗ₙ codec Q c2 ⊢ₙ codec (P ∗ₙ Q) (.sep c1 c2) := by
+  let A1 : iProp s := (P -∗ₙ denote c1) ∧ₙ (denote c1 -∗ₙ P)
+  let A2 : iProp s := (Q -∗ₙ denote c2) ∧ₙ (denote c2 -∗ₙ Q)
+  let D1 : iProp s := denote c1
+  let D2 : iProp s := denote c2
+  let F : iProp s := (P ∗ₙ Q) -∗ₙ (D1 ∗ₙ D2)
+  let B : iProp s := (D1 ∗ₙ D2) -∗ₙ (P ∗ₙ Q)
   change box A1 ∗ₙ box A2 ⊢ₙ box (F ∧ₙ B)
   have hC1W1 : box A1 ⊢ₙ Persistence.keep (P -∗ₙ D1) :=
     Complete.trans BI.and_elim_r (Persistence.mono BI.and_elim_l)
@@ -138,8 +72,49 @@ theorem packSep [Affine A] (P Q : A) :
     Complete.trans (BI.and_intro hKeepF hKeepB) Persistence.conj
   exact Complete.trans (BI.and_intro (Affine.drop) hKeep) Complete.refl
 
-instance storableSep [Affine A] {P Q : A} [p : V.Storable P] [q : V.Storable Q] :
-    V.Storable (P ∗ₙ Q) where
-  pack := Complete.trans (BI.sep_mono p.pack q.pack) (V.packSep P Q)
+instance fromSep {P Q H K : iProp s} [p : Storable P H] [q : Storable Q K] :
+    Storable (P ∗ₙ Q) (H ∗ₙ K) where
+  choose := by
+    refine Complete.trans (BI.sep_mono p.choose q.choose) ?_
+    refine Complete.trans (BI.some_sep (codec P) (codec Q)) (BI.some_elim ?_)
+    rintro ⟨c,d⟩
+    exact BI.witness (.sep c d) (codec_sep P Q c d)
+
+private theorem mapLeft {P D Q : iProp s} :
+    (P -∗ₙ D) ⊢ₙ (P ∨ₙ Q) -∗ₙ (D ∨ₙ Q) :=
+  BI.wand_intro (Complete.trans BI.sep_or_left (BI.or_elim
+    (BI.or_left (BI.wand_elim Complete.refl))
+    (BI.or_right (Complete.trans BI.sep_and_affine BI.and_elim_r))))
+
+/-- When initializing a sum in its left state, only that state can supply
+a dynamic representation. The other state needs a fixed representation. -/
+instance fromLeft {P Q : iProp s} [p : Storable P P] [Storable Q] :
+    Storable (P ∨ₙ Q) P where
+  choose := by
+    refine Complete.trans p.choose (BI.some_elim ?_)
+    intro c
+    apply BI.witness (.disj c (codeOf Q))
+    unfold codec
+    rw [denote, codeOf_spec]
+    exact BI.and_intro BI.and_elim_l (Complete.trans BI.and_elim_r
+      (Persistence.mono (BI.and_intro (Complete.trans BI.and_elim_l mapLeft)
+        (Complete.trans BI.and_elim_r mapLeft))))
+
+/-- The initializer pays for P exactly once. Persistence lets us retain
+the conversion that was chosen in its presence. -/
+theorem pack {P H : iProp s} [p : Storable P H] (init : H ⊢ₙ P) :
+    H ⊢ₙ someOf fun c => codec P c ∗ₙ denote c := by
+  intro r h
+  obtain ⟨_,⟨c,rfl⟩,hc⟩ := p.choose r h
+  have together : (codec P c ∗ₙ P).holds r :=
+    ⟨coreOf r,r,by change Extends (RA.op (RA.core r.val) r.val) r.val
+                   rw [RA.core_left]
+                   exact extends_refl _,
+      ⟨trivial,Persistence.idem (P := (P -∗ₙ denote c) ∧ₙ (denote c -∗ₙ P)) r hc.2⟩,init r h⟩
+  have convert : codec P c ∗ₙ P ⊢ₙ codec P c ∗ₙ denote c := by
+    refine Complete.trans (BI.sep_left (BI.box_dup _)) ?_
+    rw [BI.assoc]
+    exact BI.sep_right (BI.wand_elim (Complete.trans (BI.box_elim _) BI.and_elim_l))
+  exact ⟨_,⟨c,rfl⟩,convert r together⟩
 
 end Noel.Vault

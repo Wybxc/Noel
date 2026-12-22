@@ -13,19 +13,21 @@ Suppose a library allocates an invariant for `P`. A client later proves `P ⊣�
 
 The first fact lets the client prove `denote c = Q` using the original theorem `denote c = P`. It cannot identify `c` with a second code chosen independently for `Q`. For instance, `P` and `P ∧ P` can describe the same resources using different syntax trees.
 
-In Lean, `r : V.Rep P` is a record containing a code and its correctness proof. The implementation of `r.transport h` for `h : P = Q` is just `⟨r.code, r.correct.trans h⟩`. [The invariant equality](../Noel/Vault/Representation.lean) and [rewriting a whole saved family](../Tests/Indirection.lean) hold by reduction. Transport is explicit, so instance search never has to discover an equivalent predicate.
+In Lean [the storage judgment](../Noel/Vault/Representation.lean) proves that `Storable P emp` is equivalent to the existence of an exact code. The argument uses the valid unit. [The invariant interface](../Noel/Vault/Invariant.lean) keeps a particular witness under an existential. For agreement on semantic arguments, [the atom](../Noel/Ghost/Ownership.lean) uses classical choice and checks that the chosen code denotes its input. This supports rewriting equal inputs independently of how representability was proved.
 
 The corresponding HOL interface keeps the code in the term and the evidence in a theorem. In the equations below, `V` and the resource operations are fixed parameters. `c` ranges over well-formed codes and `P` over valid assertions.
 
 ```text
 Rep V P c         ≡ denote V c = P
 Representable V P ≡ ∃c. Rep V P c
-Inv V N c         ≡ token V N c
+Convert V P c     ≡ □ ((P -∗ denote V c) ∧ (denote V c -∗ P))
+Storable V P H    ≡ H ⊢ ∃c. Convert V P c
+Inv V N P         ≡ □ ∃c. Convert V P c ∗ token V N c
 
 Rep V P c ∧ P = Q  ⇒  Rep V Q c
 ```
 
-A proof of `Representable V P` can introduce a fresh witness by existential elimination. To use a handle that **already exists**, open the package that binds its code and reuse that witness. Choosing again from the existential loses the connection to the token. The same discipline applies to a saved family `c : num → code` with evidence `∀n. Rep V (P n) (c n)`.
+A proof of `Representable V P` can introduce a fresh witness by existential elimination. To use a handle that **already exists**, open the package that binds its code and reuse that witness. Choosing again from the existential loses the connection to the token. For saved families choose each representative by Hilbert choice on the same denotation predicate. Equal arguments then select equal representatives. Equality of arbitrary representatives still does not follow.
 
 ## What dependent HOL contributes
 
@@ -122,7 +124,7 @@ Instantiate the expression, value and state types for one language. Pass `ofVal`
 
 ### Vault and Carol
 
-Use the existing [well-founded tree plan](Design.md#port-to-hol) for codes. The user resource carrier is fixed before forming the code type. If the tree representation uses a domain predicate, include well-formedness in `Rep`, table validity and saved families. Keep pure leaves Boolean. Give the representation of every stored subformula a structural correctness theorem. Never construct a code from an arbitrary semantic predicate by choice.
+Use the existing [well-founded tree plan](Design.md#port-to-hol) for codes. Fix the signature and its argument positions first. Instantiate the user resource carrier on the resulting codes. If the tree representation uses a domain predicate, include well-formedness in `Rep`, table validity and saved families. Keep pure leaves Boolean. Give the representation of every stored subformula a structural correctness theorem. Never construct a code from an arbitrary semantic predicate by choice.
 
 In a HOL front end, keep the code term and its theorem together in the tactic state. A rule application supplies a term, a theorem of membership and any conversion theorem needed at the use site. For a failed match, report the unresolved membership or equality. For a successful match, apply the ordinary kernel inference rules and discard the search trace. Conditional theorems must retain their premises. A Lean declaration still depending on `sorryAx` supplies no HOL certificate.
 

@@ -1,21 +1,20 @@
 import Iris.Std.Namespaces
+import Noel.Ghost.Signature
 
-/-! Only the storage boundary uses codes. A token points to a code,
-never to the semantic assertion type. -/
 namespace Noel.Vault
 
-/-- U is fixed before forming the invariant resource. -/
-inductive Formula (U : Type) where
+/-- One strictly positive grammar. Recursive arguments are codes even
+when the corresponding algebra stores them in negative positions. -/
+inductive Formula (s : Ghost.Signature) where
   | pure (p : Prop)
-  | own (x : U)
-  | conj (p q : Formula U)
-  | disj (p q : Formula U)
-  | sep (p q : Formula U)
-  | wand (p q : Formula U)
-  | persist (p : Formula U)
-  | all (p : Nat → Formula U)
-  | ex (p : Nat → Formula U)
-  | inv (N : Namespace) (p : Formula U)
-  | saved (name : Nat) (p : Nat → Formula U)
+  | atom (op : s.Op) (children : s.Arg op → Formula s)
+  | conj (p q : Formula s)
+  | disj (p q : Formula s)
+  | sep (p q : Formula s)
+  | wand (p q : Formula s)
+  | persist (p : Formula s)
+  | all (p : Nat → Formula s)
+  | ex (p : Nat → Formula s)
+  | inv (N : Namespace) (p : Formula s)
 
 end Noel.Vault

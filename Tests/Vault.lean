@@ -1,36 +1,39 @@
-import Noel.Vault.Update
-import Noel.Carol.Notation
+import Noel.Carol.Storage
+import Noel.Carol.Tactics
 
 namespace Noel.Tests
-open Iris.BI Iris.Std Noel.Carol
+open Iris.BI Iris.Std Noel.Carol Ghost
 open scoped Carol.Local
 
-variable {U A : Type} [Noel.BI A] [Persistence A] (V : Vault U A)
+variable {s : Signature} {M R K : Type} [RA M] [InG s R M] [InG s K (Saved Nat)]
+variable (γ : Name R) (k : Name K)
 
-example (N : Namespace) (x : U) (p : Prop) :
-    V.Rep (V.inv N (⌜p⌝ ∗ V.own x)) := inferInstance
+/-- Invariant tables admit alternative code types with no syntax interface. -/
+example (M C : Type) [RA M] (read : C → Assertion (Vault.Res M C)) :
+    (Vault.store read).Valid := Vault.store_valid read
 
-example (a : Nat → U) : V.Rep (∃ n, V.own (a n)) := inferInstance
-
-/-- The whole stored specification elaborates directly from the public syntax. -/
-@[instance_reducible] def storedContract (N : Namespace) (a : Nat → U) (tag : Nat) (f : Nat → Vault.Formula U) :
-    V.Rep (V.inv N (□ ∀ n : Nat,
-      (⌜n = tag⌝ ∧ V.saved tag f) -∗ (V.own (a n) ∨ ∃ m, V.own (a m)))) :=
+/-- A structural store test from the public assertion syntax. -/
+theorem storedContract (tag : Nat) (a : Nat → M) (P : Nat → iProp s) :
+    Storable (□ ∀ n : Nat,
+      (⌜n = tag⌝ ∧ savedPred k P) -∗ (own γ (a n) ∨ ∃ m, own γ (a m))) :=
   inferInstance
 
--- A representation must be supplied at the boundary of an abstract predicate.
-example (P : A) : V.Rep P → V.Rep P := by
-  fail_if_success have _ : V.Rep P := inferInstance
-  exact id
+example (P : iProp s) (N : Namespace) :
+    inv N (□ P) ⊢ |={⊤}=> □ P := by
+  iintro #Hi
+  iinv Hi with #H Hclose
+  imod Hclose $$ H
+  imodintro
+  iframe #
 
-example {L : Language} [MaskedUpdate A] (w : World L A) (e : L.Expr) (Φ : L.Val → A) :
+example {L : Language} (w : World L (iProp s)) (e : L.Expr) (Φ : L.Val → iProp s) :
     letI := Local.ofWorld w
-    V.Rep (WP e { v => Φ v }) → V.Rep (WP e { v => Φ v }) := by
+    Storable (WP e { v => Φ v }) → Storable (WP e { v => Φ v }) := by
   letI := Local.ofWorld w
-  fail_if_success have _ : V.Rep (WP e { v => Φ v }) := inferInstance
-  fail_if_success have _ : V.Rep (TWP e { v => Φ v }) := inferInstance
-  let nested : A := ⌜True⌝ ∧ WP e { v => Φ v }
-  fail_if_success have _ : V.Rep nested := inferInstance
+  fail_if_success have _ : Storable (WP e { v => Φ v }) := inferInstance
+  fail_if_success have _ : Storable (TWP e { v => Φ v }) := inferInstance
+  let nested : iProp s := ⌜True⌝ ∧ WP e { v => Φ v }
+  fail_if_success have _ : Storable nested := inferInstance
   exact id
 
 example {R : Type} [RA R] : True := by

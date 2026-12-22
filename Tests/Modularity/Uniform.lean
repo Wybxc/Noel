@@ -59,27 +59,27 @@ abbrev badEntries : Unit → Entry (lang emptyCode) PropM :=
   fun _ => ⟨⟨⊤, .ret 0, absurdPost⟩, Connectives.emp⟩
 
 theorem noExport :
-    letI := (store Memory).updates
-    let w := model emptyCode
+    letI := (Vault.model Memory).updates
+    let w := Cell.model emptyCode
     ¬ (∀ σ : Stage w, σ.run ⊤ (.ret 0) absurdPost ⊢ₙ wp w ⊤ (.ret 0) absurdPost) := by
-  letI := (store Memory).updates
+  letI := (Vault.model Memory).updates
   intro w exportAll
   have invalid : Connectives.emp ⊢ₙ wp w ⊤ (.ret 0) absurdPost :=
     Complete.trans (assumeEntry w badEntries ()) (exportAll (localStage w badEntries))
   have safe : (lang emptyCode).Safe (.ret 0) 0 (fun _ => False) := by
-    apply adequacy (store Memory) w
+    apply adequacy (Vault.model Memory) w
     let u : Memory := ⟨.one 0, .unit⟩
     have hu : RA.valid u := ⟨0, Or.inr rfl, Or.inl rfl⟩
     refine ⟨⟨start u, start_valid hu⟩, ?_⟩
     exact BI.sep_right (Complete.trans BI.sep_emp.mpr (BI.sep_right invalid))
-      _ (start_pool hu)
+      _ (start_pool (denote (s := Memory)) hu)
   exact safe.result .refl (v := 0) rfl
 
 theorem noUnfold :
-    letI := (store Memory).updates
-    let w := model emptyCode
+    letI := (Vault.model Memory).updates
+    let w := Cell.model emptyCode
     ¬ (∀ σ : Stage w, FP.Below (Canon.Stage.interpretation σ) (stepWP w (Canon.Stage.interpretation σ))) := by
-  letI := (store Memory).updates
+  letI := (Vault.model Memory).updates
   intro w unfoldAll
   apply noExport
   intro σ

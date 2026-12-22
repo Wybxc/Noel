@@ -6,24 +6,20 @@ namespace Noel.Vault
 open Iris.Std Connectives
 open scoped Noel.Logic
 
-section
-variable {U A : Type} [BI A] [Persistence A] (V : Vault U A)
 
-/-- The finite table is owned once. At each name the world contains either
-the enabled token or the disabled token with its decoded body. -/
-def wsat (en : CoPset → A) (dis : Pos → A) : A :=
-  (someOf fun t : List (Pos × Formula U) => Connectives.pure (t.map Prod.fst).Nodup ∗ₙ V.authority t ∗ₙ
-    t.foldr (fun row acc =>
-      ((en {row.1} ∨ₙ dis row.1 ∗ₙ V.denote row.2) ∗ₙ acc)) emp)
-
-end
-
-variable {R U : Type} [RA R]
+variable {R K : Type} [RA R]
 namespace Store
-variable (S : Store U R)
+variable (S : Store K R)
+
+/-- The table is owned once. Each row has its enabled token or
+its disabled token together with the interpreted body. -/
+def wsat : Assertion R :=
+  someOf fun t : List (Pos × K) => Connectives.pure (t.map Prod.fst).Nodup ∗ₙ S.authority t ∗ₙ
+    t.foldr (fun row acc =>
+      ((S.masks.en {row.1} ∨ₙ S.dis row.1 ∗ₙ S.denote row.2) ∗ₙ acc)) emp
 
 def pool (E : CoPset) : Assertion R :=
-  (S.vault.wsat S.masks.en S.dis ∗ₙ S.masks.en E)
+  (S.wsat ∗ₙ S.masks.en E)
 
 /-- The concrete update is constructed in every fiber before closing it. -/
 def indexed : Fiber.Update CoPset (Assertion R) := Fiber.Update.world S.pool
@@ -115,18 +111,18 @@ private theorem exists_perm_cons_of_mem {α : Type} {a : α} :
       · obtain ⟨rest, hperm⟩ := ih hxs
         exact ⟨x :: rest, (hperm.cons x).trans (List.Perm.swap a x rest)⟩
 
-private abbrev row (S : Store U R) (i : Pos) (c : Formula U) : Assertion R :=
-  (S.masks.en {i} ∨ₙ (S.dis i ∗ₙ S.vault.denote c))
+private abbrev row (S : Store K R) (i : Pos) (c : K) : Assertion R :=
+  (S.masks.en {i} ∨ₙ (S.dis i ∗ₙ S.denote c))
 
-private abbrev rows (S : Store U R) (t : List (Pos × Formula U)) : Assertion R :=
+private abbrev rows (S : Store K R) (t : List (Pos × K)) : Assertion R :=
   t.foldr (fun r acc => row S r.1 r.2 ∗ₙ acc) emp
 
-private theorem rows_perm (S : Store U R) {l₁ l₂ : List (Pos × Formula U)}
+private theorem rows_perm (S : Store K R) {l₁ l₂ : List (Pos × K)}
     (h : l₁.Perm l₂) : rows S l₁ = rows S l₂ :=
   foldr_sep_perm (fun r => row S r.1 r.2) h
 
-private theorem rows_split (S : Store U R) {t rest : List (Pos × Formula U)}
-    {i : Pos} {c : Formula U} (h : t.Perm ((i, c) :: rest)) :
+private theorem rows_split (S : Store K R) {t rest : List (Pos × K)}
+    {i : Pos} {c : K} (h : t.Perm ((i, c) :: rest)) :
     rows S t = (row S i c ∗ₙ rows S rest) := by
   rw [rows_perm S h]
   rfl
@@ -247,46 +243,46 @@ private theorem en_self_conflict (i : Pos) :
     (P := Connectives.pure (({i} : CoPset) ## {i}))
     (Q := S.masks.en ({i} ∪ {i}))
 
-private theorem row_open (i : Pos) (c : Formula U) :
+private theorem row_open (i : Pos) (c : K) :
     row S i c ∗ₙ S.masks.en {i} ⊢ₙ
-      (S.vault.denote c ∗ₙ S.dis i) ∗ₙ row S i c := by
+      (S.denote c ∗ₙ S.dis i) ∗ₙ row S i c := by
   have hres : row S i c ∗ₙ S.masks.en {i} ⊢ₙ
-      (S.dis i ∗ₙ S.vault.denote c) ∗ₙ S.masks.en {i} :=
+      (S.dis i ∗ₙ S.denote c) ∗ₙ S.masks.en {i} :=
     BI.or_resolve_right
-      (P := S.masks.en {i}) (Q := S.dis i ∗ₙ S.vault.denote c)
+      (P := S.masks.en {i}) (Q := S.dis i ∗ₙ S.denote c)
       (C := S.masks.en {i}) (S.en_self_conflict i)
-  have hmap : (S.dis i ∗ₙ S.vault.denote c) ∗ₙ S.masks.en {i} ⊢ₙ
-      (S.vault.denote c ∗ₙ S.dis i) ∗ₙ
-        (S.masks.en {i} ∨ₙ (S.dis i ∗ₙ S.vault.denote c)) :=
+  have hmap : (S.dis i ∗ₙ S.denote c) ∗ₙ S.masks.en {i} ⊢ₙ
+      (S.denote c ∗ₙ S.dis i) ∗ₙ
+        (S.masks.en {i} ∨ₙ (S.dis i ∗ₙ S.denote c)) :=
     BI.sep_mono
-      (BI.sep_symm (P := S.dis i) (Q := S.vault.denote c))
-      (BI.or_intro_l (P := S.masks.en {i}) (Q := S.dis i ∗ₙ S.vault.denote c))
+      (BI.sep_symm (P := S.dis i) (Q := S.denote c))
+      (BI.or_intro_l (P := S.masks.en {i}) (Q := S.dis i ∗ₙ S.denote c))
   exact Complete.trans hres hmap
 
 private theorem open_table (ok : S.Valid) {E : CoPset} {N : Namespace} (hN : nclose N ⊆ E)
-    {i : Pos} (hi : i ∈ nclose N) (c : Formula U)
-    (t : List (Pos × Formula U)) :
-    (S.vault.authority t ∗ₙ S.vault.handle i c) ∗ₙ
+    {i : Pos} (hi : i ∈ nclose N) (c : K)
+    (t : List (Pos × K)) :
+    (S.authority t ∗ₙ S.handle i c) ∗ₙ
       (rows S t ∗ₙ S.masks.en E) ⊢ₙ
-    (S.vault.authority t ∗ₙ rows S t) ∗ₙ
+    (S.authority t ∗ₙ rows S t) ∗ₙ
       (S.masks.en (E \ nclose N) ∗ₙ
-        (S.vault.denote c ∗ₙ
-          (S.vault.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))))) := by
-  refine use_pure_left (A := S.vault.authority t ∗ₙ S.vault.handle i c)
+        (S.denote c ∗ₙ
+          (S.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))))) := by
+  refine use_pure_left (A := S.authority t ∗ₙ S.handle i c)
     (C := rows S t ∗ₙ S.masks.en E) (ok.lookup t i c) ?_
   intro hmem
   obtain ⟨rest, hperm⟩ := exists_perm_cons_of_mem hmem
   rw [rows_split S hperm]
   -- input: (auth ∗ handle) ∗ ((row ∗ rows rest) ∗ en E)
   -- target: (auth ∗ (row ∗ rows rest)) ∗ (en F ∗ (D ∗ (handle ∗ (dis ∗ en G))))
-  let A : Assertion R := S.vault.authority t
-  let H : Assertion R := S.vault.handle i c
+  let A : Assertion R := S.authority t
+  let H : Assertion R := S.handle i c
   let R0 : Assertion R := row S i c
   let T : Assertion R := rows S rest
   let F : Assertion R := S.masks.en (E \ nclose N)
   let I : Assertion R := S.masks.en {i}
   let G : Assertion R := S.masks.en (nclose N \ {i})
-  let D : Assertion R := S.vault.denote c
+  let D : Assertion R := S.denote c
   let Q : Assertion R := S.dis i
   have hen : S.masks.en E ⊢ₙ F ∗ₙ (I ∗ₙ G) := S.en_split3 hN hi
   have hrow : R0 ∗ₙ I ⊢ₙ (D ∗ₙ Q) ∗ₙ R0 := S.row_open i c
@@ -314,80 +310,80 @@ private theorem open_table (ok : S.Valid) {E : CoPset} {N : Namespace} (hN : ncl
     exact Complete.refl
   exact Complete.trans step1 (Complete.trans step2 (Complete.trans step3 step4))
 
-private abbrev wsatAt (S : Store U R) (t : List (Pos × Formula U)) : Assertion R :=
+private abbrev wsatAt (S : Store K R) (t : List (Pos × K)) : Assertion R :=
   Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
-    (S.vault.authority t ∗ₙ rows S t)
+    (S.authority t ∗ₙ rows S t)
 
-private theorem wsat_eq (S : Store U R) :
-    S.vault.wsat S.masks.en S.dis = someOf (wsatAt S) := rfl
+private theorem wsat_eq (S : Store K R) :
+    S.wsat = someOf (wsatAt S) := rfl
 
 private theorem open_pool (ok : S.Valid) {E : CoPset} {N : Namespace}
-    (hN : nclose N ⊆ E) {i : Pos} (hi : i ∈ nclose N) (c : Formula U) :
-    S.vault.handle i c ∗ₙ S.pool E ⊢ₙ
+    (hN : nclose N ⊆ E) {i : Pos} (hi : i ∈ nclose N) (c : K) :
+    S.handle i c ∗ₙ S.pool E ⊢ₙ
     S.pool (E \ nclose N) ∗ₙ
-      (S.vault.denote c ∗ₙ
-        (S.vault.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i})))) := by
+      (S.denote c ∗ₙ
+        (S.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i})))) := by
   unfold pool
   rw [wsat_eq S]
-  have hEqIn : (S.vault.handle i c ∗ₙ
+  have hEqIn : (S.handle i c ∗ₙ
         (someOf (wsatAt S) ∗ₙ S.masks.en E)) =
-      (someOf (wsatAt S) ∗ₙ (S.vault.handle i c ∗ₙ S.masks.en E)) := by ac_rfl
+      (someOf (wsatAt S) ∗ₙ (S.handle i c ∗ₙ S.masks.en E)) := by ac_rfl
   refine Complete.trans (BI.entails_of_eq hEqIn) ?_
   apply BI.some_left_elim
   intro t
-  have hEqT : (wsatAt S t ∗ₙ (S.vault.handle i c ∗ₙ S.masks.en E)) =
+  have hEqT : (wsatAt S t ∗ₙ (S.handle i c ∗ₙ S.masks.en E)) =
       (Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
-        ((S.vault.authority t ∗ₙ S.vault.handle i c) ∗ₙ
+        ((S.authority t ∗ₙ S.handle i c) ∗ₙ
           (rows S t ∗ₙ S.masks.en E))) := by
     unfold wsatAt
     ac_rfl
   have stepOpen : (Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
-        ((S.vault.authority t ∗ₙ S.vault.handle i c) ∗ₙ
+        ((S.authority t ∗ₙ S.handle i c) ∗ₙ
           (rows S t ∗ₙ S.masks.en E))) ⊢ₙ
       (Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
-        ((S.vault.authority t ∗ₙ rows S t) ∗ₙ
+        ((S.authority t ∗ₙ rows S t) ∗ₙ
           (S.masks.en (E \ nclose N) ∗ₙ
-            (S.vault.denote c ∗ₙ
-              (S.vault.handle i c ∗ₙ
+            (S.denote c ∗ₙ
+              (S.handle i c ∗ₙ
                 (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))))))) :=
     BI.sep_right (S.open_table ok hN hi c t)
   have hwsat : (Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
-        (S.vault.authority t ∗ₙ rows S t)) ⊢ₙ S.vault.wsat S.masks.en S.dis := by
+        (S.authority t ∗ₙ rows S t)) ⊢ₙ S.wsat := by
     rw [wsat_eq S]
     exact BI.some_intro (F := wsatAt S) t
   have stepWsat : (Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
-        ((S.vault.authority t ∗ₙ rows S t) ∗ₙ
+        ((S.authority t ∗ₙ rows S t) ∗ₙ
           (S.masks.en (E \ nclose N) ∗ₙ
-            (S.vault.denote c ∗ₙ
-              (S.vault.handle i c ∗ₙ
+            (S.denote c ∗ₙ
+              (S.handle i c ∗ₙ
                 (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))))))) ⊢ₙ
-      (S.vault.wsat S.masks.en S.dis ∗ₙ
+      (S.wsat ∗ₙ
         (S.masks.en (E \ nclose N) ∗ₙ
-          (S.vault.denote c ∗ₙ
-            (S.vault.handle i c ∗ₙ
+          (S.denote c ∗ₙ
+            (S.handle i c ∗ₙ
               (S.dis i ∗ₙ S.masks.en (nclose N \ {i})))))) := by
     have hEq : (Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
-        ((S.vault.authority t ∗ₙ rows S t) ∗ₙ
+        ((S.authority t ∗ₙ rows S t) ∗ₙ
           (S.masks.en (E \ nclose N) ∗ₙ
-            (S.vault.denote c ∗ₙ
-              (S.vault.handle i c ∗ₙ
+            (S.denote c ∗ₙ
+              (S.handle i c ∗ₙ
                 (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))))))) =
         ((Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
-          (S.vault.authority t ∗ₙ rows S t)) ∗ₙ
+          (S.authority t ∗ₙ rows S t)) ∗ₙ
           (S.masks.en (E \ nclose N) ∗ₙ
-            (S.vault.denote c ∗ₙ
-              (S.vault.handle i c ∗ₙ
+            (S.denote c ∗ₙ
+              (S.handle i c ∗ₙ
                 (S.dis i ∗ₙ S.masks.en (nclose N \ {i})))))) := by ac_rfl
     refine Complete.trans (BI.entails_of_eq hEq) ?_
     exact BI.sep_left hwsat
-  have hEqOut : (S.vault.wsat S.masks.en S.dis ∗ₙ
+  have hEqOut : (S.wsat ∗ₙ
         (S.masks.en (E \ nclose N) ∗ₙ
-          (S.vault.denote c ∗ₙ
-            (S.vault.handle i c ∗ₙ
+          (S.denote c ∗ₙ
+            (S.handle i c ∗ₙ
               (S.dis i ∗ₙ S.masks.en (nclose N \ {i})))))) =
       (S.pool (E \ nclose N) ∗ₙ
-        (S.vault.denote c ∗ₙ
-          (S.vault.handle i c ∗ₙ
+        (S.denote c ∗ₙ
+          (S.handle i c ∗ₙ
             (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))))) := by
     unfold pool
     ac_rfl
@@ -404,31 +400,31 @@ private theorem disable_conflict (ok : S.Valid) (i : Pos) (D : Assertion R) :
     (BI.sep_left_affine (P := S.dis i ∗ₙ S.dis i) (Q := D))
     (ok.disable_once i)
 
-private theorem row_close (ok : S.Valid) (i : Pos) (c : Formula U) :
+private theorem row_close (ok : S.Valid) (i : Pos) (c : K) :
     row S i c ∗ₙ S.dis i ⊢ₙ S.masks.en {i} ∗ₙ S.dis i :=
   BI.or_resolve_left
-    (P := S.masks.en {i}) (Q := S.dis i ∗ₙ S.vault.denote c)
-    (C := S.dis i) (disable_conflict S ok i (S.vault.denote c))
+    (P := S.masks.en {i}) (Q := S.dis i ∗ₙ S.denote c)
+    (C := S.dis i) (disable_conflict S ok i (S.denote c))
 
 private theorem close_table (ok : S.Valid) {E : CoPset} {N : Namespace}
-    (hN : nclose N ⊆ E) {i : Pos} (hi : i ∈ nclose N) (c : Formula U)
-    (t' : List (Pos × Formula U)) :
-    (S.vault.authority t' ∗ₙ S.vault.handle i c) ∗ₙ
-      (S.vault.denote c ∗ₙ
+    (hN : nclose N ⊆ E) {i : Pos} (hi : i ∈ nclose N) (c : K)
+    (t' : List (Pos × K)) :
+    (S.authority t' ∗ₙ S.handle i c) ∗ₙ
+      (S.denote c ∗ₙ
         (S.dis i ∗ₙ (S.masks.en (nclose N \ {i}) ∗ₙ
           (rows S t' ∗ₙ S.masks.en (E \ nclose N))))) ⊢ₙ
-    (S.vault.authority t' ∗ₙ rows S t') ∗ₙ S.masks.en E := by
-  refine use_pure_left (A := S.vault.authority t' ∗ₙ S.vault.handle i c)
-    (C := S.vault.denote c ∗ₙ
+    (S.authority t' ∗ₙ rows S t') ∗ₙ S.masks.en E := by
+  refine use_pure_left (A := S.authority t' ∗ₙ S.handle i c)
+    (C := S.denote c ∗ₙ
       (S.dis i ∗ₙ (S.masks.en (nclose N \ {i}) ∗ₙ
         (rows S t' ∗ₙ S.masks.en (E \ nclose N)))))
     (ok.lookup t' i c) ?_
   intro hmem
   obtain ⟨rest, hperm⟩ := exists_perm_cons_of_mem hmem
   rw [rows_split S hperm]
-  let A : Assertion R := S.vault.authority t'
-  let H : Assertion R := S.vault.handle i c
-  let D : Assertion R := S.vault.denote c
+  let A : Assertion R := S.authority t'
+  let H : Assertion R := S.handle i c
+  let D : Assertion R := S.denote c
   let Q : Assertion R := S.dis i
   let G : Assertion R := S.masks.en (nclose N \ {i})
   let R0 : Assertion R := row S i c
@@ -468,52 +464,52 @@ private theorem close_table (ok : S.Valid) {E : CoPset} {N : Namespace}
   exact BI.entails_of_eq eq3
 
 private theorem close_pool (ok : S.Valid) {E : CoPset} {N : Namespace}
-    (hN : nclose N ⊆ E) {i : Pos} (hi : i ∈ nclose N) (c : Formula U) :
-    (S.vault.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ∗ₙ
-      (S.vault.denote c ∗ₙ S.pool (E \ nclose N)) ⊢ₙ S.pool E := by
+    (hN : nclose N ⊆ E) {i : Pos} (hi : i ∈ nclose N) (c : K) :
+    (S.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ∗ₙ
+      (S.denote c ∗ₙ S.pool (E \ nclose N)) ⊢ₙ S.pool E := by
   unfold pool
   rw [wsat_eq S]
-  have hEqIn : ((S.vault.handle i c ∗ₙ
+  have hEqIn : ((S.handle i c ∗ₙ
         (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ∗ₙ
-      (S.vault.denote c ∗ₙ (someOf (wsatAt S) ∗ₙ S.masks.en (E \ nclose N)))) =
+      (S.denote c ∗ₙ (someOf (wsatAt S) ∗ₙ S.masks.en (E \ nclose N)))) =
       (someOf (wsatAt S) ∗ₙ
-        ((S.vault.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ∗ₙ
-          (S.vault.denote c ∗ₙ S.masks.en (E \ nclose N)))) := by ac_rfl
+        ((S.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ∗ₙ
+          (S.denote c ∗ₙ S.masks.en (E \ nclose N)))) := by ac_rfl
   refine Complete.trans (BI.entails_of_eq hEqIn) ?_
   apply BI.some_left_elim
   intro t'
   have hEqT : (wsatAt S t' ∗ₙ
-        ((S.vault.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ∗ₙ
-          (S.vault.denote c ∗ₙ S.masks.en (E \ nclose N)))) =
+        ((S.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ∗ₙ
+          (S.denote c ∗ₙ S.masks.en (E \ nclose N)))) =
       (Connectives.pure (t'.map Prod.fst).Nodup ∗ₙ
-        ((S.vault.authority t' ∗ₙ S.vault.handle i c) ∗ₙ
-          (S.vault.denote c ∗ₙ
+        ((S.authority t' ∗ₙ S.handle i c) ∗ₙ
+          (S.denote c ∗ₙ
             (S.dis i ∗ₙ (S.masks.en (nclose N \ {i}) ∗ₙ
               (rows S t' ∗ₙ S.masks.en (E \ nclose N))))))) := by
     unfold wsatAt
     ac_rfl
   have stepClose : (Connectives.pure (t'.map Prod.fst).Nodup ∗ₙ
-        ((S.vault.authority t' ∗ₙ S.vault.handle i c) ∗ₙ
-          (S.vault.denote c ∗ₙ
+        ((S.authority t' ∗ₙ S.handle i c) ∗ₙ
+          (S.denote c ∗ₙ
             (S.dis i ∗ₙ (S.masks.en (nclose N \ {i}) ∗ₙ
               (rows S t' ∗ₙ S.masks.en (E \ nclose N))))))) ⊢ₙ
       (Connectives.pure (t'.map Prod.fst).Nodup ∗ₙ
-        ((S.vault.authority t' ∗ₙ rows S t') ∗ₙ S.masks.en E)) :=
+        ((S.authority t' ∗ₙ rows S t') ∗ₙ S.masks.en E)) :=
     BI.sep_right (S.close_table ok hN hi c t')
   have hwsat : (Connectives.pure (t'.map Prod.fst).Nodup ∗ₙ
-        (S.vault.authority t' ∗ₙ rows S t')) ⊢ₙ S.vault.wsat S.masks.en S.dis := by
+        (S.authority t' ∗ₙ rows S t')) ⊢ₙ S.wsat := by
     rw [wsat_eq S]
     exact BI.some_intro (F := wsatAt S) t'
   have stepWsat : (Connectives.pure (t'.map Prod.fst).Nodup ∗ₙ
-        ((S.vault.authority t' ∗ₙ rows S t') ∗ₙ S.masks.en E)) ⊢ₙ
-      (S.vault.wsat S.masks.en S.dis ∗ₙ S.masks.en E) := by
+        ((S.authority t' ∗ₙ rows S t') ∗ₙ S.masks.en E)) ⊢ₙ
+      (S.wsat ∗ₙ S.masks.en E) := by
     have hEq : (Connectives.pure (t'.map Prod.fst).Nodup ∗ₙ
-          ((S.vault.authority t' ∗ₙ rows S t') ∗ₙ S.masks.en E)) =
+          ((S.authority t' ∗ₙ rows S t') ∗ₙ S.masks.en E)) =
         ((Connectives.pure (t'.map Prod.fst).Nodup ∗ₙ
-          (S.vault.authority t' ∗ₙ rows S t')) ∗ₙ S.masks.en E) := by ac_rfl
+          (S.authority t' ∗ₙ rows S t')) ∗ₙ S.masks.en E) := by ac_rfl
     refine Complete.trans (BI.entails_of_eq hEq) ?_
     exact BI.sep_left hwsat
-  have hEqOut : (S.vault.wsat S.masks.en S.dis ∗ₙ S.masks.en E) = S.pool E := by
+  have hEqOut : (S.wsat ∗ₙ S.masks.en E) = S.pool E := by
     unfold pool
     rfl
   exact Complete.trans (BI.entails_of_eq hEqT)
@@ -521,83 +517,70 @@ private theorem close_pool (ok : S.Valid) {E : CoPset} {N : Namespace}
       (Complete.trans stepWsat (BI.entails_of_eq hEqOut)))
 
 private theorem close_wand (ok : S.Valid) {E : CoPset} {N : Namespace}
-    (hN : nclose N ⊆ E) {i : Pos} (hi : i ∈ nclose N) (c : Formula U) :
-    (S.vault.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ⊢ₙ
-      S.vault.denote c -∗ₙ S.shift (E \ nclose N) E emp := by
+    (hN : nclose N ⊆ E) {i : Pos} (hi : i ∈ nclose N) (c : K) :
+    (S.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ⊢ₙ
+      S.denote c -∗ₙ S.shift (E \ nclose N) E emp := by
   rw [shift_eq]
   apply BI.wand_intro
   apply BI.wand_intro
-  have hEq : (((S.vault.handle i c ∗ₙ
+  have hEq : (((S.handle i c ∗ₙ
         (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ∗ₙ
-      S.vault.denote c) ∗ₙ S.pool (E \ nclose N)) =
-      ((S.vault.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ∗ₙ
-        (S.vault.denote c ∗ₙ S.pool (E \ nclose N))) := by ac_rfl
+      S.denote c) ∗ₙ S.pool (E \ nclose N)) =
+      ((S.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ∗ₙ
+        (S.denote c ∗ₙ S.pool (E \ nclose N))) := by ac_rfl
   refine Complete.trans (BI.entails_of_eq hEq) ?_
   refine Complete.trans (S.close_pool ok hN hi c) ?_
   exact Complete.trans BI.sep_emp.mpr (BasicUpdate.intro (P := S.pool E ∗ₙ emp))
 
-private theorem access_code (ok : S.Valid) {E : CoPset} {N : Namespace}
-    (hN : nclose N ⊆ E) (c : Formula U) :
-    S.vault.token N c ⊢ₙ S.shift E (E \ nclose N)
-      (S.vault.denote c ∗ₙ
-        (S.vault.denote c -∗ₙ S.shift (E \ nclose N) E emp)) := by
-  unfold Vault.token
+theorem access (ok : S.Valid) {E : CoPset} {N : Namespace}
+    (hN : nclose N ⊆ E) (c : K) :
+    S.token N c ⊢ₙ S.shift E (E \ nclose N)
+      (S.denote c ∗ₙ
+        (S.denote c -∗ₙ S.shift (E \ nclose N) E emp)) := by
+  unfold token
   apply BI.some_elim
   intro i
-  refine pure_left_elim (P := S.vault.handle i c) ?_
+  refine pure_left_elim (P := S.handle i c) ?_
   intro hi
   rw [shift_eq]
   apply BI.wand_intro
   have hopen := S.open_pool ok hN hi c
   have hclose := S.close_wand ok hN hi c
   have hcombine : S.pool (E \ nclose N) ∗ₙ
-        (S.vault.denote c ∗ₙ
-          (S.vault.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i})))) ⊢ₙ
+        (S.denote c ∗ₙ
+          (S.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i})))) ⊢ₙ
       S.pool (E \ nclose N) ∗ₙ
-        (S.vault.denote c ∗ₙ
-          (S.vault.denote c -∗ₙ S.shift (E \ nclose N) E emp)) :=
+        (S.denote c ∗ₙ
+          (S.denote c -∗ₙ S.shift (E \ nclose N) E emp)) :=
     BI.sep_right (BI.sep_right hclose)
   exact Complete.trans
     (Complete.trans hopen hcombine)
     (BasicUpdate.intro (P := S.pool (E \ nclose N) ∗ₙ
-      (S.vault.denote c ∗ₙ
-        (S.vault.denote c -∗ₙ S.shift (E \ nclose N) E emp))))
-
-/-- Exchange one closed row for its token and the linear close wand. -/
-theorem access (ok : S.Valid) {E : CoPset} {N : Namespace} (h : nclose N ⊆ E)
-    (P : Assertion R) [S.vault.Rep P] :
-    S.vault.inv N P ⊢ₙ S.shift E (E \ nclose N)
-      (P ∗ₙ (P -∗ₙ S.shift (E \ nclose N) E emp)) := by
-  rename_i r
-  cases r with
-  | mk c hc =>
-    change S.vault.token N c ⊢ₙ S.shift E (E \ nclose N)
-      (P ∗ₙ (P -∗ₙ S.shift (E \ nclose N) E emp))
-    rw [← hc]
-    exact S.access_code ok h c
+      (S.denote c ∗ₙ
+        (S.denote c -∗ₙ S.shift (E \ nclose N) E emp))))
 
 private theorem alloc_step {E : CoPset} {N : Namespace} {i : Pos}
-    (c : Formula U) (t : List (Pos × Formula U)) :
+    (c : K) (t : List (Pos × K)) :
     (Connectives.pure (i ∈ nclose N ∧ i ∉ t.map Prod.fst) ∗ₙ
-      (S.vault.authority ((i, c) :: t) ∗ₙ
-        (S.vault.handle i c ∗ₙ S.dis i))) ∗ₙ
+      (S.authority ((i, c) :: t) ∗ₙ
+        (S.handle i c ∗ₙ S.dis i))) ∗ₙ
     (Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
-      (rows S t ∗ₙ (S.vault.denote c ∗ₙ S.masks.en E))) ⊢ₙ
-    (S.vault.wsat S.masks.en S.dis ∗ₙ S.masks.en E) ∗ₙ
+      (rows S t ∗ₙ (S.denote c ∗ₙ S.masks.en E))) ⊢ₙ
+    (S.wsat ∗ₙ S.masks.en E) ∗ₙ
       (someOf fun j : Pos =>
-        Connectives.pure (j ∈ nclose N) ∗ₙ S.vault.handle j c) := by
+        Connectives.pure (j ∈ nclose N) ∗ₙ S.handle j c) := by
   let pnew : Prop := i ∈ nclose N ∧ i ∉ t.map Prod.fst
   let pold : Prop := (t.map Prod.fst).Nodup
   let rest : Assertion R :=
-    S.vault.authority ((i, c) :: t) ∗ₙ
-      (S.vault.handle i c ∗ₙ
+    S.authority ((i, c) :: t) ∗ₙ
+      (S.handle i c ∗ₙ
         (S.dis i ∗ₙ
-          (rows S t ∗ₙ (S.vault.denote c ∗ₙ S.masks.en E))))
+          (rows S t ∗ₙ (S.denote c ∗ₙ S.masks.en E))))
   have hEq0 : ((Connectives.pure (i ∈ nclose N ∧ i ∉ t.map Prod.fst) ∗ₙ
-      (S.vault.authority ((i, c) :: t) ∗ₙ
-        (S.vault.handle i c ∗ₙ S.dis i))) ∗ₙ
+      (S.authority ((i, c) :: t) ∗ₙ
+        (S.handle i c ∗ₙ S.dis i))) ∗ₙ
     (Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
-      (rows S t ∗ₙ (S.vault.denote c ∗ₙ S.masks.en E)))) =
+      (rows S t ∗ₙ (S.denote c ∗ₙ S.masks.en E)))) =
       (Connectives.pure pnew ∗ₙ (Connectives.pure pold ∗ₙ rest)) := by
     dsimp only [pnew, pold, rest]
     ac_rfl
@@ -609,121 +592,108 @@ private theorem alloc_step {E : CoPset} {N : Namespace} {i : Pos}
   have hNodupNew : ((((i, c) :: t).map Prod.fst).Nodup) := by
     change (i :: t.map Prod.fst).Nodup
     exact List.nodup_cons.mpr ⟨hpnew.2, hpold⟩
-  have hTok : S.vault.handle i c ⊢ₙ
+  have hTok : S.handle i c ⊢ₙ
       (someOf fun j : Pos =>
-        Connectives.pure (j ∈ nclose N) ∗ₙ S.vault.handle j c) := by
-    refine Complete.trans (pure_insert hpnew.1 (S.vault.handle i c)) ?_
+        Connectives.pure (j ∈ nclose N) ∗ₙ S.handle j c) := by
+    refine Complete.trans (pure_insert hpnew.1 (S.handle i c)) ?_
     exact BI.some_intro (F := fun j : Pos =>
-      Connectives.pure (j ∈ nclose N) ∗ₙ S.vault.handle j c) i
-  have hRowEnt : S.dis i ∗ₙ S.vault.denote c ⊢ₙ row S i c :=
+      Connectives.pure (j ∈ nclose N) ∗ₙ S.handle j c) i
+  have hRowEnt : S.dis i ∗ₙ S.denote c ⊢ₙ row S i c :=
     BI.or_intro_r (P := S.masks.en {i})
-      (Q := S.dis i ∗ₙ S.vault.denote c)
-  have hRowsTnew : S.dis i ∗ₙ (S.vault.denote c ∗ₙ rows S t) ⊢ₙ
+      (Q := S.dis i ∗ₙ S.denote c)
+  have hRowsTnew : S.dis i ∗ₙ (S.denote c ∗ₙ rows S t) ⊢ₙ
       rows S ((i, c) :: t) := by
-    have hEq : (S.dis i ∗ₙ (S.vault.denote c ∗ₙ rows S t)) =
-        ((S.dis i ∗ₙ S.vault.denote c) ∗ₙ rows S t) := by ac_rfl
+    have hEq : (S.dis i ∗ₙ (S.denote c ∗ₙ rows S t)) =
+        ((S.dis i ∗ₙ S.denote c) ∗ₙ rows S t) := by ac_rfl
     refine Complete.trans (BI.entails_of_eq hEq) ?_
-    change ((S.dis i ∗ₙ S.vault.denote c) ∗ₙ rows S t) ⊢ₙ
+    change ((S.dis i ∗ₙ S.denote c) ∗ₙ rows S t) ⊢ₙ
       row S i c ∗ₙ rows S t
     exact BI.sep_left hRowEnt (R := rows S t)
-  have hWsatAt : S.vault.authority ((i, c) :: t) ∗ₙ
-      (S.dis i ∗ₙ (S.vault.denote c ∗ₙ rows S t)) ⊢ₙ
-      S.vault.wsat S.masks.en S.dis := by
-    have hAr : S.vault.authority ((i, c) :: t) ∗ₙ
-        (S.dis i ∗ₙ (S.vault.denote c ∗ₙ rows S t)) ⊢ₙ
-        S.vault.authority ((i, c) :: t) ∗ₙ rows S ((i, c) :: t) :=
+  have hWsatAt : S.authority ((i, c) :: t) ∗ₙ
+      (S.dis i ∗ₙ (S.denote c ∗ₙ rows S t)) ⊢ₙ
+      S.wsat := by
+    have hAr : S.authority ((i, c) :: t) ∗ₙ
+        (S.dis i ∗ₙ (S.denote c ∗ₙ rows S t)) ⊢ₙ
+        S.authority ((i, c) :: t) ∗ₙ rows S ((i, c) :: t) :=
       BI.sep_right hRowsTnew
     have hPure := pure_insert hNodupNew
-      (S.vault.authority ((i, c) :: t) ∗ₙ rows S ((i, c) :: t))
+      (S.authority ((i, c) :: t) ∗ₙ rows S ((i, c) :: t))
     have hSome : (Connectives.pure (((i, c) :: t).map Prod.fst).Nodup ∗ₙ
-          (S.vault.authority ((i, c) :: t) ∗ₙ rows S ((i, c) :: t))) ⊢ₙ
-        S.vault.wsat S.masks.en S.dis := by
+          (S.authority ((i, c) :: t) ∗ₙ rows S ((i, c) :: t))) ⊢ₙ
+        S.wsat := by
       rw [wsat_eq S]
       exact BI.some_intro (F := wsatAt S) ((i, c) :: t)
     exact Complete.trans hAr (Complete.trans hPure hSome)
   have hEqRest : rest =
-      ((S.vault.authority ((i, c) :: t) ∗ₙ
-          (S.dis i ∗ₙ (S.vault.denote c ∗ₙ rows S t))) ∗ₙ
-        (S.masks.en E ∗ₙ S.vault.handle i c)) := by
+      ((S.authority ((i, c) :: t) ∗ₙ
+          (S.dis i ∗ₙ (S.denote c ∗ₙ rows S t))) ∗ₙ
+        (S.masks.en E ∗ₙ S.handle i c)) := by
     dsimp only [rest]
     ac_rfl
   refine Complete.trans (BI.entails_of_eq hEqRest) ?_
-  have hCombined : ((S.vault.authority ((i, c) :: t) ∗ₙ
-          (S.dis i ∗ₙ (S.vault.denote c ∗ₙ rows S t))) ∗ₙ
-        (S.masks.en E ∗ₙ S.vault.handle i c)) ⊢ₙ
-      (S.vault.wsat S.masks.en S.dis ∗ₙ
+  have hCombined : ((S.authority ((i, c) :: t) ∗ₙ
+          (S.dis i ∗ₙ (S.denote c ∗ₙ rows S t))) ∗ₙ
+        (S.masks.en E ∗ₙ S.handle i c)) ⊢ₙ
+      (S.wsat ∗ₙ
         (S.masks.en E ∗ₙ
           (someOf fun j : Pos =>
-            Connectives.pure (j ∈ nclose N) ∗ₙ S.vault.handle j c))) :=
+            Connectives.pure (j ∈ nclose N) ∗ₙ S.handle j c))) :=
     BI.sep_mono hWsatAt (BI.sep_right hTok)
   refine Complete.trans hCombined ?_
-  have hEqOut : (S.vault.wsat S.masks.en S.dis ∗ₙ
+  have hEqOut : (S.wsat ∗ₙ
         (S.masks.en E ∗ₙ
           (someOf fun j : Pos =>
-            Connectives.pure (j ∈ nclose N) ∗ₙ S.vault.handle j c))) =
-      ((S.vault.wsat S.masks.en S.dis ∗ₙ S.masks.en E) ∗ₙ
+            Connectives.pure (j ∈ nclose N) ∗ₙ S.handle j c))) =
+      ((S.wsat ∗ₙ S.masks.en E) ∗ₙ
         (someOf fun j : Pos =>
-          Connectives.pure (j ∈ nclose N) ∗ₙ S.vault.handle j c)) := by
+          Connectives.pure (j ∈ nclose N) ∗ₙ S.handle j c)) := by
     ac_rfl
   exact BI.entails_of_eq hEqOut
 
 private theorem alloc_code (ok : S.Valid) (E : CoPset) (N : Namespace)
-    (c : Formula U) :
-    S.vault.denote c ⊢ₙ S.shift E E (S.vault.token N c) := by
+    (c : K) :
+    S.denote c ⊢ₙ S.shift E E (S.token N c) := by
   rw [shift_eq]
   apply BI.wand_intro
   unfold pool
   rw [wsat_eq S]
-  have hEqIn : (S.vault.denote c ∗ₙ
+  have hEqIn : (S.denote c ∗ₙ
         ((someOf (wsatAt S)) ∗ₙ S.masks.en E)) =
       (someOf (wsatAt S) ∗ₙ
-        (S.vault.denote c ∗ₙ S.masks.en E)) := by ac_rfl
+        (S.denote c ∗ₙ S.masks.en E)) := by ac_rfl
   refine Complete.trans (BI.entails_of_eq hEqIn) ?_
   apply BI.some_left_elim
   intro t
   let Ctx : Assertion R :=
     Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
-      (rows S t ∗ₙ (S.vault.denote c ∗ₙ S.masks.en E))
+      (rows S t ∗ₙ (S.denote c ∗ₙ S.masks.en E))
   have hEqT : (wsatAt S t ∗ₙ
-        (S.vault.denote c ∗ₙ S.masks.en E)) =
-      (S.vault.authority t ∗ₙ Ctx) := by
+        (S.denote c ∗ₙ S.masks.en E)) =
+      (S.authority t ∗ₙ Ctx) := by
     unfold wsatAt Ctx
     ac_rfl
   refine Complete.trans (BI.entails_of_eq hEqT) ?_
   let Pfun : Pos → Assertion R := fun i =>
     Connectives.pure (i ∈ nclose N ∧ i ∉ t.map Prod.fst) ∗ₙ
-      S.vault.authority ((i, c) :: t) ∗ₙ
-        S.vault.handle i c ∗ₙ S.dis i
-  have hExt : S.vault.authority t ⊢ₙ BasicUpdate.upd (someOf Pfun) :=
+      S.authority ((i, c) :: t) ∗ₙ
+        S.handle i c ∗ₙ S.dis i
+  have hExt : S.authority t ⊢ₙ BasicUpdate.upd (someOf Pfun) :=
     ok.extend t N c
-  have hFramed : S.vault.authority t ∗ₙ Ctx ⊢ₙ
+  have hFramed : S.authority t ∗ₙ Ctx ⊢ₙ
       BasicUpdate.upd (someOf Pfun) ∗ₙ Ctx :=
     BI.sep_left hExt (R := Ctx)
-  have hUpd : S.vault.authority t ∗ₙ Ctx ⊢ₙ
+  have hUpd : S.authority t ∗ₙ Ctx ⊢ₙ
       BasicUpdate.upd ((someOf Pfun) ∗ₙ Ctx) :=
     Complete.trans hFramed (BasicUpdate.frame_right (P := someOf Pfun) (R := Ctx))
-  have hInner : (someOf Pfun) ∗ₙ Ctx ⊢ₙ S.pool E ∗ₙ S.vault.token N c := by
+  have hInner : (someOf Pfun) ∗ₙ Ctx ⊢ₙ S.pool E ∗ₙ S.token N c := by
     apply BI.some_left_elim
     intro i
     exact S.alloc_step (E := E) (N := N) (i := i) c t
   exact Complete.trans hUpd (BasicUpdate.mono hInner)
 
-/-- Allocate with the body in hand and return a persistent handle. -/
-theorem alloc (ok : S.Valid) (E : CoPset) (N : Namespace)
-    (P : Assertion R) [S.vault.Rep P] :
-    P ⊢ₙ S.shift E E (S.vault.inv N P) := by
-  rename_i r
-  cases r with
-  | mk c hc =>
-    conv =>
-      lhs
-      rw [← hc]
-    change S.vault.denote c ⊢ₙ S.shift E E (S.vault.token N c)
-    exact S.alloc_code ok E N c
-
-theorem token_persistent (ok : S.Valid) (N : Namespace) (c : Formula U) :
-    S.vault.token N c ⊢ₙ box (S.vault.token N c) := by
-  unfold Vault.token
+theorem token_persistent (ok : S.Valid) (N : Namespace) (c : K) :
+    S.token N c ⊢ₙ box (S.token N c) := by
+  unfold token
   apply BI.some_elim
   intro i
   apply BI.and_intro
@@ -735,40 +705,34 @@ theorem token_persistent (ok : S.Valid) (N : Namespace) (c : Formula U) :
       exact Complete.trans (Affine.drop (P := Connectives.pure True))
         (Complete.trans Persistence.unit
           (Persistence.mono (BI.pure_intro (p := i ∈ nclose N) hp)))
-    have hHandle : S.vault.handle i c ⊢ₙ
-        Persistence.keep (S.vault.handle i c) :=
+    have hHandle : S.handle i c ⊢ₙ
+        Persistence.keep (S.handle i c) :=
       Complete.trans (ok.handle_copy i c) BI.and_elim_r
     refine Complete.trans
       (Complete.trans (BI.sep_mono hPure hHandle)
         (BI.keep_sep (Connectives.pure (i ∈ nclose N) : Assertion R)
-          (S.vault.handle i c))) ?_
+          (S.handle i c))) ?_
     exact Persistence.mono
       (BI.some_intro (F := fun j =>
-        (Connectives.pure (j ∈ nclose N) : Assertion R) ∗ₙ S.vault.handle j c) i)
-
-theorem share (ok : S.Valid) (E : CoPset) (N : Namespace)
-    (P : Assertion R) [r : S.vault.Rep P] :
-    P ⊢ₙ S.shift E E (box (S.vault.inv N P)) :=
-  Complete.trans (S.alloc ok E N P)
-    (S.indexed.eval_mono (S.token_persistent ok N r.code))
+        (Connectives.pure (j ∈ nclose N) : Assertion R) ∗ₙ S.handle j c) i)
 
 /-- Install a body whose representation has already been chosen. -/
-theorem install (ok : S.Valid) (E : CoPset) (N : Namespace) (c : Formula U) :
-    S.vault.denote c ⊢ₙ S.shift E E (box (S.vault.token N c)) := by
-  letI : S.vault.Rep (S.vault.denote c) := ⟨c,rfl⟩
-  exact S.share ok E N (S.vault.denote c)
+theorem install (ok : S.Valid) (E : CoPset) (N : Namespace) (c : K) :
+    S.denote c ⊢ₙ S.shift E E (box (S.token N c)) :=
+  Complete.trans (S.alloc_code ok E N c)
+    (S.indexed.eval_mono (S.token_persistent ok N c))
 
 end Store
 
-variable [RA U]
+variable {U : Type} [RA U]
 
 /-- Split the explicit initial element into the empty table, the full mask
 and the initial user component. -/
-theorem start_pool {u : U} (hu : RA.valid u) :
-    (((store U).pool ⊤ ∗ₙ (vault U).own u)).holds
+theorem start_pool (read : K → Assertion (Res U K)) {u : U} (hu : RA.valid u) :
+    (((store read).pool ⊤ ∗ₙ Assertion.own { (empty : Res U K) with user := u })).holds
       ⟨start u, start_valid hu⟩ := by
-  let unitG : Good (Res U) := ⟨empty, RA.unit_ok⟩
-  have hauth : Valid (authorityRes (U := U) []) := by
+  let unitG : Good (Res U K) := ⟨empty, RA.unit_ok⟩
+  have hauth : Valid (authorityRes (C := K) (U := U) []) := by
     apply authority_valid_of_agrees
     constructor
     · refine ⟨[], ?_⟩
@@ -776,44 +740,43 @@ theorem start_pool {u : U} (hu : RA.valid u) :
       simp at hx
     · intro k x y hx
       simp at hx
-  let authG : Good (Res U) := ⟨authorityRes (U := U) [], hauth⟩
-  let maskG : Good (Res U) := ⟨maskRes U ⊤, mask_valid ⊤⟩
-  let userRes : Res U := { empty with user := u }
+  let authG : Good (Res U K) := ⟨authorityRes (C := K) (U := U) [], hauth⟩
+  let maskG : Good (Res U K) := ⟨maskRes (C := K) U ⊤, mask_valid ⊤⟩
+  let userRes : Res U K := { (empty : Res U K) with user := u }
   have huser : Valid userRes := by
     simp only [Valid, userRes, empty]
-    refine ⟨hu, agrees_empty, agrees_empty, ?_, ?_, ?_, ?_⟩
+    refine ⟨hu, agrees_empty, ?_, ?_, ?_, ?_⟩
     · intro i; simp
     · intro i; simp
     · refine ⟨[], ?_⟩
       intro i hi
       simp at hi
     · trivial
-  let userG : Good (Res U) := ⟨userRes, huser⟩
-  let F : List (Pos × Formula U) → Assertion (Res U) := fun t =>
+  let userG : Good (Res U K) := ⟨userRes, huser⟩
+  let F : List (Pos × K) → Assertion (Res U K) := fun t =>
     Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
-      ((vault U).authority t ∗ₙ
+      ((store read).authority t ∗ₙ
         t.foldr (fun row acc =>
           (((masks U).en {row.1} ∨ₙ
-            ((store U).dis row.1 ∗ₙ (vault U).denote row.2)) ∗ₙ acc)) emp)
-  have hmem : Assertion.own (authorityRes (U := U) []) ⊢ₙ F [] := by
+            ((store read).dis row.1 ∗ₙ (store read).denote row.2)) ∗ₙ acc)) emp)
+  have hmem : Assertion.own (authorityRes (C := K) (U := U) []) ⊢ₙ F [] := by
     refine Complete.trans BI.emp_sep.mpr ?_
     refine BI.sep_mono ?_ ?_
     · exact BI.pure_intro List.nodup_nil
     · exact BI.sep_emp.mpr
-  have hwsat_ent : Assertion.own (authorityRes (U := U) []) ⊢ₙ
-      (vault U).wsat (masks U).en (store U).dis := by
-    change Assertion.own (authorityRes (U := U) []) ⊢ₙ someOf F
+  have hwsat_ent : Assertion.own (authorityRes (C := K) (U := U) []) ⊢ₙ
+      (store read).wsat := by
+    change Assertion.own (authorityRes (C := K) (U := U) []) ⊢ₙ someOf F
     exact Complete.trans hmem (BI.some_intro (F := F) [])
-  have hwsat : ((vault U).wsat (masks U).en (store U).dis).holds authG :=
-    hwsat_ent authG (extends_refl (authorityRes (U := U) []))
-  let poolRes : Res U := join (authorityRes (U := U) []) (maskRes U ⊤)
+  have hwsat : ((store read).wsat).holds authG :=
+    hwsat_ent authG (extends_refl (authorityRes (C := K) (U := U) []))
+  let poolRes : Res U K := join (authorityRes (C := K) (U := U) []) (maskRes (C := K) U ⊤)
   have hpoolRes : Valid poolRes := by
     have htop : (⊤ : CoPset) = CoPset.full := rfl
     simp only [Valid, poolRes, join, maskRes, empty, Exclusive.merge]
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [RA.unit_r]; exact RA.unit_ok
-    · simpa using (agrees_empty (K := Pos) (X := Formula U))
-    · simpa using (agrees_empty (K := Nat) (X := Nat → Formula U))
+    · simpa using (agrees_empty (K := Pos) (X := K))
     · intro i
       have hb : CoPsetRaw.ElemOf i (⊤ : CoPset).tree = true := by
         rw [htop]
@@ -834,12 +797,12 @@ theorem start_pool {u : U} (hu : RA.valid u) :
           simp at hx
       · intro i c h
         rcases h with h | h <;> exact h.elim
-  let poolG : Good (Res U) := ⟨poolRes, hpoolRes⟩
-  have hpool : ((store U).pool ⊤).holds poolG := by
-    change (((vault U).wsat (masks U).en (store U).dis) ∗ₙ (masks U).en ⊤).holds poolG
+  let poolG : Good (Res U K) := ⟨poolRes, hpoolRes⟩
+  have hpool : ((store read).pool ⊤).holds poolG := by
+    change (((store read).wsat) ∗ₙ (masks U).en ⊤).holds poolG
     refine ⟨authG, maskG, extends_refl poolRes, hwsat, ?_⟩
-    exact extends_refl (maskRes U ⊤)
-  have hown : ((vault U).own u).holds userG :=
+    exact extends_refl (maskRes (C := K) U ⊤)
+  have hown : (Assertion.own { (empty : Res U K) with user := u }).holds userG :=
     extends_refl userRes
   refine ⟨poolG, userG, ?_, hpool, hown⟩
   have hTop : (⊤ : CoPset) = CoPset.full := rfl
@@ -856,9 +819,6 @@ theorem start_pool {u : U} (hu : RA.valid u) :
       apply propext
       simp
     · funext j c
-      simp only [poolRes, userRes, join, maskRes, empty, start]
-      simp
-    · funext m d
       simp only [poolRes, userRes, join, maskRes, empty, start]
       simp
     · funext i

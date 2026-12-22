@@ -1,4 +1,4 @@
-import Noel.Vault.Resource
+import Noel.Core.BI
 
 /-! A finite heterogeneous product of named resources. A bank records
 presence independently of its payload, including the unit. -/
@@ -216,30 +216,6 @@ theorem join_at {i : Nat} {x : M} {f : Bank M} (hf : valid f) :
       · simpa [join,single,he,merge] using hv k
 
 end Bank
-
-/-- Injection of user resources leaves every Vault component untouched. -/
-def userPart (X : Type) [RA X] : SubG X (Vault.Res X) where
-  put x := { Vault.empty with user := x }
-  get := Vault.Res.user
-  get_put _ := rfl
-  put_unit := rfl
-  put_op x y := by
-    change _ = Vault.join _ _
-    apply Vault.Res.ext <;> simp [Vault.join,Vault.empty,Vault.Exclusive.merge]
-  put_core _ := rfl
-  get_valid _ h := h.1
-  frame x f := by
-    have eq : Vault.join { Vault.empty with user := x } f = { f with user := op x f.user } := by
-      apply Vault.Res.ext <;> simp [Vault.join,Vault.empty,Vault.Exclusive.merge]
-    change Vault.Valid (Vault.join _ _) ↔ Vault.Valid f ∧ _
-    rw [eq]
-    exact ⟨fun h => ⟨⟨valid_left (by rw [comm]; exact h.1), h.2⟩,h.1⟩,
-      fun h => ⟨h.2,h.1.2⟩⟩
-
-/-- The role distinguishes independent uses of the same algebra.
-Routes are supplied when linking. No left-biased membership search. -/
-class InG (U Role M : Type) [RA U] [RA M] where
-  route : SubG (Bank M) U
 
 structure Name (Role : Type) where
   index : Nat

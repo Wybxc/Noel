@@ -1,3 +1,4 @@
+import Noel.Core.BI
 import Noel.Carol.Bridge
 
 /-! The proof-mode adapter works for every native model with persistence.

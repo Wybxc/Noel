@@ -1,0 +1,71 @@
+import Noel.Carol.Bridge
+import Noel.Vault.Invariant
+import Noel.Ghost.Agreement
+
+/-! Storage inference for the heads that IPM elaborates. These instances
+are views of the same native proofs, scoped to Carol. Abstract program
+clients can use Carol without importing any storage implementation. -/
+namespace Noel.Carol
+open Iris.Std
+variable {s : Ghost.Signature}
+
+scoped instance storedPure (p : Prop) : Storable (s := s) iprop(⌜p⌝) := Vault.storePure p
+scoped instance storedEmp : Storable (s := s) iprop(emp) := Vault.storeEmp
+scoped instance storedAnd {P Q : iProp s} [Storable P] [Storable Q] :
+    Storable iprop(P ∧ Q) := Vault.storeAnd (P := P) (Q := Q)
+scoped instance storedOr {P Q : iProp s} [Storable P] [Storable Q] :
+    Storable iprop(P ∨ Q) := Vault.storeOr (P := P) (Q := Q)
+scoped instance storedSep {P Q : iProp s} [Storable P] [Storable Q] :
+    Storable iprop(P ∗ Q) := Vault.storeSep (P := P) (Q := Q)
+scoped instance storedWand {P Q : iProp s} [Storable P] [Storable Q] :
+    Storable iprop(P -∗ Q) := Vault.storeWand (P := P) (Q := Q)
+scoped instance storedBox {P : iProp s} [Storable P] :
+    Storable iprop(□ P) := Vault.storeBox (P := P)
+scoped instance storedAll {P : Nat → iProp s} [∀ n, Storable (P n)] :
+    Storable iprop(∀ n, P n) := Vault.storeAll (P := P)
+scoped instance storedExists {P : Nat → iProp s} [∀ n, Storable (P n)] :
+    Storable iprop(∃ n, P n) := Vault.storeEx (P := P)
+
+scoped instance storedFromBox (P : iProp s) :
+    Storable iprop(□ P) iprop(□ P) := Vault.fromBox P
+scoped instance storedFromSep {P Q H K : iProp s} [Storable P H] [Storable Q K] :
+    Storable iprop(P ∗ Q) iprop(H ∗ K) := Vault.fromSep (P := P) (Q := Q) (H := H) (K := K)
+scoped instance storedFromLeft {P Q : iProp s} [Storable P P] [Storable Q] :
+    Storable iprop(P ∨ Q) P := Vault.fromLeft (P := P) (Q := Q)
+
+scoped instance persistentInv (N : Namespace) (P : iProp s) :
+    Iris.BI.Persistent (inv N P) :=
+  ⟨Complete.trans (inv_persist N P) BI.and_elim_r⟩
+
+open Ghost
+scoped instance persistentSaved {R I : Type} [InG s R (Saved I)]
+    (γ : Name R) (P : I → iProp s) : Iris.BI.Persistent (savedPred γ P) :=
+  ⟨Complete.trans (savedPred_persist γ P) BI.and_elim_r⟩
+
+open Iris.ProofMode Iris.BI
+
+scoped instance combineUpdates : Iris.BIUpdateFUpdate (iProp s) :=
+  ⟨basic_to_shift⟩
+
+scoped instance takeBasic {A : Type} [Noel.BI A] [Persistence A] [BasicUpdate A]
+    (φ : Prop) (p : Bool) io (p' : Bool) (P P' Q Q' : A)
+    [h : ElimModal φ p io p' iprop(|==> P) P' Q Q'] :
+    ElimModal φ p io p' (BasicUpdate.upd P) P' Q Q' := h
+
+scoped instance invNamespace (N : Namespace) (P : iProp s) : IntoInv (inv N P) N := {}
+
+set_option synthInstance.checkSynthOrder false in
+scoped instance accessInv (N : Namespace) (P : iProp s) (E : CoPset) :
+    IntoAcc (X := Unit) (inv N P) (nclose N ⊆ E) iprop(True)
+      (Iris.fupd E (E \ nclose N)) (Iris.fupd (E \ nclose N) E)
+      (fun _ => P) (fun _ => P) (fun _ => none) where
+  into_acc := by
+    intro sub
+    dsimp only [accessor, Option.getD]
+    iintro H _
+    imod (inv_open sub P) $$ H with ⟨HP,Hclose⟩
+    imodintro
+    iexists ()
+    iframe
+
+end Noel.Carol

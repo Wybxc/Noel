@@ -10,13 +10,13 @@ open scoped Carol.Local Noel.Logic
 def race (f n : Nat) : Expr :=
   .seq (.fork (call f (.worker n))) fun _ => call f (.worker n)
 
-abbrev task (g : Name Job) : D := .base (Bank.single g.index (Memory.fragment 1))
+abbrev task (g : Name Job) : PropS := own g (Memory.fragment 1)
 
 /-- The named task is exclusive. Two nonzero outcomes at this key would
 each return that same task, contradicting the bank's resource law. -/
 theorem atMostOne (ρ : Code) (g : Name Job) (k : Name Key)
     (Φ Ψ : Nat → PropS) (r s : Nat) :
-    □ Vault.Named.names backend k (backend.meaning (task g)) ∗
+    □ saved k (task g) ∗
       outcome (slot ρ) k Φ r ∗ outcome (slot ρ) k Ψ s ⊢ ⌜r = 0 ∨ s = 0⌝ := by
   iintro ⟨#Hname,Hr,Hs⟩
   cases r with
@@ -25,23 +25,21 @@ theorem atMostOne (ρ : Code) (g : Name Job) (k : Name Key)
     cases s with
     | zero => ipureintro; exact Or.inr rfl
     | succ s =>
-      icases winner (slot ρ) k (backend.meaning (task g)) Φ r $$ [$Hname $Hr] with ⟨_,Ha⟩
-      icases winner (slot ρ) k (backend.meaning (task g)) Ψ s $$ [$Hname $Hs] with ⟨_,Hb⟩
-      have exclusive : backend.meaning (task g) ∗ backend.meaning (task g) ⊢ ⌜False⌝ :=
+      icases winner (slot ρ) k (task g) Φ r $$ [$Hname $Hr] with ⟨_,Ha⟩
+      icases winner (slot ρ) k (task g) Ψ s $$ [$Hname $Hs] with ⟨_,Hb⟩
+      have exclusive : task g ∗ task g ⊢ ⌜False⌝ :=
         Memory.exclusive g 1 1
       ihave %bad := exclusive $$ [$Ha $Hb]
       exact bad.elim
 
 theorem freshJob :
-    (emp : PropS) ⊢ |={⊤}=> ∃ g : Name Job, backend.meaning (task g) := by
+    (emp : PropS) ⊢ |={⊤}=> ∃ g : Name Job, task g := by
   have valid : RA.valid (Memory.fragment 1) := ⟨1,Or.inl rfl,Or.inr rfl⟩
-  refine Complete.trans (own_alloc User Job _ valid 0)
-    (Complete.trans (BasicUpdate.mono (Noel.BI.some_elim fun g => ?_)) basic_to_shift)
-  exact Complete.trans Noel.BI.and_elim_r (Noel.BI.some_intro (F := fun i => backend.meaning (task i)) g)
+  exact Complete.trans (own_alloc resources Job _ valid) basic_to_shift
 
 theorem freshName (g : Name Job) :
-    (emp : PropS) ⊢ |={⊤}=> ∃ k : Name Key, announce k (task g) :=
-  Complete.trans (publish User Key (task g)) basic_to_shift
+    (emp : PropS) ⊢ |={⊤}=> ∃ k : Name Key, saved k (task g) :=
+  Complete.trans (saved_alloc Key (task g)) basic_to_shift
 
 theorem child (f n : Nat) (k : Name Key) (P : PropS) :
     letI : Program := ⟨table f⟩
@@ -78,7 +76,7 @@ theorem run (f n : Nat) :
   imod (Store.install k f (task g)) $$ [Hw Hk Hd] with ⟨#Hs,#Hk⟩
   · iframe
   imodintro
-  wp_apply (parallel f n k (backend.meaning (task g))) using [] as r H
+  wp_apply (parallel f n k (task g)) using [] as r H
   cases r with
   | zero =>
     ipureintro

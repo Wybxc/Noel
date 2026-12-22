@@ -1,6 +1,5 @@
 import Tests.Modularity.Uniform
 import Noel.Ghost.Transport
-import Noel.Vault.Signature
 
 /-! Distinguish changing free variables, extending a resource algebra,
 selecting an emitter and changing recursive assumptions. -/
@@ -87,11 +86,11 @@ open Uniformity Cell Vault
 /-- The forward rule for completed WPs cannot be used in the argument
 of a wand. Such a rule would export an unchecked recursive assumption. -/
 theorem noNegative :
-    letI := (store Memory).updates
-    let w := model emptyCode
+    letI := (Vault.model Memory).updates
+    let w := Cell.model emptyCode
     ¬ (∀ (σ : Stage w) (R : PropM),
       (wp w ⊤ (.ret 0) absurdPost -∗ₙ R) ⊢ₙ σ.run ⊤ (.ret 0) absurdPost -∗ₙ R) := by
-  letI := (store Memory).updates
+  letI := (Vault.model Memory).updates
   intro w h
   apply noExport
   intro σ

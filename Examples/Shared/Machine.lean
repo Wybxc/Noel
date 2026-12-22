@@ -1,7 +1,7 @@
 import Examples.Shared.Memory
 import Noel.Program.Invariant
-import Noel.Vault.Storage
 import Noel.Carol.Recursion
+import Noel.Carol.Storage
 
 /-! A machine requests one named physical word. The library using it
 chooses all other components independently. -/
@@ -14,34 +14,25 @@ inductive Word
 
 /-- The only resource requirement of the state interpretation. -/
 class Model where
-  carrier : Type
-  [algebra : RA carrier]
-  [word : InG carrier Word Memory]
+  layout : Signature
+  [word : InG layout Word Memory]
 
-attribute [reducible] Model.carrier
-attribute [instance_reducible] Model.algebra Model.word
-attribute [scoped instance] Model.algebra Model.word
+attribute [reducible] Model.layout
+attribute [instance_reducible] Model.word
+attribute [scoped instance] Model.word
 
-/-- A language using just the word can link with this minimal model. -/
-abbrev singleWord : Model where
-  carrier := Bank Memory
-  word := ⟨SubG.refl _⟩
+abbrev singleWord : Model := { layout := bank Word Memory }
 
 variable [m : Model]
-abbrev User := m.carrier
-abbrev PropS := Assertion (Vault.Res User)
-abbrev S := Vault.store User
-abbrev V := S.vault
-
-/-- This machine always uses the concrete store for its selected user algebra. -/
-scoped instance updates {U : Type} [RA U] : MaskedUpdate (Assertion (Vault.Res U)) :=
-  (Vault.store U).updates
+abbrev resources := m.layout
+abbrev User := resources.User
+abbrev PropS := iProp resources
+abbrev S := Vault.model resources
 
 def wordName : Name Word := ⟨0⟩
 abbrev authority (n : Nat) : User := component wordName (Memory.owner n)
 abbrev wordView (n : Nat) : User := component wordName (Memory.fragment n)
 abbrev pt (n : Nat) : PropS := own wordName (Memory.fragment n)
-abbrev ptCode (n : Nat) : Vault.Formula User := .own (wordView n)
 
 def world (ρ : Code) : World (lang ρ) PropS where
   state n := own wordName (Memory.owner n)
@@ -73,10 +64,6 @@ omit m in
 theorem casAtomic (old new : Nat) : (lang ρ).Atomic (.cas old new) where
   nonvalue := rfl
   returns := by intro _ _ _ _ h; cases h; exact ⟨_,rfl⟩
-
-theorem basic_to_shift {E : CoPset} {P : PropS} :
-    BasicUpdate.upd P ⊢ₙ S.shift E E P :=
-  Fiber.Update.basic_world S.pool (fun _ : Unit => E) (fun _ => P) ()
 
 theorem upd_sep {P Q : PropS} :
     BasicUpdate.upd P ∗ₙ BasicUpdate.upd Q ⊢ₙ BasicUpdate.upd (P ∗ₙ Q) := by
@@ -192,13 +179,6 @@ theorem cas (s old new : Nat) :
       (fun r => Connectives.pure (r = s) ∗ₙ pt (if s = old then new else s)) :=
   primitive .cas (by intro _ _ _ h; cases h; exact ⟨rfl,rfl,rfl⟩)
 
-/-- Open exactly one registered row for one atomic machine instruction. -/
-theorem openAtomic (N : Namespace) (c : Vault.Formula User) {e : Expr}
-    (a : (lang ρ).Atomic e) (R : PropS) (Q : Nat → PropS)
-    (body : V.denote c ∗ₙ R ⊢ₙ wp (world ρ) (⊤ \ nclose N) e (fun v => V.denote c ∗ₙ Q v)) :
-    V.token N c ∗ₙ R ⊢ₙ wp (world ρ) ⊤ e Q :=
-  S.atomic (world ρ) (Vault.store_valid User) CoPset.subseteq_top c a R Q body
-
 theorem spawn (child : Expr) :
     wp (world ρ) ⊤ child (fun _ => Connectives.emp) ⊢ₙ
       wp (world ρ) ⊤ (.fork child) (fun v => Connectives.pure (v = 0)) :=
@@ -207,18 +187,18 @@ theorem spawn (child : Expr) :
 
 /-- A composed user resource can be split between the state and the caller. -/
 theorem splitOwn (a b : User) :
-    V.own (RA.op a b) ⊢ₙ V.own a ∗ₙ V.own b :=
-  BI.entails_of_eq (ownUser_op a b).symm
+    Vault.userOwn (s := resources) (RA.op a b) ⊢ₙ Vault.userOwn (s := resources) a ∗ₙ Vault.userOwn (s := resources) b :=
+  BI.entails_of_eq (ownUser_op (s := resources) a b).symm
 
 /-- Close an execution with its actual starting cell and ghost resources. -/
 theorem safe (u : User) {e : Expr} {s : Nat} {φ : Nat → Prop}
     (ok : RA.valid (RA.op (authority s) u))
-    (spec : V.own u ⊢ₙ wp (world ρ) ⊤ e (fun v => Connectives.pure (φ v))) :
+    (spec : Vault.userOwn (s := resources) u ⊢ₙ wp (world ρ) ⊤ e (fun v => Connectives.pure (φ v))) :
     (lang ρ).Safe e s φ := by
   apply adequacy S (world ρ)
   refine ⟨⟨_,Vault.start_valid ok⟩, ?_⟩
   exact BI.sep_right (Complete.trans (splitOwn (authority s) u) (BI.sep_right spec))
-    _ (Vault.start_pool ok)
+    _ (Vault.start_pool (Vault.denote (s := resources)) ok)
 
 theorem initWord (s : Nat) : RA.valid (RA.op (authority s) (wordView s)) := by
   unfold authority wordView

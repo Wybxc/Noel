@@ -25,10 +25,10 @@ theorem replaceFull (n m : Nat) : Changes (both n) (both m) := by
   rw [hf,unit_r]
   exact full_valid m
 
-variable {U Role : Type} [RA U] [InG U Role Memory] (γ : Name Role)
+variable {s : Signature} {Role : Type} [InG s Role Memory] (γ : Name Role)
 
 theorem agree (i j : Nat) :
-    own (U := U) γ (owner i) ∗ₙ own γ (fragment j) ⊢ₙ Connectives.pure (i = j) := by
+    own (s := s) γ (owner i) ∗ₙ own γ (fragment j) ⊢ₙ Connectives.pure (i = j) := by
   rw [own_op]
   refine Complete.trans (own_valid _ _) (BI.pure_spec.mpr (fun h _ => ?_))
   change valid (⟨.one i,.one j⟩ : Memory) at h
@@ -39,13 +39,13 @@ theorem agree (i j : Nat) :
   exact BI.pure_intro (ha.trans hv.symm)
 
 theorem replace (i j : Nat) :
-    own (U := U) γ (owner i) ∗ₙ own γ (fragment i) ⊢ₙ
+    own (s := s) γ (owner i) ∗ₙ own γ (fragment i) ⊢ₙ
       upd (own γ (owner j) ∗ₙ own γ (fragment j)) := by
   rw [own_op,own_op]
   exact own_update γ (replaceFull i j)
 
 theorem exclusive (i j : Nat) :
-    own (U := U) γ (fragment i) ∗ₙ own γ (fragment j) ⊢ₙ Connectives.pure False := by
+    own (s := s) γ (fragment i) ∗ₙ own γ (fragment j) ⊢ₙ Connectives.pure False := by
   rw [own_op]
   refine Complete.trans (own_valid _ _) (BI.pure_spec.mpr (fun h _ => ?_))
   obtain ⟨_,_,no⟩ := h

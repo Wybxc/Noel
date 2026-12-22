@@ -13,24 +13,22 @@ inductive CountRole
 
 abbrev view := Memory.fragment
 
-theorem increment {U : Type} [RA U] [InG U CountRole Memory] (γ : Name CountRole) (i : Nat) :
-    own (U := U) γ (Memory.owner i) ∗ₙ own γ (view i) ⊢ₙ
+theorem increment {s : Signature} [InG s CountRole Memory] (γ : Name CountRole) (i : Nat) :
+    own (s := s) γ (Memory.owner i) ∗ₙ own γ (view i) ⊢ₙ
       upd (own γ (Memory.owner (i+1)) ∗ₙ own γ (view (i+1))) :=
   Memory.replace γ i (i+1)
 
-theorem exclusive {U : Type} [RA U] [InG U TicketRole Memory] (γ : Name TicketRole) :
-    own (U := U) γ (view 1) ∗ₙ own γ (view 1) ⊢ₙ Connectives.pure False :=
+theorem exclusive {s : Signature} [InG s TicketRole Memory] (γ : Name TicketRole) :
+    own (s := s) γ (view 1) ∗ₙ own γ (view 1) ⊢ₙ Connectives.pure False :=
   Memory.exclusive γ 1 1
 
-abbrev Base := Bank Memory ⊗ᵍ Bank Memory
-scoped instance : InG Base TicketRole Memory := ⟨SubG.left _ _⟩
-scoped instance : InG Base CountRole Memory := ⟨SubG.right _ _⟩
+abbrev Base := bank TicketRole Memory ⊕ᵍ bank CountRole Memory
 
 theorem sameIndex (k : Nat) :
-    valid (op ((InG.route (U := Base) (Role := TicketRole) (M := Memory)).put (Bank.single k (view 1)))
-              ((InG.route (U := Base) (Role := CountRole) (M := Memory)).put (Bank.single k (view 1)))) := by
+    valid (op (component (s := Base) (⟨k⟩ : Name TicketRole) (view 1))
+              (component (s := Base) (⟨k⟩ : Name CountRole) (view 1))) := by
   change valid (op (Bank.single k (view 1)) unit) ∧ valid (op unit (Bank.single k (view 1)))
-  rw [unit_r,unit_left,Bank.single_valid]
+  erw [unit_r,unit_left,Bank.single_valid]
   exact ⟨⟨1,Or.inl rfl,Or.inr rfl⟩,⟨1,Or.inl rfl,Or.inr rfl⟩⟩
 
 inductive Uninstalled

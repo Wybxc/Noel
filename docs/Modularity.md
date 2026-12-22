@@ -5,7 +5,7 @@ The design separates **what may enter a shared row** from **when a recursive spe
 | Boundary | Provider writes | Client receives |
 |---|---|---|
 | [Map](#recursive-callbacks-through-a-separate-map-library) | One theorem uniform in `σ` for both callback and result | A normal WP at `closed`, or a theorem usable inside a recursive proof |
-| [Lock](#a-spin-lock-with-an-abstract-payload) | `Storable P` at creation and a fixed code on the handle | The same assertion `P` on every successful acquire |
+| [Lock](#a-spin-lock-with-an-abstract-payload) | `Storable P P` at creation and a fixed code on the handle | The same assertion `P` on every successful acquire |
 | [Recursive pointer](#a-recursive-pointer-stored-in-a-reference) | A finite descriptor and a guarded realization theorem | The loaded callback specification |
 | [CAS](#two-workers-and-a-retrying-counter) | Read and attempt contracts for a linear resource | A retrying increment and a fork rule with an explicit child obligation |
 
@@ -49,24 +49,30 @@ The stage definitions, callback packaging and abstract body of `copy` are checke
 
 ## A spin lock with an abstract payload
 
-The [lock](../Examples/Shared/SpinLock.lean) is parameterized by a semantic assertion `P`. It needs a shared word and a bank for `Ticket`. The following client also asks for a bank for its `Payload`. Its free branch owns the physical word at zero, one exclusive ticket and the stored payload. Its held branch owns the word at one. The successful CAS hands the caller the ticket and `P`. A failed CAS leaves both with the current holder and retries by an actual call step. Release requires the ticket even for `P = emp`.
+The [lock](../Examples/Shared/SpinLock.lean) works for an arbitrary semantic assertion `P`. Its library asks for one bank for the physical word and another for the ticket. Here is the entire shared state.
+
+```lean
+abbrev free (P : PropS) : PropS := pt 0 ∗ locked ∗ P
+abbrev body (P : PropS) : PropS := free P ∨ pt 1
+abbrev isLock (P : PropS) : PropS := inv ns (body P)
+```
 
 There are three distinct obligations.
 
 | Operation | Caller provides | Caller receives |
 |---|---|---|
-| `make P` | Free word, ticket, `P` and inferred `V.Storable P` | A persistent `isLock P` after allocation |
+| `make P` | Free word, ticket, `P` and inferred `Storable P P` | A persistent `isLock P` after allocation |
 | `acquire P code` | `isLock P` and the linked entry equation | Ticket and `P` on return |
 | `release P` | `isLock P`, ticket and `P` | `emp` on return |
 
-[Vault.Storage](../Noel/Vault/Storage.lean) makes the choice once. `V.Storable P` supplies a logical packing entailment from `P` to `∃ c, V.codec P c ∗ V.denote c`. The codec is a boxed pair of linear implications in opposite directions. The invariant contains the denotation. The handle keeps the codec paired with the token for that very code, under the same existential. Reopening never asks typeclass search to choose a code again. This also supports two independent allocations at equivalent assertions with different codes.
+The [allocation rule](../Noel/Vault/Invariant.lean) uses `inv_alloc_from`. In the free state the initializer has `P`. It can remember reusable information supplied by `P` when choosing the stored representation. The held state `pt 1` has an exact interpretation even before it is established. Both branches can be restored on future visits.
 
 A represented assertion supplies its usual code. For a boxed specification we choose truth, keeping the reusable fact in the converter. Separating conjunction combines these choices. This distinction matters for the [client](../Examples/Lock.lean).
 
 ```lean
 inductive Payload
 def payloadName : Name Payload := ⟨0⟩
-variable [InG User Payload Memory]
+variable [InG resources Payload Memory]
 
 abbrev dataWord : PropS := own payloadName (Memory.fragment 1)
 abbrev payload [c : Local.Logic] (P : Local.Assertion) (f : Local.Expr) : Local.Assertion :=
@@ -77,7 +83,7 @@ The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spe
 
 [Regression tests](../Tests/Storage.lean) require automatic packing of ownership paired with a boxed WP. They reject synthesis for an unknown assertion and a bare WP, and reject a release that omits the ticket. A library can expose a lock over any semantic `P`. Constructing one requires packing evidence. Noel supplies no blanket instance for arbitrary linear higher-order state.
 
-[Atomic access](../Noel/Program/Invariant.lean) consumes a closing capability in the same physical step. The [machine](../Examples/Shared/Machine.lean) instantiates this interface with load, store and CAS. Packing, both internal resource transfers, the retry loop and the client API are [checked](ProofStatus.md).
+[Atomic access](../Noel/Program/Invariant.lean) takes a semantic body and consumes the closing capability in the same physical step. Both `takeStep` and `putStep` work directly with `body P`. Neither proof manipulates the underlying representation.
 
 ### Passing a local callback through storage
 
@@ -113,11 +119,11 @@ The choice of code has a lifetime. A codec must accept **every** future value sa
 
 [Landin's knot](../Examples/Landin.lean) starts with an arbitrary cell value `s`. The program stores the address `f`, loads it and calls the loaded address on `n`. The body at zero returns zero. The body at `n + 1` loads the cell again and calls the result on `next n`. The function has no direct call to `f`.
 
-The reference is private after the initial store. Its invariant encodes `∃ g, pt g ∗ ⌜g = f⌝`. A descriptor for a returned `g` pairs the equality with a persistent token for that row. The descriptor has a representation by `repToken`. No behavioral assumption occurs in the row. This order breaks the cycle.
+The reference is private after the initial store. Its invariant is `inv ns (∃ g, pt g ∗ ⌜g = f⌝)`. The private predicate `loaded f g` pairs `g = f` with the reference handle. It can itself be installed in an invariant.
 
 1. `fetch` opens the invariant for one physical load and restores it before returning the equality.
 2. `checkBody` takes cases on the argument. At a successor it calls `fetch`, rewrites the loaded address and consumes the local callback assumption. Carol lifts the ordinary `fetch` contract into the current stage automatically.
-3. `call` checks all physical entry equations and closes the family through `Canon.recursive`. Only then does `realize` derive the reusable semantic contract `ReturnsZero g` from the descriptor.
+3. `call` checks all physical entry equations and closes the family through `Canon.recursive`. Only then does `realize` derive the reusable semantic contract `ReturnsZero g` from that private predicate.
 4. `loadCallback` combines a fresh load and realization. The [separately compiled client](../Examples/Landin/Interface.lean) assumes only `WP Expr.load { f => ReturnsZero f }`. It cannot refer to the descriptor, the implementation or the local induction hypothesis.
 5. `run` connects a physical store, logical installation and that client. `linked` starts from compatible authority and fragment at `s`, supplies an actual code table and concludes `Safe` via the [shared initialization rule](../Examples/Shared/Machine.lean).
 

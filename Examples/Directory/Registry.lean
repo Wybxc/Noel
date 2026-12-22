@@ -1,71 +1,29 @@
 import Examples.Directory.Catalog
+import Noel.Carol.Storage
 import Noel.Carol.Tactics
 
-/-! A registry implemented by an actual shared invariant. -/
+/-! The reusable callback contract stays inside the registry. A caller
+keeps the linear resource needed to invoke the callback. -/
 namespace Noel.Registry.Catalog
-open Ghost
-open Carol Iris.BI Iris.Std
-open scoped Noel.Logic Carol.Local
-
-scoped instance : MaskedUpdate A := (Vault.store U).updates
+open Ghost Carol Iris.BI Iris.Std
+open scoped Carol.Local
 
 def ns : Namespace := nroot.@(71 : Nat)
 
-def body (k : Name Entry) (d : D) (c : Vault.Formula U) : Vault.Formula U :=
-  .sep (backend.compile (Vault.Named.note k d)) c
-
 abbrev record (k : Name Entry) (P X : A) : A :=
-  ∃ d, ⌜backend.meaning d = P⌝ ∗ V.withCode (□ X) (fun c => V.token ns (body k d c))
+  inv ns (saved k P ∗ □ X)
 
 theorem save (k : Name Entry) (P X : A) :
-    Vault.Named.names backend k P ∗ □ X ⊢ |={⊤}=> record k P X := by
-  have pack : □ X ⊢ ∃ c, V.codec (□ X) c ∗ V.denote c := Vault.Storable.pack
-  iintro ⟨⟨%d,%eq,Hd⟩,HX⟩
-  icases pack $$ HX with ⟨%c,Hc,Hpayload⟩
-  have put : receipt k d ∗ V.denote c ⊢ |={⊤}=> □ V.token ns (body k d c) :=
-    (Vault.store U).install (Vault.store_valid U) ⊤ ns (body k d c)
-  imod put $$ [Hd Hpayload] with #Htok
-  · iframe
-  imodintro
-  iexists d
-  isplit
-  · ipureintro
-    exact eq
-  iexists c
-  iframe ∗ #
+    saved k P ∗ □ X ⊢ |={⊤}=> record k P X :=
+  inv_alloc ⊤ ns (saved k P ∗ □ X)
 
-/-- Open the very same code. Restore its denotation and the persistent
-receipt before passing the callback to an arbitrary map implementation. -/
 theorem read (k : Name Entry) (P X : A) :
-    record k P X ⊢ |={⊤}=> Vault.Named.names backend k P ∗ □ X := by
-  iintro ⟨%d,%eq,%c,Hc,Htok⟩
-  letI : (Vault.store U).vault.Rep (V.denote (body k d c)) := ⟨body k d c,rfl⟩
-  have take : V.token ns (body k d c) ⊢ |={⊤,⊤ \ nclose ns}=>
-      (receipt k d ∗ V.denote c) ∗
-        (receipt k d ∗ V.denote c -∗ |={⊤ \ nclose ns,⊤}=> emp) :=
-    (Vault.store U).access (Vault.store_valid U)
-      (N := ns) CoPset.subseteq_top (V.denote (body k d c))
-  imod take $$ Htok with ⟨⟨Hd,Hpayload⟩,Hclose⟩
-  have keep : receipt k d ⊢ □ receipt k d := reusable k d
-  icases keep $$ Hd with #Hd
-  have fromCode : V.codec (□ X) c ⊢ □ (V.denote c -∗ □ X) :=
-    Noel.BI.and_intro Noel.BI.and_elim_l
-      (Complete.trans Noel.BI.and_elim_r (Persistence.mono Noel.BI.and_elim_r))
-  have toCode : V.codec (□ X) c ⊢ □ (□ X -∗ V.denote c) :=
-    Noel.BI.and_intro Noel.BI.and_elim_l
-      (Complete.trans Noel.BI.and_elim_r (Persistence.mono Noel.BI.and_elim_l))
-  ihave #Hout := fromCode $$ Hc
-  ihave #Hin := toCode $$ Hc
-  icases Hout $$ Hpayload with #HX
+    record k P X ⊢ |={⊤}=> saved k P ∗ □ X := by
+  iintro Hr
+  iinv Hr with ⟨#Hk,#HX⟩ Hclose
   imod Hclose $$ [] with _
   · iframe #
-    iapply Hin
-    iframe #
   imodintro
   iframe #
-  iexists d
-  iframe #
-  ipureintro
-  exact eq
 
 end Noel.Registry.Catalog

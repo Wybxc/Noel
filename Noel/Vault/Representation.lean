@@ -1,27 +1,28 @@
 import Noel.Vault.Formula
-import Noel.Core.BI
+import Noel.Vault.Resource
 
+/-! Tie one positive syntax to its resource interpretation. Invariant
+storage itself works for any code type. -/
 namespace Noel
 open Iris.Std Connectives
 open scoped Noel.Logic
-open Noel.Vault
+open Vault
 
-/-- The concrete RA will supply these four ownership operations. -/
-structure Vault (U A : Type) where
-  own : U → A
-  handle : Pos → Formula U → A
-  saved : Nat → (Nat → Formula U) → A
-  authority : List (Pos × Formula U) → A
+abbrev Ghost.Signature.User (s : Ghost.Signature) := s.Val (Formula s)
+
+/-- Specifications are ordinary semantic assertions, including those
+which will later be shared or stored. -/
+abbrev iProp (s : Ghost.Signature) := Assertion (Res s.User (Formula s))
 
 namespace Vault
-variable {U A : Type} [BI A] [Persistence A] (V : Vault U A)
+variable {s : Ghost.Signature}
 
-def token (N : Namespace) (c : Formula U) : A :=
-  someOf fun i => Connectives.pure (i ∈ nclose N) ∗ₙ V.handle i c
+abbrev userOwn (x : s.User) : iProp s :=
+  Assertion.own { (empty : Res s.User (Formula s)) with user := x }
 
-def denote : Formula U → A
-  | .pure p => (Connectives.pure p)
-  | .own x => V.own x
+def denote : Formula s → iProp s
+  | .pure p => Connectives.pure p
+  | .atom op args => userOwn (s.emit op args)
   | .conj p q => (denote p ∧ₙ denote q)
   | .disj p q => (denote p ∨ₙ denote q)
   | .sep p q => (denote p ∗ₙ denote q)
@@ -29,67 +30,111 @@ def denote : Formula U → A
   | .persist p => box (denote p)
   | .all p => all fun n => denote (p n)
   | .ex p => someOf fun n => denote (p n)
-  | .inv N p => V.token N p
-  | .saved name p => V.saved name p
+  | .inv N c => someOf fun i =>
+    Connectives.pure (i ∈ nclose N) ∗ₙ
+      Assertion.own { (empty : Res s.User (Formula s)) with
+        handles := fun j d => j = i ∧ d = c }
 
-/-- This is data. A handle retains the dictionary chosen at allocation. -/
-class Rep (P : A) where
-  code : Formula U
-  correct : V.denote code = P
+abbrev model (s : Ghost.Signature) := store (denote (s := s))
 
-/-- Reuse the selected code when rewriting its meaning. Equality of the
-meanings of two independently inferred codes gives no code equality. -/
-@[instance_reducible] def Rep.transport {V : Vault U A} {P Q : A} (r : V.Rep P) (h : P = Q) : V.Rep Q :=
-  ⟨r.code, r.correct.trans h⟩
+theorem model_valid (s : Ghost.Signature) : (model s).Valid := store_valid _
 
-def inv (N : Namespace) (P : A) [r : V.Rep P] : A :=
-  V.token N r.code
+/-- Both directions require a spatial argument. This persistent conversion
+can depend on information supplied at the time of publication. -/
+def codec (P : iProp s) (c : Formula s) : iProp s :=
+  box ((P -∗ₙ denote c) ∧ₙ (denote c -∗ₙ P))
 
-theorem inv_transport (N : Namespace) {P Q : A} (r : V.Rep P) (h : P = Q) :
-    V.inv N P (r := r) = V.inv N Q (r := r.transport h) := rfl
+end Vault
 
-instance repPure (p : Prop) : V.Rep (Connectives.pure p) :=
-  ⟨.pure p, rfl⟩
+variable {s : Ghost.Signature}
 
-instance repOwn (x : U) : V.Rep (V.own x) :=
-  ⟨.own x, rfl⟩
+/-- One assertion-level storage judgment. `Storable P H` says that H
+suffices to choose a persistent conversion for P. Without a hypothesis
+the conversion holds already at the unit and gives exact denotation. -/
+class Storable (P : iProp s) (H : iProp s := emp) : Prop where
+  choose : H ⊢ₙ someOf (codec P)
 
-instance repSaved (name : Nat) (p : Nat → Formula U) : V.Rep (V.saved name p) :=
-  ⟨.saved name p, rfl⟩
+namespace Storable
 
-instance repAnd {P Q : A} [p : V.Rep P] [q : V.Rep Q] : V.Rep (P ∧ₙ Q) :=
-  ⟨.conj p.code q.code, by simp only [denote, p.correct, q.correct]⟩
+theorem ofCode {P : iProp s} (c : Formula s) (hc : denote c = P) : Storable P where
+  choose := by
+    apply BI.witness c
+    unfold codec
+    rw [hc]
+    have id : emp ⊢ₙ P -∗ₙ P := BI.wand_intro BI.emp_sep.mp
+    exact BI.and_intro Complete.refl
+      (Complete.trans Persistence.unit (Persistence.mono (BI.and_intro id id)))
 
-instance repOr {P Q : A} [p : V.Rep P] [q : V.Rep Q] : V.Rep (P ∨ₙ Q) :=
-  ⟨.disj p.code q.code, by simp only [denote, p.correct, q.correct]⟩
+/-- The empty support is precisely the case where a fixed code suffices. -/
+theorem exact_iff {P : iProp s} : Storable P ↔ ∃ c, denote c = P := by
+  constructor
+  · intro p
+    obtain ⟨_,⟨c,rfl⟩,hc⟩ := p.choose ⟨RA.unit, RA.unit_ok⟩ trivial
+    have global : emp ⊢ₙ codec P c := by
+      intro r _
+      exact (codec P c).grow (r := ⟨RA.unit,RA.unit_ok⟩)
+        ⟨r.val, (RA.comm _ _).trans (RA.unit_r _)⟩ hc
+    have both : emp ⊢ₙ (P -∗ₙ denote c) ∧ₙ (denote c -∗ₙ P) :=
+      Complete.trans global (BI.box_elim _)
+    exact ⟨c, Complete.antisymm
+      (Complete.trans BI.emp_sep.mpr (BI.wand_elim (Complete.trans both BI.and_elim_r)))
+      (Complete.trans BI.emp_sep.mpr (BI.wand_elim (Complete.trans both BI.and_elim_l)))⟩
+  · rintro ⟨c,h⟩
+    exact ofCode c h
 
-instance repSep {P Q : A} [p : V.Rep P] [q : V.Rep Q] : V.Rep (P ∗ₙ Q) :=
-  ⟨.sep p.code q.code, by simp only [denote, p.correct, q.correct]⟩
+end Storable
 
-instance repWand {P Q : A} [p : V.Rep P] [q : V.Rep Q] : V.Rep (P -∗ₙ Q) :=
-  ⟨.wand p.code q.code, by simp only [denote, p.correct, q.correct]⟩
+namespace Vault
 
-instance repPersist {P : A} [p : V.Rep P] : V.Rep (box P) :=
-  ⟨.persist p.code, by simp only [denote, p.correct]⟩
+/-- A logical choice independent of elaboration. All uses must check
+its interpretation. A fallback code grants no rights. -/
+noncomputable def codeOf (P : iProp s) : Formula s := by
+  classical
+  exact if h : ∃ c, denote c = P then Classical.choose h else .pure False
 
-/-- A handle with a chosen code is itself a finite descriptor. -/
-instance repToken (N : Namespace) (c : Formula U) : V.Rep (V.token N c) :=
-  ⟨.inv N c, rfl⟩
+theorem codeOf_spec (P : iProp s) [p : Storable P] : denote (codeOf P) = P := by
+  have h := Storable.exact_iff.mp p
+  unfold codeOf
+  rw [dite_eq_left h]
+  exact Classical.choose_spec h
 
-instance repInv (N : Namespace) (P : A) [p : V.Rep P] : V.Rep (V.inv N P) :=
-  ⟨.inv N p.code, rfl⟩
+instance storePure (p : Prop) : Storable (s := s) (Connectives.pure p) :=
+  .ofCode (.pure p) rfl
 
-instance repAll {P : Nat → A} [p : ∀ n, V.Rep (P n)] : V.Rep (all P) :=
-  ⟨.all (fun n => (p n).code), by
+instance storeEmp : Storable (s := s) emp :=
+  .ofCode (.pure True) (BI.pure_eq_emp trivial)
+
+instance storeAnd {P Q : iProp s} [Storable P] [Storable Q] :
+    Storable (P ∧ₙ Q) :=
+  .ofCode (.conj (codeOf P) (codeOf Q)) (by rw [denote,codeOf_spec,codeOf_spec])
+
+instance storeOr {P Q : iProp s} [Storable P] [Storable Q] :
+    Storable (P ∨ₙ Q) :=
+  .ofCode (.disj (codeOf P) (codeOf Q)) (by rw [denote,codeOf_spec,codeOf_spec])
+
+instance storeSep {P Q : iProp s} [Storable P] [Storable Q] :
+    Storable (P ∗ₙ Q) :=
+  .ofCode (.sep (codeOf P) (codeOf Q)) (by rw [denote,codeOf_spec,codeOf_spec])
+
+instance storeWand {P Q : iProp s} [Storable P] [Storable Q] :
+    Storable (P -∗ₙ Q) :=
+  .ofCode (.wand (codeOf P) (codeOf Q)) (by rw [denote,codeOf_spec,codeOf_spec])
+
+instance storeBox {P : iProp s} [Storable P] : Storable (box P) :=
+  .ofCode (.persist (codeOf P)) (by rw [denote,codeOf_spec])
+
+instance storeToken (N : Namespace) (c : Formula s) : Storable ((model s).token N c) :=
+  .ofCode (.inv N c) rfl
+
+instance storeAll {P : Nat → iProp s} [∀ n, Storable (P n)] : Storable (all P) :=
+  .ofCode (.all (fun n => codeOf (P n))) (by
     rw [denote]
-    have h : (fun n => V.denote (p n).code) = P := funext fun n => (p n).correct
-    rw [h]⟩
+    exact congrArg all (funext fun n => codeOf_spec (P n)))
 
-instance repEx {P : Nat → A} [p : ∀ n, V.Rep (P n)] : V.Rep (someOf P) :=
-  ⟨.ex (fun n => (p n).code), by
+instance storeEx {P : Nat → iProp s} [∀ n, Storable (P n)] : Storable (someOf P) :=
+  .ofCode (.ex (fun n => codeOf (P n))) (by
     rw [denote]
-    have h : (fun n => V.denote (p n).code) = P := funext fun n => (p n).correct
-    rw [h]⟩
+    exact congrArg someOf (funext fun n => codeOf_spec (P n)))
 
 end Vault
 end Noel

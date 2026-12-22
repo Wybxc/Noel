@@ -1,7 +1,7 @@
 import Examples.Twice
 /-! Compare the actual proof-mode printer before and after a call.
 A leftover Hspec or a raw semantic application must fail the build. -/
-open Noel hiding Assertion
+open Noel
 open Noel.Carol Iris.BI Iris.Std
 open Noel.Carol.Local
 

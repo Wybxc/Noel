@@ -1,5 +1,5 @@
 import Examples.Cell
-import Noel.Vault.Resource
+import Noel.Vault.Representation
 import Noel.Program.Adequacy
 
 /-! Check that all interfaces specialize to a single physical configuration.
@@ -48,20 +48,20 @@ instance memory : RA Memory where
   core_idem := fun _ => rfl
   core_mono := fun _ _ => ⟨⟨.unit, .unit⟩, rfl⟩
 
-abbrev PropM := Assertion (Res Memory)
+abbrev PropM := iProp Memory
 
-def pointsTo (n : Nat) : PropM := (vault Memory).own ⟨.unit, .one n⟩
+def pointsTo (n : Nat) : PropM := userOwn (s := Memory) ⟨.unit, .one n⟩
 
 def model (ρ : Code) : World (lang ρ) PropM where
-  state n := (vault Memory).own ⟨.one n, .unit⟩
+  state n := userOwn (s := Memory) ⟨.one n, .unit⟩
   forkPost _ := BIBase.emp
 
 /-- This example needs no heap read or write. It starts with state authority
 alone and discharges the callback assumption with the identity implementation. -/
 theorem closed (ρ : Code) (f x s : Nat) (code : ∀ y, ρ f y = some (.ret y)) :
     (lang ρ).Safe (.seq (.call f x) (.call f)) s (fun y => y = x) := by
-  apply adequacy (store Memory) (model ρ)
-  letI := (store Memory).updates
+  apply adequacy (Vault.model Memory) (model ρ)
+  letI := (Vault.model Memory).updates
   letI := Local.ofWorld (model ρ)
   let u : Memory := ⟨.one s, .unit⟩
   have hu : RA.valid u := ⟨s, Or.inr rfl, Or.inl rfl⟩
@@ -70,13 +70,13 @@ theorem closed (ρ : Code) (f x s : Nat) (code : ∀ y, ρ f y = some (.ret y)) 
     BI.entails_trans (BI.pure_intro rfl) (linked (model ρ) f p x code)
   refine ⟨⟨start u, start_valid hu⟩, ?_⟩
   exact BI.sep_right (BI.entails_trans BI.sep_emp.mpr (BI.sep_right startCall))
-    _ (start_pool hu)
+    _ (start_pool (denote (s := Memory)) hu)
 
 /-- Strong termination of one resolved call from an explicit initial split. -/
 theorem totalIdentity (ρ : Code) (f x s : Nat) (code : ∀ y, ρ f y = some (.ret y)) :
     (lang ρ).Total (.call f x) s (fun y => y = x) := by
-  apply total_adequacy (store Memory) (model ρ)
-  letI := (store Memory).updates
+  apply total_adequacy (Vault.model Memory) (model ρ)
+  letI := (Vault.model Memory).updates
   letI := Local.ofWorld (model ρ)
   let u : Memory := ⟨.one s, .unit⟩
   have hu : RA.valid u := ⟨s, Or.inr rfl, Or.inl rfl⟩
@@ -85,6 +85,6 @@ theorem totalIdentity (ρ : Code) (f x s : Nat) (code : ∀ y, ρ f y = some (.r
     BI.entails_trans (BI.pure_intro rfl) (identityTotal (model ρ) f p code x)
   refine ⟨⟨start u, start_valid hu⟩, ?_⟩
   exact BI.sep_right (BI.entails_trans BI.sep_emp.mpr (BI.sep_right startCall))
-    _ (start_pool hu)
+    _ (start_pool (denote (s := Memory)) hu)
 
 end Noel.Cell

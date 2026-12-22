@@ -19,7 +19,7 @@ The original criterion is met. The checked code connects actual programs to phys
 | How is the interpretation selected? | A lexical `Logic` instance supplies the world and proof stage. The mask sits on the call. | [Client guide](Carol.md), [scope tests](../Tests/Notation.lean) and [proof-state tests](../Tests/Display.lean) |
 | What executes an unknown function? | The physical code environment supplies the step. A logical assumption appears only in a client proof. | [Missing-entry proof and provider/client composition](../Examples/Cell.lean) |
 | What replaces later for program recursion? | A greatest fixed point of the positive step operator, with a least closure internal to group proofs. Only a real step exposes a recursive hypothesis. | [Generic unfolding](../Noel/Program/WP.lean) and [checked non-tail body](../Examples/Recursion.lean) |
-| What does a stored assertion contain? | A strictly positive code over a previously fixed user resource. A dependent witness equates its denotation to the chosen body. | [Code and interpreter](../Noel/Vault/Representation.lean) and [synthesis tests](../Tests/Vault.lean) |
+| How do naming and invariant installation fit together? | One judgment over semantic assertions. At empty support it characterizes exact representation. With a resource in hand it admits persistent conversions. | [Representation](../Noel/Vault/Representation.lean) and [installation](../Noel/Vault/Invariant.lean) |
 | How is an abstract payload protected? | Pack it once at allocation. A handle keeps the selected code and boxed conversions. Access takes only the semantic assertion. | [Lock and callback client](Modularity.md#a-spin-lock-with-an-abstract-payload) |
 | How does a recursive callback cross a library boundary? | The provider quantifies over one stage shared by callback and result. A completed theorem can be used at any stage. | [Interface](../Examples/Map/Interface.lean) and [separate client](../Examples/Map/Client.lean) |
 | How do we realize a stored recursive function? | Store the address and equality, close the invariant after load, then use a separately guarded entry family. | [Reference and client](Modularity.md#a-recursive-pointer-stored-in-a-reference) |
@@ -41,9 +41,9 @@ The [body theorem](../Examples/Recursion.lean) uses a boxed contract for recursi
 
 ### 2. A concrete store with a fresh-name policy
 
-A bare record of invariant laws would leave the existence of a suitable provider unresolved. The carrier, composition, unit, validity, core, initial element, token injections and authority are now Lean definitions. There are no admitted data fields. Graphs are predicates over keys and payloads. A valid graph has finite key support and agrees on each key. Graph union needs no test of equality between functions of type `Nat → Formula U`.
+A bare record of invariant laws would leave the existence of a suitable provider unresolved. The carrier, composition, unit, validity, core, initial element, token injections and authority are now Lean definitions. There are no admitted data fields. Graphs are predicates over keys and payloads. A valid graph has finite key support and agrees on each key. Graph union needs no test of equality between arbitrary stored codes.
 
-At allocation, a valid frame beside an authoritative table can contain handles only for rows already in that table. Its disabled names have finite support. Choose a name in the infinite namespace outside both finite supports. The new agreement singleton cannot conflict with framed handles. The new disabled singleton cannot conflict with framed disabled tokens. Enabled counts and the user component are unchanged. The same argument for a saved family avoids the framed saved keys.
+At allocation, a valid frame beside an authoritative table can contain handles only for rows already in that table. Its disabled names have finite support. Choose a name in the infinite namespace outside both finite supports. The new agreement singleton cannot conflict with framed handles. The new disabled singleton cannot conflict with framed disabled tokens. Enabled counts and the user component are unchanged. Allocation of saved families uses the separate bank freshness theorem for all ghost resources.
 
 There is a specific reason to require finite disabled support. Allowing a frame that owns every disabled name would make the allocation update false. Enabled counts may have infinite support because allocation leaves them unchanged. [The validity definition](../Noel/Vault/Resource.lean) enforces this asymmetry.
 
@@ -61,7 +61,7 @@ The [one-cell model](../Examples/Closed.lean) has a fully checked user RA. Its t
 
 | Work | Fixed input and expected output |
 |---|---|
-| Library assembly | Automate routine membership evidence for [named resources and signatures](ModularLibraries.md). Preserve [transport laws and counterexamples](FiberAndLibraries.md). |
+| Library assembly | Extend the case studies using automatically inferred membership for [named resources and signatures](ModularLibraries.md). Preserve [transport laws and counterexamples](FiberAndLibraries.md). |
 | Concurrent examples | Generalize the [one-shot slot](Once.md) to multiple independently allocated cells. Track fresh names and specify how a producer replenishes a slot. |
 | Strong termination | Expose a decreasing measure for recursive groups. Use the existing total-adequacy theorem on terminating forked clients. |
 | Language engineering | Generalize the one-cell load, store, fork and CAS rules to the selected heap. The language implements the same reduction interface. No new WP is needed. |

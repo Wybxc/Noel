@@ -1,46 +1,35 @@
-import Noel.Vault.Update
+import Noel.Carol.Storage
 import Noel.Carol.Notation
 
-/-! Design probe for a represented saved predicate. Keep the payload type
-and the choice of representation out of a client's term. The existing saved
-token supplies agreement only. Its concrete laws are in Vault.Resource. -/
+/-! Names depend only on the semantic argument and the chosen bank. -/
 namespace Noel.Tests.Indirection
-open Iris.BI Iris.Std Noel.Carol
-open scoped Carol.Local
+open Iris.BI Iris.Std Noel.Carol Ghost
+open scoped Carol.Local Noel.Logic
 
-variable {U A : Type} [Noel.BI A] [Persistence A] (V : Vault U A)
+variable {s : Signature} {R K M : Type} [RA M] [InG s R M] [InG s K (Saved Nat)]
 
-/-- The provider chooses the code of each entry once. -/
-abbrev savedPred (name : Nat) (P : Nat → A) [r : ∀ n, V.Rep (P n)] : A :=
-  V.saved name (fun n => (r n).code)
+theorem savedContract (k : Name K) (γ : Name R) (tag : Nat) (a : Nat → M) :
+    (emp : iProp s) ⊢ |==> ∃ h : Name K, savedPred h
+      (fun n => ⌜n = tag⌝ ∗ own γ (a n) ∗ savedPred k (fun _ => own γ (a n))) := by
+  apply savedPred_alloc K
 
-/-- Ordinary assertion syntax, with no mention of codes or their interpreter. -/
-@[instance_reducible] def savedContract (N : Namespace) (tag : Nat) (a : Nat → U) :
-    V.Rep (V.inv N (savedPred V tag (fun n => (⌜n = tag⌝ ∗ V.own (a n))))) :=
-  inferInstance
+theorem subst {Γ Δ : Type} (f : Δ → Γ) (name : Γ → Name K)
+    (P : Fiber.Pred (Γ × Nat) (iProp s)) :
+    Fiber.pull f (fun x => savedPred (name x) (fun n => P (x,n))) =
+      fun y => savedPred (name (f y))
+        (fun n => Fiber.pull (Fiber.extend f) P (y,n)) := rfl
 
-/-- Changing the input reuses the selected representation and preserves the name. -/
-theorem subst {Γ Δ : Type} (f : Δ → Γ) (name : Γ → Nat)
-    (P : Fiber.Pred (Γ × Nat) A) [r : ∀ x n, V.Rep (P (x,n))] :
-    Fiber.pull f (fun x => savedPred V (name x) (fun n => P (x,n)) (r := r x)) =
-      fun y => savedPred V (name (f y))
-        (fun n => Fiber.pull (Fiber.extend f) P (y,n)) (r := r (f y)) := rfl
+theorem rewriteSaved (k : Name K) (P Q : Nat → iProp s) (h : ∀ n, P n ⊣⊢ₙ Q n) :
+    savedPred k P = savedPred k Q :=
+  congrArg (savedPred k) (funext fun n => Noel.BI.equiv_iff.mpr (h n))
 
-open scoped Noel.Logic in
-/-- Rewriting a saved family by BI equivalence keeps the original token. -/
-theorem rewriteSaved (name : Nat) (P Q : Nat → A) [r : ∀ n, V.Rep (P n)]
-    (h : ∀ n, P n ⊣⊢ₙ Q n) :
-    savedPred V name P =
-      savedPred V name Q (r := fun n => (r n).transport (Noel.BI.equiv_iff.mpr (h n))) := rfl
-
-example {L : Language} [MaskedUpdate A] (w : World L A) (e : Nat → L.Expr)
-    (Φ : L.Val → A) :
-    letI := Local.ofWorld w
-    (∀ n, V.Rep (WP (e n) { v => Φ v })) → A := by
-  letI := Local.ofWorld w
-  let P : Nat → A := fun n => WP (e n) { v => Φ v }
-  fail_if_success have _ : ∀ n, V.Rep (P n) := inferInstance
-  intro r
-  exact savedPred V 0 P (r := r)
+/-- The choice is extensional, even when distinct codes have the same meaning. -/
+theorem differentSyntax (s : Signature) :
+    let p : Vault.Formula s := .pure True
+    p ≠ .conj p p ∧ Vault.denote p = Vault.denote (.conj p p) := by
+  intro p
+  constructor
+  · intro h; cases h
+  exact Complete.antisymm (Noel.BI.and_intro Complete.refl Complete.refl) Noel.BI.and_elim_l
 
 end Noel.Tests.Indirection

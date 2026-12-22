@@ -1,13 +1,13 @@
 # Modular libraries for Noel
 
-**Decision.** Add named resource components, a strictly positive language for describing operations on stored formulas, and a lexical binder for higher-order library proofs. Keep the open WP, the existing Vault table and Carol's contract syntax. A library asks for the capabilities it uses. The application selects the resource layout and the concrete store.
+A library states what it needs in terms of semantic assertions. A linker chooses one resource signature. The same membership evidence controls allocation, ordinary ownership and any assertion-valued arguments. A recursive library can take a callback proved under the current hypotheses.
 
 The implementation builds on [checked pool adequacy](https://github.com/Wybxc/Noel/commit/cdff41d). All three interfaces ship with `import Noel`. The [proof ledger](ProofStatus.md) and default tests include their linked examples.
 
 | Question | Decision | Test that can refute the design |
 |---|---|---|
-| Can two libraries independently ask for the same algebra? | A role selects a bank of names. The linker supplies the projection and embedding. | Two exclusive fragments at the same index must coexist across banks and conflict within one bank. |
-| Can an extension describe ownership of its own kind of stored data? | Recurse over an operation's arguments. Choose its backing algebra after the descriptor type exists. | Publish a family of descriptors containing another extension's operations, then install the family receipt in an invariant. |
+| Can two libraries independently ask for the same algebra? | A role selects a bank of names. `InG` is inferred from the layout. | Two exclusive fragments at the same numeric index and distinct roles must be compatible. |
+| Can a resource store statements about other resources? | Form positive codes first. Instantiate the algebra on those codes afterwards. | A saved family contains receipts. A separate operation combines two such endpoints in a reordered layout. |
 | Can a library accept a callback whose proof is in progress? | Bind the interpretation once around the entire law. Use the same interpretation for the callback and result. | Apply a separately compiled traversal and a higher-order lock inside an arbitrary stage. Reject unconditional export. |
 | Can these choices coexist? | Keep a name, a reusable callback contract and the caller's actual resource distinct. | Derive a physical result from an empty client context, with no assumed traversal, receipt or callback law. |
 
@@ -46,8 +46,8 @@ The [display regression](../Tests/Modularity/Uniform.lean) checks the actual pro
 
 Read [Client](../Examples/Directory/Client.lean) before [Registry](../Examples/Directory/Registry.lean) or [Link](../Examples/Directory/Link.lean). The client cannot import the traversal implementation, the concrete Vault resource or the layout. A transitive import check enforces this separation.
 
-1. **Allocate.** Starting at `emp`, the linker allocates an exclusive ticket `g`. It publishes the descriptor `ticket g` at a fresh directory key `k`. Write `P` for ownership of the ticket. A permit is `□ names k P ∗ P`. Agreement about the meaning of a name gives no right to spend the ticket.
-2. **Register the pending callback.** Inside the recursive body, the issuer stores a receipt and a representation of the boxed callback contract. The concrete registry uses `Store.install` with an actual Vault row. The row contains ownership of the receipt and the chosen payload code. For this boxed contract `packBox` chooses truth and retains the semantic contract in the persistent converter attached to the handle. The raw recursive WP never becomes a formula constructor.
+1. Starting at `emp`, the linker uses `imod` to allocate an exclusive ticket and to publish the assertion `own g (view 1)` at a fresh key `k`. Its name can be shared. The underlying fragment remains linear.
+2. Inside the recursive body, the issuer places a receipt and the boxed callback contract into `inv ns (saved k P ∗ □ X)`. The storage rule infers both parts. The proof never asks for a code for the callback.
 3. **Hide the input.** The package existentially binds the supplier's predicate `Q`. The consumer has a permit for `P`. It has no way to assume `Q = P`. The registry opens the exact installed code with `Store.access`, copies the persistent receipt, decodes the callback and restores the row and mask before dispatch.
 4. **Dispatch.** From `names k Q ∗ names k P` the directory proves `⌜Q = P⌝`. The consumer rewrites the input and uses the ordinary map law with the real ticket. Both storage operations use same-mask updates under the current WP.
 5. **Close.** The physical entry step and `Canon.recursive` discharge the recursive assumption. The linker supplies the traversal proof, initial Vault resource and state interpretation. Ordinary adequacy yields the following [theorem](../Examples/Directory/Link.lean).
@@ -62,68 +62,59 @@ For every input tree, every reachable non-value can step, and any returned resul
 
 ## Named first-order ownership
 
-[Bank](../Noel/Ghost/Bank.lean) implements finite products of banks. A bank maps natural names to optional payloads. Validity supplies a bound beyond which all entries are absent and requires valid payloads at each occupied index. The carrier admits invalid elements so that composition is total.
+A role selects a resource kind. A name chooses a fresh index within it. The [memory library](../Examples/Shared/Memory.lean) takes `[InG s Role Memory]` and a `γ : Name Role`. Its rules range over all matching layouts. Only linkers specify where each bank lives.
 
-A missing entry and `some unit` differ. A product of occupied entries stays occupied even when the payloads cancel. This distinction matters when finite support is imposed as a validity condition on a total function space. For pointwise XOR, two everywhere-true functions yield an everywhere-false function. Defining support by nonzero values would violate downward closure of validity. [The cancellation example](../Examples/Directory/Roles.lean) checks this case.
-
-A library asks for `[InG U Role M]`. The role is part of `Name Role` and allows two clients of `Cell.Memory` to use the same numeric index. `SubG X U` supplies `put`, `get`, a retraction, preservation of unit, composition and core, projection of validity and the following law for every surrounding frame `f`.
-
-```text
-valid (put x · f)  ↔  valid f ∧ valid (x · get f)
+```lean
+scoped instance layout : Model where
+  layout := bank Word Memory ⊕ᵍ bank Job Memory ⊕ᵍ bank Key (Saved Unit)
 ```
 
-This law is what lets a local update survive an unknown global frame. `thenInto` composes such embeddings. The outermost embedding changes only `Vault.Res.user`. [Ownership](../Noel/Ghost/Ownership.lean) proves the following rules with the existing basic update.
+The [job slot](../Examples/Once/Store.lean) declares two uses of the same algebra and one name for a semantic assertion. Use one distinct role per independent bank. An ordinary `M` with `RA M` has zero assertion arguments. The declaration `bank R M` already includes its storage operation.
 
-| Rule | What a library gets |
-|---|---|
-| `own_op` | Split or join two fragments at the same typed name. |
-| `own_valid` | Extract validity of the local payload. |
-| `own_persist` | Box ownership when the core equals the payload. |
-| `own_update` | Lift a change valid against every compatible local frame. |
-| `own_alloc` | Allocate a valid payload above a requested lower bound, fresh against the current frame. |
+The [bank](../Noel/Ghost/Bank.lean) records absence separately from a present unit. A fragment never disappears from the support of a product. An implementation that equates absence with the algebraic unit would fail for cancellative examples, as [the counterexample](../Examples/Directory/Roles.lean) shows. Bounded support on valid frames proves freshness for `own_alloc_from`. The common `own_alloc` rule hides the numeric lower bound.
 
-Freshness here concerns the allocated bank at this update. Permanent non-reuse requires keeping a reservation. Roles prevent accidentally passing a ticket name where a counter name is expected. A linker can still deliberately route both roles to the same bank. Where separation matters, check the actual projections as in `sameIndex`. Provide one scoped route per requirement at assembly and keep product search out of library code.
-
-The names are inspired by [Iris ownership](https://plv.mpi-sws.org/coqdoc/iris/iris.base_logic.lib.own.html), where `inG` expresses membership of a CMRA and `subG` compares functor signatures. Noel's `SubG` here is an explicit embedding of discrete resource algebras.
-
-The [machine](../Examples/Shared/Machine.lean) depends on one bank for the physical word. [Landin](../Examples/Landin.lean) links that minimal model. The [CAS counter](../Examples/Counter.lean) adds a bank with two worker names. The [lock client](../Examples/Shared/LinkedLock.lean) adds separate ticket and payload banks, both at index zero. All four roles use the same [agreement, replacement and exclusivity rules](../Examples/Shared/Memory.lean). Only the physical word enters the state interpretation. The [tree traversal](../Examples/Map/Client.lean) has no ghost requirement.
+The descriptor of a product path is internal. [`InG.sub`](../Noel/Ghost/Signature.lean) composes the embeddings at that path. [`SubG`](../Noel/Ghost/Transport.lean) also has an independent mathematical role. Its left adjoint maps ownership and transports updates in the presence of frames. This is why ordinary authors supply only membership, while algebra authors can work with embeddings directly.
 
 ## Extensible ownership of formulas
 
-Use a positive signature for the **arguments of an operation**. Leave its resource algebra out of the recursive datatype. The order of construction in [Descriptor](../Noel/Vault/Descriptor.lean) is fixed.
+A [signature](../Noel/Ghost/Signature.lean) declares operations, their argument positions, an algebra parameterized by the code type and the resource emitted for an operation. The type of positions is chosen independently of that code type. This separates positivity of the one grammar from variance of the resource. The [edge library](../Examples/Directory/Transition.lean) illustrates the whole declaration.
 
-```text
-B                         product of first-order banks
-s = (Symbol, Arg)         operation symbols and their argument positions
-D = Desc B s              well-founded syntax, including atom a (Arg a → D)
-U                         B plus banks chosen using the completed type D
-compile : D → Vault.Formula U
-meaning d = (vault U).denote (compile d)
+```lean
+abbrev Edges : Signature where
+  Op := Unit
+  Arg _ := Bool
+  Val D := Agreement (D × D)
+  alg _ := inferInstance
+  emit _ atEnd := Agreement.single (atEnd false, atEnd true)
 ```
 
-`Arg a` is determined before `D` exists. The language includes ordinary BI syntax, names, saved families and the extension node. Signature sums combine independent publishers. Ordinary constructors compile recursively. An extension node compiles to `.own (emit a args)`, where the emitter gets the **raw descriptors** of its arguments. Each extension proves the interpretation equations and update laws it advertises. The type of an emitter alone ensures none of these laws.
+The library defines `edge k src dst` by supplying a Boolean-indexed family of semantic assertions to `atom`. Its theorem recovers equality of both endpoints. `InG.read` ensures that the interpreted operation owns exactly the resource selected for that role. Using two separate selection mechanisms would require a further coherence premise at every assembly.
 
-[Catalog](../Examples/Directory/Catalog.lean) uses one operation with a single argument and another with a natural-number family. The backing agreement algebra is a graph `D → Prop` with union and at most one valid proposal. The parameter occurs negatively. The [isolated rejection test](../scripts/Positivity.lean) checks that Lean rejects the direct recursive constructor `own : Agreement Direct → Direct`. The staged construction accepts that same algebra once `D` exists.
+Most libraries can use `saved` and `savedPred` directly. A [collection](../Examples/Directory/Catalog.lean) can name a family of other receipts.
 
-Three computation rules are definitional equalities.
-
-```text
-meaning (ticket g)     = own g (view 1)
-meaning (note k d)     = receipt k d
-meaning (book h ds)    = row h ds
+```lean
+abbrev collection {s : Signature}
+    [InG s Entry (Saved Unit)] [InG s FamilyKey (Saved Nat)]
+    (g : Name FamilyKey) (k : Name Entry) (P : Nat → iProp s) : iProp s :=
+  savedPred g fun i => saved k (P i)
 ```
 
-`Catalog.install` puts `row h (fun i => note k (payload i))` into a real invariant. A family receipt identifies the published family. It confers no ownership of the notes it describes. This example exercises nesting. The integrated registry uses the single-entry operation.
+[The second assembly](../Tests/Modularity/Reorder.lean) moves banks, changes the parenthesization of the product and inserts an independent edge operation. The same `publish` proof works in both layouts. The extended one installs an invariant about an edge with a single receipt at one endpoint and a collection at the other. The proof checks that the *assertions* can be represented. Obtaining a particular inner receipt still requires the publication rule for its payload.
 
-**Changing the assembly.** [Signature](../Noel/Vault/Signature.lean) makes the position of a symbol an `InSig` requirement. A path through a sum selects the original argument type. `readInject` proves that syntax and interpretation use the same path. The independently defined [transition operation](../Examples/Directory/Transition.lean) uses a Boolean position for two endpoint descriptions and backs them with agreement on a pair. It asserts agreement about the endpoints only. It gives no transition permission.
+### Choosing what to expose
 
-[Reorder](../Tests/Modularity/Reorder.lean) compiles one `collection` definition twice. The original signature is `one + many`. The new signature is `(many + transition) + one`, with the base resource moved from the left of the product to the right. Both interpretations yield the expected family ownership. A new invariant then stores a transition receipt mentioning both older operations. The descriptor compiler and Vault stay unchanged. This checks reuse of the source definition under a new assembly. It supplies no conversion of live handles between already running stores.
+| Client action | Required information |
+|---|---|
+| Define an assertion, a triple or a predicate family | Its ordinary semantic arguments |
+| Use ownership | A typed name and one `InG` for the role |
+| Open an existing invariant | A handle and a mask containing its namespace |
+| Install an invariant with body `P` | `P` and inferred `Storable P P` |
+| Publish a fresh receipt for `P` | Inferred `Storable P` |
+| Use a receipt obtained from another library | The [naming law](../Noel/Ghost/Naming.lean) suffices |
+| Define a new kind of resource | One signature and its algebra laws |
+| Change the invariant table implementation | A code type, an interpretation, table operations and their validity proofs |
 
-**What the representation buys.** The compiler goes in one direction. Several descriptors may have equal meanings, as proved by `differentSyntax`. The issuer retains the chosen descriptor. Agreement at one key yields descriptor equality, hence equality of meanings. Equality of meanings alone cannot change the stored identity. `Rep` still names a fixed code. `Storable` can choose a code at registration with a reusable two-way conversion. Neither operation quotes arbitrary semantic assertions.
-
-**Boundary.** A recursive argument such as `(D → Prop) → D` cannot simply be inserted among the allowed arguments. A protocol must present its data through positions fixed before `D` exists. This design covers the tested agreement protocols. Expressiveness for an arbitrary resource over the final assertion type, semantic identification of equivalent codes, and replacing Vault's authority and mask discipline are all separate questions. Keep the existing invariant and saved-predicate machinery until a replacement can reproduce their laws.
-
-For a [HOL port](HOL.md), fix the finite sum of symbols at assembly and represent the argument positions by a common index type and a domain predicate. The proof obligations are well-foundedness of the descriptor trees, respect for the chosen representation of unused positions and the emitter equations. The Lean experiment supplies no HOL theorem about this translation.
+[The design](Design.md#exactly-what-can-be-stored) proves the relationship between the two uses of `Storable`. Clients never supply a separate compiler, operation membership, payload interpreter or representation dictionary.
 
 ## Uniform partial correctness
 
@@ -165,9 +156,9 @@ The second premise says that the rule can advance its conclusion when each recur
 
 [Proof dependency tests](../Tests/Modularity/Integration.lean) trace the new ownership rules through the counter and the lock. They also check the recursive entry rules used by the map, lock and counter, invariant access in Landin's knot, and the path from the directory client to adequacy. See [the library guide](Modularity.md) for the four client interfaces.
 
-The [second layout](../Tests/Modularity/Reorder.lean) checks signature inclusion, interpretation and installation independently. The full traversal client currently uses the first layout. The [concurrent slot](Once.md) reuses the directory's [named operation](../Noel/Vault/Named.lean) with its own signature and validates two consumers on a real machine word.
+The [second layout](../Tests/Modularity/Reorder.lean) checks publication and installation independently. The full traversal client uses the first layout. The [concurrent slot](Once.md) reuses the directory's [naming protocol](../Noel/Ghost/Naming.lean) with its own signature and validates two consumers on a real machine word.
 
-**Effort** includes auxiliary lemmas, instance generation for explicit layouts, code organization, migrations and tactic refinements for these decisions. **Research** remains in characterizing which semantic protocols have a positive presentation, which additional recursive rules preserve progress, and what stronger storage semantics would retain the same client interface. A general equivalence in expressive power with Iris would require separate evidence.
+Routine work includes derived lemmas, library assembly and proof-mode improvements. Research remains in characterizing which semantic protocols have a positive presentation, which additional recursive rules preserve progress, and what stronger storage semantics would retain the same public interface. Expressive equivalence with Iris would require separate evidence.
 
 ## Reproduce the checks
 

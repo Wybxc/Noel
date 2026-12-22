@@ -1,6 +1,6 @@
 import Examples.Twice
 
-open Noel hiding Assertion
+open Noel
 open Noel.Carol Iris.BI Iris.Std
 
 /-! Expected-type disambiguation, ordinary Lean syntax and lexical scope. -/

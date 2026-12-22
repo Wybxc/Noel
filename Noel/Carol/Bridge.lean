@@ -1,5 +1,4 @@
 import Noel.Core.Mask
-import Noel.Vault.Storage
 import Iris.ProofMode
 
 /-! Open Noel.Carol to use the upstream proof mode on native assertions.
@@ -178,41 +177,15 @@ scoped instance giveExists {ι : Sort _} (P : ι → A) : FromExists (someOf P) 
 scoped instance allView {ι : Sort _} (P : ι → A) : FromForall (all P) P :=
   ⟨Complete.refl⟩
 
-variable {U : Type} (V : Vault U A)
+/-- Modal elimination for a native update reuses exactly the proof mode's
+mask checks and residual obligation. -/
+scoped instance takeShift [MaskedUpdate A] (φ : Prop) (p : Bool) io (p' : Bool)
+    (E F : CoPset) (P P' Q Q' : A)
+    [h : ElimModal φ p io p' iprop(|={E,F}=> P) P' Q Q'] :
+    ElimModal φ p io p' (MaskedUpdate.shift E F P) P' Q Q' := h
 
-scoped instance storedPure (p : Prop) : V.Rep iprop(⌜p⌝) := V.repPure p
-scoped instance storedAnd {P Q : A} [V.Rep P] [V.Rep Q] :
-    V.Rep iprop(P ∧ Q) := V.repAnd (P := P) (Q := Q)
-scoped instance storedOr {P Q : A} [V.Rep P] [V.Rep Q] :
-    V.Rep iprop(P ∨ Q) := V.repOr (P := P) (Q := Q)
-scoped instance storedSep {P Q : A} [V.Rep P] [V.Rep Q] :
-    V.Rep iprop(P ∗ Q) := V.repSep (P := P) (Q := Q)
-scoped instance storedWand {P Q : A} [V.Rep P] [V.Rep Q] :
-    V.Rep iprop(P -∗ Q) := V.repWand (P := P) (Q := Q)
-scoped instance storedBox {P : A} [V.Rep P] :
-    V.Rep iprop(□ P) := V.repPersist (P := P)
-scoped instance storedAll {P : Nat → A} [∀ n, V.Rep (P n)] :
-    V.Rep iprop(∀ n, P n) := V.repAll (P := P)
-scoped instance storedExists {P : Nat → A} [∀ n, V.Rep (P n)] :
-    V.Rep iprop(∃ n, P n) := V.repEx (P := P)
-
-scoped instance unpackCode (P : A) (F : Vault.Formula U → A) :
-    IntoExists (V.withCode P F) (fun c => iprop(V.codec P c ∗ F c)) :=
-  ⟨Complete.refl⟩
-
-scoped instance packCode (P : A) (F : Vault.Formula U → A) :
-    FromExists (V.withCode P F) (fun c => iprop(V.codec P c ∗ F c)) :=
-  ⟨Complete.refl⟩
-
-scoped instance keepCodec (P : A) (c : Vault.Formula U) :
-    Iris.BI.Persistent (V.codec P c) :=
-  inferInstanceAs (Iris.BI.Persistent iprop(□ ((P -∗ V.denote c) ∧ (V.denote c -∗ P))))
-
-/-- Carol syntax also participates in allocation-time packing. -/
-scoped instance storeBox [Noel.Affine A] (P : A) :
-    V.Storable iprop(□ P) := V.storableBox P
-
-scoped instance storeSep [Noel.Affine A] {P Q : A} [V.Storable P] [V.Storable Q] :
-    V.Storable iprop(P ∗ Q) := V.storableSep (P := P) (Q := Q)
+scoped instance applyWand (p q : Bool) (P Q P' Q' : A) (m : WandMode)
+    [h : IntoWand p q iprop(P -∗ Q) m P' Q'] :
+    IntoWand p q (Connectives.wand P Q) m P' Q' := h
 
 end Noel.Carol

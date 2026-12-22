@@ -1,83 +1,53 @@
 import Examples.Once.Slot
 import Examples.Shared.Machine
-import Noel.Vault.Named
 
-/-! One physical word, one bank of exclusive payloads and one bank
-of persistent names for descriptors. Only the linker sees the layout. -/
+/-! One word, an exclusive job and an agreement name for its assertion. -/
 namespace Noel.Once.Store
-open Cell Shared Ghost Vault.Named Iris.BI Iris.Std Carol
-open scoped Carol.Local Noel.Logic
+open Cell Shared Ghost Iris.BI Iris.Std Carol
+open scoped Carol.Local
 
 inductive Job
 inductive Key
 
-abbrev Base := Bank Memory
-abbrev D := Vault.Desc Base (signature Key)
-
 scoped instance layout : Model where
-  carrier := Bank Memory ⊗ᵍ Base ⊗ᵍ Bank (Agreement D)
-  word := ⟨SubG.left _ _⟩
-
-scoped instance : InG User Job Memory :=
-  ⟨(SubG.left _ _).thenInto (SubG.right _ _)⟩
-scoped instance : InG User Key (Agreement D) :=
-  ⟨(SubG.right _ _).thenInto (SubG.right _ _)⟩
-scoped instance : Vault.InSig (signature Key) (signature Key) := ⟨.here⟩
-
-def backend : Vault.Backend Base (signature Key) User :=
-  ⟨(SubG.left _ _).thenInto (SubG.right _ _),emit Key D User⟩
+  layout := bank Word Memory ⊕ᵍ bank Job Memory ⊕ᵍ bank Key (Saved Unit)
 
 def ns : Namespace := nroot.@(72 : Nat)
 
-def row (k : Name Key) (f : Nat) (d : D) : Vault.Formula User :=
-  .disj (.sep (ptCode (f+1)) (backend.compile (.sep (note k d) d))) (ptCode 0)
+abbrev full (k : Name Key) (f : Nat) (P : PropS) : PropS :=
+  pt (f+1) ∗ saved k P ∗ P
+
+abbrev row (k : Name Key) (f : Nat) (P : PropS) : PropS :=
+  full k f P ∨ pt 0
 
 abbrev shared (k : Name Key) (f : Nat) : PropS :=
-  ∃ d : D, V.token ns (row k f d)
+  ∃ P, inv ns (row k f P)
 
-theorem readNote (k : Name Key) (d : D) :
-    backend.meaning (note k d) = announce (U := User) k d :=
-  Vault.readInject backend (signature Key) k (fun _ => d)
-
-theorem readRow (k : Name Key) (f : Nat) (d : D) :
-    V.denote (row k f d) =
-      ((pt (f+1) ∗ announce k d ∗ backend.meaning d) ∨ pt 0) := by
-  change (((pt (f+1) ∗ backend.meaning (note k d) ∗ backend.meaning d) ∨ pt 0) : PropS) = _
-  rw [readNote]
-
-/-- Allocation publishes a name as well as the slot handle. The data
-itself is moved into the full branch of the shared invariant. -/
-theorem install (k : Name Key) (f : Nat) (d : D) :
-    pt (f+1) ∗ announce k d ∗ backend.meaning d ⊢ |={⊤}=> □ shared k f ∗
-      □ names backend k (backend.meaning d) := by
-  have put : pt (f+1) ∗ announce k d ∗ backend.meaning d ⊢
-      |={⊤}=> □ V.token ns (row k f d) := by
-    refine Complete.trans ?_ (S.install (Vault.store_valid User) ⊤ ns (row k f d))
-    rw [readRow]
-    exact Noel.BI.or_intro_l
-  iintro ⟨Hw,Hk,Hd⟩
-  icases reusable (U := User) k d $$ Hk with #Hk
-  imod put $$ [Hw Hd] with #Hi
-  · iframe ∗ #
+/-- A received name already certifies storage. Only the payload itself
+moves into the invariant. -/
+theorem install (k : Name Key) (f : Nat) (P : PropS) :
+    pt (f+1) ∗ saved k P ∗ P ⊢ |={⊤}=> □ shared k f ∗ □ saved k P := by
+  iintro ⟨Hw,#Hk,HP⟩
+  ihave %ok := saved_storable k P $$ Hk
+  letI : Storable P := ok
+  have put := inv_alloc_from ⊤ ns (row k f P) (H := full k f P) Noel.BI.or_intro_l
+  imod put $$ [Hw HP] with #Hi
+  · iunfold full
+    iframe ∗ #
   imodintro
   isplit
   · imodintro
-    iexists d
+    iexists P
     iframe #
   imodintro
-  iexists d
   iframe #
-  ipureintro
-  rfl
 
 variable [p : Program]
 
-/-- The CAS removes the description and payload together. Both branches
-close the row as empty before any non-atomic computation. -/
-theorem takeStep (k : Name Key) (f : Nat) (d : D) (E : CoPset) :
-    V.denote (row k f d) ∗ emp ⊢ WP (Expr.cas (f+1) 0) @ E
-      { seen => V.denote (row k f d) ∗ claimed (names backend k) f seen } := by
-  rw [readRow]
+/-- Both branches close the invariant as empty before any callback. -/
+theorem takeStep (k : Name Key) (f : Nat) (P : PropS) (E : CoPset) :
+    row k f P ∗ emp ⊢ WP (Expr.cas (f+1) 0) @ E
+      { seen => row k f P ∗ claimed (saved k) f seen } := by
   iintro ⟨H,_⟩
   icases H with (⟨Hw,Hk,Hd⟩ | Hw)
   · wp_apply (cas (f+1) (f+1) 0) using [Hw] as seen ⟨%eq,Hw⟩
@@ -87,12 +57,8 @@ theorem takeStep (k : Name Key) (f : Nat) (d : D) (E : CoPset) :
     isplitl [Hw]
     · iright
       iexact Hw
-    iexists (backend.meaning d)
+    iexists P
     iframe
-    iexists d
-    iframe
-    ipureintro
-    rfl
   · wp_apply (cas 0 (f+1) 0) using [Hw] as seen ⟨%eq,Hw⟩
     subst seen
     isimp only [Nat.zero_ne_add_one,ite_false] at Hw
@@ -103,15 +69,15 @@ theorem takeStep (k : Name Key) (f : Nat) (d : D) (E : CoPset) :
     iempintro
 
 theorem take (k : Name Key) (f : Nat) :
-    shared k f ⊢ WP (Expr.cas (f+1) 0) { seen => claimed (names backend k) f seen } := by
-  iintro ⟨%d,H⟩
-  iapply (openAtomic ns (row k f d) (casAtomic (f+1) 0) emp (claimed (names backend k) f)
-    (takeStep k f d _))
+    shared k f ⊢ WP (Expr.cas (f+1) 0) { seen => claimed (saved k) f seen } := by
+  iintro ⟨%P,H⟩
+  iapply (wp_inv (world p.code) (N := ns) CoPset.subseteq_top
+    (row k f P) (casAtomic (f+1) 0) emp (claimed (saved k) f) (takeStep k f P _))
   iframe
   all_goals iempintro
 
 abbrev slot (ρ : Code) : Slot (world ρ) :=
   letI : Program := ⟨ρ⟩
-  ⟨Name Key,shared,names backend,agree backend,take⟩
+  ⟨naming resources Key,shared,take⟩
 
 end Noel.Once.Store

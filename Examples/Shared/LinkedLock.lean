@@ -8,7 +8,7 @@ open Cell Ghost SpinLock LockClient Iris.Std Iris.BI Noel.Carol
 open scoped Noel.Carol.Local
 
 section
-variable [m : Model] [InG User Ticket Memory] [InG User Payload Memory]
+variable [m : Model] [InG resources Ticket Memory] [InG resources Payload Memory]
 variable [p : Program] {tag : Nat}
 
 /-- Both threads use the same completed contracts in this linked program. -/
@@ -35,8 +35,8 @@ def initial : User := RA.op (wordView 0)
 
 theorem run (f : Expr) (code : p.code tag 0 = some (spin tag))
     (callback : dataWord ⊢ WP f { dataWord }) :
-    V.own initial ⊢ WP (race tag f) { ⌜True⌝ } := by
-  have split : V.own initial ⊢ pt 0 ∗ locked ∗ dataWord :=
+    Vault.userOwn (s := resources) initial ⊢ WP (race tag f) { ⌜True⌝ } := by
+  have split : Vault.userOwn (s := resources) initial ⊢ pt 0 ∗ locked ∗ dataWord :=
     Complete.trans (splitOwn _ _) (Noel.BI.sep_right (splitOwn _ _))
   have pack : dataWord ⊢ payload dataWord f := by
     iintro Hd
@@ -67,12 +67,8 @@ def table : Code
 
 /-- This linker chooses three independent banks. No worker component is present. -/
 local instance layout : Model where
-  carrier := Bank Memory ⊗ᵍ Bank Memory ⊗ᵍ Bank Memory
-  word := ⟨SubG.left _ _⟩
-local instance : InG User Ticket Memory :=
-  ⟨(SubG.left _ _).thenInto (SubG.right _ _)⟩
-local instance : InG User Payload Memory :=
-  ⟨(SubG.right _ _).thenInto (SubG.right _ _)⟩
+  layout := bank Word Memory ⊕ᵍ bank Ticket Memory ⊕ᵍ bank Payload Memory
+
 local instance : Program := ⟨table⟩
 
 theorem valid : RA.valid (RA.op (authority 0) initial) := by
@@ -82,8 +78,7 @@ theorem valid : RA.valid (RA.op (authority 0) initial) := by
   change RA.valid (RA.op a (RA.op b (RA.op RA.unit RA.unit))) ∧
     RA.valid (RA.op RA.unit (RA.op RA.unit (RA.op x RA.unit))) ∧
     RA.valid (RA.op RA.unit (RA.op RA.unit (RA.op RA.unit x)))
-  rw [RA.unit_r, RA.unit_r, unit_left, unit_left, RA.unit_r,
-    unit_left, unit_left, unit_left]
+  repeat first | erw [RA.unit_r] | erw [unit_left]
   have hv : RA.valid x := (Bank.single_valid _ _).mpr ⟨1, Or.inl rfl, Or.inr rfl⟩
   exact ⟨by rw [← Bank.single_op, Bank.single_valid]; exact Memory.full_valid 0, hv, hv⟩
 

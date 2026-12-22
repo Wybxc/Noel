@@ -1,3 +1,4 @@
+import Noel.Ghost.Naming
 import Examples.Map.Interface
 
 /-! A separately compiled recursive client. It imports neither a traversal
@@ -15,10 +16,7 @@ run_cmd do
 
 /-- A key identifies an assertion. The service stores a name and a reusable
 contract. The caller keeps the actual resource needed to use that contract. -/
-structure Directory (A : Type) [Noel.BI A] [Persistence A] [MaskedUpdate A] where
-  Key : Type
-  names : Key → A → A
-  agree : ∀ k P Q, names k P ∗ names k Q ⊢ ⌜P = Q⌝
+structure Directory (A : Type) [Noel.BI A] [Persistence A] [MaskedUpdate A] extends Ghost.Naming A where
   record : Key → A → A → A
   save : ∀ k P X, names k P ∗ □ X ⊢ |={⊤}=> record k P X
   read : ∀ k P X, record k P X ⊢ |={⊤}=> names k P ∗ □ X

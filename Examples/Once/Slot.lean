@@ -1,3 +1,4 @@
+import Noel.Ghost.Naming
 import Examples.Cell
 import Noel.Carol.Recursion
 
@@ -31,11 +32,8 @@ abbrev grant (names : A → A) : A := ∃ P, names P ∗ P
 abbrev claimed (names : A → A) (f seen : Nat) : A :=
   if seen = f + 1 then grant names else emp
 
-structure Slot (w : World (lang ρ) A) where
-  Key : Type
+structure Slot (w : World (lang ρ) A) extends Ghost.Naming A where
   shared : Key → Nat → A
-  names : Key → A → A
-  agree : ∀ k P Q, names k P ∗ names k Q ⊢ ⌜P = Q⌝
   take : letI := Local.ofWorld w
          ∀ k f, shared k f ⊢ WP (Expr.cas (f + 1) 0) { seen => claimed (names k) f seen }
 

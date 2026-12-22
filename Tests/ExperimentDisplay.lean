@@ -12,14 +12,14 @@ variable [m : Model] [p : Program] {tag : Nat}
 
 /--
 info:
-□HL : V.withCode (payload dataWord f) fun c => V.token ns (body c)
+□HL : isLock (payload dataWord f)
 ∗Ht : locked
 ∗HR : dataWord
 □Hf : { dataWord } f { dataWord }
 ⊢ WP (f.seq fun x => Expr.store 0) { emp }
 -/
 #guard_msgs in
-example [Ghost.InG User Ticket Memory] [Ghost.InG User Payload Memory]
+example [Ghost.InG resources Ticket Memory] [Ghost.InG resources Payload Memory]
     (f : Expr) (code : p.code tag 0 = some (spin tag)) :
     isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
   unfold withLock
@@ -48,12 +48,12 @@ example (n : Nat) :
 open Counter in
 /--
 info:
-□Hs : V.inv Counter.ns row
+□Hs : shared
 ∗Hf : ticket false
 ⊢ WP (tag 0) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ }
 -/
 #guard_msgs in
-example [Ghost.InG User Contribution Memory] (code : p.code tag 0 = some (loop tag)) :
+example [Ghost.InG resources Contribution Memory] (code : p.code tag 0 = some (loop tag)) :
     shared ∗ ticket true ∗ ticket false ⊢
       WP (Counter.race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
   unfold Counter.race

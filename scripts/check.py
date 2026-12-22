@@ -76,7 +76,7 @@ def lean_audit():
 def check_examples():
     """Compile each complete example independently in the pinned environment."""
     with tempfile.TemporaryDirectory() as tmp:
-        for source in ("README.md", "docs/Carol.md", "docs/Design.md"):
+        for source in ("README.md", "docs/Carol.md", "docs/Interface.md", "docs/Design.md"):
             doc = (ROOT / source).read_text()
             snippets = re.findall(r"```lean\n(.*?)```", doc, flags=re.S)
             if source == "docs/Design.md":
@@ -108,7 +108,7 @@ def check_excerpts():
     """Keep excerpts in the guides in sync with built examples and Carol goals."""
     examples = [p.read_text() for p in (ROOT / "Examples").rglob("*.lean")]
     tests = [p.read_text() for p in (ROOT / "Tests").rglob("*.lean")]
-    for guide in ("Carol", "Design", "Modularity", "ModularLibraries", "Once"):
+    for guide in ("Carol", "Interface", "Design", "Modularity", "ModularLibraries", "Once"):
         path = ROOT / "docs" / f"{guide}.md"
         doc = path.read_text()
         for block in re.finditer(r"```(lean|text)\n(.*?)```", doc, re.S):

@@ -1,13 +1,13 @@
 # Noel
 
-Noel is a Lean research project for writing Iris-style contracts without a later obligation in client proofs. One open small-step operator defines **WP for safety** and **TWP for strong termination**. It uses the proof mode from [Iris-Lean](https://github.com/leanprover-community/iris-lean) and separates ordinary specifications from the codes used to store invariant bodies.
+Noel is a Lean separation logic for verifying higher-order concurrent programs without a later modality in client proofs. Its [open small-step semantics](Noel/Program/WP.lean) gives **WP for safety** and **TWP for strong termination**. [Carol](docs/Carol.md) uses the proof mode from [Iris-Lean](https://github.com/leanprover-community/iris-lean).
 
 **[Writing specifications](docs/Carol.md)** · [Design and effort](docs/DesignAndEffort.md) · [Modularity experiments](docs/Modularity.md) · [Concurrent job slot](docs/Once.md) · [Modular library design](docs/ModularLibraries.md) · [Fibered semantics](docs/Fibered.md) · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
 
 > [!NOTE]
 > This mechanization includes 0 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, sequence, frame, wand and bind rules are checked, as are the concrete physical and lock protocol steps, the recursive closure and soundness theorems, both safety and strong-termination adequacy, and the closed recursive and concurrent examples.
 
-[Modular libraries](docs/ModularLibraries.md) combine named ghost resources, extensible formulas and uniform recursive callbacks. The [closed example](Examples/Directory/Link.lean) proves that copying a tree through a separate map library is safe and returns the input tree if it terminates. The [concurrent job slot](docs/Once.md) uses the same three mechanisms in a race between two workers and a recursive callback. All three interfaces ship with `import Noel`.
+Use the same assertion `P` in a contract, in `inv N P` and in `saved γ P`. [One resource declaration](docs/ModularLibraries.md) supplies the bank and the operations that can be stored. [The directory](Examples/Directory/Link.lean) uses names to dispatch a recursive callback. [The concurrent slot](docs/Once.md) transfers its actual input to one winner. [The interface comparison](docs/Interface.md) explains where the analogy with Iris ends.
 
 ## A contract you can use twice
 
@@ -115,8 +115,8 @@ The [repository map](docs/Design.md#repository-map) links each operation to its 
 | Module | Role |
 |---|---|
 | [Core](Noel/Core) | Resources, native BI, predicate families, indexed updates, fixed points and lifting |
-| [Ghost](Noel/Ghost) | Typed names, resource embeddings, transport, ownership and agreement |
-| [Vault](Noel/Vault) | Stored formulas, extensible descriptors, interpretation and the invariant resource |
+| [Ghost](Noel/Ghost) | One resource signature for ownership, transport and saved predicates |
+| [Vault](Noel/Vault) | Interpreted storage, the invariant table and assertion-level access |
 | [Program](Noel/Program) | The language interface, open WP, rules and concurrent adequacy |
 | [Canon](Noel/Canon) | Named recursive specifications justified by actual steps and an external closure |
 | [Carol](Noel/Carol) | [Notation, printing and proof tactics](docs/Carol.md#where-to-find-a-definition) built on the Iris Proof Mode |

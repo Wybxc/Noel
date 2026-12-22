@@ -8,7 +8,7 @@ Keep [Fiber](Fibered.md) underneath Noel. Give a library author typed names, ord
 |---|---|---|---|
 | Ordinary inputs Γ | Pointwise complete BI and substitution. Most naturality equations reduce by definition. | One linear postcondition rule accounts for a frame depending on the input. | Use Lean functions and implicit arguments. |
 | Ghost resources Σ | A genuine adjunction between two different carriers. Its left adjoint preserves separation and supports one direction of basic update. | Named updates now reuse one theorem about arbitrary large frames. Resource validity and fresh names still need their own arguments. | Ask for `InG` and choose `SubG` paths at assembly. |
-| Formula operations | Inclusion composes. An emitter restricts along inclusions when its argument and output types are fixed. | The emitter equation and the existing `readInject` rule suffice. Most work concerns positivity and agreement. | Write once against `InSig` and compile in the selected assembly. |
+| Storage operations | `InG.read` relates restriction to the interpretation of atoms at a fixed code type. | No second membership lookup is needed. Resource transport across whole grammars needs further hypotheses. |
 | Recursive assumptions σ | Each ambient interpretation is a lifting with linear transport. Assumptions have polarity. | Reuse `Lifting.eval_transport` for framing. Canon still proves the continuation and progress rules. | Bind the same stage around the entire specification. |
 
 The new [Lean experiments](../Tests/Modularity/Fiber.lean) include both positive laws and impossibility proofs. A [dependency check](../Tests/Modularity/Integration.lean) follows the bodies of the public frame and update lemmas. The tests establish reuse. They give no estimate of total proof lines saved.
@@ -38,11 +38,11 @@ For the update, take an arbitrary large frame `y`. The `SubG.frame` law gives va
 
 **Why avoid projection of arbitrary assertions?** `noProjection` uses two Boolean resources with disjunction as composition and every resource valid. Embed `x` as `(x,false)`. The projection returns the left bit when the right bit is false, and false otherwise. This satisfies every `SubG` law. Extending `(true,false)` to `(true,true)` makes the projected ownership of `true` disappear. That predicate cannot be a Noel assertion. Concrete product projections can have stronger properties.
 
-The proven adjunction concerns `Assertion X` and `Assertion Y`. Changing `U` changes the stored formula type of `Vault.Res U`. A user-resource embedding alone supplies no translation of an installed invariant, masks, worlds or WP.
+The adjunction concerns `Assertion X` and `Assertion Y`. Embedding the user component alone gives no map on the codes of existing handles. If two layouts induce different code types, a library is re-instantiated at the new signature.
 
 ## Signatures and stages
 
-[`Position.restrict_comp`](../Noel/Vault/Signature.lean) compares two paths to the same emitter. With `D` and `U` fixed it is safe to precompose. The [second assembly](../Tests/Modularity/Reorder.lean) also changes `D = Desc B s` and the resource layout. The same library definition elaborates afresh at both signatures. No allocated receipt moves between them.
+[One membership path](../Noel/Ghost/Signature.lean) selects a bank and restricts an operation consumer. Its interpretation theorem is proved by induction on that path, without a second index category. The [reordered assembly](../Tests/Modularity/Reorder.lean) reuses one generic collection and publication proof with a different layout. No live handle changes type.
 
 [`Stage.lifting`](../Noel/Canon/Stage.lean) selects a stage, mask and expression at each input. `select` checks substitution. `linear` checks the useful rule
 

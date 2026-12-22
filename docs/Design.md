@@ -154,7 +154,9 @@ The [client guide](Carol.md) gives executable examples. Use ordinary Lean declar
 | `TOTAL { P } e @ E { R }` | `P -∗ TWP e @ E { R }` | A single-use total contract |
 | `□ ∀ x, { P x } (f x) { v => Q x v }` | A boxed family of wands | A reusable callback |
 | `P ⊢ WP e { v => Q v }` | Lean proposition about entailment | An implementation theorem |
-| `V.inv N P` | A persistent token for the code chosen for `P` | Shared resource with a checked representation |
+| `inv N P` | A persistent invariant with body `P` | Shared protocols |
+| `own γ x` | The named resource `x` | Linear or persistent according to the algebra |
+| `saved γ P` and `savedPred γ Φ` | Agreement on an assertion or predicate | Reconcile an existential with a caller's private specification |
 | `P ∗ Q`, `P -∗ Q`, `⌜b⌝`, `∃ x, P x` | BI connectives | Resource composition, implication, facts and witnesses |
 
 All four program forms share the same postcondition grammar and optional `@ E`. An omitted mask is full. Parenthesize an application such as `(f x)` and a compound mask such as `(⊤ \ nclose N)`. A postcondition `{ Q }` is constant, so a function `Q` must be applied as `{ v => Q v }`. Lean binders outside the entailment select parameters of the theorem. BI binders in a contract let the caller specialize it. A logical return witness belongs under an existential in the postcondition. Boxing is always explicit.
@@ -218,18 +220,14 @@ The first call leaves `HR` in the continuation. The second uses postcondition tr
 
 ### The representation boundary
 
-A library can publish an interface containing an abstract predicate `Desc : Val → A`, a way to obtain it and an elimination theorem. The storage implementation also supplies a representation.
+A library publishes a predicate on values and a rule that turns this predicate into an ordinary contract. A client can invoke the result without knowing whether the library used a cell, a name, or a closure record. The [reference example](../Examples/Landin.lean) uses this pattern.
 
 ```text
-describe      : constructor-specific resources ⊢ Desc f
-persistent    : Desc f ⊢ □ Desc f
-realize       : Desc f ⊢ □ ∀ x, { P x } (app f x) { y => Q x y }
-representation: for each f, a code that denotes Desc f
+loaded(r,f) = ⌜f = clos(r)⌝ ∗ inv (callbackNamespace r) (Cell r)
+realize     : loaded(r,f) ⊢ ReturnsZero(f)
 ```
 
-Only the storage implementation needs `representation`. If a client merely receives the resulting callback contract, it needs none of these four declarations. The client-facing `realize` theorem is a normal entailment. There is no rule turning an arbitrary assertion into a persistent token. A one-shot descriptor is permitted in a move-out cell, but has no `persistent` theorem.
-
-The library stores a value together with data about it. For example, a compiler-generated closure has a code tag and captured environment. A descriptor can state that the tag is correct and own a persistent handle to a private invariant about its captures. The library proves the actual code correct for every such environment. Dynamic allocation instantiates that theorem. Simply exhibiting an identifier cannot justify a behavioral specification.
+The cell holds a physical pointer. Its invariant contains the factual connection to the code table. A different library can keep a boxed callback with a linear resource, as in [the spin lock](../Examples/Lock.lean). Both interfaces return semantic assertions.
 
 ### Concrete cyclic case
 
@@ -240,13 +238,13 @@ Take a reference `r` containing a function. Let `clos(r)` be code that returns z
 ```text
 Cell(r)  = ∃ g, r ↦ g ∗ ⌜g = clos(r)⌝
 I(r)     = Inv (callbackNamespace r) (Cell r)
-Desc(r,f)= ⌜f = clos(r)⌝ ∗ I(r)
+loaded(r,f) = ⌜f = clos(r)⌝ ∗ I(r)
 ReturnsZero(f)  = □ ∀ n, { emp } (app f (natV n)) { v => ⌜v = natV 0⌝ }
 ```
 
-`Cell` mentions neither `ReturnsZero` nor itself. `I` is a persistent handle. `Desc` is representable via pure equality and the handle. The body of a separate shared dispatch cell can now be `∃ f, slot ↦ f ∗ Desc(r,f)`.
+The cell body uses physical ownership and equality. The private predicate `loaded` can in turn be installed using the persistence of the handle. The proof in Lean checks `Storable (loaded f g) (loaded f g)`. It makes no assertion about changing the witness of a stored existential to an arbitrary new one.
 
-To prove `Desc(r,f) ⊢ ReturnsZero(f)`, seed the recursive proof with precondition `I(r)` for every input. After the concrete entry reduction, the recursive case opens `I(r)` for the load, obtains the equality, closes with the unchanged contents and invokes the guarded recursive hypothesis on the smaller input. The partial proof does not use the numerical decrease. Substituting a nondecreasing call still proves the conditional postcondition, but establishes no termination claim. Replacing the base case with a wrong return must fail.
+To prove `loaded(r,f) ⊢ ReturnsZero(f)`, seed the recursive proof with precondition `I(r)` for every input. After the concrete entry reduction, the recursive case opens `I(r)` for the load, obtains the equality, closes with the unchanged contents and invokes the guarded recursive hypothesis on the smaller input. The partial proof does not use the numerical decrease. Substituting a nondecreasing call still proves the conditional postcondition, but establishes no termination claim. Replacing the base case with a wrong return must fail.
 
 This is a concrete version of the cycle tested by Nola's Landin example. The solution is deliberately asymmetric. Operational recursion is admitted by a theorem about actual reductions. The storage code denotes a resource with a nonrecursive definition. A negative occurrence of a semantic specification in a client assumption remains a normal BI implication.
 
@@ -260,7 +258,7 @@ theorem loadCallback (code : ∀ n, p.code f n = some (rhs next n)) :
   iintro #Hr
   wp_apply (fetch f) using [] as g %hg
   iapply (realize code g)
-  iunfold Desc
+  iunfold loaded
   iframe #
   ipureintro
   exact hg
@@ -270,7 +268,7 @@ The [dispatch client](../Examples/Landin/Interface.lean) depends on the returned
 
 ### Where a real restriction remains
 
-A client can keep an arbitrary boxed specification on the handle side of a [packed invariant](Modularity.md#a-spin-lock-with-an-abstract-payload). The row itself still needs a code. The initializer selects that code through `Storable`, which is weaker than requiring a `Rep` for the whole semantic assertion. A generic lock requires this capability only on creation. There is no automatic quotation of arbitrary `A`, recursive update or WP. A polymorphic store which needs a code inside another invariant can use a descriptor and expose ordinary contracts at reads.
+A client can keep an arbitrary boxed specification on the handle side of a [packed invariant](Modularity.md#a-spin-lock-with-an-abstract-payload). The row itself still needs a code. The initializer supplies `Storable P P`. Publishing a fresh agreement name requires the stronger `Storable P`. No inference rule quotes arbitrary predicates, updates or WPs.
 
 This is an explicit loss relative to some Iris interfaces. Measure it by testing whether an existing client must change its public preconditions. Do not hide the limitation behind failed typeclass search. Nola §4 explains why the unrestricted later-free storage rule is dangerous, including a paradox involving view shifts alone. [Nola §4](https://shiatsumat.github.io/papers/pldi2025-nola.pdf#page=13)
 
@@ -326,7 +324,7 @@ The macro uses `ihave` to materialize its argument once, then tries `iapply`, `i
 
 ### Direction for later work
 
-For invariants, reuse the existing accessor and modal classes with the namespace and mask side conditions of Section 8. For recursion, expose the local closure of Section 10 only during the proof of a group. Keep pure side goals in Lean and preserve ordinary IPM intro patterns for spatial results.
+[Carol's storage rules](../Noel/Carol/Storage.lean) feed `inv_open` to the upstream accessor and modal classes. The [registry](../Examples/Directory/Registry.lean) uses `iinv Hr with ⟨#Hk,#HX⟩ Hclose`. Mask side conditions remain Lean obligations. The closing wand consumes the restored body. For recursion the proof environment of Section 10 is local to a group.
 
 When macros stop being sufficient, use [ProofModeM](https://github.com/leanprover-community/iris-lean/blob/v4.34.1/Iris/Iris/ProofMode/ProofModeM.lean) and [the IPM classes](https://github.com/leanprover-community/iris-lean/blob/v4.34.1/Iris/Iris/ProofMode/Classes.lean) to produce the same proof terms. A tactic can suggest a split, but it must still construct a proof of the resource partition. Keep inference optional. Explicit names should always work.
 
@@ -344,15 +342,20 @@ Start by testing three mistakes encountered when writing contracts.
 
 ### Build the types in one direction
 
-Fix a user resource algebra `U` first. It includes the physical heap algebra chosen by the language and the client's statically selected ghost algebras. Build `Formula U` next. Only then build the total resource algebra `R`, whose metadata contains these codes. Define `A = Assertion R` last. This order is a requirement for new features.
+Select a [resource signature](../Noel/Ghost/Signature.lean) `s` first. Each declaration fixes the shape of an operation and its argument positions independently of the eventual code type. The carrier may use its type parameter in either variance.
 
 ```text
-U → Formula U → R → Assertion R → Vault.denote → wsat → masked update → WP
+C = Formula s                         strictly positive children
+U = s.Val C                           instantiate the resource algebra
+R = Vault.Res U C                     add the invariant table and masks
+iProp s = Assertion R                 ordinary semantic predicates
+denote : C → iProp s                  interpret the constructors
+model s = store denote                obtain wsat and masked updates
 ```
 
-An invariant handle in `Formula U` includes a child code. Its semantic meaning is ownership of a handle referring to that child. Interpreting it does not require executing the child or inspecting world satisfaction. This removes a potential cycle in the definition of `R`. A user ghost algebra that needs arbitrary elements of `Assertion R` as payloads violates the order. Use code agreement for the representable fragment.
+An invariant code holds a child code. Denotation gives a handle to that child without consulting the table. An operation code passes its children unchanged to `s.emit`. Recursive interpretation follows the logical connectives. This order prevents a circular definition even for `Agreement D`, whose graph has type `D → Prop`.
 
-[Resource.lean](../Noel/Core/Resource.lean) has no Iris imports. The ordered assertion model and the definition of BI are native to Noel. This is a concrete specialization of the separation between formula data and interpretation in [Nola §§3–4](https://shiatsumat.github.io/papers/pldi2025-nola.pdf#page=6).
+[Resource.lean](../Noel/Core/Resource.lean) defines the discrete algebra without importing a proof mode. The table works for any `C` and any function `C → Assertion (Vault.Res U C)`. This parametricity is checked independently of the grammar in [Tests/Vault.lean](../Tests/Vault.lean).
 
 ### Algebra
 
@@ -364,7 +367,7 @@ The library needs the following concrete constructions. Implement them over equa
 |---|---|---|
 | Product | Componentwise operations and validity | Componentwise |
 | Exclusive `X` | Unit, one element, conflict. Combining two non-units is invalid | Unit |
-| Agreement `X` | Finite sets of proposals under union, valid when at most one distinct proposal occurs | Identity |
+| Agreement `X` | A graph `X → Prop` under union, valid if at most one value is present | Identity |
 | [Named bank](ModularLibraries.md#named-first-order-ownership) | Bounded support on valid maps. Missing entries are absent, and present units retain their names. | Map core over occupied entries |
 | Fractional cell | Unit or a positive rational fraction with an agreed value. Sums above one and inconsistent values are invalid | Unit |
 | Heap authority | Exclusive authoritative finite heap paired with fractional cell fragments. With authority present, every fragment must agree with the heap at that key | Unit |
@@ -376,17 +379,13 @@ For fractional cells use a conflict element absorbing further composition. Give 
 
 [Resource.lean](../Noel/Vault/Resource.lean) implements the following fixed product. Valid finite maps are represented by single-valued graphs with finite key support. Graph union implements agreement and can produce an invalid graph. The exclusive table contains a graph, so different list enumerations of the same table agree. Enabled and disabled ownership use pointwise natural-number counts with pointwise addition. Counts greater than one are invalid. Only disabled support must be finite. The mask passed to `en` is embedded by its indicator function. These choices keep composition total without requiring decidable equality of codes.
 
-The fixed product is
+The standard resource has the following components.
 
 ```text
-R = U
-  × TableAuth(Pos, Formula U)
-  × EnabledMasks
-  × DisabledNames
-  × FinMap(Nat, Agreement(Nat → Formula U))
+R = U × Exclusive(Graph Pos C) × Graph Pos C × EnabledMasks × DisabledNames
 ```
 
-The one-cell example instantiates `U` with the [checked memory algebra](../Examples/Closed.lean). The multi-location language uses `HeapAuth × ClientGhost`. Names for many instances of one ghost algebra are finite-map keys. Allocate a new key under a basic update. New kinds of ghost data extend the statically chosen product at module assembly. Generic library code quantifies over an embedding with proved preservation of composition, validity, cores, unit and local updates. The initial implementation uses literal product projections and injections. This avoids a dynamically typed recursive universe of algebras.
+A saved predicate lives in a bank of `U`. No new table component is needed. The [smallest cell model](../Examples/Closed.lean) uses its memory algebra directly. The [linked lock](../Examples/Shared/LinkedLock.lean) declares three roles with that same algebra. Each role gets its own bank. `InG` derives both the algebra embedding and storage constructor from a single path. Changing the layout recompiles those instances. Existing allocated handles remain tied to their particular model.
 
 ### Assertions and updates
 
@@ -416,39 +415,28 @@ The logic is affine. `P ⊢ emp` is always valid. A resource may be discarded bu
 
 ### Exactly what can be stored
 
-[Formula.lean](../Noel/Vault/Formula.lean) defines the code constructors. [Representation.lean](../Noel/Vault/Representation.lean) interprets them. They cover pure propositions, ownership in `U`, additive conjunction and disjunction, separating conjunction, wand, persistence, natural-number universals and existentials, nested invariant handles and saved families. A purely logical implication can be added as a structural constructor only after its meaning has been specified pointwise. The first release uses the listed constructors. There is no evaluation of a code by address and no code constructor for an arbitrary denotation.
+The [storage judgment](../Noel/Vault/Representation.lean) has two semantic arguments. Its optional second argument defaults to `emp`.
 
-`Vault.Rep V P` packages a code `c` with an equality `V.denote c = P`. The public `V.inv N P` elaborates with that witness and holds a token for `c`. Pass the same dictionary through a module's abstract predicates. Never use equality of denotations to infer equality of codes. In particular, two equivalent presentations of a predicate can allocate distinguishable handles. When rewriting a body along `h : P = Q`, use `r.transport h`. This keeps the code in `r : V.Rep P` and composes its correctness equation with `h`. The equality of the two invariant handles is `inv_transport`.
+```text
+convert(P,c)    = □ ((P -∗ denote c) ∧ (denote c -∗ P))
+Storable P H    ⟺ H ⊢ ∃ c, convert(P,c)
+Storable P      ⟺ ∃ c, denote c = P
+inv N P          = □ ∃ c, convert(P,c) ∗ token(N,c)
+```
 
-Synthesize representations structurally. [The inference test](../Tests/Vault.lean) combines ownership, pure facts, saved families, connectives, persistence, natural-number quantifiers and nested invariant handles. Carol exposes the same witnesses through ordinary assertion syntax. For an abstract predicate require a named witness from its defining module. Do not search for an arbitrary equivalent formula.
+The second equivalence is the theorem `Storable.exact_iff`. Evaluate the choice at the valid unit. The conversion obtained there holds on every extension. Applying each wand to its argument gives mutual entailment, hence equality of assertions. Conversely an exact code gives the two identity wands. This makes exact naming and resource-dependent installation instances of the same judgment.
 
-For a countable type `X`, use an injection `enc : X → Nat` and a partial decoder `dec : Nat → Option X` satisfying `dec (enc x) = some x`. Translate an existential body at a failed decode to false. Translate a universal body at a failed decode to true. At a successful decode use the corresponding witness for the decoded argument. The round trip ensures that every argument occurs at least once. Additional duplicate encodings do not change the truth of the quantifier. Require equality decidability only for executable data operations. Equality of code families in agreement is extensional.
+For a fixed code the body may be used repeatedly. In `inv_alloc_from` the initializer supplies `H ⊢ P` and `Storable P H`. Both facts hold at the same resource. The core retains the conversion, leaving all of the resource available to establish `P`. Apply one direction of the converter to pay for the stored body. This step uses persistence and never duplicates a linear `P`. The ordinary rule takes `H = P`. The release of a lock needs no new storage evidence.
 
-It is useful to distinguish three roles of an assertion.
-
-| Role | Example | Representation requirement |
-|---|---|---|
-| Assumption or result | `□ ∀ f, Preserves f P -∗ WP …` | None |
-| Shared body | `∃ f, slot ↦ f ∗ Desc f` | A code for the body |
-| Public theorem | `Desc f ⊢ Preserves f P` | A proof at the chosen world |
-
-A saved family has type `Nat → Formula U`. A saved token is a persistent agreement fragment about that family. Two valid tokens with the same name give family equality and hence equality of the pointwise denotations. The token alone never proves any denotation. Do not introduce a rule `Saved γ c ⊢ denote (c x)`. That rule would provide ownership out of an agreement fragment.
-
-This restriction is smaller in scope than restricting all contracts to codes. It is nonetheless material for generic higher-order libraries. [Nola §§3–4](https://shiatsumat.github.io/papers/pldi2025-nola.pdf#page=7) develops a richer parameterized account of stored propositions and derivability. The first release deliberately takes its data/meaning boundary and gives up unrestricted semantic storage. It does not implement Nola's entire derivability machinery.
+The standard grammar includes pure propositions, resource atoms, two additive connectives, separation, wand, persistence, natural-number binders and invariant tokens. `Storable (□ P) (□ P)` is available even if `P` contains a WP. Store truth and keep the reusable assertion in the conversion. Independent supports compose under separation. An initializer in the left state of a sum can choose dynamically for that state if it has an exact code for the other. A sample witness of an existential does not authorize a different witness on a future close.
 
 ### Extensible ghost cells
 
-Foo, Nguyen and Chin separate the shape of a ghost cell from the propositions that it can store. In [§3 and Figure 3](https://arxiv.org/pdf/2610.41202#page=4), a resource algebra functor `M P` transports payloads by a map that preserves composition, validity and cores and lifts valid decompositions. The paper uses this map to lower the approximation level of resources. Ownership selects a resource from a coherent family. The construction avoids a mechanized domain equation but retains step indices, later, Löb induction and guarded recursion. The [WP in §5.5](https://arxiv.org/pdf/2610.41202#page=10) uses later to guard recursive calls.
+The [same declaration](ModularLibraries.md#extensible-ownership-of-formulas) supplies a bank and an atom of the one grammar. A library may introduce an operation with any small type of argument positions. Its payload may use those arguments negatively after syntax formation. The kernel [rejects](../scripts/Positivity.lean) direct recursion through such an algebra.
 
-For Noel, the useful separation is between the payload, the algebra and membership in the ambient resource. [Section 5.4](https://arxiv.org/pdf/2610.41202#page=9) uses `InG` to hide injections into an extensible sum. A client can name its component without fixing the entire heap layout. This is independent of how the language executes a call. It requires no change to `Language`, `programLift`, Canon or Carol.
+To use a semantic predicate as an argument, the atom selects a code by classical choice and asserts that it denotes that predicate. The fallback for an unrepresentable argument makes this check false. The selection depends on the predicate, independently of the proof of representability. This gives [extensional rewriting](../Tests/Indirection.lean) without assuming injectivity of denotation. The selection is logical and has no executable serialization guarantee.
 
-The [saved-predicate experiment](../Tests/Indirection.lean) isolates the first part of this idea. A client gives a predicate `P : Nat → A`. For each input `n`, Lean selects a witness `r n : V.Rep (P n)`. The token stores `fun n => (r n).code`. The example nests this token inside an invariant using ordinary assertion syntax. Substituting a parameter selects the same witness as before. A family of arbitrary WPs fails automatic synthesis. This checks elaboration and substitution only. The [concrete provider](../Noel/Vault/Resource.lean) proves agreement, copying and allocation separately.
-
-For extension, keep the user algebra `U` fixed, form `Formula U`, then instantiate additional cells at that code type. A new cell can carry represented predicates without carrying semantic assertions. Use typed membership evidence to hide its placement and check its resource laws at the provider. A separately stored cell does not automatically have a representation for ownership of that cell inside another invariant. That second capability needs an explicit, strictly positive description of its payload. A Lean kernel probe rejected a recursive constructor taking `M Code` for arbitrary `M : Type → Type` and accepted `(o : Op) → (Slot o → Code) → Code`. The latter exposes precisely where recursive subformulas occur. The current `Res U` still uses fixed fields. The probe adds no registry or public typeclass.
-
-Keep three operations distinct. `Fiber.pull` substitutes an input. The paper's `map` transports a resource along a change of payload type. `Vault.denote` interprets one code. Reindexing an input never ages the world, and equal interpretations do not identify the underlying codes. A membership interface alone cannot supply unrestricted storage of same-world predicates.
-
-Two [benchmark programs from §5.6](https://arxiv.org/pdf/2610.41202#page=10) test different claims. Parallel increment with a one-shot and fractional protocol tests extension of ghost resources without changing the client. Landin's knot tests the stored descriptor and its elimination into a recursive specification, as in [Section 4](#4-stored-callbacks). Noel now has an executable [private-reference example](Modularity.md#a-recursive-pointer-stored-in-a-reference) and a [two-worker counter](Modularity.md#two-workers-and-a-retrying-counter) with exclusive contributions. Both smaller programs have checked safety proofs. The counter does not implement the paper's fractional protocol.
+`savedPred γ Φ` uses agreement on a family of selected codes. `saved γ P` specializes the family to `Unit`. Agreement recovers equality of the meanings. It gives neither ownership of `P` nor a right to call a function. The [slot](Once.md) transfers that resource separately. `Storable (saved γ P)` only lets a client represent the assertion about the receipt. Creating a receipt requires `Storable P`. A [received receipt](../Noel/Ghost/Agreement.lean) itself entails this fact.
 
 ### One finite table and two tokens
 
@@ -464,22 +452,22 @@ U(E,F,P)  = pool(E) -∗ |==> (pool(F) ∗ P)
 
 The left row alternative says the invariant is open. The right one says it is closed. When the scheduler owns the full mask, the left alternative is impossible because its singleton overlaps that mask. This is how the model recovers every shared assertion at a physical scheduling boundary. The table is existentially hidden even when a client has an invariant token. A persistent fragment promises a stable lookup, with no permission to delete or replace a row.
 
-[Update.lean](../Noel/Vault/Update.lean) defines these operations and the laws of the token provider. Install the instance with `letI := S.updates` for the selected store. Associating two different stores with the same global assertion instance could silently switch interpretations. A single declaration uses one local instance.
+[Update.lean](../Noel/Vault/Update.lean) defines these operations for a generic table. [Invariant.lean](../Noel/Vault/Invariant.lean) selects the canonical interpretation for `iProp s`. A model provider working with another code type can still install `S.updates` locally.
 
 ### Allocation, opening and closing
 
-**Allocate.** Given `P` and a representation, rewrite to the chosen denotation. Under a basic update choose a fresh name in the infinite cone `↑N`. Avoid allocated names and the finite disabled support of the frame. Validity with the authority already forces all framed handles to refer to existing rows. Extend the authoritative table with `(i,c)` and produce `handle(i,c) ∗ dis(i)`. Put the disabled token and the supplied body in the new closed row. Return the handle and unchanged mask. This argument explains the finite-support requirement on disabled tokens. A rule that allocates an arbitrary recursive body from a promise to prove it later is absent.
+**Allocation** uses `pack` to obtain a code, its persistent conversion and its denotation. Choose a fresh name in the infinite cone `↑N` outside both table keys and disabled support. Extend the authority, create a persistent handle and deposit the disabled token with the body. The public handle hides both the name and the conversion.
 
 **Open.** Require `↑N ⊆ E`. Pick the handle's name `i`. Look up its exact code and use key uniqueness to isolate its row. Split `en(E)` into the singleton, the unused part of `↑N` and the residual mask. The row must be closed by exclusivity of the singleton. Move the singleton into the row. Give the client `P`. Capture the disabled token, the unused namespace, and a copy of the handle in the close wand.
 
 **Close.** The wand receives a replacement satisfying the same body. Look the name up again in the current table. It may have grown. The held disabled token excludes the closed alternative. Recover the singleton, return the disabled token and body to the row, and recombine the enabled tokens. No entire snapshot of the old table is needed.
 
 ```text
-V.inv N P ⊢ U(E, E ∖ ↑N, P ∗ (P -∗ U(E ∖ ↑N, E, emp)))
-P         ⊢ U(E, E, V.inv N P)
+inv N P     ⊢ U(E, E ∖ ↑N, P ∗ (P -∗ U(E ∖ ↑N, E, emp)))
+P           ⊢ U(E, E, inv N P)       given Storable P P
 ```
 
-These are the storage access and allocation rules under `S.Valid`. The close wand is spatial. In the affine logic a caller could discard it, but doing so loses the resources needed to restore the old mask. The program rule demands restoration. An accessor returning a close capability that could be duplicated would require a separate justification.
+[The semantic rules](../Noel/Vault/Invariant.lean) discharge table validity once. The spatial close wand restores the outer mask. Discarding it leaves the namespace unavailable. The atomic [WP rule](../Noel/Program/Invariant.lean) consumes it before returning to the continuation.
 
 ### Mask laws and logical atomicity
 
@@ -694,7 +682,7 @@ The proof of the simulation only needs the concrete definition of updates and co
 
 [The HOL exploration](HOL.md) describes a direct port to ordinary HOL, with HOL4 as the first test system. Fix simple carrier types and pass resource operations as data. Represent the valid resources of a varying algebra by a predicate on the fixed carrier. Canonical assertions are upward closed and false on invalid resources. Restrict joins and meets to admissible families and use one query type for each language instance. These obligations keep the fixed points in the intended fiber.
 
-For countably branching codes use well-founded labelled trees with children indexed by naturals. In a HOL without a primitive datatype for this branching shape, represent a tree by labels and a prefix-closed domain of finite paths, with the child relation well founded. Enforce constructor arities in that domain and define denotation by well-founded recursion. The code type is parameterized only by `U`. Higher-order host predicates in pure leaves become Boolean propositions. Store equations are equality on that representation. Lean's typeclass resolution, proof irrelevance tricks for records and tactic syntax have no role in the mathematical proof. [The optional HOL4 probe](HOL.md#reproduce-the-probe) checks equality transport and five finite cases. The resource model and program logic still require a HOL formalization.
+For countably branching instances, codes can use well-founded labelled trees with children indexed by naturals. For a more general fixed instance pick a simple type of positions that covers its operation arities. Restrict the active positions at each node. Instantiate the carrier on this type of trees only after defining it. HOL choice suffices for `codeOf`. The proof of `Storable.exact_iff` uses the valid unit, not dependent elimination.
 
 
 ## 12. Implementation order
@@ -713,18 +701,18 @@ Each row links to the defining module. For a shorter route from a specification 
 | [Core/Mask](../Noel/Core/Mask.lean) | Masked updates | Reservation and same-mask introduction |
 | [Core/FixedPoint](../Noel/Core/FixedPoint.lean) | Least and greatest solutions | Unfolding and [change of parameters](Fibered.md#indexed-fixed-points) |
 | [Core/Lifting](../Noel/Core/Lifting.lean) | Recursive predicate lifting | Point evaluation and linear postcondition transport |
-| [Ghost/Bank](../Noel/Ghost/Bank.lean) | Typed names, banks and embeddings | `InG` selects a role, `SubG` embeds the selected resource |
+| [Ghost/Bank](../Noel/Ghost/Bank.lean) | Typed names, banks and `SubG` | Algebra embeddings independent of storage |
+| [Ghost/Signature](../Noel/Ghost/Signature.lean) | Role selection and recursive arguments | `InG.read` connects the resource and operation selected by one path |
+| [Ghost/Naming](../Noel/Ghost/Naming.lean) | Abstract client view of names | Agreement on semantic assertions |
 | [Ghost/Transport](../Noel/Ghost/Transport.lean) | Change of resource carrier | Adjunction, separation and [one-way update](FiberAndLibraries.md#one-change-of-carrier-that-works) |
 | [Ghost/Ownership](../Noel/Ghost/Ownership.lean) | Named fragments | Splitting, allocation and local updates |
 | [Ghost/Agreement](../Noel/Ghost/Agreement.lean) | Publishing a value under a fresh name | Uniqueness of a published value |
 | [Vault/Formula](../Noel/Vault/Formula.lean) | Stored formula grammar | No semantic carrier parameter |
-| [Vault/Representation](../Noel/Vault/Representation.lean) | Denotation and representation evidence | Generic over token operations |
+| [Vault/Representation](../Noel/Vault/Representation.lean) | Denotation and representation evidence | Exact representation is storage at empty support |
 | [Vault/Storage](../Noel/Vault/Storage.lean) | Packing a semantic assertion | Store a code and keep its converter on the handle |
 | [Vault/Resource](../Noel/Vault/Resource.lean) | Invariant resource carrier | Validity and initial pool split |
 | [Vault/Update](../Noel/Vault/Update.lean) | Concrete masked updates | Allocation, opening and closing |
-| [Vault/Descriptor](../Noel/Vault/Descriptor.lean) | Positive extension language | Compile descriptors after choosing banks |
-| [Vault/Signature](../Noel/Vault/Signature.lean) | Typed positions in sums of operations | Injection and restriction of emitters |
-| [Vault/Named](../Noel/Vault/Named.lean) | Descriptor receipts | Agreement on the resource denoted by a descriptor |
+| [Vault/Invariant](../Noel/Vault/Invariant.lean) | Public invariant rules | Semantic body, linear close, canonical updates |
 | [Program/Language](../Noel/Program/Language.lean) | Language and physical step interface | Values, threads and evaluation contexts |
 | [Program/Context](../Noel/Program/Context.lean) | Evaluation frames | Composition and descent through certified positions |
 | [Program/Step](../Noel/Program/Step.lean) | Open physical step operator | Monotonicity and postcondition framing |
@@ -741,7 +729,8 @@ Each row links to the defining module. For a shorter route from a specification 
 | [Carol/Notation](../Noel/Carol/Notation.lean) | Surface grammar | WP, TWP, triples, masks, connectives and `uniform` |
 | [Carol/Application](../Noel/Carol/Application.lean) | Program expressions | Language-specific calls and nested evaluation |
 | [Carol/Display](../Noel/Carol/Display.lean) | Proof-state printer | Reconstruct client syntax in the current environment |
-| [Carol/Bridge](../Noel/Carol/Bridge.lean) | Proof mode adapter | Native BI, modalities and storage inference |
+| [Carol/Bridge](../Noel/Carol/Bridge.lean) | Proof mode adapter | Native BI and modalities |
+| [Carol/Storage](../Noel/Carol/Storage.lean) | Storage inference, persistence and `iinv` | Adapters for native rules |
 | [Carol/Focus](../Noel/Carol/Focus.lean) | Evaluation-position search | Try certified subcomputations from the inside out |
 | [Carol/Tactics](../Noel/Carol/Tactics.lean) | Client commands | `wp_apply`, `wp_ret`, `wp_library` and `wp_update` |
 | [Carol/Recursion](../Noel/Carol/Recursion.lean) | Recursive proof interface | `recursive_spec` for groups and `loop_spec` for one entry |
@@ -751,7 +740,7 @@ Each row links to the defining module. For a shorter route from a specification 
 1. **Keep the foundation checked.** The strict audit covers the store, the two bind proofs, recursive closure and both adequacy theorems.
 2. **Select resources by role.** The [lock](../Examples/Shared/LinkedLock.lean), [counter](../Examples/Counter.lean) and [job slot](Once.md) share a language and use distinct layouts built from [named banks](ModularLibraries.md#named-first-order-ownership).
 3. **Prove a library contract once.** The [uniform binder](ModularLibraries.md#uniform-partial-correctness) covers both callbacks and conclusions. The [map](../Examples/Map/Client.lean) and [mutually recursive job](../Examples/Once/Client.lean) discharge physical entry steps at their recursive boundaries.
-4. **Assemble stored protocols.** The [descriptor compiler](ModularLibraries.md#extensible-ownership-of-formulas) supports a [reordered assembly](../Tests/Modularity/Reorder.lean), the [directory](../Examples/Directory/Link.lean) and the [concurrent slot](../Examples/Once.lean). Their dependency checks run in the default build.
+4. **Assemble stored protocols.** One [signature](ModularLibraries.md#extensible-ownership-of-formulas) supports the [reordered assembly](../Tests/Modularity/Reorder.lean), the [directory](../Examples/Directory/Link.lean) and the [concurrent slot](../Examples/Once.lean).
 5. **Next, scale the data model.** Retain the one-cell example and add a finite heap language including allocation, load, store, CAS, named closure values and threads. Give values a countable encoding. Reuse the same `Language`, `World` and `wp`. Port the existing cyclic descriptor, shared callback and retrying counter to that language.
 
 The proof-mode slice stays usable during these steps. Each tactic enhancement should remove a concrete burden from an existing client. Completing a large interactive tactic language is not a prerequisite for evaluating the logic.
@@ -779,9 +768,9 @@ The target is similar day-to-day ergonomics for higher-order calls, framing, inv
 | Iris capability | Treatment in this design |
 |---|---|
 | First-class language-generic WP, quantification over postconditions | Present in the checked generic definition |
-| Framing, masks, atomic access and forks | Interfaces in the design, partial derivations in Lean |
+| Framing, masks, atomic access and forks | Checked in Lean and used in closed programs |
 | Löb for recursive program specifications | Replaced by external coinduction with physical progress |
-| Semantic higher-order ghost state and unrestricted stored propositions | Restricted to an independently interpreted code fragment and proved descriptors |
+| Saved propositions and higher-order state | Exact naming and resource-dependent storage share one judgment. Unrestricted semantic quotation remains unavailable. |
 | Negative recursive predicates, later credits and rules depending on contractiveness | No general counterpart |
 | Total correctness, liveness, weak memory and fairness | [One framework, separate execution guarantees](Roadmap.md). TWP and a fair response lemma are implemented. |
 

@@ -12,7 +12,7 @@ def ns : Namespace := nroot.@(30 : Nat)
 inductive Contribution
 def workerName (i : Bool) : Name Contribution := ⟨if i then 1 else 0⟩
 
-variable [m : Model] [InG User Contribution Memory]
+variable [m : Model] [InG resources Contribution Memory]
 
 abbrev part (i : Bool) (n : Nat) : PropS := own (workerName i) (Memory.owner n)
 abbrev bits (a b : Nat) : PropS := part false a ∗ part true b
@@ -20,7 +20,7 @@ abbrev bits (a b : Nat) : PropS := part false a ∗ part true b
 abbrev row : PropS :=
   ∃ a b : Nat, ⌜a ≤ 1 ∧ b ≤ 1⌝ ∗ pt (a+b) ∗ bits a b
 
-abbrev shared : PropS := □ V.inv ns row
+abbrev shared : PropS := inv ns row
 abbrev ticket (i : Bool) : PropS := own (workerName i) (Memory.fragment 0)
 abbrev receipt (i : Bool) : PropS := own (workerName i) (Memory.fragment 1)
 abbrev ready (i : Bool) : PropS := shared ∗ ticket i
@@ -33,7 +33,7 @@ theorem make : pt 0 ∗ bits 0 0 ⊢ |={⊤}=> shared := by
     iframe
     ipureintro
     decide
-  exact Complete.trans pack (S.share (Vault.store_valid User) ⊤ ns row)
+  exact Complete.trans pack (inv_alloc ⊤ ns row)
 
 theorem spend (i : Bool) (n : Nat) (E : CoPset) :
     part i n ∗ ticket i ⊢ |={E}=> ⌜n = 0⌝ ∗ part i 1 ∗ receipt i := by
@@ -85,7 +85,7 @@ theorem readRow (E : CoPset) :
 theorem snapshot (i : Bool) : ready i ⊢ WP Expr.load { ready i } := by
   have load : shared ⊢ WP Expr.load { emp } := by
     iintro #Hs
-    iapply (S.atomicInv (world p.code) (Vault.store_valid User) CoPset.subseteq_top
+    iapply (wp_inv (world p.code) (N := ns) CoPset.subseteq_top
       row loadAtomic emp (fun _ => emp) (readRow _))
     iframe #
     all_goals iempintro
@@ -137,8 +137,8 @@ theorem casRow (E : CoPset) (i : Bool) (n : Nat) :
 
 theorem attempt (i : Bool) (n : Nat) :
     ready i ⊢ WP (Expr.cas n (n + 1)) { v => outcome (ready i) (done i) n v } := by
-  have step : V.inv ns row ∗ ticket i ⊢ WP (Expr.cas n (n + 1)) { v => exchange i n v } :=
-    S.atomicInv (world p.code) (Vault.store_valid User) CoPset.subseteq_top row
+  have step : inv ns row ∗ ticket i ⊢ WP (Expr.cas n (n + 1)) { v => exchange i n v } :=
+    wp_inv (world p.code) (N := ns) CoPset.subseteq_top row
       (casAtomic n (n+1)) (ticket i) (exchange i n) (casRow _ i n)
   iintro ⟨#Hs,Ht⟩
   wp_apply step using [Ht] as v H

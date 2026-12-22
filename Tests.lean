@@ -3,3 +3,4 @@ import Tests.Carol
 import Tests.Vault
 import Tests.Boundary
 import Tests.Fiber
+import Tests.Indexed

@@ -43,6 +43,18 @@ inContext W Φ ∗ R ≤ inContext W (Φ ∗ pull π R)
 
 [The program theorem](../Noel/Program/Rules.lean) specializes this statement to `W x = wp w (mask x) (expr x)`. The type of `R` forbids dependence on a future return. Physical state changes still require program steps and update laws. Reindexing alone cannot allocate a name or open an invariant.
 
+## Indexed fixed points
+
+The abstract [BI interface](../Noel/Core/BI/Base.lean) has no dependency on resource semantics. The [resource instance](../Noel/Core/BI.lean) and the family construction both implement that interface. Joins and meets in the fiber over the recursive indices now define [both fixed points](../Noel/Core/FixedPoint.lean).
+
+Write `f : Δ → Γ` for a substitution. `existsAlong f` takes the direct image of a predicate using the graph of `f`, equality and existential projection. `forallAlong f` takes a meet over the preimages. Their adjunctions give `∃f ⊣ f* ⊣ ∀f`. Here `f*` denotes `pull f`.
+
+For monotone operators `F` over Γ and `G` over Δ, require the square `f* (F X) = G (f* X)` for every candidate `X`. Then substitution commutes with both extrema. Pulling back a post-fixed point yields one inequality for the greatest solution. For the converse the unit of `∃f ⊣ f*` makes `∃f (ν G)` post-fixed for `F`. The least solution uses the counit of `f* ⊣ ∀f`. This proof needs neither invertibility nor a continuity premise.
+
+In `FP.over` a parameter `γ` selects an equation over a complete query type `I`. The global operator acts in the fiber over `Γ × I` and can inspect all recursive queries at the current parameter. Substitution acts by `f × id` and satisfies the square by construction. `FP.over_at` recovers one equation from the global fixed point.
+
+[The regression experiment](../Tests/Indexed.lean) covers duplication, the empty context and failure when an edge is lost. The Boolean query `true` steps to `false`, whose result is a constant. Projecting to `true` and replacing that edge by a self-loop changes the greatest solution when the constant is false and the least solution when it is true. Monotonicity of both systems cannot repair a missing commuting square.
+
 ## Why the frame construction matters
 
 At fixed computation, let `W : (B → A) → A` and compare transformers by pointwise entailment. Define

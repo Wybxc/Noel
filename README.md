@@ -74,7 +74,7 @@ The first build fetches dependencies. Warnings for tracked proof holes are expec
 
 ## What a client imports
 
-A contract author writes `SPEC`, `WP` and, for the least fixed point, `TWP`. The [one-cell example](Examples/Cell.lean) proves both return paths. The [native BI](Noel/Core/BI.lean), [predicate families](Noel/Core/Fiber.lean) and [fixed points](Noel/Core/FixedPoint.lean) have no upstream logic dependency. [Carol](Noel/Carol/Bridge.lean) translates them for the proof mode when its scope is open. The rest of the semantic stack reuses Iris-Lean's set and namespace utilities. [The import test](Tests/Boundary.lean) guards this boundary.
+A contract author writes `SPEC`, `WP` and, for the least fixed point, `TWP`. The [one-cell example](Examples/Cell.lean) proves both return paths. The [native BI](Noel/Core/BI/Base.lean), [predicate families](Noel/Core/Fiber.lean) and [fixed points](Noel/Core/FixedPoint.lean) have no upstream logic dependency. [Carol](Noel/Carol/Bridge.lean) translates them for the proof mode when its scope is open. The rest of the semantic stack reuses Iris-Lean's set and namespace utilities. [The import test](Tests/Boundary.lean) guards this boundary.
 
 ## Modules
 

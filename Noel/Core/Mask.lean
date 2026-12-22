@@ -1,4 +1,4 @@
-import Noel.Core.BI
+import Noel.Core.BI.Base
 import Iris.Std.CoPset
 
 /-! The mask protocol is independent of both the store and the program logic. -/

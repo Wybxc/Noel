@@ -1,4 +1,4 @@
-import Noel.Core.BI
+import Noel.Core.BI.Base
 
 /-! The split family model of fibered separation logic over small types.
 A fiber is an ordinary function type. Its instances stay local to this scope. -/
@@ -116,6 +116,40 @@ theorem forall_bc (f : Δ → Γ) (P : Pred (Γ × B) A) :
     pull f (forallF P) = forallF (pull (extend f) P) := rfl
 theorem equal_bc (f : Δ → Γ) (P : Pred (Γ × B) A) :
     pull (extend (extend f)) (equalF P) = equalF (pull (extend f) P) := rfl
+
+/-- Direct image by the graph of a substitution, using equality and projection. -/
+def existsAlong (f : Δ → Γ) (P : Pred Δ A) : Pred Γ A :=
+  existsF (pull (fun z : Γ × Δ => ((z.2, f z.2), z.1)) (equalF (pull Prod.fst P)))
+
+/-- The right adjoint uses a meet over all witnesses for the graph equation. -/
+def forallAlong (f : Δ → Γ) (P : Pred Δ A) : Pred Γ A :=
+  forallF fun z : Γ × Δ => all fun _ : f z.2 = z.1 => P z.2
+
+theorem existsAlong_adj (f : Δ → Γ) (P : Pred Δ A) (Q : Pred Γ A) :
+    Below (existsAlong f P) Q ↔ Below P (pull f Q) := by
+  unfold existsAlong
+  rw [exists_adj]
+  constructor
+  · intro h x
+    exact Complete.trans (BI.some_intro (F := fun _ : f x = f x => P x) rfl) (h (f x,x))
+  · rintro h ⟨y,x⟩
+    refine BI.some_elim fun e => ?_
+    change f x = y at e
+    subst y
+    exact h x
+
+theorem forallAlong_adj (f : Δ → Γ) (P : Pred Γ A) (Q : Pred Δ A) :
+    Below (pull f P) Q ↔ Below P (forallAlong f Q) := by
+  unfold forallAlong
+  rw [← forall_adj]
+  constructor
+  · rintro h ⟨y,x⟩
+    refine BI.all_intro fun e => ?_
+    change f x = y at e
+    subst y
+    exact h x
+  · intro h x
+    exact Complete.trans (h (f x,x)) (BI.all_elim (F := fun _ : f x = f x => Q x) rfl)
 
 end Quantification
 end Noel.Fiber

@@ -274,7 +274,7 @@ Rattle's `SepScript` is a useful operational specification for this UI. A step t
 
 ### Adapter and imports
 
-Noel owns the definition of entailment. Its [native interface](../Noel/Core/BI.lean) splits the complete order, additive and multiplicative connectives, persistence, weakening and updates. The multiplicative laws specify a commutative monoid with a right residual. In particular, monotonicity of separating conjunction is derived from residuation. The implication laws are also a single adjunction. A model supplies no distance, completion of metric chains, delay operation or induction on an implicit clock.
+Noel owns the definition of entailment. Its [native interface](../Noel/Core/BI/Base.lean) splits the complete order, additive and multiplicative connectives, persistence, weakening and updates. The multiplicative laws specify a commutative monoid with a right residual. In particular, monotonicity of separating conjunction is derived from residuation. The implication laws are also a single adjunction. A model supplies no distance, completion of metric chains, delay operation or induction on an implicit clock.
 
 The [pinned upstream BI](https://github.com/leanprover-community/iris-lean/blob/ec3bd660b7c19d1f6540d8777cff02925f82114f/Iris/Iris/BI/BI.lean#L26-L82) does require these extra operations for its interface. [Carol](../Noel/Carol/Bridge.lean) provides a scoped interpretation for the proof mode.
 
@@ -667,14 +667,15 @@ For countably branching codes use well-founded labelled trees with children inde
 | Module | Responsibility | Current boundary |
 |---|---|---|
 | [Core/Resource](../Noel/Core/Resource.lean) | Unital discrete RA and upward-closed assertions | Operations and increasingness |
-| [Core/BI](../Noel/Core/BI.lean) | Complete BI, persistence and basic updates | Checked for any RA |
+| [Core/BI/Base](../Noel/Core/BI/Base.lean) | Abstract complete BI and capabilities | No model dependency |
+| [Core/BI](../Noel/Core/BI.lean) | Interpretation, persistence and basic updates | Checked for any RA |
 | [Core/Fiber](../Noel/Core/Fiber.lean) | Contexts and frame-preserving core | Checked |
 | [Core/Mask](../Noel/Core/Mask.lean) | Abstract masked updates | Mask reservation and identity-mask introduction |
 | [Vault/Formula](../Noel/Vault/Formula.lean) | Storage grammar | No semantic carrier parameter |
 | [Vault/Representation](../Noel/Vault/Representation.lean) | Code, interpretation, witnesses, world rows | Generic over token operations |
 | [Vault/Resource](../Noel/Vault/Resource.lean) | Resource carrier, concrete provider and startup | C1–C11 |
 | [Vault/Update](../Noel/Vault/Update.lean) | Masks, concrete shift, storage provider laws | U1–U5, I1–I2 |
-| [Core/FixedPoint](../Noel/Core/FixedPoint.lean) | Order-theoretic recursion | Both unfoldings and extremal principles |
+| [Core/FixedPoint](../Noel/Core/FixedPoint.lean) | Extremal solutions in a fiber | Unfolding and [change of parameters](Fibered.md#indexed-fixed-points) |
 | [Program/Language](../Noel/Program/Language.lean) | Language and context laws | Instantiated by the one-cell example |
 | [Program/WP](../Noel/Program/WP.lean) | Open WP and TWP | Shared transformer and two unfoldings |
 | [Program/Rules](../Noel/Program/Rules.lean) | Derived rules | R2, R4, R5 and their clients |

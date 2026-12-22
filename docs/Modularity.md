@@ -9,7 +9,7 @@ The design separates **what may enter a shared row** from **when a recursive spe
 | [Recursive pointer](#a-recursive-pointer-stored-in-a-reference) | A finite descriptor and a guarded realization theorem | The loaded callback specification |
 | [CAS](#two-workers-and-a-retrying-counter) | Read and attempt contracts for a linear resource | A retrying increment and a fork rule with an explicit child obligation |
 
-[Proof-state snapshots](../Tests/ExperimentDisplay.lean) check the printed callback, lock, loaded function and worker goals in Lean. The [executable checks](#running-the-programs) exercise both successful paths and deliberate mistakes. The [ledger](ProofStatus.md) tracks the separate mechanization work.
+[Proof-state snapshots](../Tests/ExperimentDisplay.lean) check the printed callback, lock, loaded function and worker goals in Lean. The [executable checks](#running-the-programs) exercise both successful paths and deliberate mistakes. The [ledger](ProofStatus.md) tracks the separate mechanization work. The follow-up [modular library study](ModularLibraries.md) combines named resources, extensible ownership and an implicit proof stage in one checked client.
 
 ## Recursive callbacks through a separate map library
 
@@ -46,7 +46,7 @@ A pre-existing opaque library exposing only an ordinary WP theorem cannot be use
 
 ### Proof status
 
-The stage definitions, the local assumption, its reusable packaging and the abstract body of `copy` are checked. The provider uses R2 for the closed case of sequencing. Export of the recursive specification uses G1. See the [proof ledger](ProofStatus.md) for the dependencies of each instance.
+The stage definitions, callback packaging and abstract body of `copy` are checked. Sequencing in the closed case uses the proved bind rule. Export uses [Canon soundness](../Noel/Canon/Soundness.lean). See the [proof ledger](ProofStatus.md).
 
 ## A spin lock with an abstract payload
 
@@ -79,7 +79,7 @@ The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spe
 
 [Regression tests](../Tests/Storage.lean) require automatic packing of ownership paired with a boxed WP. They reject synthesis for an unknown assertion and a bare WP, and reject a release that omits the ticket. A library can expose a lock over any semantic `P`. Constructing one requires packing evidence. Noel supplies no blanket instance for arbitrary linear higher-order state.
 
-[Atomic access](../Noel/Program/Invariant.lean) consumes a closing capability in the same physical step. The [machine](../Examples/Shared/Machine.lean) instantiates this interface with load, store and CAS. These rules, packing and the two internal resource transfers have [tracked gaps](ProofStatus.md). The lock client, retry loop and public API are connected Lean terms. A build checks the interface even while those proofs are open.
+[Atomic access](../Noel/Program/Invariant.lean) consumes a closing capability in the same physical step. The [machine](../Examples/Shared/Machine.lean) instantiates this interface with load, store and CAS. Packing, both internal resource transfers, the retry loop and the client API are [checked](ProofStatus.md).
 
 ### Passing a local callback through storage
 
@@ -116,7 +116,7 @@ After the load, the client sees the following proof state.
 
 The parameter `next` is arbitrary. Choosing `id` on the predecessor counts down. Choosing `Nat.succ` repeats every positive input. Neither the invariant nor the partial proof needs a well-founded measure. Only the former example could justify termination by this measure. The benchmark has one fixed code address in a private cell. Replacement by unknown extensions would require a new agreement protocol.
 
-There is no direct admission in the client or the reference provider. Their proofs depend on the [pending rules](ProofStatus.md), including the model, physical operations, update absorption, bind, recursive export and adequacy.
+The [reference provider](../Examples/Landin.lean) and its client are checked through physical adequacy. The contract establishes safety and a result on return. It permits divergence.
 
 ## Two workers and a retrying counter
 
@@ -141,7 +141,7 @@ The concrete CAS proof splits before performing the physical operation while the
 
 [The program](../Examples/Counter.lean) forks the first worker and immediately runs the other. `wp_fork` requires the entire child WP at the full mask and the world's designated child postcondition. A separate `ForkStep` certificate checks the exact fork list. The returned parent value tells us nothing about child completion. The main worker can return either one or two. `linked` claims safety for both threads at all finite prefixes and this range for the main result. It provides no join, fairness or termination guarantee.
 
-[Negative tests](../Tests/Modularity.lean) reject the wrong worker's ticket, an omitted ticket and reuse of the transferred ticket. `stuckChild` proves directly from the operational semantics that an unresolved fork is unsafe even with the trivial parent postcondition. This last fact and the initial resource validity are independent of proof holes. K1, the fork rule R7, ordinary WP rules, the concrete store and adequacy remain [open](ProofStatus.md).
+[Negative tests](../Tests/Modularity.lean) reject the wrong worker's ticket, an omitted ticket and reuse of the transferred ticket. `stuckChild` proves directly from the operational semantics that an unresolved fork is unsafe even with the trivial parent postcondition. The worker update, fork, store and physical safety proofs are [checked](ProofStatus.md).
 
 The protocol is specific to the success and failure interface above. It does not yet offer a general logically atomic triple for arbitrary client continuations.
 

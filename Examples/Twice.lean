@@ -27,7 +27,7 @@ theorem twiceUnder
     iapply Hf
     iexact Hy
 
-/-- The ordinary client depends on the pending bind proof R2 via Stage.focus. -/
+/-- The ordinary client uses the proved bind rule through Stage.focus. -/
 theorem twice (x : Val) :
     Preserves f P ∗ P x ⊢ WP (f (f x)) { y => P y } := by
   iintro ⟨#Hf, Hx⟩

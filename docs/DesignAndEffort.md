@@ -1,10 +1,10 @@
 # Design and effort
 
-A contributor should be able to pick up the unfinished logic without inventing its model or choosing between two call semantics. This document records the decisions the rest of the skeleton depends on. The [design](Design.md) gives the constructions. The [proof ledger](ProofStatus.md) records exactly what Lean has checked.
+This document separates the model decisions from their implementation. The [design](Design.md) gives the constructions. The [proof ledger](ProofStatus.md) records what Lean has checked.
 
 **Design** determines the meaning of a specification, the admissible resources, the progress argument or the statement that relates proofs to execution. **Effort** includes finding intermediate lemmas, organizing proofs, implementing the chosen constructions, extending examples and improving tactics. Choosing a useful induction invariant inside an already specified simulation counts as effort.
 
-The intended completion criterion is a checked path from actual code to physical safety, using the existing public signatures. The project does not claim that an incomplete proof has already established this. In particular, a counterexample to a planned law would reopen a design decision.
+The original criterion is met. The checked code connects actual programs to physical safety and gives a separate strong-termination theorem. The next test is whether independently verified libraries can share these guarantees without exposing the global layout or recursive closure to clients.
 
 ## Fixed decisions
 
@@ -29,7 +29,7 @@ The intended completion criterion is a checked path from actual code to physical
 | What is the theorem about execution? | All finite schedules have progress for each thread, and a returned main value satisfies its pure postcondition. | [Physical statement](../Noel/Program/Adequacy.lean) and [closed instantiation](../Examples/Closed.lean) |
 | What must a proof mode do? | Reuse IPM, preserve masks and the correctness mode, and display the original triples after a call. | [Thin macros](../Noel/Carol/Tactics.lean) and [negative tests](../Tests/Carol.lean) |
 
-## Three interfaces worth testing before investing in proofs
+## Three checked interfaces
 
 ### 1. The body of a non-tail recursive function
 
@@ -37,7 +37,7 @@ The question is whether the local hypothesis can be used under a continuation wh
 
 The first version of the pure-step interface only targeted the final WP. The body of a group needs the same operation targeting its local closure. The implementation now proves `step_pure` for an arbitrary successor family. The ordinary `wp_pure_step` follows by unfolding. Trying to discharge the pure transition premise also revealed an unwanted spatial argument on a general BI. The final operator checks progress additively and uses ordinary implication for the step fact. The state, resources and child threads remain spatial.
 
-The [body theorem](../Examples/Recursion.lean) is independent of `sorryAx`. It does not need a recursive theorem as an argument. The [soundness obligation G1](Design.md#proof-plan-for-g1) uses the explicit candidate `C ∧ F(C)`. Closing the obligation is proof work. A client never supplies this candidate. [The traversal experiment](Modularity.md#recursive-callbacks-through-a-separate-map-library) adds a uniform proof stage to the provider theorem so that a recursive client can use it opaquely. A theorem only about completed WPs cannot consume a local assumption.
+The [body theorem](../Examples/Recursion.lean) takes no recursive theorem as an argument. [Canon soundness](Design.md#group-soundness) uses the candidate `C ∧ F(C)`. A client never supplies this candidate. [The traversal experiment](Modularity.md#recursive-callbacks-through-a-separate-map-library) quantifies over a proof stage so a recursive client can use a separately compiled provider. The [new binder](ModularLibraries.md#uniform-partial-correctness) makes the stage implicit.
 
 ### 2. A concrete store with a fresh-name policy
 
@@ -47,33 +47,32 @@ At allocation, a valid frame beside an authoritative table can contain handles o
 
 There is a specific reason to require finite disabled support. Allowing a frame that owns every disabled name would make the allocation update false. Enabled counts may have infinite support because allocation leaves them unchanged. [The validity definition](../Noel/Vault/Resource.lean) enforces this asymmetry.
 
-Opening uses the enabled singleton to rule out an already-open row. Closing uses the disabled singleton to rule out an already-closed row. New rows may be inserted in between. Stable lookup comes from the agreement handle. This gives a concrete construction for I1 and I2 under the selected representation.
+Opening uses the enabled singleton to rule out an already-open row. Closing uses the disabled singleton to rule out an already-closed row. New rows may be inserted in between. Stable lookup comes from the agreement handle. The [store](../Noel/Vault/Update.lean) proves both access and allocation.
 
 ### 3. From a real initial element to a physical result
 
 The [one-cell model](../Examples/Closed.lean) has a fully checked user RA. Its two slots are an authority for the state interpretation and an exclusive view for the client. Both must name the same value when present. The identity example starts with authority alone. The provider's physical code equation establishes the callback specification. The linked client uses that specification twice.
 
-The initial element in [Vault.start](../Noel/Vault/Resource.lean) is valid for any valid user resource. For C11 split its fields into the empty authoritative graph, the everywhere-one enabled count and the user injection. Each part is valid. The table witness is the empty list, whose row fold is `emp`. This choice fixes the initial witness independently of A1.
+[Vault.start](../Noel/Vault/Resource.lean) is valid for any valid user resource. `start_pool` splits its fields into the empty authoritative graph, the everywhere-one enabled count and the user injection. The table witness is the empty list, whose row fold is `emp`.
 
-`Cell.closed` instantiates the whole chain with a single store and world. Its statement has no assumption of a valid proof environment, an existing logical model or an already established WP. Its proof still depends on admitted laws, including C11 and A1. This test detects interface mismatches. It does not prove adequacy.
+[Cell.closed](../Examples/Closed.lean) instantiates the whole chain with a single store and world. Its external premises specify code and physical inputs. `Cell.totalIdentity` also proves strong termination for one resolved call. The [pool argument](Roadmap.md#strong-total-correctness) covers every scheduling choice.
 
 ## Work left inside the design
 
 | Work | Fixed input and expected output |
 |---|---|
-| Vault resource proofs | Establish C2–C11 for the definitions already in Lean. Keep the code interpretation, token representation and initialization witness. |
-| Updates and access | Complete I1–I2 using the checked laws of `Store.shift`. For S1 keep a boxed fact in the converter and store truth. For S2 combine the converters in both directions. For S3 use `handle_copy`. R6 closes the row after one atomic instruction. |
-| Recursion and composition | Prove G1 by the closure argument. For R2, specialize the closure to the empty seed for WP and use induction for TWP. The frame and wand rules already follow from one-step preservation. Discharge R4 and R5 by unfolding. For R7 use the exact singleton child list in `ForkStep`. |
-| Safety | Establish A1 with the finite-prefix pool invariant. Recheck `Cell.closed` and the callback examples with a strict audit. |
-| Concrete examples | For M1–M2 split ownership and update the agreeing word components. L1 chooses the CAS branch. L2 uses exclusivity before encoding the returned payload. K1 updates one worker coordinate and leaves the other fixed. Recheck the [four linked examples](Modularity.md). |
-| Strong termination | Prove A2 using the multiset of residual thread derivations and recheck `Cell.totalIdentity`. |
+| Named resources | Migrate worker contributions and tickets to [typed names](ModularLibraries.md#named-first-order-ownership). Keep client contracts independent of the product layout. |
+| Recursive providers | Promote the [lexical stage binder](ModularLibraries.md#uniform-partial-correctness) and derived rules. Keep the existing closed interpretation and progress check. |
+| Stored operations | Package [signature sums and emitters](ModularLibraries.md#extensible-ownership-of-formulas). Keep [the two checked assemblies](../Studies/Modularity/Reorder.lean) working as more operations are added. |
+| Concurrent examples | Extend the [integrated registry](ModularLibraries.md#the-combined-experiment) to two forked callers. Reuse the existing physical safety theorem. |
+| Strong termination | Expose a decreasing measure for recursive groups. Use the existing total-adequacy theorem on terminating forked clients. |
 | Language engineering | Generalize the one-cell load, store, fork and CAS rules to the selected heap. The language implements the same reduction interface. No new WP is needed. |
 | User experience | Improve contract elaboration and context selection as concrete libraries motivate them. The names and heuristics of future tactics are not semantic commitments. |
 
-The first four rows cover the safety core. The concrete examples instantiate it and test the boundary with client code. Finding and proving auxiliary lemmas in any row is implementation effort. The final gate including A2 is `lake build` followed by `python3 scripts/check.py --strict`. A separate usability gate is that the existing client statements still work with the same logical premises.
+The [promotion criteria](ModularLibraries.md#promotion-order) distinguish these engineering steps from research on more general presentations and stronger recursive rules. Run `lake build` and `python3 scripts/check.py --strict` for the foundation, then `lake build Studies` for the new interfaces. Existing client statements must keep the same logical premises.
 
 ## Scope of the decision
 
-The proof ledger covers concurrent safety and the separate strong termination obligation A2. The [longer-term research program](Roadmap.md) includes total correctness, fairness, liveness and weak memory. They share the assertion language and the small-step interface. Each requires a precise execution property and a separate soundness argument. Arbitrary same-world semantic storage and unrestricted negative recursion remain outside the design. [Section 13](Design.md#comparison-with-iris) records the trade-offs for library authors.
+The proof ledger covers concurrent safety and the strong-termination theorem. The [longer-term research program](Roadmap.md) extends total correctness and addresses fairness, liveness and weak memory. They share the assertion language and the small-step interface. Each requires a precise execution property and a separate soundness argument. Arbitrary same-world semantic storage and unrestricted negative recursion remain outside the design. [Section 13](Design.md#comparison-with-iris) records the trade-offs for library authors.
 
 Portability means that the specified constructions can be expressed with higher-order predicates, well-founded code trees and external fixed points. [The HOL exploration](HOL.md) records the proposed representation and the first executable checks. The generic equality used by `Rep.transport` is replayed in HOL4. The complete port remains future work.

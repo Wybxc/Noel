@@ -3,7 +3,7 @@ import Noel.Carol.Notation
 
 /-! Design probe for a represented saved predicate. Keep the payload type
 and the choice of representation out of a client's term. The existing saved
-token supplies agreement only, with its provider laws still pending. -/
+token supplies agreement only. Its concrete laws are in Vault.Resource. -/
 namespace Noel.Tests.Indirection
 open Iris.BI Iris.Std Noel.Carol
 

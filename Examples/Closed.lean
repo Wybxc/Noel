@@ -3,7 +3,7 @@ import Noel.Vault.Resource
 import Noel.Program.Adequacy
 
 /-! Check that all interfaces specialize to a single physical configuration.
-The result is pending the resource, program and adequacy proofs. -/
+Both proofs construct the initial resource and use physical adequacy. -/
 namespace Noel.Cell
 open Iris.BI Iris.Std Noel.Carol
 open Noel.Vault
@@ -72,7 +72,7 @@ theorem closed (ρ : Code) (f x s : Nat) (code : ∀ y, ρ f y = some (.ret y)) 
   exact BI.sep_right (BI.entails_trans BI.sep_emp.mpr (BI.sep_right startCall))
     _ (start_pool hu)
 
-/-- Strong termination of one resolved call, pending C11, A1 and A2. -/
+/-- Strong termination of one resolved call from an explicit initial split. -/
 theorem totalIdentity (ρ : Code) (f x s : Nat) (code : ∀ y, ρ f y = some (.ret y)) :
     (lang ρ).Total (.call f x) s (fun y => y = x) := by
   apply total_adequacy (store Memory) (model ρ)

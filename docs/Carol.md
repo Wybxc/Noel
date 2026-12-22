@@ -130,7 +130,7 @@ example (x : Val) :
 
 `wp_apply H using [H₁ H₂] as v pat` selects the contract and its spatial inputs. Use `[]` when only reusable hypotheses or `emp` are needed. Use `⟨%h, HR⟩` to unpack a returned pure fact and a resource. Each continuation keeps the goal's mode and mask. A different mask needs a justified mask change. A safety contract cannot prove termination.
 
-The [context rules](../Noel/Program/Rules.lean) that justify the nested WP and TWP examples depend on the pending bind proof R2. The value rule uses the checked total value equation. See the [ledger](ProofStatus.md) for the exact dependencies.
+The [context rules](../Noel/Program/Rules.lean) for nested WP and TWP use checked bind theorems for both fixed points. The [optional library binder](ModularLibraries.md#uniform-partial-correctness) preserves the same goal and hypothesis display inside a recursive proof.
 
 ## Supplying the environment
 

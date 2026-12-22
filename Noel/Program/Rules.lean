@@ -1,8 +1,8 @@
 import Noel.Program.WP
 import Noel.Program.Context
 
-/-! The public call rule is ordinary WP elimination. Proof gaps are tracked in
-docs/ProofStatus.md. Do not rely on any theorem depending on sorryAx. -/
+/-! The public call rule is ordinary WP elimination. Both fixed points admit
+sequencing through a certified evaluation context. -/
 namespace Noel
 open Iris.Std Connectives MaskedUpdate
 open scoped Noel.Logic

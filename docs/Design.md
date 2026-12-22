@@ -6,7 +6,7 @@ The primary test is whether a library author can write a contract once and a cli
 
 The initial safety target is partial correctness of higher-order, concurrent programs with sequentially consistent memory. The semantics is expressible in classical higher-order logic. Lean supplies the implementation, notation and interactive tooling. The first release has no step index in resources or assertions, no later obligations, no global contract-registration phase and no general Löb rule.
 
-**Status.** [The client scripts](../Examples/Twice.lean), a [one-cell language](../Examples/Cell.lean), the [generic BI adapter test](../Tests/BI.lean) and a [finite experiment](../scripts/decision.py) run in this repository. The semantic WP, monotonicity and its unfolding and value rules are checked generically. Some Vault resource and update fields, derived program rules, recursive closure and adequacy have explicit proof holes. See the [proof ledger](ProofStatus.md) for their effects. This document specifies the remaining components of the same implementation. It makes no claim of full expressive equivalence with Iris.
+**Status.** The [proof ledger](ProofStatus.md) covers the concrete Vault, both fixed points, derived program rules, recursive closure, concurrent safety, strong termination and the linked examples. All current checkpoints pass the strict audit. [Modular libraries](ModularLibraries.md) describes the next interfaces and their separate Lean studies. Full expressive equivalence with Iris remains an open question.
 
 The companion [design and implementation boundary](DesignAndEffort.md) distinguishes the fixed mathematical choices from work that can proceed within those choices. The latter includes designing intermediate lemmas.
 
@@ -24,7 +24,7 @@ The [roadmap](Roadmap.md) connects this first target to strong total correctness
 | Planning delivery | [12. Implementation order](#12-implementation-order), [13. Acceptance tests](#13-acceptance-tests) and [14. Reproduction](#14-reproduction) |
 | Tracing a decision | [15. Source map](#15-source-map) |
 
-**Notation.** In equations, `A` is the assertion type, `P ⊢ Q` is a Lean proposition, `P -∗ Q` is an assertion, `⌜p⌝` embeds a Lean proposition, and `U(E,F,P)` is a mask-changing update. `□` marks reusable information. `∗` combines separately owned resources. `⊤ₘ` is the full mask. Code labelled **checked** elaborates in the repository and can depend on the tracked holes. Other examples specify the target syntax or mathematical interface.
+**Notation.** In equations, `A` is the assertion type, `P ⊢ Q` is a Lean proposition, `P -∗ Q` is an assertion, `⌜p⌝` embeds a Lean proposition, and `U(E,F,P)` is a mask-changing update. `□` marks reusable information. `∗` combines separately owned resources. `⊤ₘ` is the full mask. Code labelled **checked** elaborates in the repository with the pinned dependencies. Other examples specify the target syntax or mathematical interface.
 
 ## 1. The client experience
 
@@ -52,7 +52,7 @@ theorem twice (x : Val) :
   iexact Hy
 ```
 
-The local environment `[c : Logic]` fixes the language, the assertion type and its laws, the interpretation of machine states and the proof stage. A particular language supplies `[c.lang.HasSeq]`, including the evaluation-context laws and a real step from a finished operand into its continuation. In this program position `f (f x)` elaborates to `seq (f x) f`. Carol applies `Stage.focus`. Its closed case depends on the pending bind theorem R2. The companion proof `twiceUnder` takes the cut as a premise and is independent of the pending proof.
+The local environment `[c : Logic]` fixes the language, the assertion type and its laws, the interpretation of machine states and the proof stage. A particular language supplies `[c.lang.HasSeq]`, including the evaluation-context laws and a real step from a finished operand into its continuation. In this program position `f (f x)` elaborates to `seq (f x) f`. Carol applies `Stage.focus`. Its closed case uses the checked bind theorem. The companion proof `twiceUnder` takes the cut as a premise.
 
 The first line opens the specification and separates its input. The second line chooses the first call, passes exactly `Hx` to it, and names its result. The remaining two lines reuse the same specification. An author never supplies a formula code, a contract ID, an execution bound or a proof that a functor is contractive.
 
@@ -68,7 +68,7 @@ After `wp_apply` the [proof-state regression](../Tests/Display.lean) checks exac
 
 ### A callback obtained from storage
 
-The library that installs a callback provides a *representation predicate* `R` and a proved elimination lemma `realize : R ⊢ Preserves f P`. Once the client has obtained `R`, the only extra step is the ordinary application of that lemma. The script takes `realize` as a premise and still uses R2 for sequencing.
+The library that installs a callback provides a *representation predicate* `R` and a proved elimination lemma `realize : R ⊢ Preserves f P`. Once the client has obtained `R`, the only extra step is the ordinary application of that lemma. The script takes `realize` as a premise and uses the checked context rule for sequencing.
 
 ```lean
 theorem fromStoredData [Noel.Affine Assertion] (R : Assertion)
@@ -201,7 +201,7 @@ The [scoped macros](../Noel/Carol/Local.lean) use transparent abbreviations so [
 
 ### A realistic client proof
 
-A framed client starts with an extra assertion `R`, which can be a second cell. The [README](../README.md) gives the complete script. Its proof depends on R2.
+A framed client starts with an extra assertion `R`, which can be a second cell. The [README](../README.md) gives the complete script. The proof uses the checked bind rule.
 
 ```lean
 theorem twice_frame (x : Val) (R : Assertion) :
@@ -233,7 +233,7 @@ The library stores a value together with data about it. For example, a compiler-
 
 ### Concrete cyclic case
 
-[The Lean experiment](Modularity.md#a-recursive-pointer-stored-in-a-reference) connects a write and a private invariant to a complete dispatch client. Its [entry family](../Examples/Landin.lean) accepts an arbitrary next argument. The physical postcondition is conditional on the open proof obligations.
+[The Lean experiment](Modularity.md#a-recursive-pointer-stored-in-a-reference) connects a write and a private invariant to a complete dispatch client. Its [entry family](../Examples/Landin.lean) accepts an arbitrary next argument. The checked physical safety theorem constrains the result whenever the computation returns.
 
 Take a reference `r` containing a function. Let `clos(r)` be code that returns zero on zero input and otherwise loads the function from `r` and calls it. For simplicity `n` ranges over natural numbers. The operational semantics gives any application of the closure one actual entry step.
 
@@ -298,7 +298,7 @@ The [pinned upstream BI](https://github.com/leanprover-community/iris-lean/blob/
 | [Masks](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/Std/CoPset.lean) and [namespaces](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/Std/Namespaces.lean) | Use these data structures directly | They contain no semantic assertions |
 | `Iris.ProofMode` | A small number of head-symbol instances | IPM consumes native theorems and recognizes representable assertions |
 
-The extra `except0` field reduces to elimination of false from a disjunction. A bridge from a native masked update is checked even while the specific Vault provider has pending proofs. Do not infer either the existence of a store or a proof of operational soundness from a typeclass adapter.
+The extra `except0` field reduces to elimination of false from a disjunction. The bridge accepts any lawful native masked update. The concrete Vault provider and operational soundness are proved independently of that adapter.
 
 [Tests/BI.lean](../Tests/BI.lean) proves `¬ BILoeb (Assertion R)` for any unital resource model. Identity later would turn reflexivity of false into a proof of false at the valid unit. The bridge provides no contractiveness instance. The [dependency test](../Tests/Boundary.lean) imports all of Program, Vault and Canon with only upstream standard utilities. IPM is loaded in Carol. This choice keeps proof scripts short and leaves the mathematical model portable.
 
@@ -365,7 +365,7 @@ The library needs the following concrete constructions. Implement them over equa
 | Product | Componentwise operations and validity | Componentwise |
 | Exclusive `X` | Unit, one element, conflict. Combining two non-units is invalid | Unit |
 | Agreement `X` | Finite sets of proposals under union, valid when at most one distinct proposal occurs | Identity |
-| Finite map | Finite support, missing key is the unit. Combine at each key, normalize away unit entries | Pointwise |
+| [Named bank](ModularLibraries.md#named-first-order-ownership) | Bounded support on valid maps. Missing entries are absent, and present units retain their names. | Map core over occupied entries |
 | Fractional cell | Unit or a positive rational fraction with an agreed value. Sums above one and inconsistent values are invalid | Unit |
 | Heap authority | Exclusive authoritative finite heap paired with fractional cell fragments. With authority present, every fragment must agree with the heap at that key | Unit |
 | Table authority | Exclusive authoritative finite map paired with finite agreement fragments. With authority present, each fragment must equal its allocated code | Keep the fragments |
@@ -442,13 +442,13 @@ Foo, Nguyen and Chin separate the shape of a ghost cell from the propositions th
 
 For Noel, the useful separation is between the payload, the algebra and membership in the ambient resource. [Section 5.4](https://arxiv.org/pdf/2610.41202#page=9) uses `InG` to hide injections into an extensible sum. A client can name its component without fixing the entire heap layout. This is independent of how the language executes a call. It requires no change to `Language`, `programLift`, Canon or Carol.
 
-The [saved-predicate experiment](../Tests/Indirection.lean) isolates the first part of this idea. A client gives a predicate `P : Nat → A`. For each input `n`, Lean selects a witness `r n : V.Rep (P n)`. The token stores `fun n => (r n).code`. The example nests this token inside an invariant using ordinary assertion syntax. Substituting a parameter selects the same witness as before. A family of arbitrary WPs fails automatic synthesis. This checks elaboration and substitution only. The concrete agreement, copying and allocation proofs are still C5–C7.
+The [saved-predicate experiment](../Tests/Indirection.lean) isolates the first part of this idea. A client gives a predicate `P : Nat → A`. For each input `n`, Lean selects a witness `r n : V.Rep (P n)`. The token stores `fun n => (r n).code`. The example nests this token inside an invariant using ordinary assertion syntax. Substituting a parameter selects the same witness as before. A family of arbitrary WPs fails automatic synthesis. This checks elaboration and substitution only. The [concrete provider](../Noel/Vault/Resource.lean) proves agreement, copying and allocation separately.
 
 For extension, keep the user algebra `U` fixed, form `Formula U`, then instantiate additional cells at that code type. A new cell can carry represented predicates without carrying semantic assertions. Use typed membership evidence to hide its placement and check its resource laws at the provider. A separately stored cell does not automatically have a representation for ownership of that cell inside another invariant. That second capability needs an explicit, strictly positive description of its payload. A Lean kernel probe rejected a recursive constructor taking `M Code` for arbitrary `M : Type → Type` and accepted `(o : Op) → (Slot o → Code) → Code`. The latter exposes precisely where recursive subformulas occur. The current `Res U` still uses fixed fields. The probe adds no registry or public typeclass.
 
 Keep three operations distinct. `Fiber.pull` substitutes an input. The paper's `map` transports a resource along a change of payload type. `Vault.denote` interprets one code. Reindexing an input never ages the world, and equal interpretations do not identify the underlying codes. A membership interface alone cannot supply unrestricted storage of same-world predicates.
 
-Two [benchmark programs from §5.6](https://arxiv.org/pdf/2610.41202#page=10) test different claims. Parallel increment with a one-shot and fractional protocol tests extension of ghost resources without changing the client. Landin's knot tests the stored descriptor and its elimination into a recursive specification, as in [Section 4](#4-stored-callbacks). Noel now has an executable [private-reference example](Modularity.md#a-recursive-pointer-stored-in-a-reference) and a [two-worker counter](Modularity.md#two-workers-and-a-retrying-counter) with exclusive contributions. These are smaller programs with tracked proof gaps. The counter does not implement the paper's fractional protocol.
+Two [benchmark programs from §5.6](https://arxiv.org/pdf/2610.41202#page=10) test different claims. Parallel increment with a one-shot and fractional protocol tests extension of ghost resources without changing the client. Landin's knot tests the stored descriptor and its elimination into a recursive specification, as in [Section 4](#4-stored-callbacks). Noel now has an executable [private-reference example](Modularity.md#a-recursive-pointer-stored-in-a-reference) and a [two-worker counter](Modularity.md#two-workers-and-a-retrying-counter) with exclusive contributions. Both smaller programs have checked safety proofs. The counter does not implement the paper's fractional protocol.
 
 ### One finite table and two tokens
 
@@ -464,7 +464,7 @@ U(E,F,P)  = pool(E) -∗ |==> (pool(F) ∗ P)
 
 The left row alternative says the invariant is open. The right one says it is closed. When the scheduler owns the full mask, the left alternative is impossible because its singleton overlaps that mask. This is how the model recovers every shared assertion at a physical scheduling boundary. The table is existentially hidden even when a client has an invariant token. A persistent fragment promises a stable lookup, with no permission to delete or replace a row.
 
-[Update.lean](../Noel/Vault/Update.lean) defines these operations and the laws of the token provider. Install the instance with `letI := S.updates` for the selected store. The update operation is fixed even while the proof fields are pending. Associating two different stores with the same global assertion instance could silently switch interpretations. A single declaration uses one local instance.
+[Update.lean](../Noel/Vault/Update.lean) defines these operations and the laws of the token provider. Install the instance with `letI := S.updates` for the selected store. Associating two different stores with the same global assertion instance could silently switch interpretations. A single declaration uses one local instance.
 
 ### Allocation, opening and closing
 
@@ -479,13 +479,13 @@ V.inv N P ⊢ U(E, E ∖ ↑N, P ∗ (P -∗ U(E ∖ ↑N, E, emp)))
 P         ⊢ U(E, E, V.inv N P)
 ```
 
-These are I1 and I2 under `S.Valid`. The close wand is spatial. In the affine logic a caller could discard it, but doing so loses the resources needed to restore the old mask. The program rule demands restoration. An accessor returning a close capability that could be duplicated would require a separate justification.
+These are the storage access and allocation rules under `S.Valid`. The close wand is spatial. In the affine logic a caller could discard it, but doing so loses the resources needed to restore the old mask. The program rule demands restoration. An accessor returning a close capability that could be duplicated would require a separate justification.
 
 ### Mask laws and logical atomicity
 
 `Enabled.combine` gives both directions of the split law together with disjointness. To lower a mask to a subset, reserve the difference for the reverse update. For strong mask framing, split off the extra mask on entry. The basic update preserves it. Validity of the output forces disjointness with the new mask. Feed this fact to the conditional result before recombining. Prove transitivity by passing the intermediate pool directly to the next wand. The identity interpretation of the compatibility later makes `except0` elimination a case split with an impossible branch.
 
-For physically atomic operations use R5. For a logically atomic specification use the abstract [atomic accessor](https://github.com/leanprover-community/iris-lean/blob/v4.34.1/Iris/Iris/BI/Lib/Atomic.lean) with an abort and a commit branch under additive conjunction.
+For physically atomic operations use `wp_atomic`. For a logically atomic specification use the abstract [atomic accessor](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/BI/Lib/Atomic.lean) with an abort and a commit branch under additive conjunction.
 
 ```text
 U(Eo,Ei, ∃ x, α x ∗
@@ -550,10 +550,10 @@ The core interface has a single command for each proof obligation. [Rules.lean](
 | `fupd_wp` | Unfold once. At a value compose the updates. Otherwise frame the supplied state through the first update and compose with the opening update. |
 | `wp_pure_step` | Establish reducibility by the supplied step. Use mask restriction and restoration. Uniqueness gives the unchanged state, target expression and empty fork list. Checked first for any successor family, then specialized to WP. |
 | `wp_atomic` | Frame the state through the initial mask change. Unfold the inner WP. Every main successor is a value, so its return update restores the original mask before the next scheduling boundary. Fork resources are preserved. |
-| `wp_bind`, `twp_bind` | Specialize `lift_bind` at `Unit`. Its context simulation is pending for both extrema. |
+| `wp_bind`, `twp_bind` | Specialize `lift_bind` at `Unit`. The context simulation is checked for both extrema. |
 | `wp_wand` and `twp_wand` | Specialize postcondition transport to a linear continuation. Checked for both fixed points. |
 | `wp_frame` and `twp_frame` | Carry a resource through the main thread. The proof preserves the resources of all forked children. Both are checked. |
-| `wp_cut`, `wp_focus` and `wp_seq_cut` | The cut uses `wp_wand` and the pending bind rule. Focusing also handles the frame's return certificate. |
+| `wp_cut`, `wp_focus` and `wp_seq_cut` | The cut uses `wp_wand` and the bind rule. Focusing also handles the frame's return certificate. |
 
 An evaluation context `K` must preserve non-values, lift each step with the same state and children, and reflect **every** step of `K[e]` back to the hole when `e` is a non-value. Forward simulation alone permits a new failing branch in the context. The context law says nothing about `K[ofVal v]`. That expression is handled by the continuation. `HasSeq.ret` proves that sequencing a value really resumes the given continuation.
 
@@ -572,7 +572,7 @@ The order statements `image X ≤ Y` and `X ≤ residual Y` both express `X ⇒ 
 
 For [`PostFrame`](../Noel/Program/Rules.lean), the expression and mask stay fixed. The post changes from `P` to `Q` under `∀ v, P v ∗ R ⊢ Q v`. At a value, frame through the final update and apply this premise. At a step, carry `R` through both mask changes and reattach it to the main successor. The child list only needs pointwise inclusion, obtained by taking `R = emp`. This explains why no weakening or duplication is needed. The two [Carol tests](../Tests/Carol.lean) exercise the same application and framing script.
 
-Consequently `Frame.core (wp w E e) = wp w E e` and `Frame.core (twp w E e) = twp w E e` are checked for every language, world and lawful native masked update. The refinement in Section 5 introduces no extra proof obligation in an application contract. These statements do not use the pending bind, atomicity or adequacy proofs.
+Consequently `Frame.core (wp w E e) = wp w E e` and `Frame.core (twp w E e) = twp w E e` are checked for every language, world and lawful native masked update. The refinement in Section 5 introduces no extra proof obligation in an application contract. These statements do not use bind, atomicity or adequacy.
 
 ### Lifting a primitive
 
@@ -615,9 +615,9 @@ C         = μ Y. G_S(Y)
 
 Every occurrence of `Y` is positive. The intermediate postcondition `Q` is an independently quantified argument and has no recursive parameter. The least closure lets a finite derivation combine hypotheses, proved specifications, updates, continuations and head reductions. The greatest fixed point in WP accounts for potentially infinite physical runs. The closure is proof infrastructure and has no effect on the meaning of a client assertion.
 
-### Proof plan for G1
+### Group soundness
 
-The Lean definition and the reduction from `wp_group` to `Canon.sound` are present. The following argument is the remaining proof obligation. Here `∧` between families is pointwise additive conjunction, so both projections can be used to prove separate entailments from the same source.
+[Canon.sound](../Noel/Canon/Soundness.lean) discharges the closure premise for `wp_group`. Here `∧` between families is pointwise additive conjunction, so both projections can be used to prove separate entailments from the same source.
 
 1. Prove monotonicity of `G_S` and apply `FP.unfoldLeast`. Obtain `G_S(C) ≤ C`.
 2. Assume `S ≤ F(C)`. Set `D = C ∧ F(C)`. Prove `G_S(D) ≤ D`. The `C` projection follows from `D ≤ C` and closure. For the other projection, handle the five alternatives separately.
@@ -626,11 +626,13 @@ The Lean definition and the reduction from `wp_group` to `Canon.sound` are prese
 5. For a non-value at the hole, lift progress. Reflect each outer step and use the corresponding inner transition. Carry the continuation through both updates as a frame. The next main-thread obligation is assembled with `B(C) ≤ C` using the residual hole and the continuation projected to `C`. Preserve the children's obligations exactly. Do not duplicate the continuation.
 6. Least-fixed-point induction yields `C ≤ D` and hence `C ≤ F(C)`. Greatest-fixed-point coinduction gives `C ≤ WP`. Conclude `S ≤ WP`.
 
-For R2, specialize at one parameter using `Fiber.Lifting.point`. For the greatest solution the empty seed gives the closure argument above. For the least solution use induction on the inner computation with a fixed continuation. The value case absorbs the update into that continuation. The step case uses `IsCtx.lift` for progress and `IsCtx.reflect` for every outer step. Only the main residual carries the context.
+The [bind proofs](../Noel/Program/Rules.lean) work independently of Canon. For the greatest solution, coinduct on the union of completed WP and the family of computations placed under the fixed context. For the least solution, strengthen the induction family at the selected mask and postcondition with the contextual conclusion. The value case absorbs an update. The step case uses `IsCtx.lift` for progress and `IsCtx.reflect` for every outer step. Only the main residual carries the context. `Fiber.Lifting.point` moves these proofs to a parameterized judgment.
+
+The [compatibility criterion](ModularLibraries.md#when-a-new-recursive-rule-is-safe) gives a separate proof of closure soundness by composing four rule certificates.
 
 ### Checked non-tail boundary
 
-[Recursion.lean in the examples](../Examples/Recursion.lean) instantiates the group with one tag and all natural-number inputs. At zero the function returns zero. At a successor it calls itself on the predecessor and adds one to the returned number. The precondition is an arbitrary held resource `R`. The postcondition combines the result equality with `R`. The proof takes cases on the input without induction. It projects the recursive call out of the seed after entering the body, supplies an actual sequence context and constructs the residual continuation as a known WP. `nonTailBody` is checked without G1. The last export `nonTail` uses G1. This separates the test of what the rule can express from the proof of its validity.
+[Recursion.lean in the examples](../Examples/Recursion.lean) instantiates the group with one tag and all natural-number inputs. At zero the function returns zero. At a successor it calls itself on the predecessor and adds one to the returned number. The precondition is an arbitrary held resource `R`. The postcondition combines the result equality with `R`. The proof takes cases on the input without induction. It projects the recursive call out of the seed after entering the body, supplies an actual sequence context and constructs the residual continuation as a known WP. `nonTailBody` is independent of group soundness. The final export `nonTail` invokes the group theorem.
 
 ### Using the rule in a library
 
@@ -672,7 +674,7 @@ The statement fixes the exact masked update instance `S_store.updates`, where `S
 
 The safety statement has no fairness assumption, termination conclusion or guarantee of a returned resource after the scheduler stops. The theorem also gives no conclusion about a state whose logical interpretation cannot be initialized. A vacuous state predicate is therefore useless for verification. The initialization lemma of each concrete language must build a valid resource and distribute the physical authority, exclusive permissions, enabled mask, empty table and any client ghost data.
 
-### Proof plan for A1
+### Safety proof
 
 Maintain a valid resource carrying one full pool assertion, one current state interpretation, one main WP and the separating conjunction of all remaining WPs at `forkPost`. Induct on the finite reachability derivation. The basis is initialization with an empty list of children. The induction variable is an ordinary physical execution prefix external to assertions.
 
@@ -682,7 +684,7 @@ To observe progress of any non-value, start again from the invariant at that rea
 
 ### A concrete closed test
 
-[Closed.lean](../Examples/Closed.lean) supplies a physical state algebra with two exclusive slots. A valid authority and view must agree. The state predicate owns the authority and the example starts without an outstanding view. The client calls an identity implementation twice and returns its input. `Cell.closed` constructs the initial witness explicitly from the one-cell authority, obtains the initial split via C11, specializes the linked client and applies A1. Its external premises contain only the code equation and the physical parameters. The statement is fully connected and its incomplete dependencies are tracked.
+[Closed.lean](../Examples/Closed.lean) supplies a physical state algebra with two exclusive slots. A valid authority and view must agree. The state predicate owns the authority and the example starts without an outstanding view. The client calls an identity implementation twice and returns its input. `Cell.closed` constructs the initial witness explicitly from the one-cell authority, obtains the initial split via `Vault.start_pool`, specializes the linked client and applies `adequacy`. Its external premises contain only the code equation and the physical parameters. The [strong-termination proof](Roadmap.md#strong-total-correctness) additionally establishes accessibility of the pool for `Cell.totalIdentity`.
 
 ### Trust boundary
 
@@ -709,28 +711,29 @@ For countably branching codes use well-founded labelled trees with children inde
 | [Core/Mask](../Noel/Core/Mask.lean) | Abstract masked updates | Mask reservation and identity-mask introduction |
 | [Vault/Formula](../Noel/Vault/Formula.lean) | Storage grammar | No semantic carrier parameter |
 | [Vault/Representation](../Noel/Vault/Representation.lean) | Code, interpretation, witnesses, world rows | Generic over token operations |
-| [Vault/Resource](../Noel/Vault/Resource.lean) | Resource carrier, concrete provider and startup | C2–C11 |
-| [Vault/Update](../Noel/Vault/Update.lean) | Masks, concrete shift, storage provider laws | Update laws checked, I1–I2 pending |
+| [Vault/Resource](../Noel/Vault/Resource.lean) | Resource carrier, concrete provider and startup | Concrete laws and initial split checked |
+| [Vault/Update](../Noel/Vault/Update.lean) | Masks, concrete shift, storage provider laws | Access, allocation and sharing checked |
 | [Core/FixedPoint](../Noel/Core/FixedPoint.lean) | Extremal solutions in a fiber | Unfolding and [change of parameters](Fibered.md#indexed-fixed-points) |
 | [Program/Language](../Noel/Program/Language.lean) | Language and context laws | Instantiated by the one-cell example |
 | [Core/Lifting](../Noel/Core/Lifting.lean) | Recursive predicate lifting | Substitution, point evaluation and frame transport |
 | [Program/Step](../Noel/Program/Step.lean) | Indexed physical step | Scalar formula by reduction |
 | [Program/WP](../Noel/Program/WP.lean) | Open WP and TWP | One lifting, two unfoldings and indexed return |
-| [Program/Rules](../Noel/Program/Rules.lean) | Derived rules | R2, R4, R5 and their clients |
+| [Program/Rules](../Noel/Program/Rules.lean) | Derived rules | Bind, updates, atomicity and fork checked |
 | [Canon/Closure](../Noel/Canon/Closure.lean) | Seed and least closure | Defined |
-| [Canon/Soundness](../Noel/Canon/Soundness.lean) | Group soundness | G1 |
-| [Program/Adequacy](../Noel/Program/Adequacy.lean) | Thread-pool safety and strong termination | A1 and A2 |
+| [Canon/Soundness](../Noel/Canon/Soundness.lean) | Group soundness | Checked |
+| [Program/Adequacy](../Noel/Program/Adequacy.lean) | Thread-pool safety and strong termination | Both checked |
 | [Program/Progress](../Noel/Program/Progress.lean) | Labelled steps and conditional progress | Erasure and fair response checked |
 | [Carol](../Noel/Carol) | Notation and thin IPM tactics | Explicit call and return |
 | [Examples](../Examples) | Library interfaces and clients | Generic and concrete-language examples |
 | [Tests](../Tests) | Boundary regressions | Adapter, resource selection and storage |
+| [Studies](../Studies.lean) | Optional modular library interfaces | Linked registry and dependency checks |
 
 ### Sequence of work
 
-1. **Make the model trustworthy.** Complete C2–C11. The concrete operations and validity clauses are already defined. The initialization proof must exhibit the split of `Vault.start` specified by `start_pool`.
-2. **Finish world updates.** Use the [indexed update laws](Fibered.md#indexed-updates) to prove I1–I2. Check the same representation instance passes through nested opening and closing. Test exclusivity against a second open of the same name.
-3. **Finish program reasoning.** Prove R4–R7 for updates, atomicity, access and fork. Prove the local closure argument G1, then R2 by empty-seed specialization for WP and induction for TWP. Verify that the example clients become independent of `sorryAx` without changing their contracts or scripts.
-4. **Connect to physical execution.** Prove A1 and check that `Cell.closed` now has no admitted dependency. Discharge M1–M2, S1–S3, L1–L2 and K1 for the existing lock, recursive reference and counter. Add a choice lifting rule. The test for an unresolved forked child is already checked.
+1. **Preserve the verified foundation.** Keep the store, both bind proofs, recursive closure and both adequacy theorems in the strict audit.
+2. **Separate resource requirements.** Move ghost tickets and worker contributions to [named banks](ModularLibraries.md#named-first-order-ownership). Check the two existing protocols against a shared layout.
+3. **Generalize the library proof surface.** Promote the [lexical binder](ModularLibraries.md#uniform-partial-correctness). Keep physical progress at recursive boundaries and the usual application rule in clients.
+4. **Extend stored protocols.** Package the checked [descriptor compiler](ModularLibraries.md#extensible-ownership-of-formulas). Retain the [three-operation assembly](../Studies/Modularity/Reorder.lean) and test a registry with concurrent callers.
 5. **Scale the data model.** Retain the one-cell example and add a finite heap language including allocation, load, store, CAS, named closure values and threads. Give values a countable encoding. Reuse the same `Language`, `World` and `wp`. Port the existing cyclic descriptor, shared callback and retrying counter to that language.
 
 The proof-mode slice stays usable during these steps. Each tactic enhancement should remove a concrete burden from an existing client. Completing a large interactive tactic language is not a prerequisite for evaluating the logic.
@@ -779,7 +782,7 @@ python3 scripts/progress.py
 python3 scripts/check.py
 ```
 
-Run `lake env lean Examples/Cell.lean` to check the concrete client or `lake env lean scripts/Audit.lean` to inspect dependencies. The normal audit allows precisely the pending named checkpoints recorded in [ProofStatus.md](ProofStatus.md). `python3 scripts/check.py --strict` is the eventual zero-hole gate and is expected to fail on this snapshot.
+Run `lake env lean Examples/Cell.lean` to check the concrete client or `lake env lean scripts/Audit.lean` to inspect dependencies. `python3 scripts/check.py --strict` passes on this snapshot. See [Proof status](ProofStatus.md) for the independent study checks.
 
 To inspect progress interactively, open `Examples/Twice.lean` and place the cursor after `wp_apply`. The consumed spatial input should be absent and the new value binder should be a Lean local. In `Tests/Carol.lean` the failure checks use Lean's `fail_if_success`. Removing that wrapper from a negative example reveals the current diagnostic.
 

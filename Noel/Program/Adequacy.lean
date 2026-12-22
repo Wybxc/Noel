@@ -1056,8 +1056,8 @@ private theorem poolT_to_acc (S : Store U R) (w : World L (Assertion R))
     (poolAcc_closed S w) ts
   exact Complete.trans h (BI.all_elim s)
 
-/-- The termination case needs a decreasing multiset of thread derivations.
-The partial-correctness case uses the existing finite-prefix simulation. -/
+/-- The least fixed point on pools yields accessibility for every scheduler choice.
+The finite-prefix simulation supplies safety and the main result. -/
 theorem total_adequacy {e : L.Expr} {s : L.State} {φ : L.Val → Prop}
     (init : TotalInitial S w e s φ) : L.Total e s φ where
   toSafe := adequacy S w (forgetTotal S w init)

@@ -23,7 +23,7 @@ Li, Doenges and Azevedo de Amorim describe bunched fibrations, their relation to
 
 The [implementation](../Noel/Core/Fiber.lean) places pointwise instances under a scope. A function in a client's Lean environment does not become a BI model merely because the client imports Noel. The abstract fixed-point arguments in [Core/FixedPoint](../Noel/Core/FixedPoint.lean) only use a complete order until they need to transport a resource.
 
-Noel does not formalize the equivalence of 2-categories in Theorem 4.15, arbitrary changes of base, a general theory of strong monad liftings, credits or local independent products. We make no assumption that a language's syntax with nondeterminism and fork forms the computational monad of §5. Our operational counterparts for return, bind and framing have distinct proof obligations. Bind is still pending.
+Noel does not formalize the equivalence of 2-categories in Theorem 4.15, arbitrary changes of base, a general theory of strong monad liftings, credits or local independent products. We make no assumption that a language's syntax with nondeterminism and fork forms the computational monad of §5. The operational counterparts for return, bind and framing have separate proofs for the small-step interface.
 
 ## How substitution works
 
@@ -89,7 +89,7 @@ For `c : Γ → C`, solve the equation globally over `Γ × Query`. At `x` enter
 
 The [experiment](../Tests/Lifting.lean) swaps the two inputs of a family, varying the world, mask, expression and postcondition. Both solutions select the expected mask and result on return. An input-dependent frame is valid. A postcondition that chooses two distinct resources based on a future Boolean result cannot be such a frame.
 
-The public `wp` and `twp` evaluate the single lifting at `Unit`. The equations `wp_eq` and `twp_eq` recover the usual closed fixed points propositionally. Existing specifications and Carol tactics take no context, equation or naturality arguments. Returning gives the same-mask update of the chosen postcondition. Sequencing requires `Language.IsCtx`, since every step of the outer expression needs a matching inner step. `lift_bind` records this operational law for both extrema with one pending proof, R2. The lifting, substitution, return and frame theorems have no dependency on R2.
+The public `wp` and `twp` evaluate the single lifting at `Unit`. The equations `wp_eq` and `twp_eq` recover the usual closed fixed points propositionally. Existing specifications and Carol tactics take no context, equation or naturality arguments. Returning gives the same-mask update of the chosen postcondition. Sequencing requires `Language.IsCtx`, since every step of the outer expression needs a matching inner step. [`lift_bind`](../Noel/Program/Rules.lean) proves this operational law for both extrema. The lifting, substitution, return and frame theorems are independent of bind.
 
 ## Why the frame construction matters
 
@@ -106,4 +106,4 @@ A [one-cell counterexample](../Tests/Fiber.lean) adapts Example 5.14 of the pape
 
 For both of Noel's fixed points the opposite conclusion holds. The [one-step proof](Design.md#one-framing-argument-for-both-fixed-points) preserves a linear resource through mask changes while giving it only to the main residual. Existential image and right residual lift this fact to the two fixed points. As a result `wp_frame_core` and `twp_frame_core` prove the frame quantifier redundant. No client has to introduce or eliminate it.
 
-The generic results, the application to Noel's own WP, and the counterexample are [audited](../scripts/Audit.lean) independently of the pending provider, bind, recursion and adequacy proofs. The [proof ledger](ProofStatus.md) records how far the end-to-end verification currently goes.
+The generic results, the application to Noel's WP and the counterexample are [audited](../scripts/Audit.lean) independently of the program examples. The [proof ledger](ProofStatus.md) also covers bind, recursion, the concrete provider and physical adequacy.

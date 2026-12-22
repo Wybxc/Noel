@@ -1,11 +1,13 @@
 # Noel
 
-Noel is a Lean research skeleton for writing Iris-style contracts without a later obligation in client proofs. One open small-step operator defines **WP for safety** and **TWP for strong termination**. It uses the proof mode from [Iris-Lean](https://github.com/leanprover-community/iris-lean) and separates ordinary specifications from the codes used to store invariant bodies.
+Noel is a Lean research project for writing Iris-style contracts without a later obligation in client proofs. One open small-step operator defines **WP for safety** and **TWP for strong termination**. It uses the proof mode from [Iris-Lean](https://github.com/leanprover-community/iris-lean) and separates ordinary specifications from the codes used to store invariant bodies.
 
-**[Writing specifications](docs/Carol.md)** · [Design and effort](docs/DesignAndEffort.md) · [Four modularity experiments](docs/Modularity.md) · [Fibered semantics](docs/Fibered.md) · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
+**[Writing specifications](docs/Carol.md)** · [Design and effort](docs/DesignAndEffort.md) · [Four modularity experiments](docs/Modularity.md) · [Modular library design](docs/ModularLibraries.md) · [Fibered semantics](docs/Fibered.md) · [Roadmap](docs/Roadmap.md) · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
 
-> [!WARNING]
+> [!NOTE]
 > This mechanization includes 0 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, sequence, frame, wand and bind rules are checked, as are the concrete physical and lock protocol steps, the recursive closure and soundness theorems, both safety and strong-termination adequacy, and the closed recursive and concurrent examples.
+
+[The modular library study](docs/ModularLibraries.md) combines named ghost resources, extensible formulas and recursive callbacks. Its [closed example](Studies/Modularity/Link.lean) proves that copying a tree through a separate map library is safe and returns the input tree if it terminates. These interfaces are experimental and live outside the default import.
 
 ## A contract you can use twice
 
@@ -53,7 +55,9 @@ Install [elan](https://github.com/leanprover/elan), Git and Python 3.10 or newer
 git clone https://github.com/Wybxc/Noel.git
 cd Noel
 lake build
-python3 scripts/check.py
+python3 scripts/check.py --strict
+lake build Studies
+lake env lean -DwarningAsError=true scripts/StudyNegative.lean
 lake env lean --run scripts/Modularity.lean
 python3 scripts/decision.py
 python3 scripts/progress.py
@@ -64,13 +68,14 @@ The first build fetches dependencies. The default Lake targets build the library
 * `lake env lean scripts/Audit.lean` prints the axiom dependencies of named checkpoints.
 * `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports. It compiles the complete examples in this README and the Carol guide. For the callback above, it checks the contract and the theorem against the underlying semantic definitions.
 * `python3 scripts/check.py --strict` is the release gate. It checks that no proof holes remain and that all audited checkpoints are clean.
+* `lake build Studies` checks the optional interfaces and audits the proof dependencies of the combined experiment. `scripts/StudyNegative.lean` runs separately to check the kernel's rejection of an invalid recursive type.
 * `lake env lean --run scripts/Modularity.lean` runs the [four higher-order and concurrency experiments](docs/Modularity.md#running-the-programs) and checks that deliberately broken variants are detected.
 * `python3 scripts/decision.py` compares a greatest fixed point with exhaustive reachability on 2,304 closed queries and checks 384 open-client queries against all compatible implementations in a finite language.
 * `python3 scripts/progress.py` separates scheduling fairness from propagation, checks a detached worker and a reactive server, and enumerates message-passing outcomes.
 
 ## What is fixed
 
-[Design and effort](docs/DesignAndEffort.md) gives the construction behind each design choice and what remains to prove. The examples below exercise the interfaces.
+[Design and effort](docs/DesignAndEffort.md) describes the checked foundation and the next library work. The examples below exercise the interfaces.
 
 * [Non-tail recursion](Examples/Recursion.lean) uses a recursive result and performs another operation. The body proof is independent of `sorryAx`. Its export as a WP uses the checked soundness theorem.
 * [Concrete storage](Noel/Vault/Resource.lean) fixes the resource carrier, tokens and fresh-name policy. Initial resource validity is checked.
@@ -93,7 +98,8 @@ The first build fetches dependencies. The default Lake targets build the library
 | What can a shared cell store? | [Stored callbacks](docs/Design.md#4-stored-callbacks) and [formula codes](Noel/Vault/Representation.lean) |
 | What is actually checked? | [Proof ledger](docs/ProofStatus.md) and [named checkpoints](scripts/Audit.lean) |
 | How could Noel work in HOL? | [Dependent data, evidence and the HOL4 experiment](docs/HOL.md) |
-| How do I fill in the skeleton? | [Implementation order](docs/Design.md#12-implementation-order) |
+| How can independent libraries share a model? | [Typed names, formula operations and uniform WP](docs/ModularLibraries.md) |
+| What should contributors work on next? | [Implementation order](docs/Design.md#12-implementation-order) |
 
 ## What a client imports
 

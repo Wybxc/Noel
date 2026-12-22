@@ -34,6 +34,10 @@ There are 0 proof holes in 0 declarations. The 272 named audit checkpoints compr
 * [Modularity](Modularity.md) links a recursive map client, a packed lock, a recursive reference and a concurrent counter. Public client terms are present. The operational [negative tests](../Tests/Modularity.lean) and [executable transitions](../Tests/Execution.lean) have no transitive proof holes. The recursive closure theorem and both safety and strong-termination adequacy are checked.
 * [Adapter probe](../Tests/BI.lean) refutes `BILoeb (Assertion R)` for every `RA R`. [Boundary tests](../Tests/Vault.lean) exercise representation synthesis and check that automatic instances for arbitrary WP, Löb and later contractiveness are absent. Failure of instance search only tests the current instance environment.
 
+## Optional modular library checks
+
+`lake build Studies` checks the [modular library experiments](ModularLibraries.md) separately from the 272 default checkpoints. [Studies.lean](../Studies.lean) checks the axiom dependencies of declarations under `Noel.Study` and traverses proof bodies for the combined registry client, the reordered signature, the lock, the closure theorem and the failure of unrestricted unfolding. In particular, `Catalog.closed` uses concrete Vault installation and access. The [positivity rejection](../scripts/StudyNegative.lean) runs in a separate Lean process so error recovery cannot contribute a declaration to the library.
+
 ## Direct gaps
 
 No direct gaps remain in this snapshot. If a proof body is replaced by `sorry`, mark it with its gap ID and add the corresponding row here.
@@ -52,7 +56,7 @@ No selected checkpoint depends transitively on a hole in this snapshot. If a dir
 
 ## What has no implementation yet
 
-The [design and effort boundary](DesignAndEffort.md) classifies the open work. The [implementation order](Design.md#12-implementation-order) covers general finite-heap support, heap and fork lifting rules, client benchmarks and possible future proof-mode extensions. There is no theorem lifting an arbitrary semantic predicate into storage. The design rules out that operation. Future work on storage consists of representations for specific data and proofs of their elimination lemmas.
+The [design and effort boundary](DesignAndEffort.md) classifies the open work. The [implementation order](Design.md#12-implementation-order) covers general finite-heap support, heap lifting rules and forked heap programs, client benchmarks and possible future proof-mode extensions. There is no theorem lifting an arbitrary semantic predicate into storage. The design rules out that operation. Future work on storage consists of representations for specific data and proofs of their elimination lemmas.
 
 ## Separate HOL4 experiment
 
@@ -62,6 +66,8 @@ The [design and effort boundary](DesignAndEffort.md) classifies the open work. T
 
 ```sh
 lake build
+lake build Studies
+lake env lean -DwarningAsError=true scripts/StudyNegative.lean
 python3 scripts/check.py
 lake env lean scripts/Audit.lean
 python3 scripts/check.py --strict

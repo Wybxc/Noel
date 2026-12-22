@@ -2,14 +2,14 @@
 
 A client should be able to strengthen the guarantee of a contract without learning a different assertion language. Noel keeps one resource model, one open one-step transformer and one program semantics for each language. A theorem about executions must specify **what finishes**, **which runs count** and **what the machine can observe**. These choices are independent.
 
-[Design](Design.md) describes the common foundation. [Proof status](ProofStatus.md) distinguishes checked proofs from the obligations below. [The finite experiments](../scripts/progress.py) are executable examples of the distinctions in this document.
+[Design](Design.md) describes the common foundation. [Proof status](ProofStatus.md) distinguishes checked proofs from the obligations below. [The finite experiments](../scripts/progress.py) are executable examples of the distinctions in this document. The [modular library work](ModularLibraries.md#promotion-order) runs alongside this roadmap. It changes how a program selects resources and proves reusable rules while retaining the execution semantics.
 
 ## The guarantees
 
 | Goal | Quantification | Proof object | Current state |
 |---|---|---|---|
-| Concurrent safety | Every finite prefix of every schedule | `wp = ν stepWP` | Checked generic unfolding, frame and wand. The [shared lock and CAS counter](Modularity.md) include forked clients. Their rules and physical safety A1 are pending. |
-| Strong total correctness | No infinite pool execution, including forked work | `twp = μ stepWP` and safety | Checked unfolding, comparison, frame, wand and an identity provider. Accessibility A2 is pending. |
+| Concurrent safety | Every finite prefix of every schedule | `wp = ν stepWP` | Checked through [physical adequacy](../Noel/Program/Adequacy.lean), including the [shared lock and CAS counter](Modularity.md). |
+| Strong total correctness | No infinite pool execution, including forked work | `twp = μ stepWP` and safety | Checked through `total_adequacy` and a [closed identity call](../Examples/Closed.lean). Recursive groups and larger clients remain. |
 | Fair return of a particular call or main | All admissible maximal runs reach the selected return or an explicitly allowed exit | Safety plus a request-specific progress certificate | Checked conditional rank lemma for one continuously enabled worker on an infinite run. General certification is planned. |
 | Every thread eventually returns | For each created thread, eventual return under the stated assumptions | One certificate for each thread and completion policy | Planned. New threads may continue to appear. |
 | Reactive liveness | Every issued request eventually receives its matching answer | A family indexed by request identity | A finite server experiment. The running server can satisfy this forever. |
@@ -32,14 +32,14 @@ A total claim in this roadmap always names its observation. A main that returns 
 
 The fixed-point choice is local. For a monotone `F`, the least fixed point is contained in every pre-fixed family, including its greatest fixed point. Hence `twp_implies_wp`. Both extremal solutions satisfy the same unfolding equation. A safe loop illustrates why choosing the equation alone cannot specify the result. In the [finite language](../scripts/decision.py), 1,408 of 2,304 queries satisfy the greatest solution and 360 satisfy the least.
 
-[Total](../Noel/Program/Adequacy.lean) combines `Safe` with `Acc L.Descends ([e],s)`. The relation places the successor first. A2 requires accessibility for every scheduler choice. No finite uniform bound or finite branching hypothesis is part of the statement.
+[Total](../Noel/Program/Adequacy.lean) combines `Safe` with `Acc L.Descends ([e],s)`. The relation places the successor first. The theorem establishes accessibility for every scheduler choice. No finite uniform bound or finite branching hypothesis is part of the statement.
 
-The implementation plan for A2 follows the physical split of A1.
+The checked proof in [Adequacy.lean](../Noel/Program/Adequacy.lean) uses a second least fixed point over pools.
 
-1. Interpret the least fixed point on valid resources by well-founded evidence for one unfolding. Construct the evidence relation as a least closed predicate on query and resource. Prove growth and show that the induced assertion family is pre-fixed. Least-fixed-point induction then supplies evidence to any satisfying TWP.
-2. At a schedule step, keep the other threads as frames. Supply the selected thread with the state and use world satisfaction for both mask changes. Every physical successor has evidence for the new main residual and every child. Track growth by transporting evidence, without increasing its height.
-3. Order the live pool by the well-founded multiset extension of the strict subderivation order. One step replaces one derivation by finitely many smaller ones and leaves every other entry unchanged. Use this decrease to construct `Acc`. A terminal configuration has no successors. A1 separately excludes stuck non-values.
-4. Check the [closed identity call](../Examples/Closed.lean), a decreasing mutually recursive pair, a fork of two terminating calls and a negative example with a divergent child. Scheduling fairness must play no role in these proofs.
+1. Pair each expression with its postcondition. `poolF` requires a successor assertion for every possible scheduled transition, with the state and mask restored. `poolT` is its least fixed point.
+2. `poolT_append` combines independent pools under arbitrary interleavings. `twp_to_poolT` uses it to combine the residual computation and its children.
+3. `poolT_to_acc` turns the pool proof into accessibility of the physical execution. The separate safety proof uses `forgetTotal` and `adequacy` to rule out stuck non-values and check the main result.
+4. [The identity call](../Examples/Closed.lean) instantiates the theorem. Next check a decreasing mutually recursive pair, a fork of two terminating calls and a negative example with a divergent child. Scheduling fairness plays no role in this guarantee.
 
 This target is comparable to the least fixed point and strong normalization in Iris-Lean's [total WP](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/ProgramLogic/TotalWeakestPre.lean#L117) and [total adequacy](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/ProgramLogic/TotalAdequacy.lean#L199-L218). Noel does not import those modules.
 
@@ -91,8 +91,8 @@ Publication is a safety property of an observation. Eventual observation of a wr
 | Milestone | Evidence required |
 |---|---|
 | 1. Shared foundation | The semantic import test, proof-mode examples and both framing proofs stay clean. No client has to specify a distance, a later rule, a category or a scheduler to prove a plain WP. |
-| 2. Concurrent safety | Complete the Vault obligations, bind, update absorption, atomicity, Canon and A1. Recheck the linked reference, shared lock and two-worker counter without placeholders. |
-| 3. Strong termination | Complete A2, total bind and decreasing recursive groups. Check positive and negative pool examples, including a program with unbounded finite execution lengths. |
+| 2. Concurrent safety | Preserve the checked Vault, context, fork, Canon and adequacy theorems when migrating the two-worker counter and lock to named resources. |
+| 3. Strong termination | Use the checked total bind and adequacy theorems to verify decreasing recursive groups. Check positive and negative pool examples, including a program with unbounded finite execution lengths. |
 | 4. Conditional progress | Prove fair-extension existence, finite maximal-run coverage, debt preservation and the waiting rule. Verify a polling handoff and a server that answers requests forever. Reject circular waits. |
 | 5. Visibility and composition | Mechanize the two-location example, prove the latest-write projection and verify a fair producer/consumer protocol. Removing the visibility assumption must invalidate its progress proof while preserving safety. |
 

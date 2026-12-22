@@ -13,6 +13,6 @@ run_cmd do
         !((`Iris.Std).isPrefixOf n || (`Iris.Init).isPrefixOf n) then
       throwError "The semantic stack acquired a dependency on {n}"
   for n in #[``Noel.Frame.universal, ``Noel.Fiber.bi, ``Noel.Fiber.equal_adj,
-      ``Noel.Assertion.bi, ``Noel.Assertion.basic, ``Noel.wp_unfold, ``Noel.twp_unfold] do
+      ``Noel.wp_frame_core, ``Noel.twp_frame_core, ``Noel.Assertion.bi, ``Noel.Assertion.basic, ``Noel.wp_unfold, ``Noel.twp_unfold] do
     if (← collectAxioms n).contains `sorryAx then
       throwError "{n} depends on a placeholder"

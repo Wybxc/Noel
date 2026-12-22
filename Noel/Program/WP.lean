@@ -46,7 +46,6 @@ def stepWP (X : Family L A) (q : Query L A) : A :=
         Connectives.pure (L.step q.expr s e' s' fs) →ₙ shift ∅ q.mask
           (w.state s' ∗ₙ X ⟨q.mask, e', q.post⟩ ∗ₙ children w X fs))
 
-
 def wp (E : CoPset) (e : L.Expr) (Φ : L.Val → A) : A :=
   FP.greatest (stepWP w) ⟨E, e, Φ⟩
 

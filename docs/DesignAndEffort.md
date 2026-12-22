@@ -55,7 +55,7 @@ The initial element in [Vault.start](../Noel/Vault/Resource.lean) is valid for a
 |---|---|
 | Vault resource proofs | Establish C1–C11 for the definitions already in Lean. Keep the code interpretation, token representation and initialization witness. |
 | Updates and access | Complete U1–U5 and I1–I2 for `Store.shift`. The cut between opening and restoration is a physical atomic step. |
-| Recursion and composition | Prove G1 by the closure argument. Instantiate it with the empty seed for R1 and R2. Discharge R4 and R5 by unfolding. |
+| Recursion and composition | Prove G1 by the closure argument. Instantiate it with the empty seed for R2. The frame and wand rules already follow from one-step preservation. Discharge R4 and R5 by unfolding. |
 | Safety | Establish A1 with the finite-prefix pool invariant. Recheck `Cell.closed` and the callback examples with a strict audit. |
 | Language engineering | Add the selected heap, fork and CAS rules. The language implements the same reduction interface. No new WP is needed. |
 | User experience | Improve contract elaboration and context selection as concrete libraries motivate them. The names and heuristics of future tactics are not semantic commitments. |

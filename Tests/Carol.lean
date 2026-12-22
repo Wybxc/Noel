@@ -11,6 +11,18 @@ theorem returns (E : CoPset) (x : L.Val) :
   wp_ret
   iexact Hx
 
+theorem framed (e : L.Expr) (R : A) :
+    WP[w] e {{ P }} ∗ R ⊢ WP[w] e {{ v, P v ∗ R }} := by
+  iintro ⟨H, HR⟩
+  iapply wp_frame
+  iframe
+
+theorem totalFramed (e : L.Expr) (R : A) :
+    TWP[w] e {{ P }} ∗ R ⊢ TWP[w] e {{ v, P v ∗ R }} := by
+  iintro ⟨H, HR⟩
+  iapply twp_frame
+  iframe
+
 variable [L.HasSeq]
 example [Noel.Affine A] (R : A) (x : L.Val) :
     Maps w f P ∗ P x ∗ R ⊢ WP[w] (w.seq (f x) f) {{ y, P y }} := by

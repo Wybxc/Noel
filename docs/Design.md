@@ -513,12 +513,28 @@ The core interface has a single command for each proof obligation. [Rules.lean](
 | `wp_pure_step` | Establish reducibility by the supplied step. Use mask restriction and restoration. Uniqueness gives the unchanged state, target expression and empty fork list. Checked first for any successor family, then specialized to WP. |
 | `wp_atomic` | Frame the state through the initial mask change. Unfold the inner WP. Every main successor is a value, so its return update restores the original mask before the next scheduling boundary. Fork resources are preserved. |
 | `wp_bind` | Use the context case of the closure argument in Section 10 with a known WP and its continuation. |
-| `wp_wand` | Use the identity context and turn the transformed value postcondition into a return WP. Frame the transformer only through the main thread. |
-| `wp_frame`, `wp_cut`, `wp_seq_cut` | Compose the previous laws. Checked proof terms currently inherit their holes. |
+| `wp_wand` and `twp_wand` | Specialize postcondition transport to a linear continuation. Checked for both fixed points. |
+| `wp_frame` and `twp_frame` | Carry a resource through the main thread. The proof preserves the resources of all forked children. Both are checked. |
+| `wp_cut` and `wp_seq_cut` | Use `wp_wand` followed by the pending bind rule. |
 
 An evaluation context `K` must preserve non-values, lift each step with the same state and children, and reflect **every** step of `K[e]` back to the hole when `e` is a non-value. Forward simulation alone permits a new failing branch in the context. The context law says nothing about `K[ofVal v]`. That expression is handled by the continuation. `HasSeq.ret` proves that sequencing a value really resumes the given continuation.
 
 The first front end represents continuations by `Val → Expr`. Its values are independent of syntax. This makes the occurrence of `Expr` in the codomain strictly positive. An existing first-order syntax can supply particular context certificates and use `wp_cut` directly. It need not represent every Lean function as source syntax. Keep `HasSeq` out of the WP signature.
+
+### One framing argument for both fixed points
+
+The [transport lemma](../Noel/Core/FixedPoint.lean) takes a relation `K i j R` between two queries and a resource. Write `X ⇒ Y` when, for every such triple, `X i ∗ R ⊢ Y j`. If `F` is monotone and `X ⇒ Y` entails `F X ⇒ F Y`, both `ν F ⇒ ν F` and `μ F ⇒ μ F` follow. The proofs use an existential image and its right residual.
+
+```text
+image X j     = ∃ i R (h : K i j R), X i ∗ R
+residual Y i  = ∀ j R (h : K i j R), R -∗ Y j
+```
+
+The order statements `image X ≤ Y` and `X ≤ residual Y` both express `X ⇒ Y`. For the greatest fixed point the image of `ν F` is post-fixed. For the least fixed point the residual of `μ F` is pre-fixed. These are the two short proofs in `FP.carriesGreatest` and `FP.carriesLeast`.
+
+For [`PostFrame`](../Noel/Program/Rules.lean), the expression and mask stay fixed. The post changes from `P` to `Q` under `∀ v, P v ∗ R ⊢ Q v`. At a value, frame through the final update and apply this premise. At a step, carry `R` through both mask changes and reattach it to the main successor. The child list only needs pointwise inclusion, obtained by taking `R = emp`. This explains why no weakening or duplication is needed. The two [Carol tests](../Tests/Carol.lean) exercise the same application and framing script.
+
+Consequently `Frame.core (wp w E e) = wp w E e` and `Frame.core (twp w E e) = twp w E e` are checked for every language, world and lawful native masked update. The refinement in Section 5 introduces no extra proof obligation in an application contract. These statements do not use the pending bind, atomicity or adequacy proofs.
 
 ### Lifting a primitive
 
@@ -565,14 +581,14 @@ Every occurrence of `Y` is positive. The intermediate postcondition `Q` is an in
 
 The Lean definition and the reduction from `wp_group` to `Canon.sound` are present. The following argument is the remaining proof obligation. Here `∧` between families is pointwise additive conjunction, so both projections can be used to prove separate entailments from the same source.
 
-1. Prove monotonicity of `G_S` and both directions of the least fixed-point equation by dualizing the checked greatest fixed-point proof. Obtain `G_S(C) ≤ C`.
+1. Prove monotonicity of `G_S` and apply `FP.unfoldLeast`. Obtain `G_S(C) ≤ C`.
 2. Assume `S ≤ F(C)`. Set `D = C ∧ F(C)`. Prove `G_S(D) ≤ D`. The `C` projection follows from `D ≤ C` and closure. For the other projection, handle the five alternatives separately.
 3. For the seed use the assumption. For known WP unfold once and use `WP ≤ C`. For the step layer use `D ≤ C`. For the same-mask update use `D ≤ F(C)` and prove `U(E,E,F(C)(q)) ⊢ F(C)(q)` by cases on value recognition.
 4. In the context layer, first consider a value at the hole. Project the head to `F(C)`, which returns `U(E,E,Q v)`. Frame in the single continuation, specialize it and project the result to `F(C)`. Absorb the update as in the previous case.
 5. For a non-value at the hole, lift progress. Reflect each outer step and use the corresponding inner transition. Carry the continuation through both updates as a frame. The next main-thread obligation is assembled with `B(C) ≤ C` using the residual hole and the continuation projected to `C`. Preserve the children's obligations exactly. Do not duplicate the continuation.
 6. Least-fixed-point induction yields `C ≤ D` and hence `C ≤ F(C)`. Greatest-fixed-point coinduction gives `C ≤ WP`. Conclude `S ≤ WP`.
 
-For R1 and R2 take the empty seed. Its premise is trivial. Use `WP ≤ C` and `B(C) ≤ C` and finish with `C ≤ WP`. Prove the closure lemma directly from BI, update and context laws before attempting those derived rules. This prevents a proof dependency cycle.
+For R2 take the empty seed. Its premise is trivial. Use `WP ≤ C` and `B(C) ≤ C` and finish with `C ≤ WP`. Prove the closure lemma directly from BI, update and context laws before attempting those derived rules. This prevents a proof dependency cycle.
 
 ### Checked non-tail boundary
 

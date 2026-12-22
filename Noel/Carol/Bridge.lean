@@ -129,6 +129,11 @@ scoped instance entailment (P Q : A) d io ioP :
     AsEmpValid0 d (OrderOps.entails P Q) io A bridge ioP iprop(P -∗ Q) :=
   asEmpValid_entails d io ioP P Q
 
+/-- Preserve the separating head for IPM's frame search on rule premises. -/
+scoped instance (priority := default + 10) spatialPremise (P Q T : A) d io ioP :
+    AsEmpValid0 d (OrderOps.entails (Connectives.sep P Q) T) io A bridge ioP iprop(P ∗ Q -∗ T) :=
+  asEmpValid_entails d io ioP iprop(P ∗ Q) T
+
 scoped instance sepView (P Q : A) : FromSep (Connectives.sep P Q) P Q :=
   ⟨Complete.refl⟩
 

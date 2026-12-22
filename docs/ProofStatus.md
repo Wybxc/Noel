@@ -12,13 +12,13 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, concurrency benchmarks and richer tactics |
 
-There are 24 proof holes in 13 declarations. The 89 named audit checkpoints comprise 64 clean declarations and 25 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 23 proof holes in 12 declarations. The 99 named audit checkpoints comprise 77 clean declarations and 22 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
 * [Resource semantics](../Noel/Core/Resource.lean) defines a unital discrete RA interface, extension, the valid carrier and increasing assertions. Reflexivity and transitivity of extension and preservation of increasingness are proved. The fields of `RA` are specifications for each algebra.
 * [Native BI](../Noel/Core/BI.lean) proves the resource interpretation of the complete order, both residuals, the separating monoid, persistence, weakening and basic updates. B1–B8 are retired. [Carol](../Noel/Carol/Bridge.lean) derives the additional interface laws for the proof mode.
-* [Fibered predicates](../Noel/Core/Fiber.lean) prove pointwise BI, classification, substitution, three adjunctions and their base-change laws. The frame-preserving core has checked strength, refinement, universality and idempotence proofs. The application to this particular WP uses the ordinary frame rule.
+* [Fibered predicates](../Noel/Core/Fiber.lean) prove pointwise BI, classification, substitution, three adjunctions and their base-change laws. The frame-preserving core has checked strength, refinement, universality and idempotence proofs. The ordinary frame and wand rules, their TWP counterparts, and removal of the frame quantifier for each WP are checked. R1 is retired.
 * [Fixed points](../Noel/Core/FixedPoint.lean) defines both extrema in entailment order. It proves induction, coinduction, unfolding for both fixed points and the comparison of the least and greatest solutions. These results require only a complete order.
 * [Storage](../Noel/Vault/Representation.lean) defines the code datatype, denotation, composition of representation witnesses and world satisfaction. For example `repEx` proves preservation of a natural-number existential. A dictionary supplies the tokens. Constructing and validating those tokens is separate work.
 * [WP](../Noel/Program/WP.lean) proves monotonicity for the thread list and the full transformer, then derives `wp_unfold` and `wp_value`. [The return rule](../Noel/Program/Rules.lean) and its [proof-mode test](../Tests/Carol.lean) are clean. These statements use arbitrary `Noel.BI` and `MaskedUpdate` instances. Contextual substitution, `twp_unfold`, `twp_value`, `twp_implies_wp`, `twp_pure_step` and `Cell.identityTotal` are clean. The physical termination theorem is future work.
@@ -52,7 +52,6 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 | U5 | `Vault.Store.updates` | Frame a disjoint resource through a world update. |
 | I1 | `Vault.Store.access` | Use lookup, a unique row and mask splitting to return the body and its close wand. |
 | I2 | `Vault.Store.alloc` | Extend the authoritative table, package a closed row and return a handle. |
-| R1 | `wp_wand` | Transfer a linear postcondition transformer through the main thread. |
 | R2 | `wp_bind` | Lift and reflect all active-context steps, preserving all children. |
 | R4 | `fupd_wp` | Absorb a same-mask update into a WP. |
 | R5 | `wp_atomic` | Change masks around a non-value whose every successor is a value. |
@@ -65,10 +64,8 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 
 | Kind | Declaration | Why the checkpoint is pending |
 |---|---|---|
-| via | `wp_frame` | R1 |
-| via | `wp_frame_core` | Uses `wp_frame` to remove the frame quantifier |
-| via | `wp_cut` | R1 and R2 |
-| via | `wp_seq_cut` | R1 and R2, with the checked pure-step rule |
+| via | `wp_cut` | R2 |
+| via | `wp_seq_cut` | R2, with the checked pure-step rule |
 | via | `Examples.twice` | Uses `wp_seq_cut` through `wp_apply` |
 | via | `Examples.twice_frame` | Uses `wp_seq_cut` and `wp_wand` |
 | via | `Examples.fromStoredData` | Uses `wp_seq_cut` and requires a separate `realize` premise |

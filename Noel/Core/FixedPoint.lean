@@ -54,3 +54,47 @@ theorem leastBelowGreatest (m : Mono F) : Below (least F) (greatest F) :=
   induct (roll m)
 
 end Noel.FP
+
+namespace Noel.FP
+open scoped Noel.Logic
+
+variable {I A : Type} [BI A]
+
+/-- A relation can carry a resource while changing a query. -/
+def Carries (K : I → I → A → Prop) (X Y : I → A) : Prop :=
+  ∀ ⦃i j R⦄, K i j R → X i ∗ₙ R ⊢ₙ Y j
+
+variable {F : (I → A) → I → A} {K : I → I → A → Prop}
+
+/-- The existential image supplies a post-fixed family. -/
+theorem carriesGreatest (m : Mono F)
+    (step : ∀ {X Y}, Carries K X Y → Carries K (F X) (F Y)) :
+    Carries K (greatest F) (greatest F) := by
+  let image : I → A := fun j =>
+    someOf fun i => someOf fun R => someOf fun _ : K i j R => greatest F i ∗ₙ R
+  have into : Carries K (greatest F) image := by
+    intro i j R h
+    exact BI.witness i (BI.witness R (BI.witness h Complete.refl))
+  have closed : Below image (F image) := by
+    intro j
+    refine BI.some_elim fun i => BI.some_elim fun R => BI.some_elim fun h => ?_
+    exact Complete.trans (BI.sep_left (unroll m i)) (step into h)
+  exact fun {_ j _} h => Complete.trans (into h) (coinduct closed j)
+
+/-- The right residual of the same image supplies a pre-fixed family. -/
+theorem carriesLeast (m : Mono F)
+    (step : ∀ {X Y}, Carries K X Y → Carries K (F X) (F Y)) :
+    Carries K (least F) (least F) := by
+  let residual : I → A := fun i =>
+    all fun j => all fun R => all fun _ : K i j R => R -∗ₙ least F j
+  have out : Carries K residual (least F) := by
+    intro i j R h
+    exact BI.wand_elim (Complete.trans (BI.all_elim j)
+      (Complete.trans (BI.all_elim R) (BI.all_elim h)))
+  have closed : Below (F residual) residual := by
+    intro i
+    refine BI.all_intro fun j => BI.all_intro fun R => BI.all_intro fun h => BI.wand_intro ?_
+    exact Complete.trans (step out h) (rollLeast m j)
+  exact fun {i _ _} h => Complete.trans (BI.sep_left (induct closed i)) (out h)
+
+end Noel.FP

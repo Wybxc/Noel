@@ -2,7 +2,7 @@ import Lean.Util.CollectAxioms
 import Noel.Program.Adequacy
 import Noel.Program.Progress
 import Noel.Program.Rules
-import Noel.Canon.Soundness
+import Noel.Canon.Stage
 
 /-! Regression test for semantic dependencies. This file deliberately imports
 the full semantic stack without opening Carol. Check the transitive imports. -/

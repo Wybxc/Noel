@@ -32,7 +32,7 @@ The question is whether the local hypothesis can be used under a continuation wh
 
 The first version of the pure-step interface only targeted the final WP. The body of a group needs the same operation targeting its local closure. The implementation now proves `step_pure` for an arbitrary successor family. The ordinary `wp_pure_step` follows by unfolding. Trying to discharge the pure transition premise also revealed an unwanted spatial argument on a general BI. The final operator checks progress additively and uses ordinary implication for the step fact. The state, resources and child threads remain spatial.
 
-The [body theorem](../Examples/Recursion.lean) is independent of `sorryAx`. It does not need a recursive theorem as an argument. The [soundness obligation G1](Design.md#proof-plan-for-g1) uses the explicit candidate `C ∧ F(C)`. Closing the obligation is proof work. A client never supplies this candidate. An opaque higher-order library demanding the finished contract of a member of the same cycle cannot use an unfinished local seed in its place.
+The [body theorem](../Examples/Recursion.lean) is independent of `sorryAx`. It does not need a recursive theorem as an argument. The [soundness obligation G1](Design.md#proof-plan-for-g1) uses the explicit candidate `C ∧ F(C)`. Closing the obligation is proof work. A client never supplies this candidate. [The traversal experiment](Modularity.md#recursive-callbacks-through-a-separate-map-library) adds a uniform proof stage to the provider theorem so that a recursive client can use it opaquely. A theorem only about completed WPs cannot consume a local assumption.
 
 ### 2. A concrete store with a fresh-name policy
 

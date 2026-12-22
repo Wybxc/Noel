@@ -14,12 +14,13 @@ macro "wp_apply " h:pmTerm " using " "[" rs:ident* "]" " as " v:ident hv:introPa
     Macro.throwError "wp_apply: each input can be selected only once"
   `(tactic| (
     ihave Hspec := $h:pmTerm
-    first | iapply wp_seq_cut | iapply wp_wand
+    first | iapply wp_seq_cut | iapply Canon.Stage.seqCut
+          | iapply wp_wand | iapply Canon.Stage.wand
     isplitl [Hspec $rs*]
     · iapply Hspec
-      iframe
+      iframe ∗ #
     iintro %$v $hv:introPat))
 
-macro "wp_ret" : tactic => `(tactic| iapply wp_return)
+macro "wp_ret" : tactic => `(tactic| first | iapply wp_return | iapply Canon.Stage.ret)
 
 end Noel.Carol

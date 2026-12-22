@@ -17,6 +17,7 @@ import Noel.Program.Adequacy
 import Noel.Program.Progress
 import Noel.Canon.Closure
 import Noel.Canon.Soundness
+import Noel.Canon.Stage
 import Noel.Carol.Bridge
 import Noel.Carol.Notation
 import Noel.Carol.Tactics

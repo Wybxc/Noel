@@ -7,3 +7,4 @@ import Tests.Indexed
 import Tests.Updates
 import Tests.Lifting
 import Tests.Indirection
+import Tests.Stage

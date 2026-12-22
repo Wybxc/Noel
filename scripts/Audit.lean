@@ -9,6 +9,11 @@ open Lean in
 run_cmd do
   let env ← getEnv
   let checkpoints := #[
+    ``Noel.Canon.assumeEntry, ``Noel.Canon.callbacks, ``Noel.Canon.Stage.known,
+    ``Noel.Traversal.entry, ``Noel.Traversal.MapSpec, ``Noel.Traversal.copyBody,
+    ``Noel.Tests.Stage.closed, ``Noel.Canon.recursive, ``Noel.Canon.Stage.seqCut,
+    ``Noel.Traversal.traverse_spec, ``Noel.Traversal.ordinary, ``Noel.Traversal.copy,
+    ``Noel.Traversal.linked,
     ``Noel.extends_trans, ``Noel.Assertion.persist,
     ``Noel.Assertion.base, ``Noel.Assertion.ext,
     ``Noel.Assertion.complete, ``Noel.Assertion.bi, ``Noel.Assertion.basic,

@@ -12,7 +12,7 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, concurrency benchmarks and richer tactics |
 
-There are 19 proof holes in 12 declarations. The 164 named audit checkpoints comprise 139 clean declarations and 25 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 19 proof holes in 12 declarations. The 177 named audit checkpoints comprise 146 clean declarations and 31 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -63,6 +63,12 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 
 | Kind | Declaration | Why the checkpoint is pending |
 |---|---|---|
+| via | `Canon.recursive` | Uses G1 after a certified entry step |
+| via | `Canon.Stage.seqCut` | The closed case uses R2 |
+| via | `Traversal.traverse_spec` | Uses staged sequencing and hence R2 |
+| via | `Traversal.ordinary` | Instantiates the provider at the closed stage |
+| via | `Traversal.copy` | Uses G1 and a supplied uniform map theorem |
+| via | `Traversal.linked` | Combines G1 with the provider using R2 |
 | via | `wp_bind` | Unit specialization of R2 at the greatest fixed point |
 | via | `twp_bind` | Unit specialization of R2 at the least fixed point |
 | via | `wp_cut` | R2 |

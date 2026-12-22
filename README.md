@@ -68,6 +68,7 @@ The first build fetches dependencies. Warnings for tracked proof holes are expec
 | How is Fiber used by the logic? | [Indexed updates](docs/Fibered.md#indexed-updates), [fixed points](docs/Fibered.md#indexed-fixed-points) and [WP lifting](docs/Fibered.md#wp-lifting) |
 | How does the fibered model affect clients? | [A parameter-dependent frame and a destructive counterexample](docs/Fibered.md) |
 | Why keep WP open? | [Decision experiment](docs/Design.md#2-decision-experiment) and [WP](Noel/Program/WP.lean) |
+| How can a recursive function call a separately proved library? | [The map experiment](docs/Modularity.md#recursive-callbacks-through-a-separate-map-library) |
 | What replaces Löb induction for recursive code? | [Named entries and the progress argument](docs/Design.md#10-recursion-and-linking) |
 | What can a shared cell store? | [Stored callbacks](docs/Design.md#4-stored-callbacks) and [formula codes](Noel/Vault/Representation.lean) |
 | What is actually checked? | [Proof ledger](docs/ProofStatus.md) and [named checkpoints](scripts/Audit.lean) |

@@ -39,9 +39,11 @@ After the first `wp_apply`, the [proof state](Tests/Display.lean) contains `Hy :
 | What to express | Safety | Strong termination |
 |---|---|---|
 | Contract | `{ P } e { v => Q v }` | `TOTAL { P } e { v => Q v }` |
-| Goal with an explicit mask | `WP e @ E { R }` | `TWP e @ E { R }` |
+| Contract with a mask | `{ P } e @ E { v => Q v }` | `TOTAL { P } e @ E { v => Q v }` |
+| Goal | `WP e { v => Q v }` | `TWP e { v => Q v }` |
+| Goal with a mask | `WP e @ E { v => Q v }` | `TWP e @ E { v => Q v }` |
 
-See [Writing specifications with Carol](docs/Carol.md) for complete examples, including a callback returned by another program. All four forms accept `@ E` immediately after the program. Omit it for the full mask. Use `{ R }` when the result is irrelevant. The [display tests](Tests/Display.lean) compare the proof state with these spellings before and after `wp_apply`.
+The contract `{ P } e @ E { v => Q v }` means `P -∗ WP e @ E { v => Q v }`. Omit `@ E` for the full mask `⊤`. Use `{ R }` when the result is irrelevant. [Writing specifications with Carol](docs/Carol.md) includes a callback returned by another program. The [display tests](Tests/Display.lean) compare the proof state with these spellings before and after `wp_apply`.
 
 ## Run the project
 

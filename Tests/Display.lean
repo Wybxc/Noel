@@ -86,6 +86,25 @@ example : (□ ∀ x, TOTAL { P x } (f x) @ E { y => P y }) ∗ P x ⊢
 
 /--
 info:
+∗H : { P } e @ E { v => Q v }
+∗HP : P
+⊢ WP e @ E { v => Q v }
+---
+info:
+∗Hv : Q v
+⊢ Q v
+-/
+#guard_msgs in
+example (P : Assertion) (Q : Val → Assertion) :
+    ({ P } e @ E { v => Q v }) ∗ P ⊢ WP e @ E { v => Q v } := by
+  iintro ⟨H, HP⟩
+  show_goal
+  wp_apply H using [HP] as v Hv
+  show_goal
+  iexact Hv
+
+/--
+info:
 ∗H : { R } e @ (E ∪ F) { R }
 ∗HR : R
 ⊢ WP e @ (E ∪ F) { R }

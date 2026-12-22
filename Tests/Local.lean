@@ -80,6 +80,9 @@ open Noel.Carol.Local
 section
 variable [c : Logic] (P R : Assertion) (Q : Val → Assertion) (e : Expr) (E F : CoPset)
 
+example : ({ P } e @ E { v => Q v }) = (P -∗ WP e @ E { v => Q v }) := rfl
+example : (TOTAL { P } e @ E { v => Q v }) = (P -∗ TWP e @ E { v => Q v }) := rfl
+example : ({ P } e { v => Q v }) = ({ P } e @ ⊤ { v => Q v }) := rfl
 example : ({ P } e @ E { v => Q v }) = SPEC[c.stage,E] { P } e {{ v, Q v }} := rfl
 example : ({ P } e { R }) = SPEC[c.stage] { P } e {{ _, R }} := rfl
 example : (TOTAL { P } e @ E { v => Q v }) = iprop(P -∗ TWP[c.world,E] e {{ Q }}) := rfl

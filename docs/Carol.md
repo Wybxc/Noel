@@ -87,7 +87,23 @@ A contract for `g x` cannot skip the computation of `f x`. The language supplies
 * Omit `@ E` for the full mask `⊤`. Write a compound mask as `@ (⊤ \ nclose N)`. A mask records which invariants are available to open.
 * Parenthesize compound programs, for example `(f x)`. The position accepts a single Lean term at maximum precedence.
 * Use `{ R }` for a fixed result assertion and `{ v => Q v }` to apply a result predicate. The latter also works when `Q v` is itself a contract.
-* A triple has type `Assertion`. Its meaning is a separating implication into the corresponding WP. A theorem `P ⊢ WP e { R }` is Lean evidence of entailment. A theorem `⊢ { P } e { R }` states validity of the triple.
+
+The triple is an assertion that can be passed to a client. Prefix it with `⊢` to state a Lean proposition about its validity. For example, this proof packages an implementation theorem as a contract with the same mask.
+
+```lean
+import Noel
+open Noel.Carol Noel.Carol.Local Iris.BI Iris.Std
+
+variable [c : Logic] (P : Assertion) (e : Expr) (E : CoPset) (Q : Val → Assertion)
+
+example (h : P ⊢ WP e @ E { v => Q v }) : ⊢ { P } e @ E { v => Q v } := by
+  istart
+  iintro HP
+  iapply h
+  iexact HP
+```
+
+A reusable total contract can be applied twice under a fixed mask. The same tactic handles both calls.
 
 ```lean
 import Noel

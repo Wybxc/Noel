@@ -152,7 +152,7 @@ The [client guide](Carol.md) gives executable examples. Use ordinary Lean declar
 | `WP e @ E { R }` | `σ.run E e (fun _ => R)` | An explicit mask and an ignored result |
 | `TWP e @ E { v => Q v }` | `twp w E e Q` | Strong termination |
 | `{ P } e { v => Q v }` | `P -∗ WP e { v => Q v }` | A single-use contract |
-| `TWP { P } e @ E { R }` | `P -∗ TWP e @ E { R }` | A single-use total contract |
+| `TOTAL { P } e @ E { R }` | `P -∗ TWP e @ E { R }` | A single-use total contract |
 | `□ ∀ x, { P x } (f x) { v => Q x v }` | A boxed family of wands | A reusable callback |
 | `P ⊢ WP e { v => Q v }` | Lean proposition about entailment | An implementation theorem |
 | `V.inv N P` | A persistent token for the code chosen for `P` | Shared resource with a checked representation |

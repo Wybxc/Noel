@@ -82,8 +82,9 @@ variable [c : Logic] (P R : Assertion) (Q : Val → Assertion) (e : Expr) (E F :
 
 example : ({ P } e @ E { v => Q v }) = SPEC[c.stage,E] { P } e {{ v, Q v }} := rfl
 example : ({ P } e { R }) = SPEC[c.stage] { P } e {{ _, R }} := rfl
-example : (TWP { P } e @ E { v => Q v }) = iprop(P -∗ TWP[c.world,E] e {{ Q }}) := rfl
-example : (TWP { P } e { R }) = iprop(P -∗ TWP[c.world] e {{ _, R }}) := rfl
+example : (TOTAL { P } e @ E { v => Q v }) = iprop(P -∗ TWP[c.world,E] e {{ Q }}) := rfl
+example : (TOTAL { P } e { R }) = iprop(P -∗ TWP[c.world] e {{ _, R }}) := rfl
+example : (TOTAL { P } e @ E { R }) = (P -∗ TWP e @ E { R }) := rfl
 example : (WP e @ E { R }) = c.stage.run E e (fun _ => R) := rfl
 example : (TWP e @ E { R }) = twp c.world E e (fun _ => R) := rfl
 
@@ -96,7 +97,7 @@ example (σ : Canon.Stage c.world) :
 
 example (σ : Canon.Stage c.world) :
     letI := ofStage σ
-    (TWP { P } e @ E { R }) = iprop(P -∗ twp c.world E e (fun _ => R)) := rfl
+    (TOTAL { P } e @ E { R }) = iprop(P -∗ twp c.world E e (fun _ => R)) := rfl
 
 /-- A typed use of an ordinary Lean definition gets the inner instance. -/
 example (t : Canon.Stage c.world) (f : Val → Expr) (P : Val → Assertion) :
@@ -108,14 +109,14 @@ example (t : Canon.Stage c.world) (f : Val → Expr) (P : Val → Assertion) :
   rfl
 
 example [Noel.Affine Assertion] :
-    ({ P } e @ F { R }) ∗ (TWP { P } e @ F { R }) ∗ P ⊢ TWP e @ F { R } := by
+    ({ P } e @ F { R }) ∗ (TOTAL { P } e @ F { R }) ∗ P ⊢ TWP e @ F { R } := by
   iintro ⟨Hsafe, Htotal, HP⟩
   fail_if_success wp_apply Hsafe using [HP] as y Hy
   wp_apply Htotal using [HP] as y Hy
   iexact Hy
 
 example [Noel.Affine Assertion] :
-    (TWP { P } e @ E { R }) ∗ (TWP { P } e @ F { R }) ∗ P ⊢ TWP e @ F { R } := by
+    (TOTAL { P } e @ E { R }) ∗ (TOTAL { P } e @ F { R }) ∗ P ⊢ TWP e @ F { R } := by
   iintro ⟨Hwrong, Hright, HP⟩
   fail_if_success wp_apply Hwrong using [HP] as y Hy
   wp_apply Hright using [HP] as y Hy

@@ -33,7 +33,7 @@ The first call turns `Hx` into `Hy`. The second turns `Hy` into `Hr`. The unrela
 
 | What to express | Safety | Strong termination |
 |---|---|---|
-| Contract | `{ P } e { v => Q v }` | `TWP { P } e { v => Q v }` |
+| Contract | `{ P } e { v => Q v }` | `TOTAL { P } e { v => Q v }` |
 | Goal with an explicit mask | `WP e @ E { R }` | `TWP e @ E { R }` |
 
 See [Writing specifications with Carol](docs/Carol.md) for complete examples, including a callback returned by another program. All four forms accept `@ E` immediately after the program. Omit it for the full mask. Use `{ R }` when the result is irrelevant. The [display tests](Tests/Display.lean) compare the proof state with these spellings before and after `wp_apply`.

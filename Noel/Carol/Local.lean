@@ -64,7 +64,7 @@ syntax "{ " term " }" : noelPost
 scoped syntax:90 "WP " term:max (" @ " term:max)? ppSpace noelPost : term
 scoped syntax:90 "TWP " term:max (" @ " term:max)? ppSpace noelPost : term
 scoped syntax:90 "{ " term " } " term:max (" @ " term:max)? ppSpace noelPost : term
-scoped syntax:90 "TWP " "{ " term " } " term:max (" @ " term:max)? ppSpace noelPost : term
+scoped syntax:90 "TOTAL " "{ " term " } " term:max (" @ " term:max)? ppSpace noelPost : term
 
 open Lean in
 private meta def specArgs (head e : Term) (mask : Option Term)
@@ -83,6 +83,6 @@ scoped macro_rules
   | `(WP $e $[@ $m]? $q:noelPost) => do specArgs (← `(@safety inferInstance)) e m q
   | `(TWP $e $[@ $m]? $q:noelPost) => do specArgs (← `(@total inferInstance)) e m q
   | `({ $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@triple inferInstance iprop($p))) e m q
-  | `(TWP { $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@totalTriple inferInstance iprop($p))) e m q
+  | `(TOTAL { $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@totalTriple inferInstance iprop($p))) e m q
 
 end Noel.Carol.Local

@@ -40,7 +40,7 @@ private meta def printBody (isTriple isTotal : Bool) : Delab := do
   let q ← withAppArg printPost
   if isTriple then
     let p ← Iris.BI.unpackIprop (← withNaryArg 1 delab)
-    if isTotal then `(TWP { $p } $e $[@ $m]? $q:noelPost)
+    if isTotal then `(TOTAL { $p } $e $[@ $m]? $q:noelPost)
     else `({ $p } $e $[@ $m]? $q:noelPost)
   else
     if isTotal then `(TWP $e $[@ $m]? $q:noelPost)

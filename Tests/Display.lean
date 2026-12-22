@@ -35,17 +35,17 @@ example : (□ ∀ x, { P x } (f x) { y => P y }) ∗ P x ⊢ WP (seq (f x) f) {
 
 /--
 info:
-□Hf : ∀ x, TWP { P x } (f x) @ E { y => P y }
+□Hf : ∀ x, TOTAL { P x } (f x) @ E { y => P y }
 ∗Hx : P x
 ⊢ TWP (seq (f x) f) @ E { y => P y }
 ---
 info:
-□Hf : ∀ x, TWP { P x } (f x) @ E { y => P y }
+□Hf : ∀ x, TOTAL { P x } (f x) @ E { y => P y }
 ∗Hy : P y
 ⊢ TWP (f y) @ E { y => P y }
 -/
 #guard_msgs in
-example : (□ ∀ x, TWP { P x } (f x) @ E { y => P y }) ∗ P x ⊢
+example : (□ ∀ x, TOTAL { P x } (f x) @ E { y => P y }) ∗ P x ⊢
     TWP (seq (f x) f) @ E { y => P y } := by
   iintro ⟨#Hf, Hx⟩
   show_goal
@@ -69,12 +69,12 @@ example : ({ R } e @ (E ∪ F) { R }) ∗ R ⊢ WP e @ (E ∪ F) { R } := by
 
 /--
 info:
-∗H : TWP { R } e { R }
+∗H : TOTAL { R } e { R }
 ∗HR : R
 ⊢ TWP e { R }
 -/
 #guard_msgs in
-example : (TWP { R } e { R }) ∗ R ⊢ TWP e { R } := by
+example : (TOTAL { R } e { R }) ∗ R ⊢ TWP e { R } := by
   iintro ⟨H, HR⟩
   show_goal
   wp_apply H using [HR] as r Hr

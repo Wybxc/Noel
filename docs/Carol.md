@@ -1,6 +1,6 @@
 # Writing specifications with Carol
 
-Start with an ordinary Lean definition. Read `{ P } e { v => Q v }` as “give the program `P` and receive `Q v` if it returns `v`.” A safety contract rules out getting stuck but permits divergence. Prefix the triple with `TWP` to require strong termination as well.
+Start with an ordinary Lean definition. Read `{ P } e { v => Q v }` as “give the program `P` and receive `Q v` if it returns `v`.” A safety contract rules out getting stuck but permits divergence. Prefix the triple with `TOTAL` to require strong termination as well.
 
 ## A reusable callback
 
@@ -43,10 +43,12 @@ The prefixes on the left indicate reusable and spatial hypotheses. The name `y` 
 
 | Input | Partial correctness | Total correctness |
 |---|---|---|
-| Given a resource | `{ P } e { R }` | `TWP { P } e { R }` |
-| With an explicit mask | `{ P } e @ E { v => Q v }` | `TWP { P } e @ E { v => Q v }` |
+| Given a resource | `{ P } e { R }` | `TOTAL { P } e { R }` |
+| With an explicit mask | `{ P } e @ E { v => Q v }` | `TOTAL { P } e @ E { v => Q v }` |
 | Goal | `WP e { R }` | `TWP e { R }` |
 | Goal with a mask | `WP e @ E { v => Q v }` | `TWP e @ E { v => Q v }` |
+
+`TOTAL` always introduces a triple with a precondition. `TWP` always introduces a weakest precondition. For example, `TOTAL { P } e { R }` means `P -∗ TWP e { R }`. To migrate an earlier total triple, change its leading keyword to `TOTAL`. Leave all WP goals as written.
 
 * Omit `@ E` for the full mask `⊤`. Write a compound mask as `@ (⊤ \ nclose N)`. A mask records which invariants are available to open.
 * Parenthesize compound programs, for example `(f x)`. The position accepts a single Lean term at maximum precedence.
@@ -60,7 +62,7 @@ open Noel.Carol Noel.Carol.Local Iris.BI Iris.Std
 variable [c : Logic] (E : CoPset) (P : Val → Assertion)
 
 abbrev TotalStep (f : Val → Expr) : Assertion :=
-  □ ∀ x, TWP { P x } (f x) @ E { y => P y }
+  □ ∀ x, TOTAL { P x } (f x) @ E { y => P y }
 
 example [c.lang.HasSeq] (f : Val → Expr) (x : Val) :
     TotalStep E P f ∗ P x ⊢ TWP (seq (f x) f) @ E { y => P y } := by

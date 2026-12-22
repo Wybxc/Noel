@@ -1,5 +1,7 @@
 import Tests.BI
 import Tests.Carol
+import Tests.Local
+import Tests.Display
 import Tests.Vault
 import Tests.Boundary
 import Tests.Fiber

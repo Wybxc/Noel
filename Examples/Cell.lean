@@ -86,10 +86,14 @@ theorem unresolved {ρ : Code} {f x s : Nat} (h : ρ f x = none) :
 variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 variable (w : World (lang ρ) A) (f : Nat) (P : Nat → A)
 
+open scoped Noel.Carol.Local
+
 /-- The client uses just an assumption. It never unfolds the code environment. -/
 theorem client (x : Nat) :
-    Examples.Maps w (Expr.call f) P ∗ P x ⊢
-      WP[w] (Expr.seq (.call f x) (.call f)) {{ y, P y }} := by
+    letI := Local.ofWorld w
+    Examples.Preserves (Expr.call f) P ∗ P x ⊢
+      WP (Expr.seq (.call f x) (.call f)) { y => P y } := by
+  letI := Local.ofWorld w
   iintro ⟨#Hf, Hx⟩
   wp_apply Hf using [Hx] as y Hy
   iapply Hf
@@ -97,7 +101,9 @@ theorem client (x : Nat) :
 
 /-- A provider can discharge the assumption by inspecting its entry steps. -/
 theorem identity (code : ∀ x, ρ f x = some (.ret x)) :
-    ⊢ Examples.Maps w (Expr.call f) P := by
+    letI := Local.ofWorld w
+    (⊢ Examples.Preserves (Expr.call f) P) := by
+  letI := Local.ofWorld w
   istart
   imodintro
   iintro %x Hx
@@ -107,15 +113,18 @@ theorem identity (code : ∀ x, ρ f x = some (.ret x)) :
 
 /-- The same entry proof works under the least fixed point. -/
 theorem identityTotal (code : ∀ x, ρ f x = some (.ret x)) (x : Nat) :
-    P x ⊢ TWP[w] (Expr.call f x) {{ y, P y }} := by
+    letI := Local.ofWorld w
+    P x ⊢ TWP (Expr.call f x) { y => P y } := by
+  letI := Local.ofWorld w
   iintro HP
   iapply (twp_pure_step w (entry (code x)))
-  iapply twp_return
+  wp_ret
   iexact HP
 
 /-- Composition eliminates the contract assumption at the same world. -/
 theorem linked (x : Nat) (code : ∀ y, ρ f y = some (.ret y)) :
-    P x ⊢ WP[w] (Expr.seq (.call f x) (.call f)) {{ v, P v }} :=
+    letI := Local.ofWorld w
+    P x ⊢ WP (Expr.seq (.call f x) (.call f)) { v => P v } :=
   BI.entails_trans BI.emp_sep.mpr
     (BI.entails_trans (BI.sep_mono (identity w f P code) BI.entails_refl)
       (client w f P x))

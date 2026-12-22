@@ -25,7 +25,9 @@ theorem totalFramed (e : L.Expr) (R : A) :
 
 variable [L.HasSeq]
 example [Noel.Affine A] (R : A) (x : L.Val) :
-    Maps w f P ∗ P x ∗ R ⊢ WP[w] (w.seq (f x) f) {{ y, P y }} := by
+    letI := Local.ofWorld w
+    Preserves f P ∗ P x ∗ R ⊢ WP[w] (w.seq (f x) f) {{ y, P y }} := by
+  letI := Local.ofWorld w
   iintro ⟨#Hf, Hx, HR⟩
   fail_if_success wp_apply Hf using [Hx Hx] as y Hy
   fail_if_success wp_apply Hf using [HR] as y Hy

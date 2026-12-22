@@ -1,0 +1,102 @@
+import Noel.Carol.Tactics
+/-! Compare the actual proof-mode printer before and after a call.
+A leftover Hspec or a raw semantic application must fail the build. -/
+open Noel hiding Assertion
+open Noel.Carol Iris.BI Iris.Std
+open Noel.Carol.Local
+
+open Lean Elab Tactic in
+local elab "show_goal" : tactic => withMainContext do
+  logInfo (← getMainTarget)
+
+namespace CarolTests
+variable [c : Logic] [c.lang.HasSeq] (P : Val → Assertion) (x : Val)
+    (E F : CoPset) (f : Val → Expr) (R : Assertion) (e : Expr)
+
+/--
+info:
+□Hf : ∀ x, { P x } (f x) { y => P y }
+∗Hx : P x
+⊢ WP (seq (f x) f) { y => P y }
+---
+info:
+□Hf : ∀ x, { P x } (f x) { y => P y }
+∗Hy : P y
+⊢ WP (f y) { y => P y }
+-/
+#guard_msgs in
+example : (□ ∀ x, { P x } (f x) { y => P y }) ∗ P x ⊢ WP (seq (f x) f) { y => P y } := by
+  iintro ⟨#Hf, Hx⟩
+  show_goal
+  wp_apply Hf using [Hx] as y Hy
+  show_goal
+  iapply Hf
+  iexact Hy
+
+/--
+info:
+□Hf : ∀ x, TWP { P x } (f x) @ E { y => P y }
+∗Hx : P x
+⊢ TWP (seq (f x) f) @ E { y => P y }
+---
+info:
+□Hf : ∀ x, TWP { P x } (f x) @ E { y => P y }
+∗Hy : P y
+⊢ TWP (f y) @ E { y => P y }
+-/
+#guard_msgs in
+example : (□ ∀ x, TWP { P x } (f x) @ E { y => P y }) ∗ P x ⊢
+    TWP (seq (f x) f) @ E { y => P y } := by
+  iintro ⟨#Hf, Hx⟩
+  show_goal
+  wp_apply Hf using [Hx] as y Hy
+  show_goal
+  wp_apply Hf using [Hy] as z Hz
+  iexact Hz
+
+/--
+info:
+∗H : { R } e @ (E ∪ F) { R }
+∗HR : R
+⊢ WP e @ (E ∪ F) { R }
+-/
+#guard_msgs in
+example : ({ R } e @ (E ∪ F) { R }) ∗ R ⊢ WP e @ (E ∪ F) { R } := by
+  iintro ⟨H, HR⟩
+  show_goal
+  wp_apply H using [HR] as r Hr
+  iexact Hr
+
+/--
+info:
+∗H : TWP { R } e { R }
+∗HR : R
+⊢ TWP e { R }
+-/
+#guard_msgs in
+example : (TWP { R } e { R }) ∗ R ⊢ TWP e { R } := by
+  iintro ⟨H, HR⟩
+  show_goal
+  wp_apply H using [HR] as r Hr
+  iexact Hr
+
+end CarolTests
+
+namespace CarolTests.Closed
+variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+  (w : World L A) (E : CoPset) (e : L.Expr) (Q : L.Val → A)
+
+/--
+info:
+∗H : WP e @ E { v => Q v }
+⊢ WP e @ E { v => Q v }
+-/
+#guard_msgs in
+example :
+    letI := ofWorld w
+    wp w E e Q ⊢ WP e @ E { v => Q v } := by
+  letI := ofWorld w
+  iintro H
+  show_goal
+  iexact H
+end CarolTests.Closed

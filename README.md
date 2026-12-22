@@ -9,27 +9,34 @@ Noel is a Lean research skeleton for writing Iris-style contracts without a late
 
 ## A contract you can call twice
 
-An unknown callback preserves the caller's predicate `P`. Its specification is an ordinary assertion. The client needs no access to the callback implementation.
+The caller gives the callback a resource satisfying `P x`. If the callback returns `y`, it must give back `P y`. The box `□` lets the caller use that contract twice. The resource itself is consumed on each call.
 
 ```lean
 import Noel
 
-open Noel Noel.Carol Iris.BI Iris.Std
+open Noel.Carol Noel.Carol.Local Iris.BI
 
-variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
-variable (w : World L A) (f : L.Val → L.Expr) (P : L.Val → A)
+variable [c : Logic] (f : Val → Expr) (P : Val → Assertion)
 
-abbrev Maps : A := iprop(□ ∀ x, SPEC[w] { P x } (f x) {{ y, P y }})
+abbrev Preserves : Assertion :=
+  □ ∀ x, { P x } (f x) { y => P y }
 
-example [L.HasSeq] (x : L.Val) (R : A) :
-    Maps w f P ∗ P x ∗ R ⊢ WP[w] (w.seq (f x) f) {{ r, P r ∗ R }} := by
+example [c.lang.HasSeq] (x : Val) (R : Assertion) :
+    Preserves f P ∗ P x ∗ R ⊢ WP (seq (f x) f) { r => P r ∗ R } := by
   iintro ⟨#Hf, Hx, HR⟩
   wp_apply Hf using [Hx] as y Hy
   wp_apply Hf using [Hy] as r Hr
   iframe
 ```
 
-The first call consumes `Hx` and yields `Hy`. The second consumes `Hy`. The boxed contract `Hf` remains reusable and the unrelated frame `HR` survives both calls. The same script works with the concrete sequence constructor in [the one-cell front end](Examples/Cell.lean). [The proof-mode tests](Tests/Carol.lean) also exercise a linear specification, multiple inputs and failed resource selections.
+The first call turns `Hx` into `Hy`. The second turns `Hy` into `Hr`. The unrelated frame `HR` survives both calls. [The concrete machine](Examples/Cell.lean) supplies a particular language and interpretation. Here `[c : Logic]` lets the same contract work in any such environment. `Assertion`, `Val` and `Expr` are the local types.
+
+| What to express | Safety | Strong termination |
+|---|---|---|
+| Contract | `{ P } e { v => Q v }` | `TWP { P } e { v => Q v }` |
+| Goal with an explicit mask | `WP e @ E { R }` | `TWP e @ E { R }` |
+
+All four forms accept `@ E` immediately after the program. Omit it for the full mask. Use `{ R }` when the result is irrelevant. The [display tests](Tests/Display.lean) compare the proof state with these spellings before and after `wp_apply`.
 
 ## Run the project
 
@@ -83,7 +90,7 @@ The first build fetches dependencies. Warnings for tracked proof holes are expec
 
 ## What a client imports
 
-A contract author writes `SPEC`, `WP` and, for the least fixed point, `TWP`. The [one-cell example](Examples/Cell.lean) proves both return paths. The [native BI](Noel/Core/BI/Base.lean), [predicate families](Noel/Core/Fiber.lean) and [fixed points](Noel/Core/FixedPoint.lean) have no upstream logic dependency. [Carol](Noel/Carol/Bridge.lean) translates them for the proof mode when its scope is open. The rest of the semantic stack reuses Iris-Lean's set and namespace utilities. [The import test](Tests/Boundary.lean) guards this boundary.
+Open [the local scope](Noel/Carol/Local.lean) to write contracts as ordinary Lean definitions. A [logic instance](Noel/Carol/Context.lean) supplies the current world and stage. The [one-cell example](Examples/Cell.lean) proves both return paths. The [native BI](Noel/Core/BI/Base.lean), [predicate families](Noel/Core/Fiber.lean) and [fixed points](Noel/Core/FixedPoint.lean) have no upstream logic dependency. [Carol](Noel/Carol/Bridge.lean) translates them for the proof mode when its scope is open. The rest of the semantic stack reuses Iris-Lean's set and namespace utilities. [The import test](Tests/Boundary.lean) guards this boundary.
 
 ## Modules
 

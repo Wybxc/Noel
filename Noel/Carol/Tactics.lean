@@ -1,4 +1,4 @@
-import Noel.Carol.Notation
+import Noel.Carol.Display
 import Noel.Program.Rules
 
 namespace Noel.Carol
@@ -23,11 +23,14 @@ macro "wp_apply " h:pmTerm " using " "[" rs:ident* "]" " as " v:ident hv:icasesP
     ihave Hspec := $h:pmTerm
     first | (iapply wp_seq_cut; $useSpec)
           | (iapply Canon.Stage.seqCut; $useSpec)
+          | (iapply twp_seq_cut; $useSpec)
           | (iapply wp_wand; $useSpec)
           | (iapply Canon.Stage.wand; $useSpec)
+          | (iapply twp_wand; $useSpec)
+    try iclear Hspec
     iintro %$v Hpost
     icases Hpost with $hv:icasesPat))
 
-macro "wp_ret" : tactic => `(tactic| first | iapply wp_return | iapply Canon.Stage.ret)
+macro "wp_ret" : tactic => `(tactic| first | iapply wp_return | iapply Canon.Stage.ret | iapply twp_return)
 
 end Noel.Carol

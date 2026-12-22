@@ -1,0 +1,34 @@
+import Noel.Canon.Stage
+import Noel.Carol.Bridge
+
+/-! A local interpretation for client specifications. The semantic layers
+continue to take their world and stage as ordinary arguments. -/
+namespace Noel.Carol.Local
+
+/-- The interpreter and its current proof stage travel together.
+The closed stage is the ordinary world. Do not install a global default. -/
+class Logic where
+  lang : Language
+  carrier : Type
+  [bi : Noel.BI carrier]
+  [persist : Persistence carrier]
+  [updates : MaskedUpdate carrier]
+  world : World lang carrier
+  stage : Canon.Stage world := .closed
+
+attribute [reducible] Logic.lang Logic.carrier Logic.world Logic.stage
+attribute [instance_reducible] Logic.bi Logic.persist Logic.updates
+attribute [scoped instance] Logic.bi Logic.persist Logic.updates
+
+abbrev ofWorld {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+    (w : World L A) (σ : Canon.Stage w := .closed) : Logic :=
+  { lang := L, carrier := A, world := w, stage := σ }
+
+variable [c : Logic]
+abbrev Assertion := c.carrier
+abbrev Val := c.lang.Val
+abbrev Expr := c.lang.Expr
+abbrev seq [c.lang.HasSeq] (e : Expr) (k : Val → Expr) : Expr :=
+  Language.HasSeq.seq (L := c.lang) e k
+
+end Noel.Carol.Local

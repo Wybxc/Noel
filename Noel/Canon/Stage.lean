@@ -16,7 +16,8 @@ inductive Stage (w : World L A) where
 
 variable [BI A] [MaskedUpdate A]
 
-def Stage.run (σ : Stage w) (E : CoPset) (e : L.Expr) (Q : L.Val → A) : A :=
+/-- Keep the closed case transparent to proof-mode instance resolution. -/
+abbrev Stage.run (σ : Stage w) (E : CoPset) (e : L.Expr) (Q : L.Val → A) : A :=
   match σ with
   | .closed => wp w E e Q
   | .under S => sat w S ⟨E,e,Q⟩

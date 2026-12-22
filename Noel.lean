@@ -21,5 +21,8 @@ import Noel.Canon.Closure
 import Noel.Canon.Soundness
 import Noel.Canon.Stage
 import Noel.Carol.Bridge
+import Noel.Carol.Context
+import Noel.Carol.Local
 import Noel.Carol.Notation
+import Noel.Carol.Display
 import Noel.Carol.Tactics

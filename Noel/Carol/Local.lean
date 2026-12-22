@@ -1,0 +1,79 @@
+import Noel.Carol.Context
+
+/-! Client notation in ordinary Lean declarations. A postcondition without
+a binder ignores the result. All four forms use the same mask and post syntax. -/
+namespace Noel.Carol.Local
+open Iris.BI Iris.Std
+
+/- These connectives have an unambiguous meaning in this scope.
+Leave the embedded program and pure predicates to Lean. -/
+scoped macro_rules
+  | `(□ $P) => `(iprop(□ $P))
+  | `($P ∗ $Q) => `(iprop($P ∗ $Q))
+  | `($P -∗ $Q) => `(iprop($P -∗ $Q))
+  | `(⌜$p⌝) => `(iprop(⌜$p⌝))
+
+section
+open Lean Elab Term
+/- Overloaded binders use the expected type. A Lean Prop keeps its
+ordinary interpretation even in the same section. -/
+private meta def isAssertionType (ty? : Option Lean.Expr) : TermElabM Bool := do
+  let some ty := ty? | return false
+  return (← instantiateMVars ty).isAppOf ``Assertion
+
+@[scoped term_elab Lean.Parser.Term.«forall», scoped term_elab Lean.Parser.Term.arrow]
+meta def elabSharedBinder : TermElab := fun stx ty? => do
+  unless ← isAssertionType ty? do throwUnsupportedSyntax
+  let term : Term := ⟨stx⟩
+  elabTerm (← `(iprop($term))) ty?
+
+scoped elab "noel_choice% " obj:term:max ordinary:term:max : term <= ty => do
+  elabTerm (if ← isAssertionType ty then obj else ordinary) ty
+
+scoped macro_rules
+  | `($P ∧ $Q) => `(noel_choice% iprop($P ∧ $Q) (And $P $Q))
+  | `($P ∨ $Q) => `(noel_choice% iprop($P ∨ $Q) (Or $P $Q))
+end
+
+variable [c : Logic]
+
+abbrev safety (E : CoPset) (e : Expr) (q : Val → Assertion) : Assertion :=
+  c.stage.run E e q
+
+abbrev total (E : CoPset) (e : Expr) (q : Val → Assertion) : Assertion :=
+  twp c.world E e q
+
+abbrev triple (p : Assertion) (E : CoPset) (e : Expr) (q : Val → Assertion) : Assertion :=
+  iprop(p -∗ safety E e q)
+
+abbrev totalTriple (p : Assertion) (E : CoPset) (e : Expr) (q : Val → Assertion) : Assertion :=
+  iprop(p -∗ total E e q)
+
+/- An application argument has higher priority. In particular, the
+three arguments in k {1} 2 {3} keep their ordinary Lean reading. -/
+declare_syntax_cat noelPost
+syntax "{ " ident " => " term " }" : noelPost
+syntax "{ " term " }" : noelPost
+scoped syntax:90 "WP " term:max (" @ " term:max)? ppSpace noelPost : term
+scoped syntax:90 "TWP " term:max (" @ " term:max)? ppSpace noelPost : term
+scoped syntax:90 "{ " term " } " term:max (" @ " term:max)? ppSpace noelPost : term
+scoped syntax:90 "TWP " "{ " term " } " term:max (" @ " term:max)? ppSpace noelPost : term
+
+open Lean in
+private meta def specArgs (head e : Term) (mask : Option Term)
+    (post : TSyntax `noelPost) : MacroM Term := do
+  let E ← match mask with
+    | some m => pure m
+    | none => `(⊤)
+  match post with
+  | `(noelPost| { $v:ident => $q }) => `($head $E $e (fun $v => iprop($q)))
+  | `(noelPost| { $q }) => `($head $E $e (fun _result => iprop($q)))
+  | _ => Macro.throwUnsupported
+
+scoped macro_rules
+  | `(WP $e $[@ $m]? $q:noelPost) => do specArgs (← `(safety)) e m q
+  | `(TWP $e $[@ $m]? $q:noelPost) => do specArgs (← `(total)) e m q
+  | `({ $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(triple iprop($p))) e m q
+  | `(TWP { $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(totalTriple iprop($p))) e m q
+
+end Noel.Carol.Local

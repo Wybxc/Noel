@@ -18,4 +18,34 @@ example (S : Family L A) :
       (stepWP w (sat w S) ⟨E,e,Q⟩) := Complete.refl
   exact Canon.Stage.known _
 
+variable [Persistence A] [Noel.Affine A]
+
+/-- The tactic may enter a stage with a finished theorem. It has no
+corresponding elimination that would leak the local callback. -/
+example (σ : Canon.Stage w) :
+    WP[w,E] e {{ Q }} ⊢ WP[σ,E] e {{ Q }} := by
+  iintro H
+  wp_apply H using [] as v Hq
+  iexact Hq
+
+example (σ : Canon.Stage w) :
+    WP[σ,E] e {{ Q }} ∗ WP[w,E] e {{ Q }} ⊢ WP[w,E] e {{ Q }} := by
+  iintro ⟨Hlocal,H⟩
+  fail_if_success wp_apply Hlocal using [] as v Hq
+  wp_apply H using [] as v Hq
+  iexact Hq
+
+example (p : L.Val → Prop) :
+    (SPEC[w,E] { emp } e {{ v, ⌜p v⌝ }}) ⊢ WP[w,E] e {{ v, ⌜p v⌝ }} := by
+  iintro H
+  wp_apply H using [] as v %hp
+  ipureintro
+  exact hp
+
+example [L.HasSeq] (k : L.Val → L.Expr) :
+    WP[w,E] (w.seq e k) {{ Q }} ⊢ WP[w,E] (w.seq e k) {{ Q }} := by
+  iintro H
+  wp_apply H using [] as v Hq
+  iexact Hq
+
 end Noel.Tests.Stage

@@ -91,6 +91,8 @@ private def respectsLock (r : Run) : Bool := Id.run do
     | .store 0 =>
       if owner != some a.tid || a.before != 1 then return false
       owner := none
+    | .call 1 _ =>
+      if owner != some a.tid then return false
     | .silent | .call _ _ => pure ()
     | _ => return false
   match r.stop with
@@ -100,11 +102,24 @@ private def respectsLock (r : Run) : Bool := Id.run do
     return vs == [0,0] && owner.isNone && r.word == 0 &&
       r.trace.countP (·.event == .store 0) == 2
 
+/-- For the longer recursive callback, alternate enabled workers in one
+concrete run. The small nonrecursive callback still uses the full explorer. -/
+private def alternate : Nat → List Expr → Nat → Nat → List Action → Run
+  | fuel, ts, s, last, acc =>
+    match choices LinkedLock.table s [] ts with
+    | none => ⟨.blocked,s,acc.reverse⟩
+    | some [] => ⟨.finished (ts.filterMap asVal),s,acc.reverse⟩
+    | some (first :: rest) =>
+      match fuel with
+      | 0 => ⟨.cutoff,s,acc.reverse⟩
+      | n+1 =>
+        let d := ((first :: rest).find? (·.action.tid != last)).getD first
+        alternate n d.pool d.word d.action.tid (d.action :: acc)
+
 private def checkLock : IO Unit := do
-  let code : Code := fun f x =>
-    if f = 0 ∧ x = 0 then some (SpinLock.spin 0) else none
+  let code := LinkedLock.table
   let call := LockClient.withLock 0 (.ret 4)
-  let program := Expr.seq (.fork call) fun _ => call
+  let program := LinkedLock.race 0 (.ret 4)
   let runs := explore code 17 [program] 0 []
   check (runs.all respectsLock) "overlapping critical sections, invalid release or stuck worker"
   let completed := runs.countP (·.stop == .finished [0,0])
@@ -114,6 +129,14 @@ private def checkLock : IO Unit := do
   let forged := Expr.seq (.fork call) fun _ => Expr.store 0
   let invalid := explore code 10 [forged] 0 []
   check (invalid.any fun r => !respectsLock r) "failed to detect a forged release"
+  let nested := alternate 120 [LinkedLock.race 0 (.call 1 5)] 0 0 []
+  check (nested.stop == .finished [0,0] && respectsLock nested && nested.trace.any missed)
+    "the two recursive callbacks must finish inside separate critical sections"
+  let callbacks := nested.trace.countP fun a => match a.event with
+    | .call 1 _ => true
+    | _ => false
+  check (callbacks == 12) "each worker should make six recursive entries"
+  IO.println s!"lock  {callbacks} callback entries under contention in one alternating run"
   IO.println s!"lock  {completed} completions and {runs.length-completed} live prefixes at depth 17, {retries} completed after contention"
 
 def main : IO Unit := do

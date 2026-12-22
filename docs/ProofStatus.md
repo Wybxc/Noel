@@ -12,7 +12,7 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 29 proof holes in 22 declarations. The 248 named audit checkpoints comprise 163 clean declarations and 85 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 29 proof holes in 22 declarations. The 254 named audit checkpoints comprise 164 clean declarations and 90 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -124,6 +124,11 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Shared.Counter.splitInitial` | M2 at the concrete initial resource. |
 | via | `Shared.Counter.run` | Initialize, allocate and execute both workers. |
 | via | `Shared.Counter.linked` | Concrete code, resource split and A1. |
+| via | `Shared.LinkedLock.child` | Fork the first protected invocation using R7. |
+| via | `Shared.LinkedLock.parallel` | Use one shared handle in both threads. |
+| via | `Shared.LinkedLock.run` | Pack the callback specification and allocate before forking. |
+| via | `Shared.LinkedLock.callback` | Apply the closed non-tail recursive theorem. |
+| via | `Shared.LinkedLock.linked` | Compose the callback, the lock client, the two workers and A1. |
 | via | `wp_bind` | Unit specialization of R2 at the greatest fixed point |
 | via | `twp_bind` | Unit specialization of R2 at the least fixed point |
 | via | `wp_cut` | R2 |

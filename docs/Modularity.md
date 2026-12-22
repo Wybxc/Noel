@@ -58,6 +58,12 @@ The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spe
 
 [Atomic access](../Noel/Program/Invariant.lean) consumes a closing capability in the same physical step. The [machine](../Examples/Shared/Machine.lean) instantiates this interface with load, store and CAS. These rules, packing and the two internal resource transfers have [tracked gaps](ProofStatus.md). The lock client, retry loop and public API are connected Lean terms. A build checks the interface even while those proofs are open.
 
+### Combining the lock and a recursive callback
+
+[The linked lock](../Examples/Shared/LinkedLock.lean) installs a completed non-tail recursive contract alongside a linear data resource. Its two threads receive the same persistent handle. Each must retrieve the data before invoking the callback. The caller supplies only `dataWord ⊢ WP[world ρ] f {{ _, dataWord }}`. It has no registration class, syntax tree or recursion parameter to construct. `linked` specializes this contract to a callback at a second physical address. Its `Safe` conclusion requires progress for every thread. The pure result is intentionally unconstrained.
+
+[The tactic regressions](../Tests/Stage.lean) also check a contract about an entire sequence, a pure result, empty preconditions and one-way import of a completed WP into a stage. `wp_apply` tries the sequence rule first and only commits if the left premise can be solved. A theorem about the entire compound expression can therefore be used at the final goal.
+
 ## A recursive pointer stored in a reference
 
 [Landin's knot](../Examples/Landin.lean) starts with an arbitrary cell value `s`. The program stores the address `f`, loads it and calls the loaded address on `n`. The body at zero returns zero. The body at `n + 1` loads the cell again and calls the result on `next n`. The function has no direct call to `f`.
@@ -104,6 +110,8 @@ After `lake build`, run `lake env lean --run scripts/Modularity.lean`. The [exec
 | Landin | Inputs 0 through 31 count down to zero through the stored address. An unchanged positive argument cycles. | A wrong base returns one. An unlinked pointer blocks. |
 | Lock | Two callers, each running a returning callback. At depth 17 there are 546 completed schedules, 510 with contention, and 8,968 live prefixes. | A separate thread releasing without acquiring fails the owner check. |
 | Counter | 987 completed schedules within 20 steps, 875 after a failed CAS. The pair of results is either `(1,2)` or `(2,1)`. The final word is always two. | Omitting the retry loses an increment. A bad child is detected even after parent return. |
+
+A separate alternating schedule runs the [linked recursive lock client](../Examples/Shared/LinkedLock.lean) with input five. Both threads finish. The monitor observes twelve entries at the callback address, each made by the thread that currently holds the lock. This trace is independent of the depth-17 enumeration.
 
 Counts distinguish scheduling choices even when they reach the same configuration. A thread with neither a value nor a move blocks the whole test. The explorer checks for blocked and finished pools before recording a live prefix at the fuel bound. It checks the owner at each acquire and release, including on unfinished prefixes. It counts no such prefix as a successful termination. The positive-input [cycle certificate](../Tests/Execution.lean) exhibits three physical transitions back to the starting expression and state.
 

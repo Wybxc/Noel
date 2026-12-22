@@ -13,13 +13,18 @@ macro "wp_apply " h:pmTerm " using " "[" rs:ident* "]" " as " v:ident hv:icasesP
   let names := rs.toList.map (·.getId)
   unless names.eraseDups.length == names.length do
     Macro.throwError "wp_apply: each input can be selected only once"
-  `(tactic| (
-    ihave Hspec := $h:pmTerm
-    first | iapply wp_seq_cut | iapply Canon.Stage.seqCut
-          | iapply wp_wand | iapply Canon.Stage.wand
+  -- Commit to a cut only after its whole left premise has been discharged.
+  -- A contract may describe the entire sequence, including its continuation.
+  let useSpec ← `(tactic| (
     isplitl [Hspec $rs*]
     · first | iapply Hspec | (iapply Canon.Stage.known; iapply Hspec)
-      all_goals iframe ∗ #
+      all_goals first | iempintro | (iframe ∗ # <;> iempintro)))
+  `(tactic| (
+    ihave Hspec := $h:pmTerm
+    first | (iapply wp_seq_cut; $useSpec)
+          | (iapply Canon.Stage.seqCut; $useSpec)
+          | (iapply wp_wand; $useSpec)
+          | (iapply Canon.Stage.wand; $useSpec)
     iintro %$v Hpost
     icases Hpost with $hv:icasesPat))
 

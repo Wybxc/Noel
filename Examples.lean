@@ -6,3 +6,4 @@ import Examples.Map
 import Examples.Lock
 import Examples.Landin
 import Examples.Counter
+import Examples.Shared.LinkedLock

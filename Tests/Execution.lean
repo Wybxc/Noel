@@ -1,5 +1,5 @@
 import Examples.Map
-import Examples.Lock
+import Examples.Shared.LinkedLock
 import Examples.Counter
 import Examples.Landin
 

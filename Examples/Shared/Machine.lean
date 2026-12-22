@@ -97,6 +97,12 @@ theorem openAtomic (N : Namespace) (c : Vault.Formula User) {e : Expr}
     V.token N c ∗ₙ R ⊢ₙ wp (world ρ) ⊤ e Q :=
   S.atomic (world ρ) (Vault.store_valid User) CoPset.subseteq_top c a R Q body
 
+theorem spawn (child : Expr) :
+    wp (world ρ) ⊤ child (fun _ => Connectives.emp) ⊢ₙ
+      wp (world ρ) ⊤ (.fork child) (fun v => Connectives.pure (v = 0)) :=
+  wp_fork (world ρ) (child := child)
+    ⟨rfl,fun _ => Step.fork,by intro s t s' fs h; cases h; exact ⟨rfl,rfl,rfl⟩⟩
+
 /-- A composed user resource can be split between the state and the caller. -/
 theorem splitOwn (a b : User) :
     V.own (RA.op a b) ⊢ₙ V.own a ∗ₙ V.own b := by

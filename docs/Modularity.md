@@ -73,3 +73,23 @@ The reference is private after the initial store. Its invariant encodes `∃ g, 
 The parameter `next` is arbitrary. Choosing `id` on the predecessor counts down. Choosing `Nat.succ` repeats every positive input. Neither the invariant nor the partial proof needs a well-founded measure. Only the former example could justify termination by this measure. The benchmark has one fixed code address in a private cell. Replacement by unknown extensions would require a new agreement protocol.
 
 There is no direct admission in the client or the reference provider. Their proofs depend on the [pending rules](ProofStatus.md), including the model, physical operations, update absorption, bind, recursive export and adequacy.
+
+## Two workers and a retrying counter
+
+The [retry algorithm](../Examples/Counter/Retry.lean) is independent of the store, the ghost state and the number of workers. A provider instantiates a linear precondition `R` and a postcondition `Q`. A load preserves `R`. Compare-exchange returns the observed word `seen`. Its postcondition is `Q (n + 1)` when `seen = n` and `R` otherwise. This is the entire dependency of the recursive proof on the protocol.
+
+The [two-worker instance](../Examples/Counter/Protocol.lean) gives each worker a distinct fragment at zero. The invariant owns the physical word and both authoritative values `a,b ∈ {0,1}`. The word equals `a + b`. Each worker's precondition consists of a shared invariant and its fragment. Its success postcondition returns a fragment at one and the range of its own result.
+
+| Step | What happens to the invariant | What the worker keeps |
+|---|---|---|
+| Load | Open and close unchanged | Ticket and a possibly stale observation |
+| Failed CAS | Compare against the current sum and close unchanged | The same zero ticket, allowing a retry |
+| Successful CAS | Advance one bit and write the new sum | Receipt at one and a result in `[1,2]` |
+
+The concrete CAS proof splits before performing the physical operation while the row is open. In the success case it knows comparison must succeed. It uses `mark` to update the worker's authority and fragment together. The atomic step closes the invariant with the new sum. The failure case never invokes `mark`. The callback for retry is used after closing the invariant, so separate physical steps may interleave.
+
+[The program](../Examples/Counter.lean) forks the first worker and immediately runs the other. `wp_fork` requires the entire child WP at the full mask and the world's designated child postcondition. A separate `ForkStep` certificate checks the exact fork list. The returned parent value tells us nothing about child completion. The main worker can return either one or two. `linked` claims safety for both threads at all finite prefixes and this range for the main result. It provides no join, fairness or termination guarantee.
+
+[Negative tests](../Tests/Modularity.lean) reject the wrong worker's ticket, an omitted ticket and reuse of the transferred ticket. `stuckChild` proves directly from the operational semantics that an unresolved fork is unsafe even with the trivial parent postcondition. This last fact and the initial resource validity are independent of proof holes. K1, the fork rule R7, ordinary WP rules, the concrete store and adequacy remain [open](ProofStatus.md).
+
+The protocol is specific to the success and failure interface above. It does not yet offer a general logically atomic triple for arbitrary client continuations.

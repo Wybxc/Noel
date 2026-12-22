@@ -9,3 +9,4 @@ import Tests.Lifting
 import Tests.Indirection
 import Tests.Stage
 import Tests.Storage
+import Tests.Modularity

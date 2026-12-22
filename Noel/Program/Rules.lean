@@ -74,6 +74,12 @@ theorem twp_pure_step (h : L.PureStep e e') :
   rw [twp_eq w E e' Q]
   exact Complete.trans (step_pure w (FP.least (stepWP w)) h) (twp_unfold w E e Q).mpr
 
+/-- The entire child WP is transferred to the new thread at the full mask.
+The parent learns only the immediate return value of the spawn instruction. -/
+theorem wp_fork {child : L.Expr} {v : L.Val} (h : L.ForkStep e child v) :
+    wp w ⊤ child w.forkPost ⊢ₙ wp w E e (fun r => Connectives.pure (r = v)) := by
+  sorry -- GAP R7
+
 /-- Same-mask absorption. -/
 theorem fupd_wp : shift E E (wp w E e Q) ⊢ₙ wp w E e Q := by
   sorry -- GAP R4

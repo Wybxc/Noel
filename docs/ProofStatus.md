@@ -12,7 +12,7 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, concurrency benchmarks and richer tactics |
 
-There are 27 proof holes in 20 declarations. The 218 named audit checkpoints comprise 151 clean declarations and 67 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 29 proof holes in 22 declarations. The 240 named audit checkpoints comprise 155 clean declarations and 85 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -58,6 +58,8 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 | L1 | `Shared.SpinLock.takeStep` | Perform CAS and decode the payload on success. Restore the occupied branch on failure. |
 | L2 | `Shared.SpinLock.putStep` | Exclude a second ticket and re-encode the payload on release. |
 | M2 | `Shared.splitOwn` | Split ownership at the user component of the concrete product resource. |
+| R7 | `wp_fork` | Restore the parent state and transfer the child WP into the singleton child list. |
+| K1 | `Shared.Counter.mark` | Use worker agreement to update the zero bit and its fragment to one. Preserve the other worker and prove the sum bound. |
 | R2 | `lift_bind` | Prove operational sequencing for both extrema at varying parameters. Lift and reflect every active-context step, preserving all children. |
 | R4 | `fupd_wp` | Absorb a same-mask update into a WP. |
 | R5 | `wp_atomic` | Change masks around a non-value whose every successor is a value. |
@@ -105,6 +107,22 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Shared.Landin.run` | Write, install and invoke the separate dispatch client. |
 | via | `Shared.Landin.closed` | Use the concrete starting resource and A1. |
 | via | `Shared.Landin.linked` | Supply the concrete code table. |
+| via | `Vault.Store.share` | I2 and S3 at one fixed representation. |
+| via | `Vault.Store.atomicInv` | I1 and R6 for a represented assertion. |
+| via | `Shared.spawn` | Specialize R7 to the concrete child and parent result. |
+| via | `Shared.Counter.checkBody` | Use staged sequencing with the two protocol operations. |
+| via | `Shared.Counter.increment` | Check the loop entry and export its recursive specification. |
+| via | `Shared.Counter.make` | Store the initial bits and word in one invariant. |
+| via | `Shared.Counter.readRow` | Reassemble the row after a physical load. |
+| via | `Shared.Counter.snapshot` | Atomic read and frame the unspent ticket. |
+| via | `Shared.Counter.casRow` | M1 and K1, update absorption and the two CAS outcomes. |
+| via | `Shared.Counter.attempt` | Atomic access and the success and retry postconditions. |
+| via | `Shared.Counter.worker` | Instantiate the protocol at each worker. |
+| via | `Shared.Counter.child` | Discharge the child WP with its own ticket. |
+| via | `Shared.Counter.parallel` | Transfer the child ticket and run the main worker. |
+| via | `Shared.Counter.splitInitial` | M2 at the concrete initial resource. |
+| via | `Shared.Counter.run` | Initialize, allocate and execute both workers. |
+| via | `Shared.Counter.linked` | Concrete code, resource split and A1. |
 | via | `wp_bind` | Unit specialization of R2 at the greatest fixed point |
 | via | `twp_bind` | Unit specialization of R2 at the least fixed point |
 | via | `wp_cut` | R2 |

@@ -1,0 +1,112 @@
+import Examples.Twice
+
+/-! A small front end for the same WP. A natural number can be either a
+code address or ordinary data. The physical state is one such number. -/
+namespace LaterFree.Cell
+open Iris Iris.Std Iris.BI
+
+inductive Expr where
+  | ret (v : Nat)
+  | call (address argument : Nat)
+  | load
+  | store (v : Nat)
+  | choose (left right : Expr)
+  | fork (child : Expr)
+  | seq (e : Expr) (k : Nat → Expr)
+
+abbrev Code := Nat → Nat → Option Expr
+
+def asVal : Expr → Option Nat
+  | .ret v => some v
+  | _ => none
+
+inductive Step (ρ : Code) : Expr → Nat → Expr → Nat → List Expr → Prop
+  | enter {f x b s} : ρ f x = some b → Step ρ (.call f x) s b s []
+  | load {s} : Step ρ .load s (.ret s) s []
+  | store {s v} : Step ρ (.store v) s (.ret 0) v []
+  | left {l r s} : Step ρ (.choose l r) s l s []
+  | right {l r s} : Step ρ (.choose l r) s r s []
+  | fork {e s} : Step ρ (.fork e) s (.ret 0) s [e]
+  | move {e s t s' fs k} : Step ρ e s t s' fs → Step ρ (.seq e k) s (.seq t k) s' fs
+  | resume {v k s} : Step ρ (.seq (.ret v) k) s (k v) s []
+
+abbrev lang (ρ : Code) : Language where
+  Expr := Expr
+  Val := Nat
+  State := Nat
+  ofVal := .ret
+  toVal := asVal
+  step := Step ρ
+  to_of := fun _ => rfl
+  of_to := by
+    intro e v h
+    cases e <;> simp [asVal] at h
+    rw [h]
+  no_value_step := by intro _ _ _ _ _ h; cases h <;> rfl
+
+instance sequencing (ρ : Code) : (lang ρ).HasSeq where
+  seq := Expr.seq
+  ctx k := {
+    nonvalue := fun _ => rfl
+    lift := fun h => Step.move h
+    reflect := by
+      intro e s t s' fs hn h
+      cases h with
+      | move h => exact ⟨_, rfl, h⟩
+      | resume => contradiction
+  }
+  ret v k := {
+    nonvalue := rfl
+    progress := fun _ => Step.resume
+    unique := by
+      intro s t s' fs h
+      cases h with
+      | move h => cases h
+      | resume => exact ⟨rfl, rfl, rfl⟩
+  }
+
+theorem entry {ρ : Code} {f x : Nat} {b : Expr} (h : ρ f x = some b) :
+    (lang ρ).PureStep (.call f x) b where
+  nonvalue := rfl
+  progress := fun _ => Step.enter h
+  unique := by
+    intro s t s' fs hs
+    cases hs with
+    | enter k => exact ⟨Option.some.inj (k.symm.trans h), rfl, rfl⟩
+
+theorem unresolved {ρ : Code} {f x s : Nat} (h : ρ f x = none) :
+    ¬ (lang ρ).Reducible (.call f x) s := by
+  rintro ⟨_, _, _, step⟩
+  cases step with
+  | enter k => rw [h] at k; contradiction
+
+variable {ρ : Code} {A : Type} [BI A] [BIFUpdate A]
+variable (w : World (lang ρ) A) (f : Nat) (P : Nat → A)
+
+/-- The client uses just an assumption. It never unfolds the code environment. -/
+theorem client (x : Nat) :
+    Examples.Maps w (Expr.call f) P ∗ P x ⊢
+      WP[w] (Expr.seq (.call f x) (.call f)) {{ y, P y }} := by
+  iintro ⟨#Hf, Hx⟩
+  wp_apply Hf using [Hx] as y Hy
+  iapply Hf
+  iexact Hy
+
+/-- A provider can discharge the assumption by inspecting its entry steps. -/
+theorem identity (code : ∀ x, ρ f x = some (.ret x)) :
+    ⊢ Examples.Maps w (Expr.call f) P := by
+  istart
+  imodintro
+  iintro %x Hx
+  iapply (wp_pure_step w (entry (code x)))
+  wp_ret
+  iexact Hx
+
+/-- Composition eliminates the contract assumption at the same world. -/
+theorem linked (x : Nat) (code : ∀ y, ρ f y = some (.ret y)) :
+    P x ⊢ WP[w] (Expr.seq (.call f x) (.call f)) {{ v, P v }} :=
+  BI.entails_trans BI.emp_sep.mpr
+    (BI.entails_trans (BI.sep_mono (identity w f P code) BI.entails_refl)
+      (client w f P x))
+
+end LaterFree.Cell

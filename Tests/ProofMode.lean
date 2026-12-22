@@ -1,0 +1,34 @@
+import Examples.Twice
+
+namespace LaterFree.Examples
+open Iris Iris.BI Iris.Std
+variable {L : Language} {A : Type} [BI A] [BIFUpdate A]
+variable (w : World L A) (f : L.Val → L.Expr) (P : L.Val → A)
+
+theorem returns (E : CoPset) (x : L.Val) :
+    P x ⊢ WP[w,E] (L.ofVal x) {{ v, P v }} := by
+  iintro Hx
+  wp_ret
+  iexact Hx
+
+variable [L.HasSeq]
+example [BIAffine A] (R : A) (x : L.Val) :
+    Maps w f P ∗ P x ∗ R ⊢ WP[w] (w.seq (f x) f) {{ y, P y }} := by
+  iintro ⟨#Hf, Hx, HR⟩
+  fail_if_success wp_apply Hf using [Hx Hx] as y Hy
+  fail_if_success wp_apply Hf using [HR] as y Hy
+  wp_apply Hf using [Hx] as y Hy
+  fail_if_success iclear Hx
+  iclear HR
+  iapply Hf
+  iexact Hy
+
+example (R : A) (x : L.Val) :
+    (SPEC[w] { P x ∗ R } (f x) {{ v, P v ∗ R }}) ∗ P x ∗ R ⊢
+        WP[w] (f x) {{ y, P y ∗ R }} := by
+  iintro ⟨Honce, Hx, HR⟩
+  wp_apply Honce using [Hx HR] as y ⟨Hy, HR⟩
+  fail_if_success iclear Honce
+  iframe
+
+end LaterFree.Examples

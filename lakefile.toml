@@ -1,0 +1,17 @@
+name = "later-free-lean"
+defaultTargets = ["LaterFree", "Examples", "Tests"]
+
+[[require]]
+name = "iris"
+git.url = "https://github.com/leanprover-community/iris-lean.git"
+git.subDir = "Iris"
+rev = "ec3bd660b7c19d1f6540d8777cff02925f82114f"
+
+[[lean_lib]]
+name = "LaterFree"
+
+[[lean_lib]]
+name = "Examples"
+
+[[lean_lib]]
+name = "Tests"

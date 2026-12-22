@@ -1,0 +1,68 @@
+# Later-free separation logic in Lean
+
+A research skeleton for writing Iris-style contracts without a later obligation in client proofs. It defines **one open weakest precondition** for small-step languages. It uses the proof mode from [Iris-Lean](https://github.com/leanprover-community/iris-lean) and separates ordinary specifications from the codes used to store invariant bodies.
+
+**[Read the design](docs/Design.md)** · **[Inspect proof status](docs/ProofStatus.md)** · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
+
+> [!WARNING]
+> This is an incomplete mechanization. The Lean build includes 22 tracked `sorry` terms. The generic WP unfolding and value rules are checked. The concrete BI adapter, update laws, program rules, recursive group theorem and adequacy still have proof obligations. Examples using those rules are demonstrations of the interface.
+
+## A contract you can call twice
+
+An unknown callback preserves the caller's predicate `P`. Its specification is an ordinary assertion. The client needs no access to the callback implementation.
+
+```lean
+import LaterFree
+
+open Iris Iris.BI Iris.Std LaterFree
+
+variable {L : Language} {A : Type} [BI A] [BIFUpdate A]
+variable (w : World L A) (f : L.Val → L.Expr) (P : L.Val → A)
+
+abbrev Maps : A := iprop(□ ∀ x, SPEC[w] { P x } (f x) {{ y, P y }})
+
+example [L.HasSeq] (x : L.Val) (R : A) :
+    Maps w f P ∗ P x ∗ R ⊢ WP[w] (w.seq (f x) f) {{ r, P r ∗ R }} := by
+  iintro ⟨#Hf, Hx, HR⟩
+  wp_apply Hf using [Hx] as y Hy
+  wp_apply Hf using [Hy] as r Hr
+  iframe
+```
+
+The first call consumes `Hx` and yields `Hy`. The second consumes `Hy`. The boxed contract `Hf` remains reusable and the unrelated frame `HR` survives both calls. The same script works with the concrete sequence constructor in [the one-cell front end](Examples/Cell.lean). [The proof-mode tests](Tests/ProofMode.lean) also exercise a linear specification, multiple inputs and failed resource selections.
+
+## Run the project
+
+Install [elan](https://github.com/leanprover/elan), Git and Python 3.10 or newer. The toolchain file selects Lean 4.33.1. The Lake manifest pins Iris-Lean and its transitive dependencies.
+
+```sh
+git clone https://github.com/Wybxc/later-free-lean.git
+cd later-free-lean
+lake build
+python3 scripts/check.py
+python3 scripts/decision.py
+```
+
+The first build fetches dependencies. Warnings for tracked proof holes are expected. The default Lake targets build the library, examples and negative tests. No Rattle installation or AnTT compiler is required.
+
+* `lake env lean scripts/Audit.lean` prints the axiom dependencies of named checkpoints.
+* `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports.
+* `python3 scripts/check.py --strict` fails while holes remain. Use it as the eventual release check.
+* `python3 scripts/decision.py` compares a greatest fixed point with exhaustive reachability on 2,304 closed queries and checks 384 open-client queries against all compatible implementations in a finite language.
+
+## Where the ideas live
+
+| Question | Start here |
+|---|---|
+| How does this compare with Iris and Rattle? | [Trade-offs](docs/Design.md#comparison-with-iris) and [source map](docs/Design.md#15-source-map) |
+| Why keep WP open? | [Decision experiment](docs/Design.md#2-decision-experiment) and [WP](LaterFree/Program/WP.lean) |
+| What replaces Löb induction for recursive code? | [Named entries and the progress argument](docs/Design.md#10-recursion-and-linking) |
+| What can a shared cell store? | [Stored callbacks](docs/Design.md#4-stored-callbacks) and [formula codes](LaterFree/Core/Storage.lean) |
+| What is actually checked? | [Proof ledger](docs/ProofStatus.md) and [named checkpoints](scripts/Audit.lean) |
+| How do I fill in the skeleton? | [Implementation order](docs/Design.md#12-implementation-order) |
+
+## Scope
+
+The target is partial correctness and safety. The discrete BI adapter interprets the compatibility later as identity. A separate [one-state test](Tests/Bridge.lean) proves that the general Löb rule fails there. The design intentionally restricts same-world storage to represented data. It makes no claim of complete Iris expressiveness, termination, or a finished proof mode.
+
+The project does not yet declare a license for its original files. Dependencies retain their own licenses.

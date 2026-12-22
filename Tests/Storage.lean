@@ -1,0 +1,29 @@
+import LaterFree.Core.Update
+import LaterFree.ProofMode.Notation
+
+namespace LaterFree.Tests
+open Iris Iris.BI Iris.Std
+
+variable {U A : Type} [BI A] (V : Vault U A)
+
+example (N : Namespace) (x : U) (p : Prop) :
+    V.Rep (V.inv N iprop(⌜p⌝ ∗ V.own x)) := inferInstance
+
+example (a : Nat → U) : V.Rep iprop(∃ n, V.own (a n)) := inferInstance
+
+-- A representation must be supplied at the boundary of an abstract predicate.
+example (P : A) : V.Rep P → V.Rep P := by
+  fail_if_success have _ : V.Rep P := inferInstance
+  exact id
+
+example {L : Language} [BIFUpdate A] (w : World L A) (e : L.Expr) (Φ : L.Val → A) :
+    V.Rep (WP[w] e {{ Φ }}) → V.Rep (WP[w] e {{ Φ }}) := by
+  fail_if_success have _ : V.Rep (WP[w] e {{ Φ }}) := inferInstance
+  exact id
+
+example {R : Type} [RA R] : True := by
+  fail_if_success have _ : BILoeb (Assertion R) := inferInstance
+  fail_if_success have _ : BILaterContractive (Assertion R) := inferInstance
+  trivial
+
+end LaterFree.Tests

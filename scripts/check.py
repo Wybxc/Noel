@@ -65,7 +65,9 @@ def lean_audit():
     names = {name for _, name in rows}
     require(len(rows) == len(names), "Duplicate audit checkpoint")
     required = {"Noel.wp_unfold", "Noel.Examples.twiceUnder",
-                "Noel.Examples.twice", "Noel.adequacy", "Noel.Tests.BI.noLoeb"}
+                "Noel.Examples.twice", "Noel.adequacy", "Noel.Tests.BI.noLoeb",
+                "Noel.Frame.universal", "Noel.Tests.wipe_strict", "Noel.wp_contextual_frame",
+                "Noel.total_adequacy", "Noel.Language.Run.response"}
     require(required <= names, f"Missing checkpoints {required - names}")
     return names, {name for status, name in rows if status == "pending"}
 

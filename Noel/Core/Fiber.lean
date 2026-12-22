@@ -173,3 +173,24 @@ theorem idempotent (W : Transformer B A) : core (core W) = core W :=
   (fixed_iff _).mpr (strong W)
 
 end Noel.Frame
+
+namespace Noel.Frame
+open scoped Noel.Logic Noel.Fiber
+open Fiber
+
+variable {Γ Δ B A : Type}
+
+/-- A computation and its postcondition may both mention the local context. -/
+def inContext (W : Γ → Transformer B A) (P : Pred (Γ × B) A) : Pred Γ A :=
+  fun x => W x (fun b => P (x,b))
+
+theorem subst (W : Γ → Transformer B A) (f : Δ → Γ) (P : Pred (Γ × B) A) :
+    pull f (inContext W P) = inContext (W ∘ f) (pull (extend f) P) := rfl
+
+/-- A frame may mention a parameter but cannot depend on the returned value. -/
+theorem contextual_frame [BI A] (W : Γ → Transformer B A) (h : ∀ x, Strong (W x))
+    (P : Pred (Γ × B) A) (R : Pred Γ A) :
+    Below (inContext W P ∗ₙ R) (inContext W (P ∗ₙ pull Prod.fst R)) :=
+  fun x => h x (fun b => P (x,b)) (R x)
+
+end Noel.Frame

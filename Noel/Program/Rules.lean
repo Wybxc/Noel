@@ -126,6 +126,13 @@ theorem twp_frame_core : Frame.core (twp w E e) = twp w E e :=
 theorem wp_frame_core : Frame.core (wp w E e) = wp w E e :=
   (Frame.fixed_iff _).mpr fun _ R => wp_frame w R
 
+open scoped Noel.Fiber in
+theorem wp_contextual_frame {Γ : Type} (m : Γ → CoPset) (a : Γ → L.Expr)
+    (Φ : Fiber.Pred (Γ × L.Val) A) (R : Fiber.Pred Γ A) :
+    Fiber.Below (contextual w m a Φ ∗ₙ R)
+      (contextual w m a (Φ ∗ₙ Fiber.pull Prod.fst R)) :=
+  Frame.contextual_frame (fun x => wp w (m x) (a x)) (fun _ _ r => wp_frame w r) Φ R
+
 theorem wp_cut {K : L.Expr → L.Expr} (h : L.IsCtx K) :
     wp w E e P ∗ₙ (all fun v => P v -∗ₙ wp w E (K (L.ofVal v)) Q) ⊢ₙ wp w E (K e) Q :=
   BI.entails_trans (wp_wand w) (wp_bind w h)

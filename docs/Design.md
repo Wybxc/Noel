@@ -293,7 +293,7 @@ The extra `except0` field reduces to elimination of false from a disjunction. A 
 
 ### Contexts and framing
 
-[Core/Fiber](../Noel/Core/Fiber.lean) specializes the family model of [Fibered Separation Logic, §§3–6](https://arxiv.org/pdf/2611.08685#page=5) to small Lean types. A predicate in context `Γ` is a function `Γ → A`. Precomposition implements substitution. The quantifiers are adjoints to weakening and equality is a left adjoint to diagonal substitution. All three base-change laws hold by reduction. The generic predicate is `id : A → A`. Contexts, state interpretations, posts and query families use the same function space.
+[The fibered model](Fibered.md) gives the precise correspondence, its limits, and a checked counterexample to unconditional framing. [Core/Fiber](../Noel/Core/Fiber.lean) specializes the family model of [Fibered Separation Logic, §§3–6](https://arxiv.org/pdf/2611.08685#page=5) to small Lean types. A predicate in context `Γ` is a function `Γ → A`. Precomposition implements substitution. The quantifiers are adjoints to weakening and equality is a left adjoint to diagonal substitution. All three base-change laws hold by reduction. The generic predicate is `id : A → A`. Contexts, state interpretations, posts and query families use the same function space.
 
 At fixed mask and expression the transformer `W` admits a frame-preserving refinement `core W Φ = ∀ R, R -∗ W (fun v => Φ v ∗ R)`. A frame-preserving transformer `V` refines `W` precisely when it refines `core W`. This theorem and idempotence are checked. The specialized equation `wp_frame_core` follows from the ordinary frame rule. This is a pointwise order-theoretic result. The operational semantics retains small steps, nondeterminism and fork. We do not assume expressions form a strong monad or infer the paper's full categorical equivalence from this specialization.
 
@@ -764,6 +764,7 @@ These links pin [the inspected Rattle revision](https://github.com/anthropics/ra
 
 ### Papers and mechanizations
 
+* [Li, Doenges and Azevedo de Amorim, *Fibered Separation Logic*](https://arxiv.org/pdf/2611.08685). Sections 3–6 motivate the pointwise model, contextual substitution and the frame-preserving core.
 * [Matsushita and Tsukada, *Nola: Later-Free Ghost State for Verifying Termination in Iris*](https://shiatsumat.github.io/papers/pldi2025-nola.pdf). Read §§1, 3, 4 and 6 for paradoxes, formula interpretation, derivability and the boundaries of storage. This project's safety WP has a different correctness target.
 * [Jung et al., *Iris from the Ground Up*](https://people.mpi-sws.org/~dreyer/papers/iris-ground-up/paper.pdf). The state interpretation, masks, separating implication and fork obligations provide the reference interface. The new fixed-point proof must stand on its own.
 * [*Program Logics à la Carte*](https://maxv.dk/program_logics_a_la_carte.pdf). Read §§3–4 for modular effect reasoning and §6.1 for linear continuations in concurrency. We use the continuation discipline without assuming that handler modularity is required for an open WP.

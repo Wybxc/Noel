@@ -92,11 +92,12 @@ theorem twp_implies_wp (E : CoPset) (e : L.Expr) (Φ : L.Val → A) :
 /-- Open terms have ordinary contextual substitution, including in the postcondition. -/
 def contextual {Γ : Type} (E : Γ → CoPset) (e : Γ → L.Expr)
     (Φ : Fiber.Pred (Γ × L.Val) A) : Fiber.Pred Γ A :=
-  fun x => wp w (E x) (e x) (fun v => Φ (x,v))
+  Frame.inContext (fun x => wp w (E x) (e x)) Φ
 
 theorem wp_subst {Γ Δ : Type} (f : Δ → Γ) (E : Γ → CoPset) (e : Γ → L.Expr)
     (Φ : Fiber.Pred (Γ × L.Val) A) :
     Fiber.pull f (contextual w E e Φ) =
-      contextual w (E ∘ f) (e ∘ f) (Fiber.pull (Fiber.extend f) Φ) := rfl
+      contextual w (E ∘ f) (e ∘ f) (Fiber.pull (Fiber.extend f) Φ) :=
+  Frame.subst (fun x => wp w (E x) (e x)) f Φ
 
 end Noel

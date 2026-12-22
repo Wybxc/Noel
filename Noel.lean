@@ -1,5 +1,7 @@
 import Noel.Core.Resource
 import Noel.Core.BI
+import Noel.Core.Fiber
+import Noel.Core.Mask
 import Noel.Core.FixedPoint
 import Noel.Vault.Formula
 import Noel.Vault.Representation
@@ -11,5 +13,6 @@ import Noel.Program.Rules
 import Noel.Program.Adequacy
 import Noel.Canon.Closure
 import Noel.Canon.Soundness
+import Noel.Carol.Bridge
 import Noel.Carol.Notation
 import Noel.Carol.Tactics

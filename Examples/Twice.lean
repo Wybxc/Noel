@@ -2,8 +2,8 @@ import Noel.Carol.Tactics
 
 /-! The callback is unknown. Callers need no registry or code representation. -/
 namespace Noel.Examples
-open Iris Iris.BI Iris.Std
-variable {L : Language} {A : Type} [BI A] [BIFUpdate A]
+open Iris.BI Iris.Std Noel.Carol
+variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 variable (w : World L A) (f : L.Val → L.Expr) (P : L.Val → A)
 
 abbrev Maps : A := iprop(□ ∀ x, SPEC[w] { P x } (f x) {{ y, P y }})
@@ -41,7 +41,7 @@ theorem twice_frame (x : L.Val) (R : A) :
   wp_apply Hf using [Hy] as r Hr
   iframe
 
-theorem fromStoredData [BIAffine A] (R : A) (realize : R ⊢ Maps w f P) (x : L.Val) :
+theorem fromStoredData [Noel.Affine A] (R : A) (realize : R ⊢ Maps w f P) (x : L.Val) :
     R ∗ P x ⊢ WP[w] (w.seq (f x) f) {{ y, P y }} := by
   iintro ⟨HR, Hx⟩
   icases realize $$ HR with #Hf

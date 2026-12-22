@@ -3,7 +3,7 @@ import Examples.Twice
 /-! A small front end for the same WP. A natural number can be either a
 code address or ordinary data. The physical state is one such number. -/
 namespace Noel.Cell
-open Iris Iris.BI Iris.Std
+open Iris.BI Iris.Std Noel.Carol
 
 inductive Expr where
   | ret (v : Nat)
@@ -80,7 +80,7 @@ theorem unresolved {ρ : Code} {f x s : Nat} (h : ρ f x = none) :
   cases step with
   | enter k => rw [h] at k; contradiction
 
-variable {ρ : Code} {A : Type} [BI A] [BIFUpdate A]
+variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 variable (w : World (lang ρ) A) (f : Nat) (P : Nat → A)
 
 /-- The client uses just an assumption. It never unfolds the code environment. -/
@@ -101,6 +101,14 @@ theorem identity (code : ∀ x, ρ f x = some (.ret x)) :
   iapply (wp_pure_step w (entry (code x)))
   wp_ret
   iexact Hx
+
+/-- The same entry proof works under the least fixed point. -/
+theorem identityTotal (code : ∀ x, ρ f x = some (.ret x)) (x : Nat) :
+    P x ⊢ TWP[w] (Expr.call f x) {{ y, P y }} := by
+  iintro HP
+  iapply (twp_pure_step w (entry (code x)))
+  iapply twp_return
+  iexact HP
 
 /-- Composition eliminates the contract assumption at the same world. -/
 theorem linked (x : Nat) (code : ∀ y, ρ f y = some (.ret y)) :

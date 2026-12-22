@@ -10,6 +10,8 @@ The intended completion criterion is a checked path from actual code to physical
 
 | Question | Decision | Evidence available now |
 |---|---|---|
+| Which interface owns logical meaning? | A native complete BI. Persistence, weakening and updates are separate. Only Carol adapts the upstream proof mode. | [Native model](../Noel/Core/BI.lean) and [dependency test](../Tests/Boundary.lean) |
+| How do open predicates vary with context? | Use function spaces with pointwise BI and substitution by precomposition. | [Fibered predicates](../Noel/Core/Fiber.lean) and [WP substitution](../Noel/Program/WP.lean) |
 | What is a contract? | A BI assertion. `SPEC` expands to a wand into the only WP. Boxing is explicit. | [Two calls, a retained frame and a stored-data eliminator](../Examples/Twice.lean) |
 | What executes an unknown function? | The physical code environment supplies the step. A logical assumption appears only in a client proof. | [Missing-entry proof and provider/client composition](../Examples/Cell.lean) |
 | What replaces later for program recursion? | A greatest fixed point of the positive step operator, with a least closure internal to group proofs. Only a real step exposes a recursive hypothesis. | [Generic unfolding](../Noel/Program/WP.lean) and [checked non-tail body](../Examples/Recursion.lean) |
@@ -51,7 +53,7 @@ The initial element in [Vault.start](../Noel/Vault/Resource.lean) is valid for a
 
 | Work | Fixed input and expected output |
 |---|---|
-| Resource and BI proofs | Establish B1–B8 and C1–C11 for the definitions already in Lean. Keep the code interpretation, token representation and initialization witness. |
+| Vault resource proofs | Establish C1–C11 for the definitions already in Lean. Keep the code interpretation, token representation and initialization witness. |
 | Updates and access | Complete U1–U5 and I1–I2 for `Store.shift`. The cut between opening and restoration is a physical atomic step. |
 | Recursion and composition | Prove G1 by the closure argument. Instantiate it with the empty seed for R1 and R2. Discharge R4 and R5 by unfolding. |
 | Safety | Establish A1 with the finite-prefix pool invariant. Recheck `Cell.closed` and the callback examples with a strict audit. |

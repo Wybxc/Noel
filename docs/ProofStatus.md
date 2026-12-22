@@ -8,24 +8,25 @@ This repository contains a buildable research skeleton. A successful build check
 |---|---|---|
 | Clean | The declaration has no transitive dependency on `sorryAx`. Read the parameters to see the mathematical assumptions. | `wp_unfold` for an arbitrary BI and masked update |
 | Clean with an explicit client premise | A conditional proof is complete. A caller must provide the premise. | `twiceUnder cut` |
-| Direct gap | One or more proof bodies in the declaration are `sorry`. All fields that determine computation have definitions. | `wp_bind`, `Assertion.bi` |
+| Direct gap | One or more proof bodies in the declaration are `sorry`. All fields that determine computation have definitions. | `wp_bind`, `Vault.resource` |
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, concurrency benchmarks and richer tactics |
 
-There are 32 proof holes in 15 declarations. The 58 named audit checkpoints comprise 32 clean declarations and 26 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 24 proof holes in 13 declarations. The 89 named audit checkpoints comprise 64 clean declarations and 25 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
 * [Resource semantics](../Noel/Core/Resource.lean) defines a unital discrete RA interface, extension, the valid carrier and increasing assertions. Reflexivity and transitivity of extension and preservation of increasingness are proved. The fields of `RA` are specifications for each algebra.
-* [BI operations](../Noel/Core/BI.lean) include pointwise connectives, quantifiers, core persistence and an identity interpretation of the compatibility operation. `Assertion.base` and `Assertion.ext` are clean. The record `Assertion.bi` includes admitted fields. A theorem specialized to this record may inherit those dependencies even if it uses one of its finished fields.
-* [Fixed points](../Noel/Core/FixedPoint.lean) defines both extrema in entailment order. It proves induction, coinduction, both inequalities for the greatest fixed point and their equivalence. These results quantify over an arbitrary `BI`.
+* [Native BI](../Noel/Core/BI.lean) proves the resource interpretation of the complete order, both residuals, the separating monoid, persistence, weakening and basic updates. B1–B8 are retired. [Carol](../Noel/Carol/Bridge.lean) derives the additional interface laws for the proof mode.
+* [Fibered predicates](../Noel/Core/Fiber.lean) prove pointwise BI, classification, substitution, three adjunctions and their base-change laws. The frame-preserving core has checked strength, refinement, universality and idempotence proofs. The application to this particular WP uses the ordinary frame rule.
+* [Fixed points](../Noel/Core/FixedPoint.lean) defines both extrema in entailment order. It proves induction, coinduction, unfolding for both fixed points and the comparison of the least and greatest solutions. These results require only a complete order.
 * [Storage](../Noel/Vault/Representation.lean) defines the code datatype, denotation, composition of representation witnesses and world satisfaction. For example `repEx` proves preservation of a natural-number existential. A dictionary supplies the tokens. Constructing and validating those tokens is separate work.
-* [WP](../Noel/Program/WP.lean) proves monotonicity for the thread list and the full transformer, then derives `wp_unfold` and `wp_value`. [The return rule](../Noel/Program/Rules.lean) and its [proof-mode test](../Tests/Carol.lean) are clean. These statements use arbitrary `BI` and `BIFUpdate` instances.
+* [WP](../Noel/Program/WP.lean) proves monotonicity for the thread list and the full transformer, then derives `wp_unfold` and `wp_value`. [The return rule](../Noel/Program/Rules.lean) and its [proof-mode test](../Tests/Carol.lean) are clean. These statements use arbitrary `Noel.BI` and `MaskedUpdate` instances. Contextual substitution, `twp_unfold`, `twp_value`, `twp_implies_wp`, `twp_pure_step` and `Cell.identityTotal` are clean. The physical termination theorem is future work.
 * [Client proof](../Examples/Twice.lean) `twiceUnder` has the sequencing rule as a visible parameter. No constant is declared to inhabit that parameter. The ordinary client `twice` applies the actual library rule and has the dependencies listed below.
 * [One-cell language](../Examples/Cell.lean) supplies concrete evaluation-context, sequencing and entry proofs. The theorem `unresolved` proves that a missing implementation is stuck. The identity provider is checked. The client and composition rely on the unfinished program rules.
 * [Concrete resources](../Noel/Vault/Resource.lean) include the full representation of the table, masks and saved families. `start_valid` checks validity of the initial resource without relying on the pending RA instance. The one-cell [memory algebra](../Examples/Closed.lean) implements every RA law. The proof that the resource splits into the initial assertions still needs C11.
 * [Non-tail recursion](../Examples/Recursion.lean) proves `nonTailBody` without `sorryAx`. It builds the group premise for a concrete recursive function with a continuation. The physical lifting rules `step_pure` and `wp_pure_step` are also checked. The original gap label R3 is retired.
-* [Adapter probe](../Tests/BI.lean) constructs a small independent BI and refutes `BILoeb One`. [Boundary tests](../Tests/Vault.lean) exercise representation synthesis and check that automatic instances for arbitrary WP, Löb and later contractiveness are absent. Failure of instance search only tests the current instance environment.
+* [Adapter probe](../Tests/BI.lean) refutes `BILoeb (Assertion R)` for every `RA R`. [Boundary tests](../Tests/Vault.lean) exercise representation synthesis and check that automatic instances for arbitrary WP, Löb and later contractiveness are absent. Failure of instance search only tests the current instance environment.
 
 ## Direct gaps
 
@@ -33,14 +34,6 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 
 | ID | Declaration | Obligation |
 |---|---|---|
-| B1 | `Assertion.bi` | Prove both unit laws packaged by `emp_sep`. |
-| B2 | `Assertion.bi` | Reassociate a split into valid subresources. |
-| B3 | `Assertion.bi` | Introduce a wand from an entailment with a separated input. |
-| B4 | `Assertion.bi` | Apply a wand to its separately owned argument. |
-| B5 | `Assertion.bi` | Use core idempotence for persistence. |
-| B6 | `Assertion.bi` | Project a persistent left operand through a split. |
-| B7 | `Assertion.basic` | Compose two updates against the same arbitrary frame. |
-| B8 | `Assertion.basic` | Include the preserved resource in the frame passed to the update. |
 | C1 | `Vault.resource` | Show that restricting a valid product to a subresource preserves all validity clauses. |
 | C2 | `Vault.masks` | Identify ownership of the zero indicator with the unit. |
 | C3 | `Vault.masks` | Split and combine mask indicators, using the pointwise bound of one. |
@@ -73,6 +66,7 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | Kind | Declaration | Why the checkpoint is pending |
 |---|---|---|
 | via | `wp_frame` | R1 |
+| via | `wp_frame_core` | Uses `wp_frame` to remove the frame quantifier |
 | via | `wp_cut` | R1 and R2 |
 | via | `wp_seq_cut` | R1 and R2, with the checked pure-step rule |
 | via | `Examples.twice` | Uses `wp_seq_cut` through `wp_apply` |
@@ -84,7 +78,7 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Cell.closed` | Specializes the model, uses C11, the linked client and A1 |
 | via | `Canon.wp_group` | Applies G1 to a group of named entries |
 
-These rows describe the selected checkpoints. Other declarations such as local instances built with `Assertion.bi` can also inherit gaps. `Initial` uses `Store.updates`. Finishing A1 alone therefore leaves a dependency on the adapter until the upstream records are complete. If a direct proof is filled in and the declaration still depends on other holes, keep a `via` row for it.
+These rows describe the selected checkpoints. `Initial` uses `Vault.Store.updates`. Finishing A1 alone would leave a dependency on its masked update laws. When a direct proof is filled in and the declaration still depends on other holes, keep a `via` row for it.
 
 ## What has no implementation yet
 

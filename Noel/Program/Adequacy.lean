@@ -4,7 +4,8 @@ import Noel.Program.WP
 /-! Physical safety of a closed pool is separate from logical derivability.
 The main thread stays at index zero. Forks append at the end. -/
 namespace Noel
-open Iris Iris.BI Iris.Std
+open Iris.Std Connectives
+open scoped Noel.Logic
 open Noel.Vault
 
 namespace Language
@@ -29,8 +30,8 @@ variable (S : Store U R) (w : World L (Assertion R))
 
 def Initial (e : L.Expr) (s : L.State) (φ : L.Val → Prop) : Prop :=
   letI := S.updates
-  ∃ r : Good R, (iprop(S.pool ⊤ ∗ w.state s ∗
-    wp w ⊤ e (fun v => iprop(⌜φ v⌝)))).holds r
+  ∃ r : Good R, (S.pool ⊤ ∗ₙ w.state s ∗ₙ
+    wp w ⊤ e (fun v => Connectives.pure (φ v))).holds r
 
 /-- Maintain a resource split for each finite prefix of every schedule. -/
 theorem adequacy {e : L.Expr} {s : L.State} {φ : L.Val → Prop}

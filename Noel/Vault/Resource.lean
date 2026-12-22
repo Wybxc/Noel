@@ -5,15 +5,17 @@ import Noel.Vault.Representation
 resources. Invalid elements remain in the carrier to keep composition total.
 Finite support is a validity condition. No decision procedure compares codes. -/
 namespace Noel.Vault
-open Iris Iris.BI Iris.Std
+open Iris.Std Connectives
+open scoped Noel.Logic
+open BasicUpdate
 
 section
 variable {R U : Type} [RA R]
 
 structure Enabled (R : Type) [RA R] where
   en : CoPset → Assertion R
-  zero : en ∅ ⊣⊢ emp
-  combine : ∀ E F, en E ∗ en F ⊣⊢ ⌜E ## F⌝ ∗ en (E ∪ F)
+  zero : en ∅ ⊣⊢ₙ emp
+  combine : ∀ E F, en E ∗ₙ en F ⊣⊢ₙ Connectives.pure (E ## F) ∗ₙ en (E ∪ F)
 
 structure Store (U R : Type) [RA R] where
   vault : Vault U (Assertion R)
@@ -26,15 +28,15 @@ variable (S : Store U R)
 /-- Laws required of the concrete storage algebra. These are obligations
 for a provider, never implicit assumptions on arbitrary tokens. -/
 structure Valid : Prop where
-  handle_copy : ∀ i c, S.vault.handle i c ⊢ □ S.vault.handle i c
-  saved_copy : ∀ n c, S.vault.saved n c ⊢ □ S.vault.saved n c
-  saved_agree : ∀ n c d, S.vault.saved n c ∗ S.vault.saved n d ⊢ ⌜c = d⌝
-  saved_alloc : ∀ c, emp ⊢ |==> ∃ n, S.vault.saved n c
-  lookup : ∀ t i c, S.vault.authority t ∗ S.vault.handle i c ⊢ ⌜(i,c) ∈ t⌝
-  disable_once : ∀ i, S.dis i ∗ S.dis i ⊢ False
-  extend : ∀ t N c, S.vault.authority t ⊢ |==>
-    ∃ i, ⌜i ∈ nclose N ∧ i ∉ t.map Prod.fst⌝ ∗
-      S.vault.authority ((i,c) :: t) ∗ S.vault.handle i c ∗ S.dis i
+  handle_copy : ∀ i c, S.vault.handle i c ⊢ₙ box (S.vault.handle i c)
+  saved_copy : ∀ n c, S.vault.saved n c ⊢ₙ box (S.vault.saved n c)
+  saved_agree : ∀ n c d, S.vault.saved n c ∗ₙ S.vault.saved n d ⊢ₙ Connectives.pure (c = d)
+  saved_alloc : ∀ c, emp ⊢ₙ upd (someOf fun n => S.vault.saved n c)
+  lookup : ∀ t i c, S.vault.authority t ∗ₙ S.vault.handle i c ⊢ₙ Connectives.pure ((i,c) ∈ t)
+  disable_once : ∀ i, S.dis i ∗ₙ S.dis i ⊢ₙ Connectives.pure False
+  extend : ∀ t N c, S.vault.authority t ⊢ₙ upd (
+    someOf fun i => Connectives.pure (i ∈ nclose N ∧ i ∉ t.map Prod.fst) ∗ₙ
+      S.vault.authority ((i,c) :: t) ∗ₙ S.vault.handle i c ∗ₙ S.dis i)
 
 end Store
 end

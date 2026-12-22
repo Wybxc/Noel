@@ -1,4 +1,4 @@
-# A later-free separation logic for Lean
+# Noel, a later-free separation logic for Lean
 
 **Implementation design · 22 December 2026 · Lean 4.33.1**
 
@@ -6,7 +6,7 @@ The primary test is whether a library author can write a contract once and a cli
 
 The target is partial correctness of higher-order, concurrent programs with sequentially consistent memory. The semantics is expressible in classical higher-order logic. Lean supplies the implementation, notation and interactive tooling. The first release has no step index in resources or assertions, no later obligations, no global contract-registration phase and no general Löb rule.
 
-**Status.** [The client scripts](../Examples/Twice.lean), a [one-cell language](../Examples/Cell.lean), the [one-state BI test](../Tests/BI.lean) and a [finite experiment](../scripts/decision.py) run in this repository. The semantic WP, monotonicity and its unfolding and value rules are checked generically. Some BI and update fields, derived program rules, recursive closure and adequacy have explicit proof holes. See the [proof ledger](ProofStatus.md) for their effects. This document specifies the remaining components of the same implementation. It makes no claim of full expressive equivalence with Iris.
+**Status.** [The client scripts](../Examples/Twice.lean), a [one-cell language](../Examples/Cell.lean), the [generic BI adapter test](../Tests/BI.lean) and a [finite experiment](../scripts/decision.py) run in this repository. The semantic WP, monotonicity and its unfolding and value rules are checked generically. Some Vault resource and update fields, derived program rules, recursive closure and adequacy have explicit proof holes. See the [proof ledger](ProofStatus.md) for their effects. This document specifies the remaining components of the same implementation. It makes no claim of full expressive equivalence with Iris.
 
 The companion [design and implementation boundary](DesignAndEffort.md) distinguishes the fixed mathematical choices from work that can proceed within those choices. The latter includes designing intermediate lemmas.
 
@@ -41,7 +41,7 @@ theorem twice (x : L.Val) :
   iexact Hy
 ```
 
-Here `A` has instances `[BI A] [BIFUpdate A]`, `f : L.Val → L.Expr` builds the call and `w : World L A` fixes the state interpretation. The front end supplies `[L.HasSeq]`. It proves the laws of evaluation contexts and a real step from a finished operand into the continuation. The library composes the checked pure-step rule with two pending rules to obtain `wp_seq_cut`. The companion proof `twiceUnder` takes its exact statement as a parameter so the proof-mode experiment can be checked independently.
+Here `A` has instances `[Noel.BI A] [Persistence A] [MaskedUpdate A]`, `f : L.Val → L.Expr` builds the call and `w : World L A` fixes the state interpretation. The front end supplies `[L.HasSeq]`. It proves the laws of evaluation contexts and a real step from a finished operand into the continuation. The library composes the checked pure-step rule with two pending rules to obtain `wp_seq_cut`. The companion proof `twiceUnder` takes its exact statement as a parameter so the proof-mode experiment can be checked independently.
 
 The first line opens the specification and separates its input. The second line chooses the first call, passes exactly `Hx` to it, and names its result. The remaining two lines reuse the same specification. An author never supplies a formula code, a contract ID, an execution bound or a proof that a functor is contractive.
 
@@ -64,7 +64,7 @@ WP[w] (f y) {{ r, P r }}
 The library that installs a callback provides a *representation predicate* `R` and a proved elimination lemma `realize : R ⊢ Maps w f P`. Once the client has obtained `R`, the only extra step is the ordinary application of that lemma. This is **checked** with `realize` as a premise.
 
 ```lean
-theorem fromStoredData [BIAffine A] (R : A) (realize : R ⊢ Maps w f P) (x : L.Val) :
+theorem fromStoredData [Noel.Affine A] (R : A) (realize : R ⊢ Maps w f P) (x : L.Val) :
     R ∗ P x ⊢ WP[w] (w.seq (f x) f) {{ y, P y }} := by
   iintro ⟨HR, Hx⟩
   icases realize $$ HR with #Hf
@@ -271,23 +271,28 @@ Rattle's `SepScript` is a useful operational specification for this UI. A step t
 
 ### Adapter and imports
 
-Pin [Iris-Lean v4.33.1](https://github.com/leanprover-community/iris-lean/tree/v4.33.1/Iris). The portable model is independent of this dependency. Implement the following adapter once for its assertion type.
+Noel owns the definition of entailment. Its [native interface](../Noel/Core/BI.lean) splits the complete order, additive and multiplicative connectives, persistence, weakening and updates. The multiplicative laws specify a commutative monoid with a right residual. In particular, monotonicity of separating conjunction is derived from residuation. The implication laws are also a single adjunction. A model supplies no distance, completion of metric chains, delay operation or induction on an implicit clock.
 
-| Interface | Implementation | Check |
+The [pinned upstream BI](https://github.com/leanprover-community/iris-lean/blob/ec3bd660b7c19d1f6540d8777cff02925f82114f/Iris/Iris/BI/BI.lean#L26-L82) does require these extra operations for its interface. [Carol](../Noel/Carol/Bridge.lean) provides a scoped interpretation for the proof mode.
+
+| Upstream interface | What Noel supplies | Evidence |
 |---|---|---|
-| `Iris.COFE` | `COFE.ofDiscrete` on assertions | All distances reduce to equality |
-| `Iris.BI.BIBase` | Operations of Section 7, `later P = P` only in the adapter | No index in satisfaction or validity |
-| `Iris.BI` | Pointwise BI laws, extensionality on valid resources, discrete nonexpansiveness | Equality iff mutual entailment |
-| `BIAffine`, `BIPersistentlyForall`, `BIPersistentlyExist` | Discard and core-evaluation laws | Abstract client can keep `#H` |
-| `BIUpdate`, `BIFUpdate`, `BIUpdateFUpdate` | Basic update, masked world update, lifting | Prove all fields, including strong mask framing |
-| `Iris.ProofMode` | Existing context manipulation, proof terms, syntax, search | No custom resource ledger |
-| `Iris.BI.Lib.Atomic` | Reuse the abstract accessor and atomic-update theory after checking the instance requirements | No import of a concrete step-indexed WP |
+| `Iris.COFE` | Discrete distance on the same carrier | Nonexpansiveness follows from congruence |
+| `Iris.BI` | The native operations, core persistence, identity later | The bridge derives every field from `BI` and `Persistence` |
+| `BIAffine` | Weakening only under `Noel.Affine` | No weakening premise on WP |
+| [`BIUpdate` and `BIFUpdate`](https://github.com/leanprover-community/iris-lean/blob/ec3bd660b7c19d1f6540d8777cff02925f82114f/Iris/Iris/BI/Updates.lean#L203-L223) | The native update instances, if provided | Their semantic laws remain obligations of the selected model |
+| [Masks](https://github.com/leanprover-community/iris-lean/blob/ec3bd660b7c19d1f6540d8777cff02925f82114f/Iris/Iris/Std/CoPset.lean) and [namespaces](https://github.com/leanprover-community/iris-lean/blob/ec3bd660b7c19d1f6540d8777cff02925f82114f/Iris/Iris/Std/Namespaces.lean) | Use these data structures directly | They contain no semantic assertions |
+| `Iris.ProofMode` | A small number of head-symbol instances | IPM consumes native theorems and recognizes representable assertions |
 
-The [BI interface](https://github.com/leanprover-community/iris-lean/blob/v4.33.1/Iris/Iris/BI/BI.lean) includes a later operation. With the identity interpretation its distribution and introduction laws reduce to ordinary BI laws. The adapter's `◇P = ▷False ∨ P` reduces to `P`, which discharges the `except0` field of [BIFUpdate](https://github.com/leanprover-community/iris-lean/blob/v4.33.1/Iris/Iris/BI/Updates.lean). Keep the identity definition in the adapter. Do not install an automatic unfolding rule in the public simplifier.
+The extra `except0` field reduces to elimination of false from a disjunction. A bridge from a native masked update is checked even while the specific Vault provider has pending proofs. Do not infer either the existence of a store or a proof of operational soundness from a typeclass adapter.
 
-**Forbidden instances** are `BILoeb`, `BILaterContractive`, a later-credit interface, and any coercion into the step-indexed Iris model. If `BILoeb` were available, identity later would turn `False ⊢ False` into `True ⊢ False`. The [one-state probe](../Tests/BI.lean) explicitly proves `¬ BILoeb One`. Its convenience constructor `BI.ofPersistentlyDiscrete` uses an especially simple persistence interpretation. The actual model uses `core` and must implement the full `BI` record. Discrete distance does **not** imply that every persistent resource is globally true.
+[Tests/BI.lean](../Tests/BI.lean) proves `¬ BILoeb (Assertion R)` for any unital resource model. Identity later would turn reflexivity of false into a proof of false at the valid unit. The bridge provides no contractiveness instance. The [dependency test](../Tests/Boundary.lean) imports all of Program, Vault and Canon with only upstream standard utilities. IPM is loaded in Carol. This choice keeps proof scripts short and leaves the mathematical model portable.
 
-Import `Iris.ProofMode`, the abstract BI updates and the namespace utilities from the adapter. Avoid `import Iris`, its concrete invariant model, `Iris.ProgramLogic.WeakestPre` and `Iris.HeapLang.ProofMode`. Check project instances and theorem dependencies rather than searching imported source text for `later`. Upstream transitive imports define later-related names. The logic cannot use a theorem without its premises. Do not alias Iris-Lean's existing Texan-triple macro, whose partial version inserts `▷` into its continuation. [Upstream notation](https://github.com/leanprover-community/iris-lean/blob/v4.33.1/Iris/Iris/BI/WeakestPre.lean)
+### Contexts and framing
+
+[Core/Fiber](../Noel/Core/Fiber.lean) specializes the family model of [Fibered Separation Logic, §§3–6](https://arxiv.org/pdf/2611.08685#page=5) to small Lean types. A predicate in context `Γ` is a function `Γ → A`. Precomposition implements substitution. The quantifiers are adjoints to weakening and equality is a left adjoint to diagonal substitution. All three base-change laws hold by reduction. The generic predicate is `id : A → A`. Contexts, state interpretations, posts and query families use the same function space.
+
+At fixed mask and expression the transformer `W` admits a frame-preserving refinement `core W Φ = ∀ R, R -∗ W (fun v => Φ v ∗ R)`. A frame-preserving transformer `V` refines `W` precisely when it refines `core W`. This theorem and idempotence are checked. The specialized equation `wp_frame_core` follows from the ordinary frame rule. This is a pointwise order-theoretic result. The operational semantics retains small steps, nondeterminism and fork. We do not assume expressions form a strong monad or infer the paper's full categorical equivalence from this specialization.
 
 ### The working slice
 
@@ -323,7 +328,7 @@ U → Formula U → R → Assertion R → Vault.denote → wsat → masked updat
 
 An invariant handle in `Formula U` includes a child code. Its semantic meaning is ownership of a handle referring to that child. Interpreting it does not require executing the child or inspecting world satisfaction. This removes a potential cycle in the definition of `R`. A user ghost algebra that needs arbitrary elements of `Assertion R` as payloads violates the order. Use code agreement for the representable fragment.
 
-[Resource.lean](../Noel/Core/Resource.lean) has no Iris imports. The remaining mathematical definitions use the BI interface so existing tactics can consume the resulting theorems. This is a concrete specialization of the separation between formula data and interpretation in [Nola §§3–4](https://shiatsumat.github.io/papers/pldi2025-nola.pdf#page=6).
+[Resource.lean](../Noel/Core/Resource.lean) has no Iris imports. The ordered assertion model and the definition of BI are native to Noel. This is a concrete specialization of the separation between formula data and interpretation in [Nola §§3–4](https://shiatsumat.github.io/papers/pldi2025-nola.pdf#page=6).
 
 ### Algebra
 
@@ -380,7 +385,7 @@ The logic is affine. `P ⊢ emp` is always valid. A resource may be discarded bu
 
 ### Proof obligations at this boundary
 
-Prove the extension and valid-splitting lemmas once. Use them to discharge B1–B6 in [BI.lean](../Noel/Core/BI.lean). Prove basic update transitivity by supplying the same external frame to both updates. For framing, add the held-out part before calling the update, then split it back out. These are B7 and B8. Before working on concrete invariants, test full-cell conflict, compatible read fractions, agreement duplication, agreement disagreement, failure of a write with an outstanding reader, and allocation against an arbitrary finite frame.
+[BI.lean](../Noel/Core/BI.lean) proves the complete BI instance and the basic update laws. Composition uses the same external frame twice. Framing adds the held-out resource to the frame passed to the update and splits it back out. Before working on concrete invariants, test full-cell conflict, compatible read fractions, agreement duplication, agreement disagreement, failure of a write with an outstanding reader, and allocation against an arbitrary finite frame.
 
 
 ## 8. Invariants
@@ -489,7 +494,7 @@ The order of obligations is significant. The update that opens the state comes b
 
 ### Why this fixed point
 
-For families write `X ≤ Y` for pointwise entailment. Define `ν F` as the pointwise join of all `X` with `X ≤ F X`. The external join is `BIBase.sExists` applied to the set of possible components. The dual meet is `BIBase.sForall`. No family must be quoted as an internal formula. The resulting objects live in the same type `A` as other assertions.
+For families write `X ≤ Y` for pointwise entailment. Define `ν F` as the pointwise join of all `X` with `X ≤ F X`. The external join is `OrderOps.join` applied to the set of possible components. The dual meet is `OrderOps.meet`. No family must be quoted as an internal formula. The resulting objects live in the same type `A` as other assertions.
 
 Monotonicity follows because the recursive occurrences are all in positive positions, including the list fold. Although state ownership and the pure step appear on the left of wands, neither mentions the recursive family. `Φ` is a parameter. The monotonicity proof does not assume monotonicity of arbitrary client code in its argument.
 
@@ -643,15 +648,19 @@ For countably branching codes use well-founded labelled trees with children inde
 | Module | Responsibility | Current boundary |
 |---|---|---|
 | [Core/Resource](../Noel/Core/Resource.lean) | Unital discrete RA and upward-closed assertions | Operations and increasingness |
-| [Core/BI](../Noel/Core/BI.lean) | Discrete BI and basic updates | B1–B8 |
+| [Core/BI](../Noel/Core/BI.lean) | Complete BI, persistence and basic updates | Checked for any RA |
+| [Core/Fiber](../Noel/Core/Fiber.lean) | Contexts and frame-preserving core | Checked |
+| [Core/Mask](../Noel/Core/Mask.lean) | Abstract masked updates | Mask reservation and identity-mask introduction |
+| [Vault/Formula](../Noel/Vault/Formula.lean) | Storage grammar | No semantic carrier parameter |
 | [Vault/Representation](../Noel/Vault/Representation.lean) | Code, interpretation, witnesses, world rows | Generic over token operations |
 | [Vault/Resource](../Noel/Vault/Resource.lean) | Resource carrier, concrete provider and startup | C1–C11 |
 | [Vault/Update](../Noel/Vault/Update.lean) | Masks, concrete shift, storage provider laws | U1–U5, I1–I2 |
-| [Core/FixedPoint](../Noel/Core/FixedPoint.lean) | Order-theoretic recursion | Greatest fixed point and both extremal principles |
+| [Core/FixedPoint](../Noel/Core/FixedPoint.lean) | Order-theoretic recursion | Both unfoldings and extremal principles |
 | [Program/Language](../Noel/Program/Language.lean) | Language and context laws | Instantiated by the one-cell example |
-| [Program/WP](../Noel/Program/WP.lean) | Open partial correctness | Generic transformer and unfolding |
+| [Program/WP](../Noel/Program/WP.lean) | Open WP and TWP | Shared transformer and two unfoldings |
 | [Program/Rules](../Noel/Program/Rules.lean) | Derived rules | R1, R2, R4, R5 and their clients |
-| [Canon/Soundness](../Noel/Canon/Soundness.lean) | Canon seed, closure and soundness rule | G1 |
+| [Canon/Closure](../Noel/Canon/Closure.lean) | Seed and least closure | Defined |
+| [Canon/Soundness](../Noel/Canon/Soundness.lean) | Group soundness | G1 |
 | [Program/Adequacy](../Noel/Program/Adequacy.lean) | Thread pools and physical safety | A1 |
 | [Carol](../Noel/Carol) | Notation and thin IPM tactics | Explicit call and return |
 | [Examples](../Examples) | Library interfaces and clients | Generic and concrete-language examples |
@@ -659,7 +668,7 @@ For countably branching codes use well-founded labelled trees with children inde
 
 ### Sequence of work
 
-1. **Make the model trustworthy.** Complete B1–B8 and C1–C11. The concrete operations and validity clauses are already defined. The initialization proof must exhibit the split of `Vault.start` specified by `start_pool`.
+1. **Make the model trustworthy.** Complete C1–C11. The concrete operations and validity clauses are already defined. The initialization proof must exhibit the split of `Vault.start` specified by `start_pool`.
 2. **Finish world updates.** Prove U1–U5, basic-to-masked lifting and I1–I2. Check the same representation instance passes through nested opening and closing. Test exclusivity against a second open of the same name.
 3. **Finish program reasoning.** Prove R4 and R5. Prove the local closure argument G1, then R1 and R2 by empty-seed specialization. Verify that the example clients become independent of `sorryAx` without changing their contracts or scripts.
 4. **Connect to physical execution.** Prove A1 and check that `Cell.closed` now has no admitted dependency. Add load, store, choice and fork lifting rules. The test for an unresolved entry is already checked.

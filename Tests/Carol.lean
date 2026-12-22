@@ -1,8 +1,8 @@
 import Examples.Twice
 
 namespace Noel.Examples
-open Iris Iris.BI Iris.Std
-variable {L : Language} {A : Type} [BI A] [BIFUpdate A]
+open Iris.BI Iris.Std Noel.Carol
+variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 variable (w : World L A) (f : L.Val → L.Expr) (P : L.Val → A)
 
 theorem returns (E : CoPset) (x : L.Val) :
@@ -12,7 +12,7 @@ theorem returns (E : CoPset) (x : L.Val) :
   iexact Hx
 
 variable [L.HasSeq]
-example [BIAffine A] (R : A) (x : L.Val) :
+example [Noel.Affine A] (R : A) (x : L.Val) :
     Maps w f P ∗ P x ∗ R ⊢ WP[w] (w.seq (f x) f) {{ y, P y }} := by
   iintro ⟨#Hf, Hx, HR⟩
   fail_if_success wp_apply Hf using [Hx Hx] as y Hy

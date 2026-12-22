@@ -5,12 +5,12 @@ import Noel.Canon.Soundness
 same tag on its predecessor and adds one to the returned value. The only
 recursive premise comes from the group seed after the entry step. -/
 namespace Noel.Cell
-open Iris Iris.BI Iris.Std
+open Iris.BI Iris.Std Noel.Carol
 open Noel.Canon
 
 def increment (v : Nat) : Expr := .ret (v + 1)
 
-variable {ρ : Code} {A : Type} [BI A] [BIFUpdate A]
+variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 variable (w : World (lang ρ) A) (f : Nat) (R : A)
 
 def nonTailSpec (ρ : Code) (f : Nat) (R : A) (i : Nat) : Entry (lang ρ) A :=
@@ -29,8 +29,8 @@ theorem nonTailBody (zero : ρ f 0 = some (.ret 0))
     apply BI.sForall_intro
     rintro _ ⟨Y, closed, rfl⟩
     refine BI.entails_trans ?_ (closed _)
-    apply or_intro_right_trans
-    apply or_intro_left_trans
+    apply BI.or_right
+    apply BI.or_left
     exact BI.entails_trans (BI.and_intro (BI.pure_intro rfl) BI.entails_refl)
       (wp_return w 0 (Q := post 0))
   | succ m =>
@@ -38,26 +38,28 @@ theorem nonTailBody (zero : ρ f 0 = some (.ret 0))
     apply BI.sForall_intro
     rintro _ ⟨Y, closed, rfl⟩
     refine BI.entails_trans ?_ (closed _)
-    apply or_intro_right_trans
-    apply or_intro_right_trans
-    apply or_intro_right_trans
-    apply or_intro_left_trans
-    apply exists_intro_trans (fun e => Expr.seq e increment)
-    apply exists_intro_trans (Expr.call f m)
-    apply exists_intro_trans (post m)
+    apply BI.or_right
+    apply BI.or_right
+    apply BI.or_right
+    apply BI.or_left
+    apply BI.witness (fun e => Expr.seq e increment)
+    apply BI.witness (Expr.call f m)
+    apply BI.witness (post m)
     refine BI.and_intro (BI.pure_intro ⟨Language.HasSeq.ctx (L := lang ρ) increment, rfl⟩) ?_
-    refine BI.entails_trans sep_emp.mpr (BI.sep_mono ?_ (forall_intro fun v => ?_))
+    refine BI.entails_trans BI.sep_emp.mpr (BI.sep_mono ?_ (BI.all_intro fun v => ?_))
     · apply BI.entails_trans _ (closed _)
-      apply or_intro_left_trans
+      apply BI.or_left
       exact BI.sExists_intro ⟨m, rfl, rfl⟩
     · apply BI.wand_intro
       refine BI.entails_trans BI.emp_sep.mp ?_
       refine BI.entails_trans ?_ (closed _)
-      apply or_intro_right_trans
-      apply or_intro_left_trans
+      apply BI.or_right
+      apply BI.or_left
       refine BI.entails_trans ?_ (wp_pure_step w (Language.HasSeq.ret (L := lang ρ) v increment))
       refine BI.entails_trans ?_ (wp_return w (v + 1) (Q := post (m + 1)))
-      exact and_mono_left (pure_mono (congrArg Nat.succ))
+      exact BI.and_intro
+        (Complete.trans BI.and_elim_l (BI.pure_elim' (fun h => BI.pure_intro (congrArg Nat.succ h))))
+        BI.and_elim_r
 
 /-- Export the ordinary WP. Only this last call needs group soundness. -/
 theorem nonTail (zero : ρ f 0 = some (.ret 0))

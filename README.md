@@ -5,7 +5,7 @@ Noel is a Lean research skeleton for writing Iris-style contracts without a late
 **[Design and effort](docs/DesignAndEffort.md)** · [Full design](docs/Design.md) · [Proof status](docs/ProofStatus.md) · [Try the callback](Examples/Twice.lean) · [See a concrete language](Examples/Cell.lean)
 
 > [!WARNING]
-> This is an incomplete mechanization. The Lean build includes 32 tracked `sorry` terms. The generic WP unfolding, value and pure-step rules are checked, as is the body of a non-tail recursive example. The concrete BI adapter, update laws, program rules, recursive group theorem and adequacy still have proof obligations. Examples using those rules are demonstrations of the interface.
+> This is an incomplete mechanization. The Lean build includes 24 tracked `sorry` terms. The generic WP unfolding, value and pure-step rules are checked, as is the body of a non-tail recursive example. The concrete Vault resource, masked update laws, program rules, recursive group theorem and adequacy still have proof obligations. Examples using those rules are demonstrations of the interface.
 
 ## A contract you can call twice
 
@@ -14,9 +14,9 @@ An unknown callback preserves the caller's predicate `P`. Its specification is a
 ```lean
 import Noel
 
-open Iris Iris.BI Iris.Std Noel
+open Noel Noel.Carol Iris.BI Iris.Std
 
-variable {L : Language} {A : Type} [BI A] [BIFUpdate A]
+variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 variable (w : World L A) (f : L.Val → L.Expr) (P : L.Val → A)
 
 abbrev Maps : A := iprop(□ ∀ x, SPEC[w] { P x } (f x) {{ y, P y }})
@@ -69,6 +69,10 @@ The first build fetches dependencies. Warnings for tracked proof holes are expec
 | What is actually checked? | [Proof ledger](docs/ProofStatus.md) and [named checkpoints](scripts/Audit.lean) |
 | How do I fill in the skeleton? | [Implementation order](docs/Design.md#12-implementation-order) |
 
+## What a client imports
+
+A contract author writes `SPEC`, `WP` and, for the least fixed point, `TWP`. The [one-cell example](Examples/Cell.lean) proves both return paths. The [native BI](Noel/Core/BI.lean), [predicate families](Noel/Core/Fiber.lean) and [fixed points](Noel/Core/FixedPoint.lean) have no upstream logic dependency. [Carol](Noel/Carol/Bridge.lean) translates them for the proof mode when its scope is open. The rest of the semantic stack reuses Iris-Lean's set and namespace utilities. [The import test](Tests/Boundary.lean) guards this boundary.
+
 ## Modules
 
 | Module | Role |
@@ -93,6 +97,6 @@ The [source map](docs/Design.md#15-source-map) links individual implementation d
 
 ## Scope
 
-The first target is concurrent safety and partial correctness. The research roadmap also includes total correctness, liveness, fairness and weak memory. The discrete BI adapter interprets the compatibility later as identity. A separate [one-state test](Tests/BI.lean) proves that the general Löb rule fails there. The design intentionally restricts same-world storage to represented data. It makes no claim of complete Iris expressiveness, termination, or a finished proof mode.
+The first target is concurrent safety and partial correctness. The research roadmap also includes total correctness, liveness, fairness and weak memory. The [adapter test](Tests/BI.lean) refutes the general Löb rule for every concrete resource model. The design intentionally restricts same-world storage to represented data. It makes no claim of complete Iris expressiveness, termination, or a finished proof mode.
 
 The project does not yet declare a license for its original files. Dependencies retain their own licenses.

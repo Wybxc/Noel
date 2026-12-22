@@ -1,5 +1,5 @@
 import Noel.Program.WP
-import Iris.ProofMode
+import Noel.Carol.Bridge
 
 /-! A world is explicit. SPEC is a linear wand. Add □ at the call site for reuse. -/
 namespace Noel.Carol
@@ -15,6 +15,16 @@ macro_rules
   | `(WP[$w] $e {{ $q }}) => `(wp $w ⊤ $e $q)
   | `(WP[$w, $m] $e {{ $v:ident, $q }}) => `(wp $w $m $e (fun $v => iprop($q)))
   | `(WP[$w, $m] $e {{ $q }}) => `(wp $w $m $e $q)
+
+syntax:max "TWP[" term "]" ppSpace term:max ppSpace "{{ " ident ", " term " }}" : term
+syntax:max "TWP[" term "]" ppSpace term:max ppSpace "{{ " term " }}" : term
+syntax:max "TWP[" term "," term "]" ppSpace term:max ppSpace "{{ " ident ", " term " }}" : term
+syntax:max "TWP[" term "," term "]" ppSpace term:max ppSpace "{{ " term " }}" : term
+macro_rules
+  | `(TWP[$w] $e {{ $v:ident, $q }}) => `(twp $w ⊤ $e (fun $v => iprop($q)))
+  | `(TWP[$w] $e {{ $q }}) => `(twp $w ⊤ $e $q)
+  | `(TWP[$w, $m] $e {{ $v:ident, $q }}) => `(twp $w $m $e (fun $v => iprop($q)))
+  | `(TWP[$w, $m] $e {{ $q }}) => `(twp $w $m $e $q)
 
 syntax:max "SPEC[" term "]" "{" term "}" term:max "{{" ident "," term "}}" : term
 syntax:max "SPEC[" term "," term "]" "{" term "}" term:max "{{" ident "," term "}}" : term

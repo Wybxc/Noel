@@ -5,7 +5,7 @@ import Noel.Program.Adequacy
 /-! Check that all interfaces specialize to a single physical configuration.
 The result is pending the resource, program and adequacy proofs. -/
 namespace Noel.Cell
-open Iris Iris.BI Iris.Std
+open Iris.BI Iris.Std Noel.Carol
 open Noel.Vault
 
 /-- The sole cell has one state authority and one exclusive client view. -/
@@ -67,7 +67,7 @@ theorem closed (ρ : Code) (f x s : Nat) (code : ∀ y, ρ f y = some (.ret y)) 
   have startCall : emp ⊢ WP[model ρ] (Expr.seq (.call f x) (.call f)) {{ p }} :=
     BI.entails_trans (BI.pure_intro rfl) (linked (model ρ) f p x code)
   refine ⟨⟨start u, start_valid hu⟩, ?_⟩
-  exact sep_mono_right (BI.entails_trans sep_emp.mpr (sep_mono_right startCall))
+  exact BI.sep_right (BI.entails_trans BI.sep_emp.mpr (BI.sep_right startCall))
     _ (start_pool hu)
 
 end Noel.Cell

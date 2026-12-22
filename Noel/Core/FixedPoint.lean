@@ -1,24 +1,24 @@
-import Iris.BI.BI
+import Noel.Core.Fiber
 
 /-! External (HOL-style) fixed points in the entailment order.
 No index or continuity hypothesis is involved. -/
 namespace Noel.FP
-open Iris Iris.BI
+open scoped Noel.Logic
 
-variable {I A : Type} [BI A]
+variable {I A : Type} [Complete A]
 
-def Below (P Q : I → A) : Prop := ∀ i, P i ⊢ Q i
+abbrev Below (P Q : I → A) : Prop := Fiber.Below P Q
 
 def Mono (F : (I → A) → I → A) : Prop :=
   ∀ ⦃P Q⦄, Below P Q → Below (F P) (F Q)
 
 /-- The join of all post-fixed families. -/
 def greatest (F : (I → A) → I → A) (i : I) : A :=
-  BIBase.sExists fun p => ∃ X, Below X (F X) ∧ X i = p
+  OrderOps.join fun p => ∃ X, Below X (F X) ∧ X i = p
 
 /-- The meet of all pre-fixed families. -/
 def least (F : (I → A) → I → A) (i : I) : A :=
-  BIBase.sForall fun p => ∃ X, Below (F X) X ∧ X i = p
+  OrderOps.meet fun p => ∃ X, Below (F X) X ∧ X i = p
 
 variable {F : (I → A) → I → A} {X : I → A}
 
@@ -38,6 +38,19 @@ theorem roll (m : Mono F) : Below (F (greatest F)) (greatest F) :=
   coinduct (m (unroll m))
 
 theorem unfoldGreatest (m : Mono F) (i : I) :
-    greatest F i ⊣⊢ F (greatest F) i := ⟨unroll m i, roll m i⟩
+    greatest F i ⊣⊢ₙ F (greatest F) i := ⟨unroll m i, roll m i⟩
+
+theorem rollLeast (m : Mono F) : Below (F (least F)) (least F) := by
+  intro i
+  apply BI.sForall_intro
+  rintro _ ⟨Y, hy, rfl⟩
+  exact Complete.trans (m (induct hy) i) (hy i)
+
+theorem unfoldLeast (m : Mono F) (i : I) :
+    least F i ⊣⊢ₙ F (least F) i :=
+  ⟨induct (m (rollLeast m)) i, rollLeast m i⟩
+
+theorem leastBelowGreatest (m : Mono F) : Below (least F) (greatest F) :=
+  induct (roll m)
 
 end Noel.FP

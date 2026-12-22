@@ -1,17 +1,19 @@
 import Noel.Vault.Resource
+import Noel.Core.Mask
 
 /-! Each store defines the masked update for one world. -/
 namespace Noel.Vault
-open Iris Iris.BI Iris.Std
+open Iris.Std Connectives
+open scoped Noel.Logic
 section
-variable {U A : Type} [BI A] (V : Vault U A)
+variable {U A : Type} [BI A] [Persistence A] (V : Vault U A)
 
 /-- The finite table is owned once. At each name the world contains either
 the enabled token or the disabled token with its decoded body. -/
 def wsat (en : CoPset → A) (dis : Pos → A) : A :=
-  iprop(∃ t : List (Pos × Formula U), ⌜(t.map Prod.fst).Nodup⌝ ∗ V.authority t ∗
+  (someOf fun t : List (Pos × Formula U) => Connectives.pure (t.map Prod.fst).Nodup ∗ₙ V.authority t ∗ₙ
     t.foldr (fun row acc =>
-      iprop((en {row.1} ∨ dis row.1 ∗ V.denote row.2) ∗ acc)) BIBase.emp)
+      ((en {row.1} ∨ₙ dis row.1 ∗ₙ V.denote row.2) ∗ₙ acc)) emp)
 
 end
 
@@ -20,18 +22,14 @@ namespace Store
 variable (S : Store U R)
 
 def pool (E : CoPset) : Assertion R :=
-  iprop(S.vault.wsat S.masks.en S.dis ∗ S.masks.en E)
+  (S.vault.wsat S.masks.en S.dis ∗ₙ S.masks.en E)
 
 def shift (E F : CoPset) (P : Assertion R) : Assertion R :=
-  iprop(S.pool E -∗ |==> S.pool F ∗ P)
+  (S.pool E -∗ₙ BasicUpdate.upd (S.pool F ∗ₙ P))
 
-@[instance_reducible] def updates : BIFUpdate (Assertion R) where
-  fupd := S.shift
-  ne := ⟨fun {_ _ _} h => congrArg (S.shift _ _) h⟩
+@[instance_reducible] def updates : MaskedUpdate (Assertion R) where
+  shift := S.shift
   subset := by sorry -- GAP U1
-  except0 := by
-    intro E F P r h
-    exact Or.elim h False.elim id
   mono := by sorry -- GAP U2
   trans := by sorry -- GAP U3
   mask_frame_right_strong := by sorry -- GAP U4
@@ -40,14 +38,14 @@ def shift (E F : CoPset) (P : Assertion R) : Assertion R :=
 /-- Exchange one closed row for its token and the linear close wand. -/
 theorem access (ok : S.Valid) {E : CoPset} {N : Namespace} (h : nclose N ⊆ E)
     (P : Assertion R) [S.vault.Rep P] :
-    S.vault.inv N P ⊢ S.shift E (E \ nclose N)
-      iprop(P ∗ (P -∗ S.shift (E \ nclose N) E BIBase.emp)) := by
+    S.vault.inv N P ⊢ₙ S.shift E (E \ nclose N)
+      (P ∗ₙ (P -∗ₙ S.shift (E \ nclose N) E emp)) := by
   sorry -- GAP I1
 
 /-- Allocate with the body in hand and return a persistent handle. -/
 theorem alloc (ok : S.Valid) (E : CoPset) (N : Namespace)
     (P : Assertion R) [S.vault.Rep P] :
-    P ⊢ S.shift E E (S.vault.inv N P) := by
+    P ⊢ₙ S.shift E E (S.vault.inv N P) := by
   sorry -- GAP I2
 
 end Store
@@ -57,7 +55,7 @@ variable [RA U]
 /-- Split the explicit initial element into the empty table, the full mask
 and the initial user component. -/
 theorem start_pool {u : U} (hu : RA.valid u) :
-    (iprop((store U).pool ⊤ ∗ (vault U).own u)).holds
+    (((store U).pool ⊤ ∗ₙ (vault U).own u)).holds
       ⟨start u, start_valid hu⟩ := by
   sorry -- GAP C11
 

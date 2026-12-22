@@ -41,8 +41,8 @@ theorem readNote (k : Name Key) (d : D) :
 
 theorem readRow (k : Name Key) (f : Nat) (d : D) :
     V.denote (row k f d) =
-      iprop((pt (f+1) ∗ announce k d ∗ backend.meaning d) ∨ pt 0) := by
-  change iprop((pt (f+1) ∗ backend.meaning (note k d) ∗ backend.meaning d) ∨ pt 0) = _
+      ((pt (f+1) ∗ announce k d ∗ backend.meaning d) ∨ pt 0) := by
+  change (((pt (f+1) ∗ backend.meaning (note k d) ∗ backend.meaning d) ∨ pt 0) : PropS) = _
   rw [readNote]
 
 /-- Allocation publishes a name as well as the slot handle. The data

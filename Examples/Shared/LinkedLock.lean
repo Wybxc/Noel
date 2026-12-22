@@ -60,8 +60,7 @@ end
 an increment after each recursive call. -/
 def table : Code
   | 0, 0 => some (spin 0)
-  | 1, 0 => some (.ret 0)
-  | 1, n+1 => some (.seq (.call 1 n) Cell.increment)
+  | 1, n => some (countdown 1 n)
   | _, _ => none
 
 /-- This linker chooses three independent banks. No worker component is present. -/
@@ -89,7 +88,7 @@ theorem valid : RA.valid (RA.op (authority 0) initial) := by
 theorem callback (n : Nat) :
     dataWord ⊢ WP (Expr.call 1 n) { dataWord } := by
   iintro Hd
-  wp_apply (nonTail (world table) 1 dataWord rfl (fun _ => rfl) n) using [Hd] as y ⟨_,Hd⟩
+  wp_apply (nonTail (world table) 1 dataWord (fun _ => rfl) n) using [Hd] as y ⟨_,Hd⟩
   iexact Hd
 
 theorem linked (n : Nat) :

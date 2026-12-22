@@ -310,7 +310,7 @@ At fixed mask and expression the transformer `W` admits a frame-preserving refin
 
 ### The working slice
 
-The project adds two tactics in [Tactics.lean](../Noel/Carol/Tactics.lean). `wp_ret` proves a value goal from its postcondition, including under a mask. `wp_apply H using [Hx HR] as v pat` applies a specification at a certified evaluation position or to the whole program. The goal determines the rule.
+The [program tactics](../Noel/Carol/Tactics.lean) operate inside the proof mode. `wp_ret` proves a value goal from its postcondition, including under a mask. It reduces the application of the postcondition to the returned value. `wp_apply H using [Hx HR] as v pat` applies a specification at a certified evaluation position or to the whole program. The goal determines the rule.
 
 | Goal | Call with a continuation | Whole program | Return |
 |---|---|---|---|
@@ -632,7 +632,7 @@ The [compatibility criterion](ModularLibraries.md#when-a-new-recursive-rule-is-s
 
 ### Checked non-tail boundary
 
-[Recursion.lean in the examples](../Examples/Recursion.lean) instantiates the group with one tag and all natural-number inputs. At zero the function returns zero. At a successor it calls itself on the predecessor and adds one to the returned number. The precondition is an arbitrary held resource `R`. The postcondition combines the result equality with `R`. The proof takes cases on the input without induction. It projects the recursive call out of the seed after entering the body, supplies an actual sequence context and constructs the residual continuation as a known WP. `nonTailBody` is independent of group soundness. The final export `nonTail` invokes the group theorem.
+[Non-tail recursion](../Examples/Recursion.lean) uses the natural-number input as the group index. At zero, `countdown` returns zero. At a successor it calls itself on the predecessor and adds one to the result. Its precondition is an arbitrary resource `R`. The postcondition combines the result equality with `R`. The uniform proof `nonTailBody` takes cases on the input. It calls `wp_apply IH using [HR] as v ⟨%hv,HR⟩` and uses `wp_ret` in the continuation. The final theorem `nonTail` discharges the group with `recursive_spec` and the physical step from the linked code table.
 
 ### Using the rule in a library
 

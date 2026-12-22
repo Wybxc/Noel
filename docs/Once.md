@@ -18,8 +18,17 @@ def tryRun (f n : Nat) : Expr :=
 The only connection between the callback and the slot is a key. A successful claim supplies a grant, which pairs a receipt with the actual resource it identifies. The callback package keeps a reusable receipt and the right to call the job given that resource. The two packages hide their witnesses independently.
 
 ```lean
+abbrev offer [c : Local.Logic] [Local.Calls c.lang]
+    (names : Local.Assertion → Local.Assertion) (f : Local.Val)
+    (Φ : Local.Val → Local.Val → Local.Assertion) : Local.Assertion :=
+  ∃ P, □ names P ∗ □ ∀ n, { P } (f n) { v => Φ n v ∗ P }
+```
+
+The caller supplies an assertion family `Φ n v` for the input and decoded result. It can include resources. The callback must also return the private input `P`. A zero result from `tryRun` yields `emp`. A result of `v+1` yields `Φ n v` and the grant. The same `offer` works in a closed contract and inside a recursive group. It needs only the local logic and the language's call operation.
+
+```lean
 theorem tryRun_spec : uniform w => ∀ (k : b.Key) (f n : Nat),
-    b.shared k f ∗ offer b k f ⊢ WP (tryRun f n) { r => outcome b k n r } := by
+    b.shared k f ∗ offer (b.names k) f Φ ⊢ WP (tryRun f n) { r => outcome b k (Φ n) r } := by
   wp_library
   intro k f n
   unfold tryRun
@@ -28,15 +37,11 @@ theorem tryRun_spec : uniform w => ∀ (k : b.Key) (f n : Nat),
   by_cases h : seen = f + 1
   · rw [ite_eq_left h,h,Nat.add_sub_cancel]
     isimp only [claimed, h, ite_true] at H
-    wp_apply (dispatch b k f n) using [Hoffer H] as v ⟨%hv,Hgrant⟩
+    wp_apply (dispatch b Φ k f n) using [Hoffer H] as v H
     wp_ret
-    isimp only [outcome, Nat.succ_ne_zero, ite_false]
-    iframe
-    ipureintro
-    exact congrArg Nat.succ hv
+    iexact H
   · rw [ite_eq_right h]
     wp_ret
-    isimp only [outcome, ite_true]
     iempintro
 ```
 
@@ -44,13 +49,13 @@ In [`dispatch`](../Examples/Once/Slot.lean), agreement proves that the callback'
 
 ```text
 □Hname : b.names k P
-□Hjob : ∀ n, { P } (f n) { v => ⌜v = n⌝ ∗ P }
+□Hjob : ∀ n, { P } (f n) { v => Φ n v ∗ P }
 ∗Hreceipt : b.names k P
 ∗Hdata : P
-⊢ WP (f n) { v => ⌜v = n⌝ }
+⊢ WP (f n) { v => Φ n v }
 ```
 
-The call is `wp_apply Hjob using [Hdata] as v ⟨%hv,Hdata⟩`. The reusable facts are available automatically. The linear input has to cross the call. Tests reject a different key, a different address, omission of the package, use before agreement, omission of the resource and reuse of a consumed hypothesis.
+The call is `wp_apply Hjob using [Hdata] as v ⟨HΦ,Hdata⟩`. The reusable facts are available automatically. The linear input has to cross the call. Tests reject a different key, a different address, omission of the package, use before agreement, omission of the resource and reuse of a consumed hypothesis.
 
 ## Why the three mechanisms matter
 
@@ -62,13 +67,24 @@ The call is `wp_apply Hjob using [Hdata] as v ⟨%hv,Hdata⟩`. The reusable fac
 
 The [invariant](../Examples/Once/Store.lean) has two branches. The full branch owns the physical view of `f+1`, the compiled receipt, and the denotation of the job descriptor. The empty branch owns just the view of zero. `takeStep` restores the empty branch on both paths. `openAtomic` limits the change of mask to the CAS. The job runs at the original mask, so it can access the very same slot again.
 
-The job counts down and reconstructs its input on return. At zero it calls the worker again. Its linear resource stays framed while the nested worker checks the empty slot. The worker and the job are one simultaneous recursive group. There is no assumed implementation theorem for either member.
+The [concrete client](../Examples/Once/Client.lean) chooses `echo n v := ⌜v = n⌝`. The job counts down and reconstructs its input on return. At zero it calls the worker again. Its linear resource stays framed while the nested worker checks the empty slot. The worker and the job are one simultaneous recursive group. There is no assumed implementation theorem for either member.
 
 ```lean
 def body (f : Nat) : Request → Expr
   | .worker n => tryRun f n
   | .job 0 => .seq (call f (.worker 0)) fun _ => .ret 0
   | .job (n + 1) => .seq (call f (.job n)) fun v => .ret (v + 1)
+```
+
+For a positive input, specialize the reusable contract to the job entry and pass only the linear argument `HP`. Carol matches the shared handle from the persistent context. The continuation receives the equality `hv` and the returned argument.
+
+```lean
+      rw [body]
+      wp_apply IH $$ %(Request.job n) using [HP] as v ⟨%hv,HP⟩
+      wp_ret
+      iframe
+      ipureintro
+      exact congrArg Nat.succ hv
 ```
 
 ## Guarantees and evidence

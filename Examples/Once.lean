@@ -14,22 +14,23 @@ abbrev task (g : Name Job) : D := .base (Bank.single g.index (Memory.fragment 1)
 
 /-- The named task is exclusive. Two nonzero outcomes at this key would
 each return that same task, contradicting the bank's resource law. -/
-theorem atMostOne (ρ : Code) (g : Name Job) (k : Name Key) (n m r s : Nat) :
+theorem atMostOne (ρ : Code) (g : Name Job) (k : Name Key)
+    (Φ Ψ : Nat → PropS) (r s : Nat) :
     □ Vault.Named.names backend k (backend.meaning (task g)) ∗
-      outcome (slot ρ) k n r ∗ outcome (slot ρ) k m s ⊢ ⌜r = 0 ∨ s = 0⌝ := by
+      outcome (slot ρ) k Φ r ∗ outcome (slot ρ) k Ψ s ⊢ ⌜r = 0 ∨ s = 0⌝ := by
   iintro ⟨#Hname,Hr,Hs⟩
-  by_cases hr : r = 0
-  · ipureintro
-    exact Or.inl hr
-  by_cases hs : s = 0
-  · ipureintro
-    exact Or.inr hs
-  icases winner (slot ρ) k (backend.meaning (task g)) n r hr $$ [$Hname $Hr] with ⟨_,Ha⟩
-  icases winner (slot ρ) k (backend.meaning (task g)) m s hs $$ [$Hname $Hs] with ⟨_,Hb⟩
-  have exclusive : backend.meaning (task g) ∗ backend.meaning (task g) ⊢ ⌜False⌝ :=
-    Memory.exclusive g 1 1
-  ihave %bad := exclusive $$ [$Ha $Hb]
-  exact bad.elim
+  cases r with
+  | zero => ipureintro; exact Or.inl rfl
+  | succ r =>
+    cases s with
+    | zero => ipureintro; exact Or.inr rfl
+    | succ s =>
+      icases winner (slot ρ) k (backend.meaning (task g)) Φ r $$ [$Hname $Hr] with ⟨_,Ha⟩
+      icases winner (slot ρ) k (backend.meaning (task g)) Ψ s $$ [$Hname $Hs] with ⟨_,Hb⟩
+      have exclusive : backend.meaning (task g) ∗ backend.meaning (task g) ⊢ ⌜False⌝ :=
+        Memory.exclusive g 1 1
+      ihave %bad := exclusive $$ [$Ha $Hb]
+      exact bad.elim
 
 theorem freshJob :
     (emp : PropS) ⊢ |={⊤}=> ∃ g : Name Job, backend.meaning (task g) := by
@@ -56,7 +57,7 @@ theorem child (f n : Nat) (k : Name Key) (P : PropS) :
 worker can return the exclusive resource. -/
 theorem parallel (f n : Nat) (k : Name Key) (P : PropS) :
     letI : Program := ⟨table f⟩
-    handle (slot (table f)) k f P ⊢ WP (race f n) { r => outcome (slot (table f)) k n r } := by
+    handle (slot (table f)) k f P ⊢ WP (race f n) { r => outcome (slot (table f)) k (echo n) r } := by
   letI : Program := ⟨table f⟩
   unfold race
   iintro ⟨#Hs,#Hk⟩
@@ -79,13 +80,15 @@ theorem run (f n : Nat) :
   · iframe
   imodintro
   wp_apply (parallel f n k (backend.meaning (task g))) using [] as r H
-  by_cases hr : r = 0
-  · ipureintro
-    exact Or.inl hr
-  isimp only [outcome, ite_eq_right hr] at H
-  icases H with ⟨%eq,_⟩
-  ipureintro
-  exact Or.inr eq
+  cases r with
+  | zero =>
+    ipureintro
+    exact Or.inl rfl
+  | succ r =>
+    isimp only [outcome,echo] at H
+    icases H with ⟨%eq,_⟩
+    ipureintro
+    exact Or.inr (congrArg Nat.succ eq)
 
 /-- Physical safety of the entire pool. The result belongs to the main thread. -/
 theorem linked (f n : Nat) :

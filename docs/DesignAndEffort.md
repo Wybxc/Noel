@@ -37,7 +37,7 @@ The question is whether the local hypothesis can be used under a continuation wh
 
 The first version of the pure-step interface only targeted the final WP. The body of a group needs the same operation targeting its local closure. The implementation now proves `step_pure` for an arbitrary successor family. The ordinary `wp_pure_step` follows by unfolding. Trying to discharge the pure transition premise also revealed an unwanted spatial argument on a general BI. The final operator checks progress additively and uses ordinary implication for the step fact. The state, resources and child threads remain spatial.
 
-The [body theorem](../Examples/Recursion.lean) takes no recursive theorem as an argument. [Canon soundness](Design.md#group-soundness) uses the candidate `C ∧ F(C)`. A client never supplies this candidate. [The traversal experiment](Modularity.md#recursive-callbacks-through-a-separate-map-library) quantifies over a proof stage so a recursive client can use a separately compiled provider. The [new binder](ModularLibraries.md#uniform-partial-correctness) makes the stage implicit.
+The [body theorem](../Examples/Recursion.lean) uses a boxed contract for recursive calls. The enclosing rule discharges that hypothesis after checking the physical entry step. [Canon soundness](Design.md#group-soundness) uses the candidate `C ∧ F(C)`. A client never supplies this candidate. [The traversal experiment](Modularity.md#recursive-callbacks-through-a-separate-map-library) quantifies over a proof stage so a recursive client can use a separately compiled provider. The [uniform binder](ModularLibraries.md#uniform-partial-correctness) makes the stage implicit.
 
 ### 2. A concrete store with a fresh-name policy
 

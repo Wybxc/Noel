@@ -5,6 +5,7 @@ import Examples.Counter
 import Examples.Landin
 import Examples.Map.Client
 import Examples.Once
+import Examples.Recursion
 import Tests.Modularity.Fiber
 import Tests.Modularity.Reorder
 
@@ -14,6 +15,7 @@ run_cmd do
   let env ← getEnv
   -- Traverse proof bodies only. Mentioning a dependency in a type is insufficient.
   for (root, required) in #[
+      (``Noel.Cell.nonTail, #[``Noel.Carol.recursive_spec, ``Noel.Cell.nonTailBody]),
       (``Noel.Once.linked, #[
         ``Noel.adequacy, ``Noel.Shared.spawn, ``Noel.Shared.cas, ``Noel.Shared.openAtomic,
         ``Noel.Ghost.own_alloc, ``Noel.Ghost.publish, ``Noel.Ghost.unique,

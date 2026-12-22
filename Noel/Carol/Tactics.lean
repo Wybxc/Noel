@@ -5,17 +5,27 @@ namespace Noel.Carol
 open Iris Iris.BI
 open Lean
 
-open Elab Tactic in
-/-- A named precondition may hide a bundle of spatial and persistent
-inputs. Open transparent abbreviations only after direct framing fails. -/
-elab "carol_inputs" : tactic => withMainContext do
+section
+open Elab Tactic
+
+/-- Direct framing has priority. A case split in a reducible predicate can
+expose another named bundle. Never unfold a regular definition or reopen a
+head already tried on this branch. -/
+private partial def frameInputs (seen : NameSet) : TacticM Unit := withMainContext do
+  evalTactic (← `(tactic| first | iempintro | (iframe ∗ # <;> try iempintro) | skip))
+  if (← getUnsolvedGoals).isEmpty then return
   let some goal := Iris.ProofMode.parseIrisGoal? (← getMainTarget)
     | throwError "expected a proof-mode goal"
   let t := (← instantiateMVars goal.goal).consumeMData.headBeta
   let some name := t.getAppFn.constName? | throwError "expected a named precondition"
-  unless ← isReducible name do throwError "precondition is opaque to frame search"
+  unless !seen.contains name && (← isReducible name) do
+    throwError "cannot match the selected inputs to {goal.goal}"
   let n := mkIdent name
   evalTactic (← `(tactic| isimp only [$n:ident]))
+  withIncRecDepth <| frameInputs (seen.insert name)
+
+elab "carol_inputs" : tactic => focus (frameInputs {})
+end
 
 open Elab Tactic in
 elab "carol_mismatch " spec:pmTerm " using " "[" inputs:ident* "]" : tactic =>
@@ -39,12 +49,7 @@ macro "wp_apply " h:pmTerm " using " "[" rs:ident* "]" " as " v:ident hv:icasesP
   let useSpec ← `(tactic| (
     isplitl [Hspec $rs*]
     · first | iapply Hspec | (iapply Canon.Stage.known; iapply Hspec)
-      all_goals first
-        | iempintro
-        | (iframe ∗ # <;> iempintro)
-        | (try iframe ∗ #
-           carol_inputs
-           iframe ∗ # <;> iempintro)))
+      all_goals carol_inputs))
   `(tactic| (
     ihave Hspec := $h:pmTerm
     first | carol_focus $useSpec
@@ -56,8 +61,11 @@ macro "wp_apply " h:pmTerm " using " "[" rs:ident* "]" " as " v:ident hv:icasesP
     iintro %$v Hpost
     icases Hpost with $hv:icasesPat))
 
+/-- A recursive postcondition can reduce to a lambda after a case split.
+Expose its result to the next proof-mode command without running simp rules. -/
 macro "wp_ret" : tactic =>
-  `(tactic| first | iapply wp_return | iapply Canon.Stage.ret | iapply twp_return)
+  `(tactic| (first | iapply wp_return | iapply Canon.Stage.ret | iapply twp_return) <;>
+    try ieval (dsimp only))
 
 section
 open Iris.Std

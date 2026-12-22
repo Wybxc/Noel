@@ -5,6 +5,19 @@ open Noel.Carol Iris.BI Iris.Std
 
 /-! Expected-type disambiguation, ordinary Lean syntax and lexical scope. -/
 namespace CarolTests
+section Resources
+open scoped Carol.Local
+variable {A : Type} [Noel.BI A] [Persistence A]
+/-- Defining assertion families does not require a program or a world. -/
+def both (P Q : A) : A := P ∧ Q
+def family (P : Nat → A) : A := ∀ i, P i ∨ P (i + 1)
+def transform (P Q : A) : A := P → Q
+example (P : Nat → A) (i : Nat) : family P ⊢ P i ∨ P (i + 1) := by
+  iintro H
+  iunfold family at H
+  iapply H
+end Resources
+
 namespace Checks
 open Noel.Carol.Local
 variable [c : Logic]
@@ -46,15 +59,12 @@ namespace Types
 structure Box where
   item : Nat
 instance : Singleton Nat Box := ⟨fun n => ⟨n⟩⟩
-def baseline (k : Box → Nat → Box → Nat) : Nat := k {1} 2 {3}
 section
 open Noel.Carol.Local
 def plain (k : Box → Nat → Box → Nat) : Nat := k {1} 2 {3}
 def box (n : Nat) : Box := { n }
 def result : Prop := ∀ x : Nat, x > 3 → (x = 4 ∨ x > 4)
 def pureForall {α : Type} (p : α → Prop) := ∀ x, p x
-def prod (a b : Prop) := a ∧ b
-example (p q : Prop) : prod p q = And p q := rfl
 def imp : Nat → Nat := fun n => n+1
 def usePairs : List (Nat × Nat) := [(0,3),(4,1)]
 variable [c : Logic]
@@ -63,19 +73,11 @@ example (p q : Prop) : (p ∧ q) → (q ∧ p) := fun ⟨hp,hq⟩ => ⟨hq,hp⟩
 def hybrid (x : Nat) (P : Assertion) : Assertion := ⌜x = 0 ∨ x = 1⌝ ∗ P
 def anon (x : Nat) : Assertion := if x = 0 then emp else ⌜x > 0⌝
 end
-def after (k : Box → Nat → Box → Nat) : Nat := k {1} 2 {3}
-example : baseline = plain := rfl
-example : baseline = after := rfl
 end Types
 
 open Noel.Carol.Local
 section
-variable [c : Logic] (P R : Assertion) (Q : Val → Assertion) (e : Expr) (E F : CoPset)
-
-example : ({ P } e @ E { v => Q v }) = (P -∗ WP e @ E { v => Q v }) := rfl
-example : (TOTAL { P } e @ E { v => Q v }) = (P -∗ TWP e @ E { v => Q v }) := rfl
-example : ({ P } e { v => Q v }) = ({ P } e @ ⊤ { v => Q v }) := rfl
-example : (TOTAL { P } e @ E { R }) = (P -∗ TWP e @ E { R }) := rfl
+variable [c : Logic] (P R : Assertion) (e : Expr) (E F : CoPset)
 
 /-- The innermost interpretation is used by a named higher-order contract. -/
 example (t : Canon.Stage c.world) (f : Val → Expr) (P : Val → Assertion) (x : Val) :

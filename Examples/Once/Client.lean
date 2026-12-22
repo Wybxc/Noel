@@ -37,8 +37,10 @@ abbrev pre : Request → A
   | .worker _ => handle b k f P
   | .job _ => handle b k f P ∗ P
 
+abbrev echo (n v : Nat) : A := ⌜v = n⌝
+
 abbrev post : Request → Nat → A
-  | .worker n => outcome b k n
+  | .worker n => outcome b k (echo n)
   | .job n => fun v => ⌜v = n⌝ ∗ P
 
 theorem checkBody : uniform w => ∀ i : Request,
@@ -50,7 +52,7 @@ theorem checkBody : uniform w => ∀ i : Request,
   | worker n =>
     rw [pre,post,body]
     iintro ⟨#IH,#Hs,#Hname⟩
-    iapply (tryRun_spec b k f n)
+    iapply (tryRun_spec b echo k f n)
     iframe #
     iexists P
     iframe #
@@ -65,19 +67,15 @@ theorem checkBody : uniform w => ∀ i : Request,
     cases n with
     | zero =>
       rw [body]
-      ihave Hstep := IH $$ %(Request.worker 0)
-      isimp only [pre,post,handle] at Hstep
-      wp_apply Hstep using [] as r _
+      wp_apply IH $$ %(Request.worker 0) using [] as r _
       wp_ret
-      isimp only
       iframe
+      ipureintro
+      rfl
     | succ n =>
       rw [body]
-      ihave Hstep := IH $$ %(Request.job n)
-      isimp only [pre,post,handle] at Hstep
-      wp_apply Hstep using [HP] as v ⟨%hv,HP⟩
+      wp_apply IH $$ %(Request.job n) using [HP] as v ⟨%hv,HP⟩
       wp_ret
-      isimp only
       iframe
       ipureintro
       exact congrArg Nat.succ hv
@@ -87,7 +85,7 @@ zero and carries no grant. The group hypothesis has been discharged. -/
 theorem worker {f : Nat} {w : World (lang (table f)) A} (s : Slot w)
     (key : s.Key) (R : A) (n : Nat) :
     letI := Local.ofWorld w
-    handle s key f R ⊢ WP ((f + 1) n) { r => outcome s key n r } :=
+    handle s key f R ⊢ WP ((f + 1) n) { r => outcome s key (echo n) r } :=
   recursive_spec w ⊤ (call f) (body f) (pre s key f R) (post s key R)
     (enter f) (checkBody s key f R) (.worker n)
 

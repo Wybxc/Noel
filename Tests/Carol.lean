@@ -47,4 +47,32 @@ example (R : Local.Assertion) (x : Val) :
   fail_if_success iclear Honce
   iframe
 
+namespace Bundles
+abbrev inputs (Q R : Local.Assertion) : Local.Assertion := Q ∗ R
+abbrev indexed (Q R : Local.Assertion) : Bool → Local.Assertion
+  | true => inputs Q R
+  | false => R
+
+def packaged (Q R : Local.Assertion) : Local.Assertion := Q ∗ R
+
+/- A case split can expose a second bundle. The caller chooses the inputs. -/
+example [Noel.Affine Local.Assertion] (R : Local.Assertion) (x : Val) (E : CoPset) :
+    (TOTAL { packaged (P x) R } (f x) @ E { y => P y }) ∗
+    (TOTAL { indexed (P x) R true } (f x) @ E { y => P y }) ∗ P x ∗ R ⊢
+      TWP (f x) @ E { y => P y } := by
+  iintro ⟨Hpack,Hopen,HP,HR⟩
+  fail_if_success wp_apply Hpack using [HP HR] as y Hy
+  fail_if_success wp_apply Hopen using [HP] as y Hy
+  wp_apply Hopen using [HP HR] as y Hy
+  iexact Hy
+
+/- A whole package may be passed directly without opening its definition. -/
+example (R : Local.Assertion) (x : Val) :
+    ({ packaged (P x) R } (f x) { y => P y }) ∗ packaged (P x) R ⊢
+      WP (f x) { y => P y } := by
+  iintro ⟨Hpack,Hinputs⟩
+  wp_apply Hpack using [Hinputs] as y Hy
+  iexact Hy
+
+end Bundles
 end Noel.Examples

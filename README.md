@@ -45,7 +45,9 @@ After the first `wp_apply`, the [proof state](Tests/Display.lean) contains `Hy :
 | Goal | `WP e { v => Q v }` | `TWP e { v => Q v }` |
 | Goal with a mask | `WP e @ E { v => Q v }` | `TWP e @ E { v => Q v }` |
 
-The contract `{ P } e @ E { v => Q v }` means `P -∗ WP e @ E { v => Q v }`. Omit `@ E` for the full mask `⊤`. Use `{ R }` when the result is irrelevant. [Writing specifications with Carol](docs/Carol.md) includes a callback returned by another program. The [display tests](Tests/Display.lean) compare the proof state with these spellings before and after `wp_apply`.
+Omit `@ E` for the full mask `⊤`. Use `{ R }` when the result is irrelevant. [Writing specifications with Carol](docs/Carol.md) includes a callback returned by another program.
+
+[Notation.lean](Noel/Carol/Notation.lean) defines all four forms plus `uniform`. [Tactics.lean](Noel/Carol/Tactics.lean) implements `wp_apply`, `wp_ret` and `wp_library`. The [Carol source map](docs/Carol.md#where-to-find-a-definition) locates the remaining definitions. The [display tests](Tests/Display.lean) check the proof state before and after each call.
 
 ## Run the project
 
@@ -65,7 +67,7 @@ python3 scripts/progress.py
 The first build fetches dependencies. The default Lake targets build the library, examples and negative tests. No Rattle installation or AnTT compiler is required.
 
 * `lake env lean scripts/Audit.lean` prints the axiom dependencies of named checkpoints.
-* `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports. It compiles the complete examples in this README and the Carol guide.
+* `python3 scripts/check.py` checks the [ledger](docs/ProofStatus.md) against proof holes and Lean's transitive dependency reports. It compiles the complete examples in this README and the Carol guide. It also checks that quoted library code and proof states match the examples and tests.
 * `python3 scripts/check.py --strict` is the release gate. It checks that no proof holes remain and that all audited checkpoints are clean.
 * `lake env lean -DwarningAsError=true scripts/Positivity.lean` checks the kernel's rejection of an invalid recursive type in isolation.
 * `lake env lean --run scripts/Modularity.lean` runs the [five higher-order and concurrency experiments](docs/Modularity.md#running-the-programs) and checks that deliberately broken variants are detected.

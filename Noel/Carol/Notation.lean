@@ -24,9 +24,11 @@ private meta def isAssertionType (ty? : Option Lean.Expr) : TermElabM Bool := do
   -- A language often gives its carrier a concrete name (e.g. PropS).
   -- Never turn an unknown type, a Prop or a type signature into a BI goal.
   if ty.isSort || ty.hasExprMVar then return false
-  let some c ← Meta.synthInstance? (mkConst ``Logic) | return false
-  Meta.withNewMCtxDepth <| Meta.withReducible <|
-    Meta.isDefEq ty (mkApp (mkConst ``Logic.carrier) c)
+  -- A resource-only library can have a BI without a program or a world.
+  -- Scope the search so recognition cannot solve the caller's metavariables.
+  Meta.withNewMCtxDepth do
+    unless ← Meta.isDefEq (← Meta.inferType ty) (mkSort 1) do return false
+    return (← Meta.synthInstance? (mkApp (mkConst ``Noel.BI) ty)).isSome
 
 @[scoped term_elab Lean.Parser.Term.«forall», scoped term_elab Lean.Parser.Term.arrow]
 meta def elabSharedBinder : TermElab := fun stx ty? => do

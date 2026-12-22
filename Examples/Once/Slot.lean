@@ -41,45 +41,45 @@ structure Slot (w : World (lang ρ) A) where
 
 variable (b : Slot w)
 
-abbrev outcome (k : b.Key) (n r : Nat) : A :=
-  if r = 0 then emp else ⌜r = n + 1⌝ ∗ grant (b.names k)
+/-- A return of zero carries nothing. A successor carries the callback
+postcondition on the decoded value, together with the named resource. -/
+abbrev outcome (k : b.Key) (Φ : Nat → A) : Nat → A
+  | 0 => emp
+  | v + 1 => Φ v ∗ grant (b.names k)
 
-/-- Agreement lets a client recover its own precondition from a successful
-return without exposing the representation of that precondition. -/
-theorem winner (k : b.Key) (P : A) (n r : Nat) (hr : r ≠ 0) :
-    □ b.names k P ∗ outcome b k n r ⊢ ⌜r = n + 1⌝ ∗ P := by
-  unfold outcome
-  rw [ite_eq_right hr]
-  iintro ⟨#Hn,%res,%Q,Hm,HQ⟩
+/-- Agreement recovers the consumer's private resource. -/
+theorem winner (k : b.Key) (P : A) (Φ : Nat → A) (v : Nat) :
+    □ b.names k P ∗ outcome b k Φ (v+1) ⊢ Φ v ∗ P := by
+  rw [outcome]
+  iintro ⟨#Hn,HΦ,%Q,Hm,HQ⟩
   ihave %eq := b.agree k P Q $$ [$Hn $Hm]
   subst Q
   iframe
-  ipureintro
-  exact res
 
-/-- Abstract over the job's private precondition. It is recovered by
-agreement with the receipt obtained from the physical slot. -/
-abbrev offer [ctx : Ambient w] (k : b.Key) (f : Nat) : A :=
-  letI := ctx.context
-  ∃ P, □ b.names k P ∗ □ ∀ n, { P } (f n) { v => ⌜v = n⌝ ∗ P }
+/-- The job's private precondition is existential. An ordinary assertion
+family describes the result and any additional resources returned. -/
+abbrev offer [c : Local.Logic] [Local.Calls c.lang]
+    (names : Local.Assertion → Local.Assertion) (f : Local.Val)
+    (Φ : Local.Val → Local.Val → Local.Assertion) : Local.Assertion :=
+  ∃ P, □ names P ∗ □ ∀ n, { P } (f n) { v => Φ n v ∗ P }
+
+variable (Φ : Nat → Nat → A)
 
 /-- Neither component discloses its precondition to the caller. -/
 theorem dispatch : uniform w => ∀ (k : b.Key) (f n : Nat),
-    offer b k f ∗ grant (b.names k) ⊢ WP (f n) { v => ⌜v = n⌝ ∗ grant (b.names k) } := by
+    offer (b.names k) f Φ ∗ grant (b.names k) ⊢ WP (f n) { v => Φ n v ∗ grant (b.names k) } := by
   wp_library
   intro k f n
   iintro ⟨⟨%P,#Hname,#Hjob⟩,%Q,Hreceipt,Hdata⟩
   ihave %eq := b.agree k P Q $$ [$Hname $Hreceipt]
   subst Q
-  wp_apply Hjob using [Hdata] as v ⟨%hv,Hdata⟩
-  isplitr [Hdata]
-  · ipureintro
-    exact hv
+  wp_apply Hjob using [Hdata] as v ⟨HΦ,Hdata⟩
+  iframe
   iexists P
   iframe ∗ #
 
 theorem tryRun_spec : uniform w => ∀ (k : b.Key) (f n : Nat),
-    b.shared k f ∗ offer b k f ⊢ WP (tryRun f n) { r => outcome b k n r } := by
+    b.shared k f ∗ offer (b.names k) f Φ ⊢ WP (tryRun f n) { r => outcome b k (Φ n) r } := by
   wp_library
   intro k f n
   unfold tryRun
@@ -88,15 +88,11 @@ theorem tryRun_spec : uniform w => ∀ (k : b.Key) (f n : Nat),
   by_cases h : seen = f + 1
   · rw [ite_eq_left h,h,Nat.add_sub_cancel]
     isimp only [claimed, h, ite_true] at H
-    wp_apply (dispatch b k f n) using [Hoffer H] as v ⟨%hv,Hgrant⟩
+    wp_apply (dispatch b Φ k f n) using [Hoffer H] as v H
     wp_ret
-    isimp only [outcome, Nat.succ_ne_zero, ite_false]
-    iframe
-    ipureintro
-    exact congrArg Nat.succ hv
+    iexact H
   · rw [ite_eq_right h]
     wp_ret
-    isimp only [outcome, ite_true]
     iempintro
 
 end Noel.Once

@@ -75,7 +75,7 @@ For `WP (h (g (f x))) @ E { r => P r }`, the contract chosen in `wp_apply` deter
 
 A contract for `g x` cannot skip the computation of `f x`. The language supplies [evaluation frames](../Noel/Program/Context.lean) identifying where execution can proceed. Carol tries the innermost such position first, works outward, and finally tries the whole program. Unsuccessful attempts restore the original resources. The [tests](../Tests/Focus.lean) also reject a choice branch and a forked child as positions in the parent.
 
-When a precondition is a named bundle of resources, `wp_apply` first tries to frame it as a unit. If that fails, it can open a transparent `abbrev` such as the [slot handle](../Examples/Once/Client.lean). A `def` remains an abstraction boundary. The search uses only the named spatial hypotheses and the persistent context. A failed search reports the contract, selected inputs and original goal.
+When a precondition is a named bundle of resources, `wp_apply` first tries to frame it as a unit. If that fails, it can open a transparent `abbrev` such as the [slot handle](../Examples/Once/Client.lean). It can follow successive abbreviations after selecting an entry, as in `wp_apply IH $$ %(Request.job n) using [HP] as v ⟨%hv,HP⟩`. It accepts a complete package defined with `def` but will leave that definition folded when searching for inputs. [Bundle tests](../Tests/Carol.lean) cover both cases. The search uses only the named spatial hypotheses and the persistent context. A failed search reports the contract, selected inputs and original goal.
 
 ## Masks and total correctness
 
@@ -132,7 +132,7 @@ example (x : Val) :
   iexact Hx
 ```
 
-`wp_apply H using [H₁ H₂] as v pat` selects the contract and its spatial inputs. Use `[]` when only reusable hypotheses or `emp` are needed. Use `⟨%h, HR⟩` to unpack a returned pure fact and a resource. Each continuation keeps the goal's mode and mask. A different mask needs a justified mask change. A safety contract cannot prove termination.
+`wp_apply H using [H₁ H₂] as v pat` selects the contract and its spatial inputs. Use `[]` when only reusable hypotheses or `emp` are needed. Use `⟨%h, HR⟩` to unpack a returned pure fact and a resource. Each continuation keeps the goal's mode and mask. A different mask needs a justified mask change. A safety contract cannot prove termination. Apply `wp_ret` to a value. It reduces the postcondition at that value so that the next tactic sees the returned resources.
 
 The [context rules](../Noel/Program/Rules.lean) for nested WP and TWP use checked bind theorems for both fixed points. The [library binder](ModularLibraries.md#uniform-partial-correctness) preserves the same goal and hypothesis display inside a recursive proof.
 
@@ -186,6 +186,23 @@ For a recursive family, `recursive_spec` checks the physical entry step and acce
 ## How Lean chooses a reading
 
 `□`, `∗`, `-∗` and `⌜…⌝` enter assertion syntax in the local scope. The contents of preconditions, postconditions and entailments are assertions too. Write `: Assertion` or a transparent alias for the active carrier, such as `: PropS`, on a definition whose outermost connective has a Lean meaning, such as `∀`, `→`, `∧` or `∨`. A Lean proposition inside `⌜…⌝` retains its usual meaning. For example, `⌜1 ≤ v ∧ v ≤ 2⌝ ∗ receipt i` combines a pure bound with the worker's receipt.
+
+A definition that mentions resources alone needs no program environment. A known result type carrying Noel's BI lets the same notation work in a resource library.
+
+```lean
+import Noel
+open Noel Noel.Carol Iris.BI
+open scoped Noel.Carol.Local
+
+variable {A : Type} [Noel.BI A] [Persistence A]
+
+def family (P : Nat → A) : A := ∀ i, P i ∨ P (i + 1)
+
+example (P : Nat → A) (i : Nat) : family P ⊢ P i ∨ P (i + 1) := by
+  iintro H
+  iunfold family at H
+  iapply H
+```
 
 When switching stages inside a generic definition, the types of `f` and `P` may still mention the outer environment. Give a standalone use of a named contract an expected type, for example `let h : Assertion := Preserves f P`. Without that type, Lean can try to infer the old instance from the arguments and reject the application. The precondition and postcondition of a triple already supply this type. [The scope regression](../Tests/Notation.lean) checks that the inner application really denotes the new stage.
 

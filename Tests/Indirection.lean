@@ -6,6 +6,7 @@ and the choice of representation out of a client's term. The existing saved
 token supplies agreement only. Its concrete laws are in Vault.Resource. -/
 namespace Noel.Tests.Indirection
 open Iris.BI Iris.Std Noel.Carol
+open scoped Carol.Local
 
 variable {U A : Type} [Noel.BI A] [Persistence A] (V : Vault U A)
 
@@ -15,7 +16,7 @@ abbrev savedPred (name : Nat) (P : Nat → A) [r : ∀ n, V.Rep (P n)] : A :=
 
 /-- Ordinary assertion syntax, with no mention of codes or their interpreter. -/
 @[instance_reducible] def savedContract (N : Namespace) (tag : Nat) (a : Nat → U) :
-    V.Rep (V.inv N (savedPred V tag (fun n => iprop(⌜n = tag⌝ ∗ V.own (a n))))) :=
+    V.Rep (V.inv N (savedPred V tag (fun n => (⌜n = tag⌝ ∗ V.own (a n))))) :=
   inferInstance
 
 /-- Changing the input reuses the selected representation and preserves the name. -/
@@ -32,7 +33,6 @@ theorem rewriteSaved (name : Nat) (P Q : Nat → A) [r : ∀ n, V.Rep (P n)]
     savedPred V name P =
       savedPred V name Q (r := fun n => (r n).transport (Noel.BI.equiv_iff.mpr (h n))) := rfl
 
-open scoped Carol.Local in
 example {L : Language} [MaskedUpdate A] (w : World L A) (e : Nat → L.Expr)
     (Φ : L.Val → A) :
     letI := Local.ofWorld w

@@ -90,6 +90,26 @@ def check_examples():
                                cwd=ROOT, check=True)
 
 
+def check_excerpts():
+    """Keep excerpts in the guides in sync with built examples and Carol goals."""
+    examples = [p.read_text() for p in (ROOT / "Examples").rglob("*.lean")]
+    tests = [p.read_text() for p in (ROOT / "Tests").rglob("*.lean")]
+    for guide in ("Carol", "Design", "ModularLibraries", "Once"):
+        path = ROOT / "docs" / f"{guide}.md"
+        doc = path.read_text()
+        for block in re.finditer(r"```(lean|text)\n(.*?)```", doc, re.S):
+            fragment = block[2].strip()
+            if block[1] == "lean" and guide in ("ModularLibraries", "Once"):
+                files = examples
+            elif block[1] == "text" and fragment.startswith(("□H", "∗H")):
+                files = tests
+            else:
+                continue
+            line = doc.count("\n", 0, block.start()) + 1
+            require(any(fragment in source for source in files),
+                    f"Stale {block[1]} excerpt at docs/{path.name}:{line}")
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--strict", action="store_true",
@@ -113,6 +133,7 @@ def main():
     require(f"includes {len(actual)} tracked" in (ROOT / "README.md").read_text(),
             "README.md proof hole count is stale")
     check_examples()
+    check_excerpts()
     if args.strict and (actual or pending):
         for key, loc in actual.items():
             print(f"{key}  {gaps[key]}  {loc}", file=sys.stderr)

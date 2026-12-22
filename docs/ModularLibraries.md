@@ -90,7 +90,7 @@ The [machine](../Examples/Shared/Machine.lean) depends on one bank for the physi
 
 ## Extensible ownership of formulas
 
-Use a positive signature for the **arguments of an operation**. Leave its resource algebra out of the recursive datatype. The order of construction in [Presentation](../Noel/Vault/Descriptor.lean) is fixed.
+Use a positive signature for the **arguments of an operation**. Leave its resource algebra out of the recursive datatype. The order of construction in [Descriptor](../Noel/Vault/Descriptor.lean) is fixed.
 
 ```text
 B                         product of first-order banks
@@ -127,7 +127,7 @@ For a [HOL port](HOL.md), fix the finite sum of symbols at assembly and represen
 
 ## Uniform partial correctness
 
-[The uniform binder](../Noel/Carol/Notation.lean) binds [`Ambient w`](../Noel/Carol/Logic.lean) and locally selects `Local.ofStage` for the entire proposition. The proof opens the same context with `wp_library`. A closed caller selects `inWorld w` once. The recursive boundary selects the stage supplied by `Canon.recursive`. The binder takes precedence over an existing logic for another world with the same carrier. The shadowing test checks both the intended definitional equality and rejection of the wrong one.
+[The uniform binder](../Noel/Carol/Notation.lean) binds [`Ambient w`](../Noel/Carol/Logic.lean) and locally selects `Local.ofStage` for the entire proposition. The proof opens the same context with `wp_library`. A closed caller selects `inWorld w` once. The recursive boundary selects the stage supplied by `Canon.recursive`. The binder takes precedence over an existing logic for another world with the same carrier. The [shadowing test](../Tests/Modularity/Uniform.lean) tries the outer contract, checks that Carol rejects it and then applies the inner one.
 
 The uniformity requirement belongs at the library boundary. A global default could silently select completed WP in a recursive proof. A law about one already completed callback cannot be made uniform by applying a coercion to its conclusion. [The lock study](../Examples/Lock.lean) calls the completed acquire and release rules on either side of a callback at the current stage. It uses the same surface syntax for all three calls.
 

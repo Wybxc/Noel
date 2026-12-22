@@ -30,7 +30,8 @@ private theorem into_left {P Q R : A} (h : P ⊢ₙ Q) : P ⊢ₙ Q ∨ₙ R :=
 private theorem into_right {P Q R : A} (h : P ⊢ₙ Q) : P ⊢ₙ R ∨ₙ Q :=
   Complete.trans h BI.or_intro_r
 
-private theorem bindLayer_mono {X Y : Family L A} (h : FP.Below X Y) :
+/-- Monotonicity of the context rule, usable independently of the other layers. -/
+theorem bindLayer_mono {X Y : Family L A} (h : FP.Below X Y) :
     FP.Below (bindLayer X) (bindLayer Y) := by
   intro q
   change Fiber.existsF _ q ⊢ₙ Fiber.existsF _ q
@@ -60,7 +61,8 @@ private theorem layer_mono (S : Family L A) : FP.Mono (layer w S) := by
   · refine into_right (into_right (into_right (into_right ?_)))
     exact step_mono w hXY q
 
-private theorem bindLayer_step {C : Family L A}
+/-- A family closed under bind can advance a bind whose premises can each advance. -/
+theorem bindLayer_step {C : Family L A}
     (hbindC : FP.Below (bindLayer C) C) :
     FP.Below (bindLayer (fun q => C q ∧ₙ stepWP w C q)) (stepWP w C) := by
   intro q

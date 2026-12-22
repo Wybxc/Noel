@@ -97,6 +97,7 @@ The first build fetches dependencies. The default Lake targets build the library
 | What can a shared cell store? | [Stored callbacks](docs/Design.md#4-stored-callbacks) and [formula codes](Noel/Vault/Representation.lean) |
 | What is actually checked? | [Proof ledger](docs/ProofStatus.md) and [named checkpoints](scripts/Audit.lean) |
 | How could Noel work in HOL? | [Dependent data, evidence and the HOL4 experiment](docs/HOL.md) |
+| What can move between models or proof stages? | [Transport laws and checked counterexamples](docs/FiberAndLibraries.md) |
 | How can independent libraries share a model? | [Typed names, formula operations and uniform WP](docs/ModularLibraries.md) |
 | What should contributors work on next? | [Implementation order](docs/Design.md#12-implementation-order) |
 

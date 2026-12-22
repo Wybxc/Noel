@@ -19,6 +19,22 @@ def Position.restrict {t : Signature} : Position s t → Emitter t D U → Emitt
   | .left p, f => p.restrict fun a ds => f (.inl a) ds
   | .right p, f => p.restrict fun a ds => f (.inr a) ds
 
+/-- Compose language inclusions without referring to any backing algebra. -/
+def Position.thenInto {r : Signature} (p : Position r s) {t : Signature} :
+    Position s t → Position r t
+  | .here => p
+  | .left q => .left (p.thenInto q)
+  | .right q => .right (p.thenInto q)
+
+/-- With both payload and result types fixed, emitters restrict contravariantly. -/
+theorem Position.restrict_comp {r : Signature} (p : Position r s) (q : Position s t)
+    (f : Emitter t D U) :
+    (p.thenInto q).restrict f = p.restrict (q.restrict f) := by
+  induction q with
+  | here => rfl
+  | left _ ih => exact ih (fun a ds => f (.inl a) ds)
+  | right _ ih => exact ih (fun a ds => f (.inr a) ds)
+
 def inject (s : Signature) [i : InSig s t] : Emitter s (Desc B t) (Desc B t) :=
   i.position.restrict (fun a ds => Desc.atom a ds)
 

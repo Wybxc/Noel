@@ -1,4 +1,4 @@
-import Noel.Ghost.Bank
+import Noel.Ghost.Transport
 import Noel.Vault.Storage
 
 /-! Named ownership inside the concrete Vault. Generic libraries
@@ -71,23 +71,10 @@ theorem own_persist (γ : Name Role) (x : M) (h : core x = x) :
 theorem own_update (γ : Name Role) {x y : M} (change : Changes x y) :
     own (U := U) γ x ⊢ₙ upd (own γ y) := by
   let p := port U Role M
-  let a := p.put (Bank.single γ.index x)
-  let b := p.put (Bank.single γ.index y)
-  intro r hr
-  refine ⟨⟨a,valid_fragment (r := r) hr⟩,hr,?_⟩
-  intro f hf
-  obtain ⟨vf,hx⟩ := (p.frame _ f).mp (show valid (op a f) from hf)
-  have h := p.get_valid f vf
-  have vb : valid (op b f) := by
-    refine (p.frame _ _).mpr ⟨vf,(Bank.join_at h).mpr ?_⟩
-    have k := (Bank.join_at h).mp hx
-    revert k
-    cases (p.get f).lookup γ.index with
-    | none =>
-      change valid x → valid y
-      simpa only [unit_r] using change unit
-    | some z => exact change z
-  exact ⟨⟨b,valid_left vb⟩,vb,extends_refl b⟩
+  have h := Complete.trans (p.push_mono (Bank.single_change γ.index change).own)
+    (p.push_update _)
+  rw [p.push_own, p.push_own] at h
+  exact h
 
 /-- Allocate beyond any requested lower bound, fresh against the unknown
 frame. Only the chosen bank must be finite. -/

@@ -11,6 +11,8 @@ The implementation builds on [checked pool adequacy](https://github.com/Wybxc/No
 | Can a library accept a callback whose proof is in progress? | Bind the interpretation once around the entire law. Use the same interpretation for the callback and result. | Apply a separately compiled traversal and a higher-order lock inside an arbitrary stage. Reject unconditional export. |
 | Can these choices coexist? | Keep a name, a reusable callback contract and the caller's actual resource distinct. | Derive a physical result from an empty client context, with no assumed traversal, receipt or callback law. |
 
+[Which parts depend on Fiber?](FiberAndLibraries.md) compares ordinary substitution, changes of resources, language inclusions and variable proof stages.
+
 ## Start with the client
 
 The running program satisfies the equation `copy(t) = map(copy, children(t))`, where `map` returns a tree node. The machine takes one physical step from `copy` into its body. At this point the recursive callback is available locally. The implementation of `map` only recurses on the list spine.

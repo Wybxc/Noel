@@ -61,9 +61,7 @@ The [one-cell model](../Examples/Closed.lean) has a fully checked user RA. Its t
 
 | Work | Fixed input and expected output |
 |---|---|
-| Named resources | Migrate worker contributions and tickets to [typed names](ModularLibraries.md#named-first-order-ownership). Keep client contracts independent of the product layout. |
-| Recursive providers | Promote the [lexical stage binder](ModularLibraries.md#uniform-partial-correctness) and derived rules. Keep the existing closed interpretation and progress check. |
-| Stored operations | Package [signature sums and emitters](ModularLibraries.md#extensible-ownership-of-formulas). Keep [the two checked assemblies](../Tests/Modularity/Reorder.lean) working as more operations are added. |
+| Library assembly | Automate routine membership evidence for [named resources and signatures](ModularLibraries.md). Preserve [transport laws and counterexamples](FiberAndLibraries.md). |
 | Concurrent examples | Extend the [integrated registry](ModularLibraries.md#the-combined-experiment) to two forked callers. Reuse the existing physical safety theorem. |
 | Strong termination | Expose a decreasing measure for recursive groups. Use the existing total-adequacy theorem on terminating forked clients. |
 | Language engineering | Generalize the one-cell load, store, fork and CAS rules to the selected heap. The language implements the same reduction interface. No new WP is needed. |

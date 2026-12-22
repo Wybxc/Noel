@@ -159,9 +159,22 @@ theorem absorb :
     exact Complete.trans (BI.or_right (BI.or_right (BI.or_left
       (MaskedUpdate.mono (FP.induct h ⟨E,e,Q⟩))))) (h ⟨E,e,Q⟩)
 
+/-- The context can select a different stage, mask and term at each point.
+Transport uses only the linear continuation law inside that same stage. -/
+def lifting (w : World L A) : Fiber.Lifting (Stage w × CoPset × L.Expr) L.Val A where
+  run c Φ x := (c x).1.run (c x).2.1 (c x).2.2 fun v => Φ (x,v)
+  subst _ _ _ := rfl
+  transport := by
+    intro Γ c P Q R h x
+    exact Complete.trans (BI.sep_right (BI.all_intro fun v =>
+      BI.wand_intro (Complete.trans BI.sep_symm (h (x,v))))) (c x).1.wand
+
+theorem transport {R : A} (h : ∀ v, P v ∗ₙ R ⊢ₙ Q v) :
+    σ.run E e P ∗ₙ R ⊢ₙ σ.run E e Q :=
+  (lifting w).eval_transport (σ,E,e) h
+
 theorem frame (R : A) : σ.run E e Q ∗ₙ R ⊢ₙ σ.run E e (fun v => Q v ∗ₙ R) :=
-  Complete.trans (BI.sep_right
-    (BI.all_intro fun _ => BI.wand_intro BI.sep_symm)) σ.wand
+  σ.transport (fun _ => Complete.refl)
 
 end Stage
 end Noel.Canon

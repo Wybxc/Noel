@@ -4,6 +4,8 @@ Consider a callback whose input is `x` and whose result is `v`. Its caller owns 
 
 This is the concrete problem that the indexed semantics solves. The [client](../Examples/Twice.lean) still uses an ordinary Lean function and `iframe`. A library author never supplies a category, a fibration or a proof that substitution is functorial.
 
+[Fiber and modular libraries](FiberAndLibraries.md) tests what survives changes of ghost resources, operation signatures and recursive assumptions.
+
 ## Which part of the theory is implemented?
 
 Li, Doenges and Azevedo de Amorim describe bunched fibrations, their relation to BI hyperdoctrines, and program logic via liftings in [*Fibered Separation Logic*](https://arxiv.org/abs/2611.08685). Noel implements a particular higher-order family model over small Lean types. This is the function-space construction of §3 with the structure in Definitions 4.12–4.14. The program side uses the frame-preserving operation in §6.1 and proves its universal property in the pointwise refinement order.

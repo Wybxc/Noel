@@ -11,6 +11,7 @@ import Noel.Vault.Storage
 import Noel.Vault.Resource
 import Noel.Vault.Update
 import Noel.Ghost.Bank
+import Noel.Ghost.Transport
 import Noel.Ghost.Ownership
 import Noel.Ghost.Agreement
 import Noel.Vault.Descriptor

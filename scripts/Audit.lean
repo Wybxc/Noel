@@ -9,6 +9,11 @@ open Lean in
 run_cmd do
   let env ← getEnv
   let checkpoints := #[
+    ``Noel.Ghost.SubG.adjunction, ``Noel.Ghost.SubG.push_id, ``Noel.Ghost.SubG.push_comp,
+    ``Noel.Ghost.SubG.push_own, ``Noel.Ghost.SubG.push_sep, ``Noel.Ghost.SubG.push_update,
+    ``Noel.Ghost.SubG.push_pull, ``Noel.Vault.Position.restrict_comp, ``Noel.Canon.Stage.lifting,
+    ``Noel.Canon.Stage.transport, ``Noel.Tests.LibraryFiber.slices, ``Noel.Tests.LibraryFiber.linear,
+    ``Noel.Tests.LibraryFiber.select, ``Noel.Tests.LibraryFiber.noProjection, ``Noel.Tests.LibraryFiber.noNegative,
     ``Noel.Carol.loop_spec, ``Noel.Ghost.component_valid, ``Noel.Ghost.component_op,
     ``Noel.Cell.Memory.agree, ``Noel.Cell.Memory.replace, ``Noel.Cell.Memory.exclusive,
     ``Noel.Shared.Counter.spend, ``Noel.Shared.singleWord,

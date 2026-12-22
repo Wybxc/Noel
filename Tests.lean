@@ -15,6 +15,7 @@ import Tests.Storage
 import Tests.Modularity
 import Tests.Modularity.Reorder
 import Tests.Modularity.Uniform
+import Tests.Modularity.Fiber
 import Tests.Modularity.Integration
 import Tests.Execution
 import Tests.ExperimentDisplay

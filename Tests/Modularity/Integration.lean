@@ -4,7 +4,7 @@ import Examples.Lock
 import Examples.Counter
 import Examples.Landin
 import Examples.Map.Client
-import Tests.Modularity.Uniform
+import Tests.Modularity.Fiber
 import Tests.Modularity.Reorder
 
 /-! Check that linking uses the intended public interfaces in proof bodies. -/
@@ -22,6 +22,9 @@ run_cmd do
         ``Noel.Canon.Stage.absorb]),
       (``Noel.Registry.Reorder.install, #[``Noel.Vault.Store.install]),
       (``Noel.Registry.Reorder.readCollection, #[``Noel.Vault.readInject]),
+      (``Noel.Ghost.own_update, #[``Noel.Ghost.SubG.push_update, ``Noel.Ghost.SubG.push_own]),
+      (``Noel.Canon.Stage.frame, #[``Noel.Fiber.Lifting.eval_transport, ``Noel.Canon.Stage.wand]),
+      (``Noel.Tests.LibraryFiber.noNegative, #[``Noel.Tests.Uniformity.noExport]),
       (``Noel.Canon.sound, #[``Noel.Canon.Compatible.sound,
         ``Noel.Canon.Compatible.merge, ``Noel.Canon.bindLayer_step]),
       (``Noel.Shared.Counter.mark, #[``Noel.Shared.Counter.spend, ``Noel.Ghost.own_update]),

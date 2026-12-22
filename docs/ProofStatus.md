@@ -8,11 +8,11 @@ This repository contains a buildable research skeleton. A successful build check
 |---|---|---|
 | Clean | The declaration has no transitive dependency on `sorryAx`. Read the parameters to see the mathematical assumptions. | `wp_unfold` for an arbitrary BI and masked update |
 | Clean with an explicit client premise | A conditional proof is complete. A caller must provide the premise. | `twiceUnder cut` |
-| Direct gap | One or more proof bodies in the declaration are `sorry`. All fields that determine computation have definitions. | `lift_bind`, `Vault.resource` |
+| Direct gap | One or more proof bodies in the declaration are `sorry`. All fields that determine computation have definitions. | `lift_bind`, `Vault.masks` |
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 29 proof holes in 22 declarations. The 272 named audit checkpoints comprise 173 clean declarations and 99 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 28 proof holes in 21 declarations. The 272 named audit checkpoints comprise 174 clean declarations and 98 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -29,7 +29,7 @@ There are 29 proof holes in 22 declarations. The 272 named audit checkpoints com
 * [Evaluation frames](../Noel/Program/Context.lean) compose and lift pure steps with proofs of both directions of the context law. [Search tests](../Tests/Focus.lean) check nesting, fallback, masks and rejection of positions inside a fork or a choice. Applying the resulting context to WP or TWP uses R2.
 * [Client proof](../Examples/Twice.lean) `twiceUnder` has the sequencing rule as a visible parameter. No constant is declared to inhabit that parameter. The ordinary clients `twice` and `twice_frame` apply the library rule and have the dependencies listed below. The independent [trace theorem](../Tests/Execution.lean) `twiceTrace` checks the two calls and their result for a concrete successor callback by computation.
 * [One-cell language](../Examples/Cell.lean) supplies concrete evaluation-context, sequencing and entry proofs. The theorem `unresolved` proves that a missing implementation is stuck. The identity provider is checked. The client and composition rely on the unfinished program rules.
-* [Concrete resources](../Noel/Vault/Resource.lean) include the full representation of the table, masks and saved families. `start_valid` checks validity of the initial resource without relying on the pending RA instance. The one-cell [memory algebra](../Examples/Closed.lean) implements every RA law. The proof that the resource splits into the initial assertions still needs C11.
+* [Concrete resources](../Noel/Vault/Resource.lean) include the full representation of the table, masks and saved families. C1 is checked: restricting a valid product resource preserves every validity clause, including finite support, single-valuedness, counts, and authority agreement. `start_valid` checks validity of the initial resource without relying on the pending RA instance. The one-cell [memory algebra](../Examples/Closed.lean) implements every RA law. The proof that the resource splits into the initial assertions still needs C11.
 * [Non-tail recursion](../Examples/Recursion.lean) proves `nonTailBody` without `sorryAx`. It builds the group premise for a concrete recursive function with a continuation. The physical lifting rules `step_pure` and `wp_pure_step` are also checked. The original gap label R3 is retired.
 * [Modularity](Modularity.md) links a recursive map client, a packed lock, a recursive reference and a concurrent counter. Public client terms are present. The operational [negative tests](../Tests/Modularity.lean) and [executable transitions](../Tests/Execution.lean) have no transitive proof holes. Each linked WP example uses at least one pending rule.
 * [Adapter probe](../Tests/BI.lean) refutes `BILoeb (Assertion R)` for every `RA R`. [Boundary tests](../Tests/Vault.lean) exercise representation synthesis and check that automatic instances for arbitrary WP, Löb and later contractiveness are absent. Failure of instance search only tests the current instance environment.
@@ -40,7 +40,6 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 
 | ID | Declaration | Obligation |
 |---|---|---|
-| C1 | `Vault.resource` | Show that restricting a valid product to a subresource preserves all validity clauses. |
 | C2 | `Vault.masks` | Identify ownership of the zero indicator with the unit. |
 | C3 | `Vault.masks` | Split and combine mask indicators, using the pointwise bound of one. |
 | C4 | `Vault.store_valid` | Duplicate invariant handle graphs via the core. |

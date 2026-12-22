@@ -709,7 +709,7 @@ For countably branching codes use well-founded labelled trees with children inde
 | [Core/Mask](../Noel/Core/Mask.lean) | Abstract masked updates | Mask reservation and identity-mask introduction |
 | [Vault/Formula](../Noel/Vault/Formula.lean) | Storage grammar | No semantic carrier parameter |
 | [Vault/Representation](../Noel/Vault/Representation.lean) | Code, interpretation, witnesses, world rows | Generic over token operations |
-| [Vault/Resource](../Noel/Vault/Resource.lean) | Resource carrier, concrete provider and startup | C1–C11 |
+| [Vault/Resource](../Noel/Vault/Resource.lean) | Resource carrier, concrete provider and startup | C2–C11 |
 | [Vault/Update](../Noel/Vault/Update.lean) | Masks, concrete shift, storage provider laws | Update laws checked, I1–I2 pending |
 | [Core/FixedPoint](../Noel/Core/FixedPoint.lean) | Extremal solutions in a fiber | Unfolding and [change of parameters](Fibered.md#indexed-fixed-points) |
 | [Program/Language](../Noel/Program/Language.lean) | Language and context laws | Instantiated by the one-cell example |
@@ -727,7 +727,7 @@ For countably branching codes use well-founded labelled trees with children inde
 
 ### Sequence of work
 
-1. **Make the model trustworthy.** Complete C1–C11. The concrete operations and validity clauses are already defined. The initialization proof must exhibit the split of `Vault.start` specified by `start_pool`.
+1. **Make the model trustworthy.** Complete C2–C11. The concrete operations and validity clauses are already defined. The initialization proof must exhibit the split of `Vault.start` specified by `start_pool`.
 2. **Finish world updates.** Use the [indexed update laws](Fibered.md#indexed-updates) to prove I1–I2. Check the same representation instance passes through nested opening and closing. Test exclusivity against a second open of the same name.
 3. **Finish program reasoning.** Prove R4–R7 for updates, atomicity, access and fork. Prove the local closure argument G1, then R2 by empty-seed specialization for WP and induction for TWP. Verify that the example clients become independent of `sorryAx` without changing their contracts or scripts.
 4. **Connect to physical execution.** Prove A1 and check that `Cell.closed` now has no admitted dependency. Discharge M1–M2, S1–S3, L1–L2 and K1 for the existing lock, recursive reference and counter. Add a choice lifting rule. The test for an unresolved forked child is already checked.

@@ -124,7 +124,63 @@ instance resource : RA (Res U) where
     apply Res.ext <;> simp [join, empty, RA.unit_r]
     cases a.table <;> rfl
   unit_ok := by simp [Valid, empty, Agrees, Bounded, RA.unit_ok]
-  valid_left := by sorry -- GAP C1
+  valid_left := by
+    intro a b h
+    simp only [Valid] at h
+    have hu : RA.valid a.user := by
+      apply @RA.valid_left U _
+      exact h.1
+    have hl0 := h.2.1
+    simp only [Agrees] at hl0
+    have hl : Agrees a.handles := by
+      refine ⟨?_, ?_⟩
+      · obtain ⟨keys, hk⟩ := hl0.1
+        exact ⟨keys, fun k ⟨x, hx⟩ => hk k ⟨x, Or.inl hx⟩⟩
+      · intro k x y hx hy
+        exact hl0.2 k x y (Or.inl hx) (Or.inl hy)
+    have hs0 := h.2.2.1
+    simp only [Agrees] at hs0
+    have hs : Agrees a.saved := by
+      refine ⟨?_, ?_⟩
+      · obtain ⟨keys, hk⟩ := hs0.1
+        exact ⟨keys, fun k ⟨x, hx⟩ => hk k ⟨x, Or.inl hx⟩⟩
+      · intro k x y hx hy
+        exact hs0.2 k x y (Or.inl hx) (Or.inl hy)
+    have he : ∀ i, a.enabled i ≤ 1 := by
+      intro i
+      have v := h.2.2.2.1 i
+      simp only [join] at v ⊢
+      omega
+    have hd : ∀ i, a.disabled i ≤ 1 := by
+      intro i
+      have v := h.2.2.2.2.1 i
+      simp only [join] at v ⊢
+      omega
+    have hr : Bounded (fun i => a.disabled i ≠ 0) := by
+      obtain ⟨keys, hk⟩ := h.2.2.2.2.2.1
+      refine ⟨keys, fun i hi => hk i ?_⟩
+      simp only [join] at hi ⊢
+      omega
+    have ht : match a.table with
+        | Exclusive.unit => True
+        | Exclusive.conflict => False
+        | Exclusive.one t => Agrees t ∧ ∀ i c, a.handles i c → t i c := by
+      have htFull := h.2.2.2.2.2.2
+      simp only [join] at htFull
+      cases hta : a.table with
+      | unit => exact trivial
+      | conflict =>
+        cases htb : b.table <;> simp_all [Exclusive.merge]
+      | one t =>
+        cases htb : b.table with
+        | unit =>
+          simp only [Exclusive.merge, hta, htb] at htFull
+          exact ⟨htFull.1, fun i c hc => htFull.2 i c (Or.inl hc)⟩
+        | one u =>
+          simp only [Exclusive.merge, hta, htb] at htFull
+        | conflict =>
+          simp only [Exclusive.merge, hta, htb] at htFull
+    exact ⟨hu, hl, hs, he, hd, hr, ht⟩
   core_left := by
     intro a
     apply Res.ext <;> simp [join, retain, empty, RA.core_left, Exclusive.merge]

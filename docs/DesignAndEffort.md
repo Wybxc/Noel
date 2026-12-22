@@ -61,7 +61,7 @@ The initial element in [Vault.start](../Noel/Vault/Resource.lean) is valid for a
 
 | Work | Fixed input and expected output |
 |---|---|
-| Vault resource proofs | Establish C1–C11 for the definitions already in Lean. Keep the code interpretation, token representation and initialization witness. |
+| Vault resource proofs | Establish C2–C11 for the definitions already in Lean. Keep the code interpretation, token representation and initialization witness. |
 | Updates and access | Complete I1–I2 using the checked laws of `Store.shift`. For S1 keep a boxed fact in the converter and store truth. For S2 combine the converters in both directions. For S3 use `handle_copy`. R6 closes the row after one atomic instruction. |
 | Recursion and composition | Prove G1 by the closure argument. For R2, specialize the closure to the empty seed for WP and use induction for TWP. The frame and wand rules already follow from one-step preservation. Discharge R4 and R5 by unfolding. For R7 use the exact singleton child list in `ForkStep`. |
 | Safety | Establish A1 with the finite-prefix pool invariant. Recheck `Cell.closed` and the callback examples with a strict audit. |

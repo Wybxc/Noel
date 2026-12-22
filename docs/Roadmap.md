@@ -41,7 +41,7 @@ The implementation plan for A2 follows the physical split of A1.
 3. Order the live pool by the well-founded multiset extension of the strict subderivation order. One step replaces one derivation by finitely many smaller ones and leaves every other entry unchanged. Use this decrease to construct `Acc`. A terminal configuration has no successors. A1 separately excludes stuck non-values.
 4. Check the [closed identity call](../Examples/Closed.lean), a decreasing mutually recursive pair, a fork of two terminating calls and a negative example with a divergent child. Scheduling fairness must play no role in these proofs.
 
-This target is comparable to the least fixed point and strong normalization in Iris-Lean's [total WP](https://github.com/leanprover-community/iris-lean/blob/ec3bd660b7c19d1f6540d8777cff02925f82114f/Iris/Iris/ProgramLogic/TotalWeakestPre.lean#L117) and [total adequacy](https://github.com/leanprover-community/iris-lean/blob/ec3bd660b7c19d1f6540d8777cff02925f82114f/Iris/Iris/ProgramLogic/TotalAdequacy.lean#L199-L218). Noel does not import those modules.
+This target is comparable to the least fixed point and strong normalization in Iris-Lean's [total WP](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/ProgramLogic/TotalWeakestPre.lean#L117) and [total adequacy](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/ProgramLogic/TotalAdequacy.lean#L199-L218). Noel does not import those modules.
 
 ## What rattle teaches us
 

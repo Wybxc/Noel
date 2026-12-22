@@ -1,6 +1,6 @@
 # Noel, a later-free separation logic for Lean
 
-**Implementation design · 22 December 2026 · Lean 4.33.1**
+**Implementation design · 22 December 2026 · Lean 4.34.1**
 
 The primary test is whether a library author can write a contract once and a client can apply it without knowing how the library is verified. The first release uses **one semantic weakest precondition over actual small steps**, **one contract eliminator** and **Iris-Lean's existing proof mode**. A closure passed as an argument, read from a cell or supplied by another module is called in exactly the same way.
 
@@ -287,15 +287,15 @@ Rattle's `SepScript` is a useful operational specification for this UI. A step t
 
 Noel owns the definition of entailment. Its [native interface](../Noel/Core/BI/Base.lean) splits the complete order, additive and multiplicative connectives, persistence, weakening and updates. The multiplicative laws specify a commutative monoid with a right residual. In particular, monotonicity of separating conjunction is derived from residuation. The implication laws are also a single adjunction. A model supplies no distance, completion of metric chains, delay operation or induction on an implicit clock.
 
-The [pinned upstream BI](https://github.com/leanprover-community/iris-lean/blob/ec3bd660b7c19d1f6540d8777cff02925f82114f/Iris/Iris/BI/BI.lean#L26-L82) does require these extra operations for its interface. [Carol](../Noel/Carol/Bridge.lean) provides a scoped interpretation for the proof mode.
+The [pinned upstream BI](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/BI/BI.lean#L26-L82) does require these extra operations for its interface. [Carol](../Noel/Carol/Bridge.lean) provides a scoped interpretation for the proof mode.
 
 | Upstream interface | What Noel supplies | Evidence |
 |---|---|---|
 | `Iris.COFE` | Discrete distance on the same carrier | Nonexpansiveness follows from congruence |
 | `Iris.BI` | The native operations, core persistence, identity later | The bridge derives every field from `BI` and `Persistence` |
 | `BIAffine` | Weakening only under `Noel.Affine` | No weakening premise on WP |
-| [`BIUpdate` and `BIFUpdate`](https://github.com/leanprover-community/iris-lean/blob/ec3bd660b7c19d1f6540d8777cff02925f82114f/Iris/Iris/BI/Updates.lean#L203-L223) | The native update instances, if provided | Their semantic laws remain obligations of the selected model |
-| [Masks](https://github.com/leanprover-community/iris-lean/blob/ec3bd660b7c19d1f6540d8777cff02925f82114f/Iris/Iris/Std/CoPset.lean) and [namespaces](https://github.com/leanprover-community/iris-lean/blob/ec3bd660b7c19d1f6540d8777cff02925f82114f/Iris/Iris/Std/Namespaces.lean) | Use these data structures directly | They contain no semantic assertions |
+| [`BIUpdate` and `BIFUpdate`](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/BI/Updates.lean#L203-L223) | The native update instances, if provided | Their semantic laws remain obligations of the selected model |
+| [Masks](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/Std/CoPset.lean) and [namespaces](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/Std/Namespaces.lean) | Use these data structures directly | They contain no semantic assertions |
 | `Iris.ProofMode` | A small number of head-symbol instances | IPM consumes native theorems and recognizes representable assertions |
 
 The extra `except0` field reduces to elimination of false from a disjunction. A bridge from a native masked update is checked even while the specific Vault provider has pending proofs. Do not infer either the existence of a store or a proof of operational soundness from a typeclass adapter.
@@ -328,7 +328,7 @@ The macro uses `ihave` to materialize its argument once, then tries `iapply`, `i
 
 For invariants, reuse the existing accessor and modal classes with the namespace and mask side conditions of Section 8. For recursion, expose the local closure of Section 10 only during the proof of a group. Keep pure side goals in Lean and preserve ordinary IPM intro patterns for spatial results.
 
-When macros stop being sufficient, use [ProofModeM](https://github.com/leanprover-community/iris-lean/blob/v4.33.1/Iris/Iris/ProofMode/ProofModeM.lean) and [the IPM classes](https://github.com/leanprover-community/iris-lean/blob/v4.33.1/Iris/Iris/ProofMode/Classes.lean) to produce the same proof terms. A tactic can suggest a split, but it must still construct a proof of the resource partition. Keep inference optional. Explicit names should always work.
+When macros stop being sufficient, use [ProofModeM](https://github.com/leanprover-community/iris-lean/blob/v4.34.1/Iris/Iris/ProofMode/ProofModeM.lean) and [the IPM classes](https://github.com/leanprover-community/iris-lean/blob/v4.34.1/Iris/Iris/ProofMode/Classes.lean) to produce the same proof terms. A tactic can suggest a split, but it must still construct a proof of the resource partition. Keep inference optional. Explicit names should always work.
 
 ## 6. Feedback for authors
 
@@ -485,7 +485,7 @@ These are I1 and I2 under `S.Valid`. The close wand is spatial. In the affine lo
 
 `Enabled.combine` gives both directions of the split law together with disjointness. To lower a mask to a subset, reserve the difference for the reverse update. For strong mask framing, split off the extra mask on entry. The basic update preserves it. Validity of the output forces disjointness with the new mask. Feed this fact to the conditional result before recombining. Prove transitivity by passing the intermediate pool directly to the next wand. The identity interpretation of the compatibility later makes `except0` elimination a case split with an impossible branch.
 
-For physically atomic operations use R5. For a logically atomic specification use the abstract [atomic accessor](https://github.com/leanprover-community/iris-lean/blob/v4.33.1/Iris/Iris/BI/Lib/Atomic.lean) with an abort and a commit branch under additive conjunction.
+For physically atomic operations use R5. For a logically atomic specification use the abstract [atomic accessor](https://github.com/leanprover-community/iris-lean/blob/v4.34.1/Iris/Iris/BI/Lib/Atomic.lean) with an abort and a commit branch under additive conjunction.
 
 ```text
 U(Eo,Ei, ∃ x, α x ∗
@@ -768,7 +768,7 @@ For a serious comparison port one higher-order library and one concurrent algori
 
 ## 14. Reproduction
 
-Install Lean through [elan](https://github.com/leanprover/elan) and use Python 3.10 or newer. The repository pins Lean 4.33.1 and the Iris package under the upstream `Iris` subdirectory. The manifest fixes the transitive revisions. The first build needs network access to fetch the toolchain and packages.
+Install Lean through [elan](https://github.com/leanprover/elan) and use Python 3.10 or newer. The repository pins Lean 4.34.1 and the Iris package under the upstream `Iris` subdirectory. The manifest fixes the transitive revisions. The first build needs network access to fetch the toolchain and packages.
 
 ```sh
 git clone https://github.com/Wybxc/Noel.git
@@ -809,6 +809,6 @@ These links pin [the inspected Rattle revision](https://github.com/anthropics/ra
 * [Jung et al., *Iris from the Ground Up*](https://people.mpi-sws.org/~dreyer/papers/iris-ground-up/paper.pdf). The state interpretation, masks, separating implication and fork obligations provide the reference interface. The new fixed-point proof must stand on its own.
 * [*Program Logics à la Carte*](https://maxv.dk/program_logics_a_la_carte.pdf). Read §§3–4 for modular effect reasoning and §6.1 for linear continuations in concurrency. We use the continuation discipline without assuming that handler modularity is required for an open WP.
 * [Ni and Shao, *Certified Assembly Programming with Embedded Code Pointers*](https://flint.cs.yale.edu/flint/publications/xcap.pdf). Its code-pointer problem is a useful test for the distinction between a first-class behavioral assumption and a library's obligation to establish that behavior.
-* [Krebbers et al., *MoSeL*](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) and [*Iris in Lean*](https://arxiv.org/pdf/2609.24252). These inform the decision to reuse a logic-parametric proof mode. The actual dependency is [Iris-Lean at the pinned revision](https://github.com/leanprover-community/iris-lean/tree/ec3bd660b7c19d1f6540d8777cff02925f82114f/Iris).
+* [Krebbers et al., *MoSeL*](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) and [*Iris in Lean*](https://arxiv.org/pdf/2609.24252). These inform the decision to reuse a logic-parametric proof mode. The actual dependency is [Iris-Lean at the pinned revision](https://github.com/leanprover-community/iris-lean/tree/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris).
 * [Rothgang, Rabe and Benzmüller, *Dependently Typed Higher-Order Logic*](https://doi.org/10.1145/3771725). The [translation via partial equivalence relations](https://arxiv.org/pdf/2305.15382#page=8) informs our [HOL transfer plan](HOL.md).
 * [Lean reference on propositions and quantifiers](https://lean-lang.org/doc/reference/latest/Basic-Propositions/Quantifiers/). Distinguish an entailment in `Prop` from an element of the assertion type and from a computational witness such as `Rep`.

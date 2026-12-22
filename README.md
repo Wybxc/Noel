@@ -47,7 +47,7 @@ The contract `{ P } e @ E { v => Q v }` means `P -∗ WP e @ E { v => Q v }`. Om
 
 ## Run the project
 
-Install [elan](https://github.com/leanprover/elan), Git and Python 3.10 or newer. The toolchain file selects Lean 4.33.1. The Lake manifest pins Iris-Lean and its transitive dependencies.
+Install [elan](https://github.com/leanprover/elan), Git and Python 3.10 or newer. The toolchain file selects Lean 4.34.1. The Lake manifest pins Iris-Lean and its transitive dependencies.
 
 ```sh
 git clone https://github.com/Wybxc/Noel.git
@@ -113,7 +113,7 @@ Open [the local scope](Noel/Carol/Local.lean) to write contracts as ordinary Lea
 
 * [Iris](https://people.mpi-sws.org/~dreyer/papers/iris-ground-up/paper.pdf) supplies the reference design for open WP, masks, invariants, and fork obligations.
 * [Nola](https://shiatsumat.github.io/papers/pldi2025-nola.pdf) motivates the distinction between stored descriptions and their semantic interpretation.
-* [Iris-Lean](https://github.com/leanprover-community/iris-lean/tree/ec3bd660b7c19d1f6540d8777cff02925f82114f/Iris) is a pinned dependency. [Iris in Lean](https://arxiv.org/abs/2609.24252) and [MoSeL](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) inform the reuse of its proof mode.
+* [Iris-Lean](https://github.com/leanprover-community/iris-lean/tree/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris) is a pinned dependency. [Iris in Lean](https://arxiv.org/abs/2609.24252) and [MoSeL](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) inform the reuse of its proof mode.
 * [rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic) provides implementation examples of stored formulas, recursive calls and termination measures.
 * [Program Logics à la Carte](https://maxv.dk/program_logics_a_la_carte.pdf) informs linear continuations. [XCAP](https://flint.cs.yale.edu/flint/publications/xcap.pdf) motivates the code-pointer example.
 * [Fibered Separation Logic](https://arxiv.org/abs/2611.08685) motivates indexed predicates and a universal property for framing.

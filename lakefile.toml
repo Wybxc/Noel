@@ -5,7 +5,7 @@ defaultTargets = ["Noel", "Examples", "Tests"]
 name = "iris"
 git.url = "https://github.com/leanprover-community/iris-lean.git"
 git.subDir = "Iris"
-rev = "ec3bd660b7c19d1f6540d8777cff02925f82114f"
+rev = "04b7689c294bb1dd6401e2dd53b337871934ea47"
 
 [[lean_lib]]
 name = "Noel"

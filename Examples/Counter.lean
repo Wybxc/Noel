@@ -36,12 +36,15 @@ omit p in
 theorem splitInitial :
     Vault.userOwn (s := resources) initial ⊢ pt 0 ∗ bits 0 0 ∗ ticket true ∗ ticket false := by
   have divide (i : Bool) : Vault.userOwn (s := resources) (contribution i) ⊢ part i 0 ∗ ticket i := by
+    unfold contribution
+    rw [← own_plain]
     change own (s := resources) (workerName i) (Memory.both 0) ⊢ₙ
       own (workerName i) (Memory.owner 0) ∗ₙ own (workerName i) (Memory.fragment 0)
     rw [own_op]
     exact Complete.refl
-  have split : Vault.userOwn (s := resources) initial ⊢ pt 0 ∗ (part true 0 ∗ ticket true) ∗ (part false 0 ∗ ticket false) :=
-    Complete.trans (splitOwn _ _) (Noel.BI.sep_right (Complete.trans (splitOwn _ _)
+  have split : Vault.userOwn (s := resources) initial ⊢ pt 0 ∗ (part true 0 ∗ ticket true) ∗ (part false 0 ∗ ticket false) := by
+    rw [show pt 0 = Vault.userOwn (s := resources) (wordView 0) from own_plain wordName (Memory.fragment 0)]
+    exact Complete.trans (splitOwn _ _) (Noel.BI.sep_right (Complete.trans (splitOwn _ _)
       (Noel.BI.sep_mono (divide true) (divide false))))
   iintro H
   icases split $$ H with ⟨Hp,⟨Hb,Ht⟩,Ha,Hf⟩

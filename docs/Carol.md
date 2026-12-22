@@ -251,6 +251,8 @@ When rebinding the world inside a generic definition, the types of `f` and `P` m
 
 The [printer](../Noel/Carol/Display.lean) shows nested calls in program positions, retains triples through proof-mode introductions and reconstructs the postcondition after a call. It omits a full mask and an unused result binder. It shows a lexical binding for a contract from another environment. An explicit semantic WP outside the current interpretation keeps its explicit form. Setting `pp.explicit` lets you inspect the underlying applications.
 
+[Storage notation](../Noel/Carol/Storage.lean) hides the empty family of arguments in `own γ x` and the conversion of a first-order algebra to a signature in `InG s Role M`. It retains every argument of `own k i Φ`. [A mixed proof state](../Tests/Ownership.lean) checks the two forms together.
+
 ## Where to find a definition
 
 | Looking for | Source |
@@ -262,6 +264,7 @@ The [printer](../Noel/Carol/Display.lean) shows nested calls in program position
 | Finding the next evaluation position | [Focus](../Noel/Carol/Focus.lean) |
 | `wp_apply`, `wp_ret` and `wp_library` | [Tactics](../Noel/Carol/Tactics.lean) |
 | `imod` and `iinv` in program goals | [Updates](../Noel/Carol/Updates.lean) |
+| `InG`, `own` display and proof-mode instances for invariants | [Storage](../Noel/Carol/Storage.lean) |
 | `recursive_spec` and `loop_spec` | [Recursion](../Noel/Carol/Recursion.lean) |
 | Adapting Noel's BI to the proof mode | [Bridge](../Noel/Carol/Bridge.lean) |
 

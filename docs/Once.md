@@ -106,7 +106,7 @@ For a positive input, specialize the reusable contract to the job entry and pass
 ```lean
 theorem linked (f n : Nat) :
     (lang (table f)).Safe (race f n) (f+1) (fun r => r = 0 ∨ r = n+1) :=
-  safe (wordView (f+1)) (initWord (f+1)) (run f n)
+  safeWord (run f n)
 ```
 
 * **All inputs and schedules.** Every reachable thread is a value or can step. If the main thread returns, its result is zero or `n+1`. The fork rule allows the child to run beyond the parent's return.

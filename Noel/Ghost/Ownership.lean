@@ -37,22 +37,35 @@ abbrev port (s : Signature) (Role : Type) (g : Signature) [q : InG s Role g] :=
 abbrev component (γ : Name Role) (a : g.Val (Formula s)) : s.User :=
   (p.sub (Formula s)).put (Bank.single γ.index a)
 
-/-- The result type selects the environment. The name selects its algebra. -/
-def own (γ : Name Role) (a : g.Val (Formula s)) : iProp s :=
-  userOwn (component γ a)
-
 /-- Lift a local constructor, deriving the route from the same membership
 proof that gives `own` its meaning. -/
 def atomCode (γ : Name Role) (o : g.Op) (xs : g.Arg o → Formula s) : Formula s :=
   p.restrict Formula.atom (γ,o) xs
 
 theorem denote_atom (γ : Name Role) (o : g.Op) (xs : g.Arg o → Formula s) :
-    denote (atomCode γ o xs) = own γ (g.emit o xs) :=
+    denote (atomCode γ o xs) = userOwn (component γ (g.emit o xs)) :=
   p.read Formula.atom denote userOwn (fun _ _ => rfl) (γ,o) xs
 
-instance storeOwn {M : Type} [RA M] [InG s Role M] (γ : Name Role) (x : M) :
-    Storable (own (s := s) γ x) :=
-  .ofCode (atomCode γ x Empty.elim) (denote_atom (s := s) (g := M) γ x Empty.elim)
+/-- A role selects an operation. First-order values take no assertion
+arguments, so `own γ x` is the arity-zero case of `own γ o P`.
+Unsupported arguments make the assertion false. -/
+def own (γ : Name Role) (o : g.Op) (P : g.Arg o → iProp s := by exact Empty.elim) : iProp s where
+  holds r := (∀ i, denote (codeOf (P i)) = P i) ∧
+    (userOwn (component γ (g.emit o (fun i => codeOf (P i))))).holds r
+  grow h a := ⟨a.1,(userOwn (component γ (g.emit o (fun i => codeOf (P i))))).grow h a.2⟩
+
+instance storeOwn (γ : Name Role) (o : g.Op) (P : g.Arg o → iProp s) :
+    Storable (own γ o P) :=
+  .ofCode (.conj (.pure (∀ i, denote (codeOf (P i)) = P i))
+    (atomCode γ o (fun i => codeOf (P i)))) (by
+    unfold own
+    rw [denote, denote, denote_atom]
+    rfl)
+
+/-- A receipt certifies the representability of each actual argument. -/
+theorem own_storable (γ : Name Role) (o : g.Op) (P : g.Arg o → iProp s) (i : g.Arg o) :
+    own γ o P ⊢ₙ Connectives.pure (Storable (P i)) :=
+  fun _ h => Storable.ofCode _ (h.1 i)
 
 theorem component_op (γ : Name Role) (x y : g.Val (Formula s)) :
     op (component (s := s) γ x) (component γ y) = component γ (op x y) := by
@@ -68,8 +81,8 @@ private theorem valid_fragment {R : Type} [RA R] {r : Good R} {x : R}
   obtain ⟨f,hf⟩ := h
   exact valid_left (b := f) (hf.symm ▸ r.property : valid (op x f))
 
-theorem own_valid (γ : Name Role) (x : g.Val (Formula s)) :
-    own (s := s) γ x ⊢ₙ Connectives.pure (valid x) := by
+private theorem valid_at (γ : Name Role) (x : g.Val (Formula s)) :
+    userOwn (component (s := s) γ x) ⊢ₙ Connectives.pure (valid x) := by
   intro r hr
   exact (Bank.single_valid γ.index x).mp
     (((port s Role g).valid_iff _).mp (valid_fragment (r := r) hr))
@@ -91,32 +104,10 @@ theorem ownUser_op (x y : s.User) :
     exact ⟨⟨a,valid_left hab⟩,⟨b,valid_left (by rw [comm]; exact hab)⟩,hr,
       extends_refl _,extends_refl _⟩
 
-theorem own_op (γ : Name Role) (x y : g.Val (Formula s)) :
-    (own (s := s) γ x ∗ₙ own γ y) = own γ (op x y) := by
-  change (userOwn (component γ x) ∗ₙ userOwn (component γ y)) = _
-  rw [ownUser_op,component_op]
-  rfl
-
-theorem own_persist (γ : Name Role) (x : g.Val (Formula s)) (h : core x = x) :
-    own (s := s) γ x ⊢ₙ box (own γ x) := by
-  let p := port s Role g
-  apply Vault.own_box (a := p.put (Bank.single γ.index x))
-  rw [← p.put_core, Bank.single_core,h]
-
-theorem own_update (γ : Name Role) {x y : g.Val (Formula s)} (change : Changes x y) :
-    own (s := s) γ x ⊢ₙ upd (own γ y) := by
-  let p := port s Role g
-  have h := Complete.trans (p.push_mono (Bank.single_change γ.index change).own)
-    (p.push_update _)
-  rw [p.push_own, p.push_own] at h
-  exact h
-
-/-- Allocate beyond any requested lower bound, fresh against the unknown
-frame. Only the chosen bank must be finite. -/
-theorem own_alloc_from (s : Signature) (Role : Type) [InG s Role g] (x : g.Val (Formula s))
+private theorem fresh (s : Signature) (Role : Type) [InG s Role g] (x : g.Val (Formula s))
     (hx : valid x) (lower : Nat) :
     (emp : iProp s) ⊢ₙ upd (someOf fun γ : Name Role =>
-      Connectives.pure (lower ≤ γ.index) ∧ₙ own γ x) := by
+      Connectives.pure (lower ≤ γ.index) ∧ₙ userOwn (component γ x)) := by
   let p := port s Role g
   intro r _
   refine ⟨⟨unit,unit_ok⟩,⟨r.val,unit_left _⟩,?_⟩
@@ -133,55 +124,111 @@ theorem own_alloc_from (s : Signature) (Role : Type) [InG s Role g] (x : g.Val (
   let γ : Name Role := ⟨i⟩
   exact ⟨⟨a,valid_left v⟩,v,_,⟨γ,rfl⟩,Nat.le_max_right n lower,extends_refl a⟩
 
-theorem own_alloc (s : Signature) (Role : Type) [InG s Role g]
-    (x : g.Val (Formula s)) (hx : valid x) :
-    (emp : iProp s) ⊢ₙ upd (someOf fun γ : Name Role => own γ x) :=
-  Complete.trans (own_alloc_from s Role x hx 0) (BasicUpdate.mono
-    (BI.some_elim fun γ => BI.witness γ BI.and_elim_r))
-
-/-- Extend a library with an assertion-valued operation. The domain check
-prevents any interpretation of fallback codes as the requested arguments.
-Choice occurs only under the truth predicate, so client definitions
-remain ordinary Lean definitions even when abstract in `P`. -/
-def atom (γ : Name Role) (o : g.Op) (P : g.Arg o → iProp s) : iProp s where
-  holds r := (∀ i, denote (codeOf (P i)) = P i) ∧
-    (own γ (g.emit o (fun i => codeOf (P i)))).holds r
-  grow h a := ⟨a.1,(own γ (g.emit o (fun i => codeOf (P i)))).grow h a.2⟩
-
-instance storeAtom (γ : Name Role) (o : g.Op) (P : g.Arg o → iProp s) :
-    Storable (atom γ o P) :=
-  .ofCode (.conj (.pure (∀ i, denote (codeOf (P i)) = P i))
-    (atomCode γ o (fun i => codeOf (P i)))) (by
-    unfold atom
-    rw [denote, denote, denote_atom]
-    rfl)
-
-theorem atom_alloc (s : Signature) (Role : Type) [InG s Role g]
+/-- Allocate an operation by proving its law for any interpretation of
+the argument positions. The caller may request a lower bound on the name. -/
+theorem own_alloc_with_from (s : Signature) (Role : Type) [InG s Role g]
     (o : g.Op) (P : g.Arg o → iProp s) [∀ i, Storable (P i)]
-    (ok : ∀ args : g.Arg o → Formula s, valid (g.emit o args)) :
-    (emp : iProp s) ⊢ₙ upd (someOf fun γ : Name Role => atom γ o P) := by
-  refine Complete.trans (own_alloc s Role _ (ok (fun i => codeOf (P i))))
+    (ok : ∀ {D : Type} (xs : g.Arg o → D), valid (g.emit o xs)) (lower : Nat) :
+    (emp : iProp s) ⊢ₙ upd (someOf fun γ : Name Role =>
+      Connectives.pure (lower ≤ γ.index) ∧ₙ own γ o P) := by
+  refine Complete.trans (fresh s Role _ (ok (fun i => codeOf (P i))) lower)
     (BasicUpdate.mono (BI.some_elim ?_))
   intro γ
-  exact BI.witness γ (BI.and_intro (BI.pure_intro fun i => codeOf_spec (P i)) Complete.refl)
+  exact BI.witness γ (BI.and_right (BI.and_intro
+    (BI.pure_intro fun i => codeOf_spec (P i)) Complete.refl))
 
-theorem atom_persist (γ : Name Role) (o : g.Op) (P : g.Arg o → iProp s)
-    (copy : ∀ xs : g.Arg o → Formula s, core (g.emit o xs) = g.emit o xs) :
-    atom γ o P ⊢ₙ box (atom γ o P) := by
+theorem own_alloc_with (s : Signature) (Role : Type) [InG s Role g]
+    (o : g.Op) (P : g.Arg o → iProp s) [∀ i, Storable (P i)]
+    (ok : ∀ {D : Type} (xs : g.Arg o → D), valid (g.emit o xs)) :
+    (emp : iProp s) ⊢ₙ upd (someOf fun γ : Name Role => own γ o P) :=
+  Complete.trans (own_alloc_with_from s Role o P ok 0)
+    (BasicUpdate.mono (BI.some_elim fun γ => BI.witness γ BI.and_elim_r))
+
+/-- The same argument can occur in both operations. Quantifying over a
+single encoding preserves that sharing in the update premise. -/
+theorem own_update_with (γ : Name Role) {o o' : g.Op}
+    {P : g.Arg o → iProp s} {Q : g.Arg o' → iProp s}
+    (change : ∀ {D : Type} (encode : iProp s → D),
+      Changes (g.emit o (encode ∘ P)) (g.emit o' (encode ∘ Q)))
+    (inputs : (∀ i, Storable (P i)) → ∀ i, Storable (Q i) := by
+      intro h
+      first | exact h | infer_instance) :
+    own γ o P ⊢ₙ upd (own γ o' Q) := by
+  let b := port s Role g
+  have h := Complete.trans (b.push_mono (Bank.single_change γ.index (change codeOf)).own)
+    (b.push_update _)
+  rw [b.push_own, b.push_own] at h
+  intro r hr
+  letI := inputs (fun i => own_storable γ o P i r hr)
+  have into : userOwn (component (s := s) γ (g.emit o' (codeOf ∘ Q))) ⊢ₙ own γ o' Q :=
+    BI.and_intro (BI.pure_intro fun i => codeOf_spec (Q i)) Complete.refl
+  exact (BasicUpdate.mono into) r (h r hr.2)
+
+theorem own_persist_with (γ : Name Role) (o : g.Op) (P : g.Arg o → iProp s)
+    (copy : ∀ {D : Type} (xs : g.Arg o → D), core (g.emit o xs) = g.emit o xs) :
+    own γ o P ⊢ₙ box (own γ o P) := by
+  let b := port s Role g
+  let x := g.emit o (fun i => codeOf (P i))
+  have dup : userOwn (component (s := s) γ x) ⊢ₙ box (userOwn (component γ x)) := by
+    apply Vault.own_box (a := b.put (Bank.single γ.index x))
+    rw [← b.put_core, Bank.single_core, copy]
   rintro r ⟨h,ha⟩
-  exact ⟨trivial,h,(own_persist (s := s) γ _ (copy _) r ha).2⟩
+  exact ⟨trivial,h,(dup r ha).2⟩
 
-theorem atom_agree (γ : Name Role) (o : g.Op) (P Q : g.Arg o → iProp s)
-    (agree : ∀ x y : g.Arg o → Formula s, valid (op (g.emit o x) (g.emit o y)) → x = y) :
-    atom γ o P ∗ₙ atom γ o Q ⊢ₙ Connectives.pure (P = Q) := by
+theorem own_agree (γ : Name Role) (o : g.Op) (P Q : g.Arg o → iProp s)
+    (agree : ∀ {D : Type} (x y : g.Arg o → D), valid (op (g.emit o x) (g.emit o y)) → x = y) :
+    own γ o P ∗ₙ own γ o Q ⊢ₙ Connectives.pure (P = Q) := by
   rintro r ⟨a,b,h,⟨hp,ha⟩,⟨hq,hb⟩⟩
   let x := fun i => codeOf (P i)
   let y := fun i => codeOf (Q i)
   have hv : valid (op (g.emit o x) (g.emit o y)) := by
-    apply own_valid (s := s) γ _ r
-    rw [← own_op]
+    apply valid_at (s := s) γ _ r
+    rw [← component_op, ← ownUser_op]
     exact ⟨a,b,h,ha,hb⟩
   have eq := agree x y hv
   exact funext fun i => (hp i).symm.trans ((congrArg denote (congrFun eq i)).trans (hq i))
 
+section Plain
+variable {M : Type} [RA M] [InG s Role M]
+
+/-- At arity zero there is no representability condition. -/
+theorem own_plain (γ : Name Role) (x : M) :
+    own (s := s) γ x = userOwn (component γ x) :=
+  Complete.antisymm (fun _ h => h.2) (fun _ h => ⟨(fun i => nomatch i),h⟩)
+
+/-- Recognize a plain value even with a locally bound algebra. -/
+instance storePlain (γ : Name Role) (x : M) : Storable (own (s := s) γ x) :=
+  storeOwn (s := s) (g := M) γ x Empty.elim
+
+theorem own_valid (γ : Name Role) (x : M) :
+    own (s := s) γ x ⊢ₙ Connectives.pure (valid x) := by
+  rw [own_plain]
+  exact valid_at (s := s) (g := M) γ x
+
+theorem own_op (γ : Name Role) (x y : M) :
+    (own (s := s) γ x ∗ₙ own γ y) = own γ (op x y) := by
+  rw [own_plain, own_plain, own_plain, ownUser_op, component_op]
+
+theorem own_persist (γ : Name Role) (x : M) (h : core x = x) :
+    own (s := s) γ x ⊢ₙ box (own γ x) :=
+  own_persist_with (s := s) (g := M) γ x Empty.elim (fun _ => h)
+
+theorem own_update (γ : Name Role) {x y : M} (change : Changes x y) :
+    own (s := s) γ x ⊢ₙ upd (own γ y) := by
+  exact own_update_with (s := s) (g := M) (o := x) (o' := y)
+    (P := Empty.elim) (Q := Empty.elim) γ (fun _ => change)
+
+theorem own_alloc_from (s : Signature) (Role : Type) [InG s Role M] (x : M)
+    (hx : valid x) (lower : Nat) :
+    (emp : iProp s) ⊢ₙ upd (someOf fun γ : Name Role =>
+      Connectives.pure (lower ≤ γ.index) ∧ₙ own γ x) := by
+  letI : ∀ i : Empty, Storable (s := s) (Empty.elim i) := fun i => nomatch i
+  exact own_alloc_with_from s Role (g := M) x Empty.elim (fun _ => hx) lower
+
+theorem own_alloc (s : Signature) (Role : Type) [InG s Role M] (x : M) (hx : valid x) :
+    (emp : iProp s) ⊢ₙ upd (someOf fun γ : Name Role => own γ x) :=
+  Complete.trans (own_alloc_from s Role x hx 0)
+    (BasicUpdate.mono (BI.some_elim fun γ => BI.witness γ BI.and_elim_r))
+
+end Plain
 end Noel.Ghost

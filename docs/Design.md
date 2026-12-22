@@ -155,7 +155,7 @@ The [client guide](Carol.md) gives executable examples. Use ordinary Lean declar
 | `□ ∀ x, { P x } (f x) { v => Q x v }` | A boxed family of wands | A reusable callback |
 | `P ⊢ WP e { v => Q v }` | Lean proposition about entailment | An implementation theorem |
 | `inv N P` | A persistent invariant with body `P` | Shared protocols |
-| `own γ x` | The named resource `x` | Linear or persistent according to the algebra |
+| `own γ x` or `own γ o Φ` | Named ownership, with an optional family of assertion arguments | Linear or persistent according to the algebra |
 | `saved γ P` and `savedPred γ Φ` | Agreement on an assertion or predicate | Reconcile an existential with a caller's private specification |
 | `P ∗ Q`, `P -∗ Q`, `⌜b⌝`, `∃ x, P x` | BI connectives | Resource composition, implication, facts and witnesses |
 
@@ -368,7 +368,7 @@ The library needs the following concrete constructions. Implement them over equa
 | Product | Componentwise operations and validity | Componentwise |
 | Exclusive `X` | Unit, one element, conflict. Combining two non-units is invalid | Unit |
 | Agreement `X` | A graph `X → Prop` under union, valid if at most one value is present | Identity |
-| [Named bank](ModularLibraries.md#named-first-order-ownership) | Bounded support on valid maps. Missing entries are absent, and present units retain their names. | Map core over occupied entries |
+| [Named bank](ModularLibraries.md#selecting-a-named-resource) | Bounded support on valid maps. Missing entries are absent, and present units retain their names. | Map core over occupied entries |
 | Fractional cell | Unit or a positive rational fraction with an agreed value. Sums above one and inconsistent values are invalid | Unit |
 | Heap authority | Exclusive authoritative finite heap paired with fractional cell fragments. With authority present, every fragment must agree with the heap at that key | Unit |
 | Table authority | Exclusive authoritative finite map paired with finite agreement fragments. With authority present, each fragment must equal its allocated code | Keep the fragments |
@@ -432,9 +432,9 @@ The standard grammar includes pure propositions, resource atoms, two additive co
 
 ### Extensible ghost cells
 
-The [same declaration](ModularLibraries.md#extensible-ownership-of-formulas) supplies a bank and an atom of the one grammar. A library may introduce an operation with any small type of argument positions. Its payload may use those arguments negatively after syntax formation. The kernel [rejects](../scripts/Positivity.lean) direct recursion through such an algebra.
+The [same declaration](ModularLibraries.md#extensible-ownership-of-formulas) supplies a bank and an atom of the one grammar. A library may introduce an operation with any small type of argument positions. Its payload may use those arguments negatively after syntax formation. The kernel [rejects](../scripts/Positivity.lean) direct recursion through such an algebra. An ordinary algebra has no recursive positions. [The same ownership predicate](../Noel/Ghost/Ownership.lean) covers both cases. `own_plain` removes the vacuous interpretation check. Allocation and updates specialize the same proofs as the assertion-valued operations.
 
-To use a semantic predicate as an argument, the atom selects a code by classical choice and asserts that it denotes that predicate. The fallback for an unrepresentable argument makes this check false. The selection depends on the predicate, independently of the proof of representability. This gives [extensional rewriting](../Tests/Indirection.lean) without assuming injectivity of denotation. The selection is logical and has no executable serialization guarantee.
+To use a semantic predicate as an argument, `own` selects a code by classical choice and asserts that it denotes that predicate. The fallback for an unrepresentable argument makes this check false. The selection depends on the predicate, independently of the proof of representability. This gives [extensional rewriting](../Tests/Indirection.lean) without assuming injectivity of denotation. The selection is logical and has no executable serialization guarantee. When changing a resource, quantify over one encoding of semantic arguments in both the source and target. This preserves sharing of unchanged arguments and requires no client reference to the internal syntax. [A counter with an assertion argument](../Tests/Ownership.lean) exercises this case.
 
 `savedPred γ Φ` uses agreement on a family of selected codes. `saved γ P` specializes the family to `Unit`. Agreement recovers equality of the meanings. It gives neither ownership of `P` nor a right to call a function. The [slot](Once.md) transfers that resource separately. `Storable (saved γ P)` only lets a client represent the assertion about the receipt. Creating a receipt requires `Storable P`. A [received receipt](../Noel/Ghost/Agreement.lean) itself entails this fact.
 
@@ -707,7 +707,7 @@ Each row links to the defining module. For a shorter route from a specification 
 | [Ghost/Signature](../Noel/Ghost/Signature.lean) | Role selection and recursive arguments | `InG.read` connects the resource and operation selected by one path |
 | [Ghost/Naming](../Noel/Ghost/Naming.lean) | Abstract client view of names | Agreement on semantic assertions |
 | [Ghost/Transport](../Noel/Ghost/Transport.lean) | Change of resource carrier | Adjunction, separation and [one-way update](FiberAndLibraries.md#one-change-of-carrier-that-works) |
-| [Ghost/Ownership](../Noel/Ghost/Ownership.lean) | Named fragments | Splitting, allocation and local updates |
+| [Ghost/Ownership](../Noel/Ghost/Ownership.lean) | Named ownership for every arity | Splitting, allocation, agreement and local updates |
 | [Ghost/Agreement](../Noel/Ghost/Agreement.lean) | Publishing a value under a fresh name | Uniqueness of a published value |
 | [Vault/Formula](../Noel/Vault/Formula.lean) | Stored formula grammar | No semantic carrier parameter |
 | [Vault/Representation](../Noel/Vault/Representation.lean) | Denotation and representation evidence | Exact representation is storage at empty support |
@@ -742,7 +742,7 @@ Each row links to the defining module. For a shorter route from a specification 
 ### Sequence of work
 
 1. **Keep the foundation checked.** The strict audit covers the store, the two bind proofs, recursive closure and both adequacy theorems.
-2. **Select resources by role.** The [lock](../Examples/Shared/LinkedLock.lean), [counter](../Examples/Counter.lean) and [job slot](Once.md) share a language and use distinct layouts built from [named banks](ModularLibraries.md#named-first-order-ownership).
+2. **Select resources by role.** The [lock](../Examples/Shared/LinkedLock.lean), [counter](../Examples/Counter.lean) and [job slot](Once.md) share a language and use distinct layouts built from [named banks](ModularLibraries.md#selecting-a-named-resource).
 3. **Prove a library contract once.** The [uniform binder](ModularLibraries.md#uniform-partial-correctness) covers both callbacks and conclusions. The [map](../Examples/Map/Client.lean) and [mutually recursive job](../Examples/Once/Client.lean) discharge physical entry steps at their recursive boundaries.
 4. **Assemble stored protocols.** One [signature](ModularLibraries.md#extensible-ownership-of-formulas) supports the [reordered assembly](../Tests/Modularity/Reorder.lean), the [directory](../Examples/Directory/Link.lean) and the [concurrent slot](../Examples/Once.lean).
 5. **Next, scale the data model.** Retain the one-cell example and add a finite heap language including allocation, load, store, CAS, named closure values and threads. Give values a countable encoding. Reuse the same `Language`, `World` and `wp`. Port the existing cyclic descriptor, shared callback and retrying counter to that language.

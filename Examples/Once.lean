@@ -80,6 +80,6 @@ theorem run (f n : Nat) :
 /-- Physical safety of the entire pool. The result belongs to the main thread. -/
 theorem linked (f n : Nat) :
     (lang (table f)).Safe (race f n) (f+1) (fun r => r = 0 ∨ r = n+1) :=
-  safe (wordView (f+1)) (initWord (f+1)) (run f n)
+  safeWord (run f n)
 
 end Noel.Once

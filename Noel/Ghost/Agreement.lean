@@ -50,7 +50,7 @@ abbrev Saved (I : Type) : Signature where
 variable {s : Signature} {Role I : Type}
 
 abbrev savedPred [InG s Role (Saved I)] (γ : Name Role) (P : I → iProp s) : iProp s :=
-  atom γ () P
+  own γ () P
 
 abbrev saved [InG s Role (Saved Unit)] (γ : Name Role) (P : iProp s) : iProp s :=
   savedPred γ (fun _ : Unit => P)
@@ -58,7 +58,7 @@ abbrev saved [InG s Role (Saved Unit)] (γ : Name Role) (P : iProp s) : iProp s 
 /-- These two heads let Lean synthesize storage under a dependent binder. -/
 instance storeSavedPred [InG s Role (Saved I)] (γ : Name Role) (P : I → iProp s) :
     Storable (savedPred γ P) :=
-  storeAtom (s := s) (g := Saved I) γ () P
+  storeOwn (s := s) (g := Saved I) γ () P
 
 instance storeSaved [InG s Role (Saved Unit)] (γ : Name Role) (P : iProp s) :
     Storable (saved γ P) :=
@@ -67,15 +67,15 @@ instance storeSaved [InG s Role (Saved Unit)] (γ : Name Role) (P : iProp s) :
 theorem savedPred_alloc (Role : Type) [InG s Role (Saved I)]
     (P : I → iProp s) [∀ i, Storable (P i)] :
     (emp : iProp s) ⊢ₙ BasicUpdate.upd (someOf fun γ : Name Role => savedPred γ P) :=
-  atom_alloc s Role () P Agreement.single_ok
+  own_alloc_with s Role () P (fun _ => Agreement.single_ok _)
 
 theorem savedPred_agree [InG s Role (Saved I)] (γ : Name Role) (P Q : I → iProp s) :
     savedPred γ P ∗ₙ savedPred γ Q ⊢ₙ Connectives.pure (P = Q) :=
-  atom_agree (s := s) (g := Saved I) γ () P Q fun _ _ => Agreement.unique
+  own_agree (s := s) (g := Saved I) γ () P Q fun _ _ => Agreement.unique
 
 theorem savedPred_persist [InG s Role (Saved I)] (γ : Name Role) (P : I → iProp s) :
     savedPred γ P ⊢ₙ box (savedPred γ P) :=
-  atom_persist (s := s) (g := Saved I) γ () P fun _ => rfl
+  own_persist_with (s := s) (g := Saved I) γ () P fun _ => rfl
 
 variable [InG s Role (Saved Unit)]
 
@@ -93,8 +93,7 @@ theorem saved_agree (γ : Name Role) (P Q : iProp s) :
 This supplies the evidence needed to install a received payload. -/
 theorem saved_storable (γ : Name Role) (P : iProp s) :
     saved γ P ⊢ₙ Connectives.pure (Storable P) := by
-  rintro r ⟨h,_⟩
-  exact Storable.ofCode _ (h ())
+  exact own_storable (s := s) (g := Saved Unit) γ () (fun _ => P) ()
 
 theorem saved_persist (γ : Name Role) (P : iProp s) :
     saved γ P ⊢ₙ box (saved γ P) :=

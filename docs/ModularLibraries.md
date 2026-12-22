@@ -60,7 +60,7 @@ For every input tree, every reachable non-value can step, and any returned resul
 
 [Integration tests](../Tests/Modularity/Integration.lean) follow constants in proof bodies. The integration theorem must use allocation, agreement, both invariant operations, the public map implementation, recursive soundness and physical adequacy.
 
-## Named first-order ownership
+## Selecting a named resource
 
 A role selects a resource kind. A name chooses a fresh index within it. The [memory library](../Examples/Shared/Memory.lean) takes `[InG s Role Memory]` and a `γ : Name Role`. Its rules range over all matching layouts. Only linkers specify where each bank lives.
 
@@ -71,9 +71,11 @@ scoped instance layout : Model where
 
 The [job slot](../Examples/Once/Store.lean) declares two uses of the same algebra and one name for a semantic assertion. Use one distinct role per independent bank. An ordinary `M` with `RA M` has zero assertion arguments. The declaration `bank R M` already includes its storage operation.
 
+The role determines the declaration. Typeclass search looks in the right branch first. Prepending a bank to a layout preserves existing selections, even in a proof generic in the old layout. Two occurrences of the same role do not create two independently selectable banks. Give them distinct roles. [The lookup tests](../Tests/Ownership.lean) check this order and a local choice of the other path. Using the payload type as a second input to search made the operation ambiguous in generic `own γ x` expressions.
+
 The [bank](../Noel/Ghost/Bank.lean) records absence separately from a present unit. A fragment never disappears from the support of a product. An implementation that equates absence with the algebraic unit would fail for cancellative examples, as [the counterexample](../Examples/Directory/Roles.lean) shows. Bounded support on valid frames proves freshness for `own_alloc_from`. The common `own_alloc` rule hides the numeric lower bound.
 
-The descriptor of a product path is internal. [`InG.sub`](../Noel/Ghost/Signature.lean) composes the embeddings at that path. [`SubG`](../Noel/Ghost/Transport.lean) also has an independent mathematical role. Its left adjoint maps ownership and transports updates in the presence of frames. This is why ordinary authors supply only membership, while algebra authors can work with embeddings directly.
+The product path is internal. [`InG.sub`](../Noel/Ghost/Signature.lean) composes the embeddings at that path. [`SubG`](../Noel/Ghost/Transport.lean) also has an independent mathematical role. Its left adjoint maps ownership and transports updates in the presence of frames. This is why ordinary authors supply only membership, while algebra authors can work with embeddings directly.
 
 ## Extensible ownership of formulas
 
@@ -88,7 +90,14 @@ abbrev Edges : Signature where
   emit _ atEnd := Agreement.single (atEnd false, atEnd true)
 ```
 
-The library defines `edge k src dst` by supplying a Boolean-indexed family of semantic assertions to `atom`. Its theorem recovers equality of both endpoints. `InG.read` ensures that the interpreted operation owns exactly the resource selected for that role. Using two separate selection mechanisms would require a further coherence premise at every assembly.
+The library defines `edge k src dst` by supplying a Boolean-indexed family of semantic assertions to `own`.
+
+```lean
+abbrev edge (k : Name Key) (src dst : iProp s) : iProp s :=
+  own k () (fun b : Bool => if b then dst else src)
+```
+
+Its theorem recovers equality of both endpoints with `own_agree`. `InG.read` ensures that the interpreted operation owns exactly the resource selected for that role. Using two separate selection mechanisms would require a further coherence premise at every assembly.
 
 Most libraries can use `saved` and `savedPred` directly. A [collection](../Examples/Directory/Catalog.lean) can name a family of other receipts.
 
@@ -100,6 +109,8 @@ abbrev collection {s : Signature}
 ```
 
 [The second assembly](../Tests/Modularity/Reorder.lean) moves banks, changes the parenthesization of the product and inserts an independent edge operation. The same `publish` proof works in both layouts. The extended one installs an invariant about an edge with a single receipt at one endpoint and a collection at the other. The proof checks that the *assertions* can be represented. Obtaining a particular inner receipt still requires the publication rule for its payload.
+
+A [counter with an assertion parameter](../Tests/Ownership.lean) checks an update that depends on sharing. Its operation owns the full counter at `i` together with agreement on `P`. The allocation law `own_alloc_with` asks for validity under every choice of payloads. The update law `own_update_with` instantiates both sides with the **same** encoding. Replacing `i` by `j` preserves agreement even under an unknown frame. Quantifying over two independent encodings would lose this fact. The old ownership supplies the representability of `P`, so `advance` needs no storage assumption. First-order `own_alloc` and `own_update` specialize these rules to the empty family.
 
 ### Choosing what to expose
 

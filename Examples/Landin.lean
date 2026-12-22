@@ -108,7 +108,7 @@ theorem run (code : ∀ n, p.code f n = some (rhs next n)) (s n : Nat) :
 
 theorem closed (code : ∀ n, p.code f n = some (rhs next n)) (s n : Nat) :
     (lang p.code).Safe (knot f n) s (fun v => v = 0) :=
-  safe (wordView s) (initWord s) (run code s n)
+  safeWord (run code s n)
 
 end
 

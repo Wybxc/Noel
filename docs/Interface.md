@@ -54,11 +54,21 @@ The comparison uses Rocq Iris for the design of the public operations and [Iris-
 
 For total correctness use `TWP e { v => Q v }` or `TOTAL { P } e { v => Q v }`. The [machine](../Examples/Shared/Machine.lean) proves a single total specification for each read, write and CAS. `wp_apply` accepts each one in either kind of goal. In the [lock proof](../Examples/Shared/SpinLock.lean) a single attempt terminates and a series of attempts may run forever. A safety proof by a productive cycle does not justify termination. A proof of total correctness must account for every spawned thread. [The roadmap](Roadmap.md) states the execution guarantees separately.
 
+## Three checks on one assertion
+
+Fix an assertion type and a language. Write `H ; P ⊢ WP e { v => Q v }` for a proof that may use a family `H` of pending contracts. Quantifying over `H` lets a library use the same callback law in a completed proof and in a recursive body. The program, its input and its postcondition still have their ordinary types. There are three places to check evidence.
+
+1. **When the resource changes**, prove that every compatible frame remains compatible. An assertion argument is another input to the resource operation. A law that keeps that input unchanged can reuse the old ownership.
+2. **When the assertion is published**, justify how another client will recover its meaning. An invariant requires a reusable conversion chosen at installation. Agreement on an assertion requires a fixed representation. Opening or comparing existing handles uses the evidence they already contain.
+3. **When pending contracts escape a proof**, justify each recursive use by a physical transition and close the entire family. A stored hypothesis is still a hypothesis. Opening an invariant or allocating a name never pays for this transition.
+
+Each check happens at a different point in a proof. For example, the job slot owns a linear task, shares its name and permits callback reentry. Copying the name cannot duplicate the task. Successfully exchanging the task cannot validate an unchecked recursive contract. The same assertion language is sufficient for all three checks.
+
 ## Decisions about the level of abstraction
 
 | Candidate overlap | Decision | Reason and a check |
 |---|---|---|
-| Plain ownership and assertion-valued resources | One declaration and one `InG` | An ordinary algebra has no assertion arguments. [Membership commutes with interpretation](../Noel/Ghost/Signature.lean) for every path. |
+| Plain ownership and assertion-valued resources | One declaration, one `InG` and one `own` | An ordinary algebra has no assertion arguments. [Membership commutes with interpretation](../Noel/Ghost/Signature.lean) for every path. |
 | A descriptor syntax compiled to another storage syntax | One positive grammar with extensible atoms | The [table rules](../Noel/Vault/Update.lean) quantify over any interpreted code type. [A new two-argument operation](../Examples/Directory/Transition.lean) needs no compiler pass. |
 | A dedicated saved table and a bank for agreement | One [agreement bank](../Noel/Ghost/Agreement.lean) | Single propositions specialize predicates to a singleton input. [Nested publication](../Tests/Modularity/Reorder.lean) survives a layout change. |
 | Exact representation, allocation-time storage, persistent conversion | One [support-dependent judgment](../Noel/Vault/Representation.lean) | `Storable P H` asks what information `H` suffices to choose a reusable conversion for `P`. The theorem at `emp` recovers exact representation. |
@@ -76,6 +86,18 @@ A program author works with predicates and triples. A library author works with 
 There is one additional binder for libraries that can receive a callback still being proved. The signature of the [map provider](../Examples/Map/Interface.lean) starts with `uniform w =>`. This means that the callback and the result may use the same pending specifications. A caller writes `map_spec Expr.copy id R xs`. [The proof of the recursive caller](../Examples/Map/Client.lean) selects the hypotheses for the entire call. [A closed caller](../Tests/Once.lean) uses the identical calling convention. Replacing a closed *conclusion* by an open one is sound. Replacing a closed *input* by an unchecked local assumption could export that assumption. [The failed negative transport law](../Tests/Modularity/Fiber.lean) makes this distinction precise.
 
 Only a model author describes a new resource algebra or an assertion-valued operation. A language implementer supplies the transition relation and any certified evaluation positions. Those tasks have different proof obligations from using the resulting predicates. Neither adds arguments to `WP` or to `wp_apply`.
+
+### Ordinary and higher-order resources together
+
+[The mixed resource test](../Tests/Ownership.lean) declares a word and a counter. The counter keeps a named assertion `P` while its value changes. This is the actual goal after the two resources enter the proof.
+
+```text
+∗Hword : own γ (Memory.fragment 1)
+∗Hcounter : own k i fun x => P
+⊢ |={⊤}=> own γ (Memory.fragment 1) ∗ own k j fun x => P
+```
+
+The client applies `imod (advance k P i j) $$ Hcounter with Hcounter`, introduces the update and frames both resources. The library proves `advance` once, for any layout containing its role. The [implementation](../Noel/Ghost/Ownership.lean) derives the ordinary word update from the same rule. A [regression check](../Tests/Modularity/Integration.lean) inspects the signatures users see and separately checks that the two proofs actually share this rule.
 
 ### A limit that a user may encounter
 

@@ -33,8 +33,9 @@ def initial : User := RA.op (wordView 0)
 theorem run (f : Expr) (code : p.code tag 0 = some (spin tag))
     (callback : dataWord ⊢ WP f { dataWord }) :
     Vault.userOwn (s := resources) initial ⊢ WP (race tag f) { ⌜True⌝ } := by
-  have split : Vault.userOwn (s := resources) initial ⊢ pt 0 ∗ locked ∗ dataWord :=
-    Complete.trans (splitOwn _ _) (Noel.BI.sep_right (splitOwn _ _))
+  have split : Vault.userOwn (s := resources) initial ⊢ pt 0 ∗ locked ∗ dataWord := by
+    simp only [pt, locked, dataWord, own_plain]
+    exact Complete.trans (splitOwn _ _) (Noel.BI.sep_right (splitOwn _ _))
   have pack : dataWord ⊢ payload dataWord f := by
     iintro Hd
     iunfold payload

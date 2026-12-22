@@ -7,7 +7,7 @@ Noel is a Lean separation logic for verifying higher-order concurrent programs w
 > [!NOTE]
 > This mechanization includes 0 tracked `sorry` terms. The generic WP and TWP unfolding, value, pure-step, sequence, frame, wand and bind rules are checked, as are the concrete physical and lock protocol steps, the recursive closure and soundness theorems, both safety and strong-termination adequacy, and the closed recursive and concurrent examples.
 
-Use the same assertion `P` in a contract, in `inv N P` and in `saved γ P`. [One resource declaration](docs/ModularLibraries.md) supplies the bank and the operations that can be stored. [The directory](Examples/Directory/Link.lean) uses names to dispatch a recursive callback. [The concurrent slot](docs/Once.md) transfers its actual input to one winner. [The interface comparison](docs/Interface.md) explains where the analogy with Iris ends.
+Use one assertion `P` in a contract, in `inv N P` and in `saved γ P`. A single [resource declaration](docs/ModularLibraries.md) and `InG` select the bank behind both `own γ x` and `own γ op Φ`. [The directory](Examples/Directory/Link.lean) uses names to dispatch a recursive callback. [The concurrent slot](docs/Once.md) transfers its input to one winner. [The comparison with Iris](docs/Interface.md) follows the same operations from a client's point of view.
 
 ## A contract you can use twice
 

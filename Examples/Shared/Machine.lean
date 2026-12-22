@@ -197,12 +197,20 @@ theorem safe (u : User) {e : Expr} {s : Nat} {φ : Nat → Prop}
     (lang ρ).Safe e s φ := by
   apply adequacy S (world ρ)
   refine ⟨⟨_,Vault.start_valid ok⟩, ?_⟩
-  exact BI.sep_right (Complete.trans (splitOwn (authority s) u) (BI.sep_right spec))
+  have state : Vault.userOwn (s := resources) (authority s) ⊢ₙ (world ρ).state s :=
+    BI.entails_of_eq (own_plain (s := resources) wordName (Memory.owner s)).symm
+  exact BI.sep_right (Complete.trans (splitOwn (authority s) u) (BI.sep_mono state spec))
     _ (Vault.start_pool (Vault.denote (s := resources)) ok)
 
-theorem initWord (s : Nat) : RA.valid (RA.op (authority s) (wordView s)) := by
-  unfold authority wordView
-  rw [component_op, component_valid]
-  exact Memory.full_valid s
+/-- Link a client that starts from the physical word alone. -/
+theorem safeWord {e : Expr} {s : Nat} {φ : Nat → Prop}
+    (spec : pt s ⊢ₙ wp (world ρ) ⊤ e (fun v => Connectives.pure (φ v))) :
+    (lang ρ).Safe e s φ := by
+  apply safe (wordView s)
+  · unfold authority wordView
+    rw [component_op, component_valid]
+    exact Memory.full_valid s
+  · exact Complete.trans (BI.entails_of_eq
+      (own_plain (s := resources) wordName (Memory.fragment s)).symm) spec
 
 end Noel.Shared

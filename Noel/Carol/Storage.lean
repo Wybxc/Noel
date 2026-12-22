@@ -63,4 +63,31 @@ scoped instance accessInv (N : Namespace) (P : iProp s) (E : CoPset) :
     iexists ()
     iframe
 
+/- Print the arity-zero form only for the empty family inserted by `own`.
+Keep all arguments to operations with assertion positions. -/
+section
+open Lean PrettyPrinter.Delaborator SubExpr Ghost
+
+@[scoped delab app.Noel.Ghost.own]
+meta def printOwn : Delab := do
+  guard !(← getPPOption pp.explicit.get)
+  let e ← getExpr
+  guard (e.getAppNumArgs == 7 && e.appArg!.isAppOf ``Empty.elim)
+  let f ← withNaryFn delabConst
+  let γ ← withNaryArg 4 delab
+  let x ← withNaryArg 5 delab
+  `($f $γ $x)
+
+@[scoped delab app.Noel.Ghost.InG]
+meta def printMembership : Delab := do
+  guard !(← getPPOption pp.explicit.get)
+  let e ← getExpr
+  guard (e.getAppNumArgs == 3 && e.appArg!.isAppOf ``Signature.plain)
+  let f ← withNaryFn delabConst
+  let s ← withNaryArg 0 delab
+  let R ← withNaryArg 1 delab
+  let M ← withAppArg <| withNaryArg 0 delab
+  `($f $s $R $M)
+
+end
 end Noel.Carol

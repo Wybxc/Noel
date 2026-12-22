@@ -7,8 +7,35 @@ import Examples.Map.Client
 import Examples.Once
 import Tests.Modularity.Fiber
 import Tests.Modularity.Reorder
+import Tests.Ownership
 
 /-! Check that linking uses the intended public interfaces in proof bodies. -/
+open Noel.Carol Noel.Carol.Local Lean in
+run_cmd Elab.Command.liftTermElabM do
+  -- Check the visible type. Synthesized BI instances legitimately refer to
+  -- the model, so traversing all implicit arguments would reject every law.
+  let exposed := fun (root : Name) => withOptions (fun o => pp.fullNames.set o true) do
+    let stx ← PrettyPrinter.delab (← getConstInfo root).type
+    return fun (dep : Name) =>
+      (stx.raw.find? fun node => node.isIdent && node.getId == dep).isSome
+  -- Positive control: a representation theorem really does expose codes.
+  unless (← exposed ``Noel.Storable.ofCode) ``Noel.Vault.Formula do
+    throwError "Expected an explicit code parameter in Storable.ofCode"
+  for root in #[
+      ``Noel.Ghost.own, ``Noel.Ghost.own_alloc, ``Noel.Ghost.own_op, ``Noel.Ghost.own_update,
+      ``Noel.Ghost.own_alloc_with, ``Noel.Ghost.own_update_with, ``Noel.Ghost.own_agree,
+      ``Noel.Ghost.saved, ``Noel.Ghost.savedPred_alloc, ``Noel.Ghost.saved_agree,
+      ``Noel.inv, ``Noel.inv_alloc, ``Noel.inv_alloc_from, ``Noel.inv_open,
+      ``Noel.Shared.SpinLock.isLock, ``Noel.Shared.SpinLock.acquire, ``Noel.Shared.SpinLock.release,
+      ``Noel.Shared.LockClient.invoke, ``Noel.Once.offer, ``Noel.Once.tryRun_spec,
+      ``Noel.Traversal.MapSpec, ``Noel.Registry.dispatch, ``Noel.Registry.Transition.edge,
+      ``Noel.Tests.Ownership.publish, ``Noel.Tests.Ownership.advance] do
+    let uses ← exposed root
+    for dep in #[``Noel.Vault.Formula, ``Noel.Vault.Res, ``Noel.Vault.denote, ``Noel.Vault.codeOf,
+        ``Noel.Vault.codec, ``Noel.Vault.Store, ``Noel.Ghost.SubG, ``Noel.Ghost.component,
+        ``Noel.Canon.sat, ``Noel.Canon.seed, ``Noel.FP.greatest, ``Noel.FP.least] do
+      if uses dep then throwError "The type of {root} exposes {dep}"
+
 open Lean in
 run_cmd do
   let env ← getEnv
@@ -17,7 +44,7 @@ run_cmd do
       (``Noel.Cell.nonTail, #[``Noel.Carol.recursive_spec, ``Noel.Cell.nonTailBody]),
       (``Noel.Once.linked, #[
         ``Noel.adequacy, ``Noel.Shared.spawn, ``Noel.Shared.cas, ``Noel.atomic_access, ``Noel.Carol.accessWP,
-        ``Noel.Ghost.own_alloc, ``Noel.Ghost.saved_alloc, ``Noel.Ghost.atom_agree,
+        ``Noel.Ghost.own_alloc, ``Noel.Ghost.saved_alloc, ``Noel.Ghost.own_agree,
         ``Noel.Ghost.saved_agree, ``Noel.Ghost.denote_atom, ``Noel.Vault.Store.install,
         ``Noel.Once.Store.take, ``Noel.Once.dispatch, ``Noel.Once.tryRun_spec,
         ``Noel.Once.checkBody, ``Noel.Once.child, ``Noel.Once.parallel,
@@ -25,14 +52,19 @@ run_cmd do
       (``Noel.Once.atMostOne, #[``Noel.Once.winner, ``Noel.Cell.Memory.exclusive]),
       (``Noel.Registry.Catalog.closed, #[
         ``Noel.adequacy, ``Noel.Canon.sound, ``Noel.Ghost.own_alloc,
-        ``Noel.Ghost.saved_alloc, ``Noel.Registry.Catalog.allocate, ``Noel.Ghost.atom_agree,
+        ``Noel.Ghost.saved_alloc, ``Noel.Registry.Catalog.allocate, ``Noel.Ghost.own_agree,
         ``Noel.Ghost.saved_agree, ``Noel.Registry.Catalog.save, ``Noel.Registry.Catalog.read,
         ``Noel.Vault.fromBox, ``Noel.Vault.Store.install, ``Noel.Vault.Store.access,
         ``Noel.Registry.serviceBody, ``Noel.Registry.dispatch, ``Noel.Traversal.traverse_spec,
         ``Noel.Canon.Hypotheses.absorb]),
       (``Noel.Registry.Reorder.install, #[``Noel.Vault.Store.install]),
       (``Noel.Registry.Reorder.publish, #[``Noel.Ghost.savedPred_alloc, ``Noel.Ghost.denote_atom]),
-      (``Noel.Ghost.own_update, #[``Noel.Ghost.SubG.push_update, ``Noel.Ghost.SubG.push_own]),
+      (``Noel.Ghost.own_alloc, #[``Noel.Ghost.own_alloc_with_from]),
+      (``Noel.Ghost.saved_alloc, #[``Noel.Ghost.own_alloc_with_from]),
+      (``Noel.Ghost.saved_agree, #[``Noel.Ghost.own_agree]),
+      (``Noel.Ghost.own_update, #[``Noel.Ghost.own_update_with,
+        ``Noel.Ghost.SubG.push_update, ``Noel.Ghost.SubG.push_own]),
+      (``Noel.Tests.Ownership.framed, #[``Noel.Ghost.own_update_with, ``Noel.Ghost.own_storable]),
       (``Noel.Canon.Hypotheses.frame, #[``Noel.Canon.Hypotheses.transport, ``Noel.Canon.Hypotheses.wand]),
       (``Noel.Tests.LibraryFiber.noNegative, #[``Noel.Tests.Uniformity.noExport]),
       (``Noel.Canon.sound, #[``Noel.Canon.Compatible.sound,

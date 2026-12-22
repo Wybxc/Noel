@@ -69,6 +69,7 @@ def lean_audit():
                 "Noel.adequacy", "Noel.Tests.BI.noLoeb", "Noel.Language.EvalFrame.descend",
                 "Noel.Frame.universal", "Noel.Tests.wipe_strict", "Noel.lift_frame",
                 "Noel.lift_bind", "Noel.Canon.conservative", "Noel.Canon.emptyClosure",
+                "Noel.Tests.Ownership.framed", "Noel.Ghost.own_update_with",
                 "Noel.Tests.Atomic.totalRead", "Noel.Tests.Atomic.readWithin", "Noel.twp_atomic",
                 "Noel.total_adequacy", "Noel.Language.Run.response"}
     require(required <= names, f"Missing checkpoints {required - names}")

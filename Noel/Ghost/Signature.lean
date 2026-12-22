@@ -50,7 +50,6 @@ scoped infixr:35 " ⊕ᵍ " => Signature.sum
 
 /-- A single occurrence of `bank R g`. The same path selects both the
 physical resource and the corresponding atom in the storage grammar. -/
-
 class inductive InG : Signature → Type → outParam Signature → Type 1 where
   | here {g : Signature} {R : Type} : InG (bank R g) R g
   | left {l r g : Signature} {R : Type} (p : InG l R g) : InG (sum l r) R g
@@ -86,6 +85,8 @@ theorem InG.read {D A B : Type} (p : InG s R g) (k : El s D A) (read : A → B)
 
 instance {g : Signature} {R : Type} : InG (bank R g) R g := .here
 instance {l r g : Signature} {R : Type} [h : InG l R g] : InG (sum l r) R g := .left h
-instance {l r g : Signature} {R : Type} [h : InG r R g] : InG (sum l r) R g := .right h
+/-- One role selects one bank. An extension on the left preserves all
+existing selections on the right. Give independent banks distinct roles. -/
+instance (priority := default + 1) {l r g : Signature} {R : Type} [h : InG r R g] : InG (sum l r) R g := .right h
 
 end Noel.Ghost

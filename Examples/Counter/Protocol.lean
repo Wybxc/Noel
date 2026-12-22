@@ -5,7 +5,7 @@ import Examples.Shared.Machine
 their authoritative contributions to the physical word. -/
 namespace Noel.Shared.Counter
 open Cell Iris.Std Iris.BI Noel.Carol
-open scoped Noel.Carol.Local
+open scoped Noel.Logic Noel.Carol.Local
 
 def ns : Namespace := nroot.@(30 : Nat)
 
@@ -36,7 +36,217 @@ theorem mark (i : Bool) (a b : Nat) (h : a ≤ 1 ∧ b ≤ 1) (E : CoPset) :
     bits a b ∗ ticket i ⊢ |={E}=> ∃ x y : Nat,
       ⌜x ≤ 1 ∧ y ≤ 1 ∧ x+y = a+b+1 ∧ a+b+1 ≤ 2 ∧
         (if i then x = a ∧ y = 1 else x = 1 ∧ y = b)⌝ ∗ bits x y ∗ receipt i := by
-  sorry -- GAP K1
+  let cur : Nat := if i then b else a
+  have hZero : bits a b ∗ₙ ticket i ⊢ₙ Connectives.pure (cur = 0) := by
+    dsimp [cur]
+    cases i
+    · have h1 := own_auth_frag_eq_at (.worker false) a 0
+      have hEq : (bits a b ∗ₙ ticket false) =
+          ((V.own (auth (.worker false) a) ∗ₙ V.own (frag (.worker false) 0)) ∗ₙ
+            V.own (auth (.worker true) b)) := by
+        unfold bits ticket
+        change ((V.own (auth (.worker false) a) ∗ₙ V.own (auth (.worker true) b)) ∗ₙ
+            V.own (frag (.worker false) 0)) =
+          ((V.own (auth (.worker false) a) ∗ₙ V.own (frag (.worker false) 0)) ∗ₙ
+            V.own (auth (.worker true) b))
+        ac_rfl
+      refine Complete.trans (BI.entails_of_eq hEq) ?_
+      refine Complete.trans (BI.sep_left h1) ?_
+      exact BI.sep_left_affine _ _
+    · have h1 := own_auth_frag_eq_at (.worker true) b 0
+      have hEq : (bits a b ∗ₙ ticket true) =
+          ((V.own (auth (.worker true) b) ∗ₙ V.own (frag (.worker true) 0)) ∗ₙ
+            V.own (auth (.worker false) a)) := by
+        unfold bits ticket
+        change ((V.own (auth (.worker false) a) ∗ₙ V.own (auth (.worker true) b)) ∗ₙ
+            V.own (frag (.worker true) 0)) =
+          ((V.own (auth (.worker true) b) ∗ₙ V.own (frag (.worker true) 0)) ∗ₙ
+            V.own (auth (.worker false) a))
+        ac_rfl
+      refine Complete.trans (BI.entails_of_eq hEq) ?_
+      refine Complete.trans (BI.sep_left h1) ?_
+      exact BI.sep_left_affine _ _
+  refine pure_uses hZero ?_
+  intro hcur
+  cases i
+  · have ha0 : a = 0 := by simpa [cur] using hcur
+    let u : User := RA.op (RA.op (auth (.worker false) a) (auth (.worker true) b))
+      (frag (.worker false) 0)
+    let v : User := RA.op (RA.op (auth (.worker false) 1) (auth (.worker true) b))
+      (frag (.worker false) 1)
+    have hAuthValid : RA.valid (RA.op (auth (.worker false) a) (auth (.worker true) b)) :=
+      valid_op_disjoint (by decide) a b
+    have hAuthValid' : RA.valid (RA.op (auth (.worker false) 1) (auth (.worker true) b)) :=
+      valid_op_disjoint (by decide) 1 b
+    have hSrc : (bits a b ∗ₙ ticket false) = V.own u := by
+      unfold bits ticket u
+      change ((V.own (auth (.worker false) a) ∗ₙ V.own (auth (.worker true) b)) ∗ₙ
+          V.own (frag (.worker false) 0)) =
+        V.own (RA.op (RA.op (auth (.worker false) a) (auth (.worker true) b))
+          (frag (.worker false) 0))
+      rw [own_user_sep (valid_auth _ _) (valid_auth _ _),
+        own_user_sep hAuthValid (valid_frag _ _)]
+    have hDstSplit : V.own v = (bits 1 b ∗ₙ receipt false) := by
+      unfold bits receipt v
+      change V.own (RA.op (RA.op (auth (.worker false) 1) (auth (.worker true) b))
+          (frag (.worker false) 1)) =
+        ((V.own (auth (.worker false) 1) ∗ₙ V.own (auth (.worker true) b)) ∗ₙ
+          V.own (frag (.worker false) 1))
+      rw [own_user_sep (valid_auth _ _) (valid_auth _ _),
+        own_user_sep hAuthValid' (valid_frag _ _)]
+    have hOwnUpd : Assertion.own (userRes u) ⊢ₙ
+        BasicUpdate.upd (Assertion.own (userRes v)) := by
+      refine own_slot_update (u := u) (v := v) (sl := .worker false)
+        (a := a) (b := 0) (m' := ⟨.one 1, .one 1⟩) ?_ ?_ ?_ (valid_full_slot 1)
+      · dsimp only [u]
+        rw [user_op_at, user_op_at]
+        rw [show (auth (.worker false) a) (.worker false) = ⟨.one a, .unit⟩ by
+              simp [auth, single],
+            show (auth (.worker true) b) (.worker false) = RA.unit by
+              simp [auth, single],
+            show (frag (.worker false) 0) (.worker false) = ⟨.unit, .one 0⟩ by
+              simp [frag, single]]
+        rfl
+      · intro j hj
+        change (RA.op (RA.op (auth (.worker false) 1) (auth (.worker true) b))
+            (frag (.worker false) 1) j) =
+          (RA.op (RA.op (auth (.worker false) a) (auth (.worker true) b))
+            (frag (.worker false) 0) j)
+        simp only [user_op_at]
+        have hA1 : (auth (.worker false) 1) j = RA.unit := by
+          simp [auth, single, hj]
+        have hA0 : (auth (.worker false) a) j = RA.unit := by
+          simp [auth, single, hj]
+        have hF1 : (frag (.worker false) 1) j = RA.unit := by
+          simp [frag, single, hj]
+        have hF0 : (frag (.worker false) 0) j = RA.unit := by
+          simp [frag, single, hj]
+        rw [hA1, hA0, hF1, hF0]
+      · dsimp only [v]
+        rw [user_op_at, user_op_at]
+        rw [show (auth (.worker false) 1) (.worker false) = ⟨.one 1, .unit⟩ by
+              simp [auth, single],
+            show (auth (.worker true) b) (.worker false) = RA.unit by
+              simp [auth, single],
+            show (frag (.worker false) 1) (.worker false) = ⟨.unit, .one 1⟩ by
+              simp [frag, single]]
+        rfl
+    let facts : Prop :=
+      1 ≤ 1 ∧ b ≤ 1 ∧ 1 + b = a + b + 1 ∧ a + b + 1 ≤ 2 ∧
+        (if false then (1 = a ∧ b = 1) else (1 = 1 ∧ b = b))
+    have hfacts : facts := by
+      refine ⟨Nat.le_refl 1, h.2, ?_, ?_, ?_⟩
+      · omega
+      · omega
+      · simp
+    have hDst : Assertion.own (userRes v) ⊢ₙ
+        someOf fun x : Nat => someOf fun y : Nat =>
+          Connectives.pure
+            (x ≤ 1 ∧ y ≤ 1 ∧ x+y = a+b+1 ∧ a+b+1 ≤ 2 ∧
+              (if false then x = a ∧ y = 1 else x = 1 ∧ y = b)) ∗ₙ
+            bits x y ∗ₙ receipt false := by
+      refine BI.witness 1 ?_
+      refine BI.witness b ?_
+      refine Complete.trans ?_ (insert_pure hfacts _)
+      exact BI.entails_of_eq hDstSplit
+    have hUpd : bits a b ∗ₙ ticket false ⊢ₙ
+        BasicUpdate.upd (someOf fun x : Nat => someOf fun y : Nat =>
+          Connectives.pure
+            (x ≤ 1 ∧ y ≤ 1 ∧ x+y = a+b+1 ∧ a+b+1 ≤ 2 ∧
+              (if false then x = a ∧ y = 1 else x = 1 ∧ y = b)) ∗ₙ
+            bits x y ∗ₙ receipt false) := by
+      refine Complete.trans (BI.entails_of_eq hSrc) ?_
+      exact Complete.trans hOwnUpd (BasicUpdate.mono hDst)
+    exact Complete.trans hUpd basic_to_shift
+  · have hb0 : b = 0 := by simpa [cur] using hcur
+    let u : User := RA.op (RA.op (auth (.worker false) a) (auth (.worker true) b))
+      (frag (.worker true) 0)
+    let v : User := RA.op (RA.op (auth (.worker false) a) (auth (.worker true) 1))
+      (frag (.worker true) 1)
+    have hAuthValid : RA.valid (RA.op (auth (.worker false) a) (auth (.worker true) b)) :=
+      valid_op_disjoint (by decide) a b
+    have hAuthValid' : RA.valid (RA.op (auth (.worker false) a) (auth (.worker true) 1)) :=
+      valid_op_disjoint (by decide) a 1
+    have hSrc : (bits a b ∗ₙ ticket true) = V.own u := by
+      unfold bits ticket u
+      change ((V.own (auth (.worker false) a) ∗ₙ V.own (auth (.worker true) b)) ∗ₙ
+          V.own (frag (.worker true) 0)) =
+        V.own (RA.op (RA.op (auth (.worker false) a) (auth (.worker true) b))
+          (frag (.worker true) 0))
+      rw [own_user_sep (valid_auth _ _) (valid_auth _ _),
+        own_user_sep hAuthValid (valid_frag _ _)]
+    have hDstSplit : V.own v = (bits a 1 ∗ₙ receipt true) := by
+      unfold bits receipt v
+      change V.own (RA.op (RA.op (auth (.worker false) a) (auth (.worker true) 1))
+          (frag (.worker true) 1)) =
+        ((V.own (auth (.worker false) a) ∗ₙ V.own (auth (.worker true) 1)) ∗ₙ
+          V.own (frag (.worker true) 1))
+      rw [own_user_sep (valid_auth _ _) (valid_auth _ _),
+        own_user_sep hAuthValid' (valid_frag _ _)]
+    have hOwnUpd : Assertion.own (userRes u) ⊢ₙ
+        BasicUpdate.upd (Assertion.own (userRes v)) := by
+      refine own_slot_update (u := u) (v := v) (sl := .worker true)
+        (a := b) (b := 0) (m' := ⟨.one 1, .one 1⟩) ?_ ?_ ?_ (valid_full_slot 1)
+      · dsimp only [u]
+        rw [user_op_at, user_op_at]
+        rw [show (auth (.worker false) a) (.worker true) = RA.unit by
+              simp [auth, single],
+            show (auth (.worker true) b) (.worker true) = ⟨.one b, .unit⟩ by
+              simp [auth, single],
+            show (frag (.worker true) 0) (.worker true) = ⟨.unit, .one 0⟩ by
+              simp [frag, single]]
+        rfl
+      · intro j hj
+        change (RA.op (RA.op (auth (.worker false) a) (auth (.worker true) 1))
+            (frag (.worker true) 1) j) =
+          (RA.op (RA.op (auth (.worker false) a) (auth (.worker true) b))
+            (frag (.worker true) 0) j)
+        simp only [user_op_at]
+        have hA1 : (auth (.worker true) 1) j = RA.unit := by
+          simp [auth, single, hj]
+        have hA0 : (auth (.worker true) b) j = RA.unit := by
+          simp [auth, single, hj]
+        have hF1 : (frag (.worker true) 1) j = RA.unit := by
+          simp [frag, single, hj]
+        have hF0 : (frag (.worker true) 0) j = RA.unit := by
+          simp [frag, single, hj]
+        rw [hA1, hA0, hF1, hF0]
+      · dsimp only [v]
+        rw [user_op_at, user_op_at]
+        rw [show (auth (.worker false) a) (.worker true) = RA.unit by
+              simp [auth, single],
+            show (auth (.worker true) 1) (.worker true) = ⟨.one 1, .unit⟩ by
+              simp [auth, single],
+            show (frag (.worker true) 1) (.worker true) = ⟨.unit, .one 1⟩ by
+              simp [frag, single]]
+        rfl
+    let facts : Prop :=
+      a ≤ 1 ∧ 1 ≤ 1 ∧ a + 1 = a + b + 1 ∧ a + b + 1 ≤ 2 ∧
+        (if true then (a = a ∧ 1 = 1) else (a = 1 ∧ 1 = b))
+    have hfacts : facts := by
+      refine ⟨h.1, Nat.le_refl 1, ?_, ?_, ?_⟩
+      · omega
+      · omega
+      · simp
+    have hDst : Assertion.own (userRes v) ⊢ₙ
+        someOf fun x : Nat => someOf fun y : Nat =>
+          Connectives.pure
+            (x ≤ 1 ∧ y ≤ 1 ∧ x+y = a+b+1 ∧ a+b+1 ≤ 2 ∧
+              (if true then x = a ∧ y = 1 else x = 1 ∧ y = b)) ∗ₙ
+            bits x y ∗ₙ receipt true := by
+      refine BI.witness a ?_
+      refine BI.witness 1 ?_
+      refine Complete.trans ?_ (insert_pure hfacts _)
+      exact BI.entails_of_eq hDstSplit
+    have hUpd : bits a b ∗ₙ ticket true ⊢ₙ
+        BasicUpdate.upd (someOf fun x : Nat => someOf fun y : Nat =>
+          Connectives.pure
+            (x ≤ 1 ∧ y ≤ 1 ∧ x+y = a+b+1 ∧ a+b+1 ≤ 2 ∧
+              (if true then x = a ∧ y = 1 else x = 1 ∧ y = b)) ∗ₙ
+            bits x y ∗ₙ receipt true) := by
+      refine Complete.trans (BI.entails_of_eq hSrc) ?_
+      exact Complete.trans hOwnUpd (BasicUpdate.mono hDst)
+    exact Complete.trans hUpd basic_to_shift
 
 variable [p : Program] {tag : Nat}
 

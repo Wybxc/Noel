@@ -257,23 +257,32 @@ theorem valid_frag (sl : Slot) (n : Nat) : RA.valid (frag sl n) := by
   · simp [frag, single, hj]
     exact RA.unit_ok
 
-theorem auth_frag_op_word (a b : Nat) :
-    RA.op (auth .word a) (frag .word b) = single .word ⟨.one a, .one b⟩ := by
+theorem auth_frag_op_at (sl : Slot) (a b : Nat) :
+    RA.op (auth sl a) (frag sl b) = single sl ⟨.one a, .one b⟩ := by
   funext j
-  by_cases hj : j = .word
+  by_cases hj : j = sl
   · subst j
-    change RA.op (⟨.one a, .unit⟩ : Memory) ⟨.unit, .one b⟩ =
-      (⟨.one a, .one b⟩ : Memory)
+    have h1 : (auth sl a) sl = ⟨.one a, .unit⟩ := by simp [auth, single]
+    have h2 : (frag sl b) sl = ⟨.unit, .one b⟩ := by simp [frag, single]
+    have h3 : (single sl (⟨.one a, .one b⟩ : Memory)) sl = ⟨.one a, .one b⟩ := by
+      simp [single]
+    change RA.op ((auth sl a) sl) ((frag sl b) sl) =
+      (single sl (⟨.one a, .one b⟩ : Memory)) sl
+    rw [h1, h2, h3]
     rfl
-  · have h1 : (auth .word a) j = RA.unit := by simp [auth, single, hj]
-    have h2 : (frag .word b) j = RA.unit := by simp [frag, single, hj]
-    have h3 : (single .word (⟨.one a, .one b⟩ : Memory)) j = RA.unit := by
+  · have h1 : (auth sl a) j = RA.unit := by simp [auth, single, hj]
+    have h2 : (frag sl b) j = RA.unit := by simp [frag, single, hj]
+    have h3 : (single sl (⟨.one a, .one b⟩ : Memory)) j = RA.unit := by
       simp [single, hj]
-    change RA.op ((auth .word a) j) ((frag .word b) j) =
-      (single .word (⟨.one a, .one b⟩ : Memory)) j
+    change RA.op ((auth sl a) j) ((frag sl b) j) =
+      (single sl (⟨.one a, .one b⟩ : Memory)) j
     rw [h1, h2, h3]
     change RA.op (RA.unit : Memory) RA.unit = RA.unit
     exact RA.unit_r _
+
+theorem auth_frag_op_word (a b : Nat) :
+    RA.op (auth .word a) (frag .word b) = single .word ⟨.one a, .one b⟩ :=
+  auth_frag_op_at .word a b
 
 theorem mem_valid_eq {a b : Nat}
     (h : RA.valid (⟨.one a, .one b⟩ : Memory)) : a = b := by
@@ -291,28 +300,32 @@ theorem mem_valid_eq {a b : Nat}
     · cases h; rfl
   exact ha.trans hb.symm
 
-theorem own_auth_frag_eq {a b : Nat} :
-    V.own (auth .word a) ∗ₙ pt b ⊢ₙ Connectives.pure (a = b) := by
+theorem own_auth_frag_eq_at (sl : Slot) (a b : Nat) :
+    V.own (auth sl a) ∗ₙ V.own (frag sl b) ⊢ₙ Connectives.pure (a = b) := by
   intro r hr
-  let u : User := single .word ⟨.one a, .one b⟩
-  have hvalid1 : Vault.Valid (userRes (auth .word a)) := valid_userRes (valid_auth .word a)
-  have hvalid2 : Vault.Valid (userRes (frag .word b)) := valid_userRes (valid_frag .word b)
-  have hEq : RA.op (userRes (auth .word a)) (userRes (frag .word b)) = userRes u := by
+  let u : User := single sl ⟨.one a, .one b⟩
+  have hvalid1 : Vault.Valid (userRes (auth sl a)) := valid_userRes (valid_auth sl a)
+  have hvalid2 : Vault.Valid (userRes (frag sl b)) := valid_userRes (valid_frag sl b)
+  have hEq : RA.op (userRes (auth sl a)) (userRes (frag sl b)) = userRes u := by
     rw [userRes_op]
     congr 1
-    exact auth_frag_op_word a b
+    exact auth_frag_op_at sl a b
   have hSep := Vault.own_sep (U := User) hvalid1 hvalid2
-  have h' : (Assertion.own (RA.op (userRes (auth .word a))
-        (userRes (frag .word b)))).holds r := by
+  have h' : (Assertion.own (RA.op (userRes (auth sl a))
+        (userRes (frag sl b)))).holds r := by
     rw [← hSep]
     exact hr
   rw [hEq] at h'
-  have hslot : r.val.user .word = ⟨.one a, .one b⟩ :=
-    own_userRes_user_slot (u := u) h' (sl := .word) (a := a) (b := b) rfl
-  have hv := r.property.1 .word
-  change RA.valid (r.val.user .word) at hv
+  have hslot : r.val.user sl = ⟨.one a, .one b⟩ :=
+    own_userRes_user_slot (u := u) h' (sl := sl) (a := a) (b := b) (by simp [u, single])
+  have hv := r.property.1 sl
+  change RA.valid (r.val.user sl) at hv
   rw [hslot] at hv
   exact mem_valid_eq hv
+
+theorem own_auth_frag_eq {a b : Nat} :
+    V.own (auth .word a) ∗ₙ pt b ⊢ₙ Connectives.pure (a = b) :=
+  own_auth_frag_eq_at .word a b
 
 theorem own_auth_frag_op (a b : Nat) :
     (V.own (auth .word a) ∗ₙ pt b) =
@@ -325,6 +338,56 @@ theorem own_auth_frag_op (a b : Nat) :
   have h1 : V.own (auth .word a) = Assertion.own (userRes (auth .word a)) := rfl
   have h2 : pt b = Assertion.own (userRes (frag .word b)) := rfl
   rw [h1, h2, hSep, userRes_op, auth_frag_op_word]
+
+theorem valid_op_disjoint {x y : Slot} (hxy : x ≠ y) (a b : Nat) :
+    RA.valid (RA.op (auth x a) (auth y b)) := by
+  intro j
+  change RA.valid (RA.op ((auth x a) j) ((auth y b) j))
+  by_cases hjx : j = x
+  · subst j
+    have hy : (auth y b) x = RA.unit := by simp [auth, single, hxy]
+    have hx : (auth x a) x = ⟨.one a, .unit⟩ := by simp [auth, single]
+    change RA.valid (RA.op ((auth x a) x) ((auth y b) x))
+    rw [hx, hy]
+    change RA.valid (RA.op (⟨.one a, .unit⟩ : Memory) (RA.unit : Memory))
+    rw [RA.unit_r]
+    exact ⟨a, Or.inr rfl, Or.inl rfl⟩
+  · by_cases hjy : j = y
+    · subst j
+      have hx : (auth x a) y = RA.unit := by simp [auth, single, Ne.symm hxy]
+      have hy : (auth y b) y = ⟨.one b, .unit⟩ := by simp [auth, single]
+      change RA.valid (RA.op ((auth x a) y) ((auth y b) y))
+      rw [hx, hy]
+      change RA.valid (RA.op (RA.unit : Memory) ⟨.one b, .unit⟩)
+      rw [RA.comm, RA.unit_r]
+      exact ⟨b, Or.inr rfl, Or.inl rfl⟩
+    · have hx : (auth x a) j = RA.unit := by simp [auth, single, hjx]
+      have hy : (auth y b) j = RA.unit := by simp [auth, single, hjy]
+      change RA.valid (RA.op ((auth x a) j) ((auth y b) j))
+      rw [hx, hy]
+      change RA.valid (RA.op (RA.unit : Memory) RA.unit)
+      rw [RA.unit_r]
+      exact RA.unit_ok
+
+theorem own_user_sep {u v : User} (hu : RA.valid u) (hv : RA.valid v) :
+    (V.own u ∗ₙ V.own v) = V.own (RA.op u v) := by
+  have h1 : Vault.Valid (userRes u) := valid_userRes hu
+  have h2 : Vault.Valid (userRes v) := valid_userRes hv
+  have hSep := Vault.own_sep (U := User) h1 h2
+  rw [userRes_op] at hSep
+  exact hSep
+
+theorem basic_to_shift {E : CoPset} {P : PropS} :
+    BasicUpdate.upd P ⊢ₙ S.shift E E P :=
+  Fiber.Update.basic_world S.pool (fun _ : Unit => E) (fun _ => P) ()
+
+theorem insert_pure {p : Prop} (hp : p) (P : PropS) :
+    P ⊢ₙ Connectives.pure p ∗ₙ P := by
+  rw [BI.pure_eq_emp hp, BI.unit]
+  exact Complete.refl
+
+theorem user_op_at (f g : User) (j : Slot) :
+    (RA.op f g) j = RA.op (f j) (g j) := rfl
 
 theorem valid_full_slot (t : Nat) : RA.valid (⟨.one t, .one t⟩ : Memory) := by
   change ∃ n, permits (Vault.Exclusive.merge (.one t) .unit) n ∧

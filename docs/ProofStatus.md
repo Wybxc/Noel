@@ -12,7 +12,7 @@ This repository contains a buildable research skeleton. A successful build check
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | `twice`, `wp_group` |
 | Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General heap rules, logical atomicity and richer tactics |
 
-There are 7 proof holes in 7 declarations. The 272 named audit checkpoints comprise 209 clean declarations and 63 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 6 proof holes in 6 declarations. The 272 named audit checkpoints comprise 212 clean declarations and 60 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -42,7 +42,6 @@ IDs appear beside their proof terms. Names below omit the `Noel.` prefix. Replac
 |---|---|---|
 | L1 | `Shared.SpinLock.takeStep` | Perform CAS and decode the payload on success. Restore the occupied branch on failure. |
 | L2 | `Shared.SpinLock.putStep` | Exclude a second ticket and re-encode the payload on release. |
-| K1 | `Shared.Counter.mark` | Use worker agreement to update the zero bit and its fragment to one. Preserve the other worker and prove the sum bound. |
 | R2 | `lift_bind` | Prove operational sequencing for both extrema at varying parameters. Lift and reflect every active-context step, preserving all children. |
 | G1 | `Canon.sound` | Prove the least closure productive, then use external coinduction. |
 | A1 | `adequacy` | Maintain thread and state resources along arbitrary finite executions. |
@@ -77,8 +76,6 @@ The [update interface](../Noel/Vault/Update.lean) records the required provider 
 | via | `Shared.Landin.linked` | Supply the concrete code table. |
 | via | `Shared.Counter.checkBody` | Use staged sequencing with the two protocol operations. |
 | via | `Shared.Counter.increment` | Check the loop entry and export its recursive specification. |
-| via | `Shared.Counter.casRow` | M1 and K1, update absorption and the two CAS outcomes. |
-| via | `Shared.Counter.attempt` | Atomic access and the success and retry postconditions. |
 | via | `Shared.Counter.worker` | Instantiate the protocol at each worker. |
 | via | `Shared.Counter.child` | Discharge the child WP with its own ticket. |
 | via | `Shared.Counter.parallel` | Transfer the child ticket and run the main worker. |

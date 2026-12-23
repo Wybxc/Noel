@@ -8,9 +8,33 @@
 #let termpool = $cal(T)$
 #let forkpost = $Phi_"f"$
 
+== An invariant with no exact formula <separation>
+
+The lock example in @storage shows how to install an invariant without knowing whether its body has an exact formula. For all we have seen so far, a sufficiently ingenious choice of formula might always suffice. We now use the invariant registry itself to construct an assertion for which no such choice is possible.
+
+#prop[A strict separation][
+  In the model of @base there is a persistent assertion $P$ such that no formula denotes $P$ exactly, yet for every $msk$ and $ns$,
+  $ emp tack.r fupd(msk) inv(P,ns). $
+]
+#proof
+We use the fact that a registry records the syntax of its rows. For each formula $c$ form the tree $m(c) = pure(tru) or c$. All these trees denote truth, so any one of them can be installed at no cost. The tree still contains $c$, and two such trees are equal only if their right subtrees are equal.
+
+Fix one name $iota_0$ and let $r_c$ consist of just the handle for the row $(iota_0,m(c))$. Each $r_c$ is valid and is its own core. We use these resources to test the proposed formulas one at a time. Define $P$ to assert that the caller has a handle for some $m(c)$, at any name, for which the test of $c$ fails.
+$ r ⊨ P quad "iff" quad exists c,iota. med r ⊨ handle(iota,m(c)) and r_c ⊭ den(c). $
+This is an upward-closed predicate. The test on $r_c$ is independent of $r$, and all the evidence needed from $r$ survives in its core. Thus $P$ is persistent.
+
+The only handle in $r_d$ bears the formula $m(d)$, so testing $P$ at this resource forces the witness $c$ to be $d$. Conversely, if $d$ fails its test we may use that very handle. Consequently
+$ r_d ⊨ P quad "iff" quad r_d ⊭ den(d). $
+No $d$ can denote $P$.
+
+Finally, take $c$ to be the formula for false. Its test certainly fails. Install the trivially true $m(c)$ at a fresh name by @access. The resulting handle establishes $P$, independently of which fresh name we obtained. Since $P$ is persistent, this gives us the support to represent $P$ by the formula for truth and the initial assertion to install it as an invariant. Composing the two updates proves the claim.
+#qed
+
+The label $m(c)$ makes the test for each formula observable on a valid resource. The argument leaves open which particular procedure contracts have exact formulas. The lock proof in @storage works independently of the answer.
+
 == Transport along a resource embedding <transport>
 
-A library proves an update in a resource algebra $X$ by considering every frame in $X$. Once @embeddings places $X$ in a larger algebra $Y$, that proof must also work for frames in $Y$. Projecting a global frame back into $X$ lets us reuse the local argument.
+The embeddings of @embeddings let a library prove its resource laws before it knows which other libraries will share the model. A local update in $X$ accounts for every compatible frame in $X$. After embedding $X$ into $Y$ we have to account for arbitrary global frames. Projecting such a frame back into $X$ recovers the part to which the library's proof applies. We show how to carry out the update while preserving the entire frame.
 
 Let $j : X -> Y$ preserve the unit, composition, and the algebraic core. Let $p : Y -> X$ preserve validity and satisfy $p(j(a))=a$ for all $a$. We require that every $a$ in $X$ and every $f$ in $Y$ satisfy the frame condition
 $ Valid_Y (j(a) dot f) <==> Valid_Y (f) and Valid_X (a dot p(f)). $
@@ -41,17 +65,17 @@ Finally, let $a$ witness $j_!(upd P)$ at $r$, and let $f$ be any frame compatibl
 
 == Pushing substitution through fixed points <indexed>
 
-Program proofs are usually parameterized by inputs, and instantiating an input amounts to substituting into a family of assertions. A postcondition in context $Gamma$, for instance, is an element of $A^(Gamma times Val)$, and specializing it at $g$ precomposes with $v mapsto (g,v)$. When a specification is defined recursively as a fixed point, we want specializing the solution to produce the same assertion as solving the specialized equation.
+Many program specifications are families of assertions indexed by inputs and logical parameters. For example, a postcondition in context $Gamma$ belongs to $A^(Gamma times Val)$. Specializing it at $g$ amounts to precomposition with $v mapsto (g,v)$. When a family is defined by a fixed point, we would like to obtain the same result whether we specialize the equation before solving it or substitute into the solution afterwards.
 
-A commuting equation $f^* F(X)=G(f^* X)$ carries fixed points of $F$ to fixed points of $G$. The images of the two extremal solutions need not be extremal for that reason alone. To prove the missing inequalities we have to move bounds from $A^Delta$ back to $A^Gamma$. The direction of the bound determines which adjoint to use.
+For a substitution along $f : Delta -> Gamma$, the equation $f^* F(X)=G(f^* X)$ ensures that substituting into any fixed point of $F$ yields a fixed point of $G$. We still have to show that the image of a least or greatest fixed point is itself extremal. For this we need to transfer bounds from $A^Delta$ back to $A^Gamma$. The two adjoints of substitution let us transfer bounds in the directions needed for coinduction and induction.
 
-We work in the function-space model of _Fibered Separation Logic_ @fsl[§§3–4]. For any function $f : Delta -> Gamma$, substitution $f^* P=P ∘ f$ admits both adjoints, matching the standard interpretation of quantification @fo. They take a join and a meet over each inverse image of $f$.
+We work in the function-space model of _Fibered Separation Logic_ @fsl[§§3–4]. Substitution $f^* P=P ∘ f$ admits both adjoints, matching the standard interpretation of quantification @fo. They take a join and a meet over each inverse image of $f$.
 $ (exists_f X)(g) = ⋁_(f(d)=g) X(d), quad
   (forall_f X)(g) = ⋀_(f(d)=g) X(d). $
 An empty inverse image yields bottom for $exists_f$ and top for $forall_f$. When $f$ is a projection, these operations recover ordinary existential and universal quantification over the omitted variable. The universal properties of joins and meets give the two adjunctions.
 $ exists_f X <= Y quad "iff" quad X <= f^* Y, \
   f^* Y <= X quad "iff" quad Y <= forall_f X. $
-In @closure, for example, the map $i mapsto q_i$ sends each procedure entry to its query. The first adjunction lets us establish a bound on the resulting family by checking each entry separately.
+In @closure the function $i mapsto q_i$ takes an instance of a proposed contract to its mask, call and postcondition. Several instances may give the same triple. The first adjunction lets us prove a bound on the join of their preconditions by checking the bound for each instance.
 
 #prop[Substitution through a fixed point][
   Suppose $F$ and $G$ are monotone on $A^Gamma$ and $A^Delta$ respectively, and $f^* F(X)=G(f^* X)$ for all $X$. Then
@@ -70,13 +94,13 @@ For the least fixed point, put $Y=mu G$ and dualize with the right adjoint. From
 $ f^* F(forall_f Y)=G(f^* forall_f Y) <= G(Y)=Y. $
 Transposing across the right adjunction gives $F(forall_f Y) <= forall_f Y$. Induction yields $mu F <= forall_f Y$, and transposing back gives $f^* (mu F) <= Y$. #qed
 
-The scope of the commuting premise matters. The equation $f^* F(X)=G(f^* X)$ must hold for the *entire* transformer, including every recursive occurrence inside it. In @fig-step, for instance, a forked child receives a new mask and postcondition, so any change to the parent's parameters must respect that recursive call as well. Monotonicity of $F$ and $G$ alone does not imply the commuting equation.
+The equation $f^* F(X)=G(f^* X)$ must hold for the *entire* transformer, including every recursive occurrence. For example, @fig-step assigns a forked child its own mask and postcondition. Specializing the parent's parameters must also respect the recursive judgment for the child. Monotonicity of $F$ and $G$ alone cannot guarantee this.
 
 == Lifting a frame through both fixed points <frames>
 
-The proof of #rule-name[wp-post-frame] in @rules relates two families of assertions. To use induction or coinduction, we need an inequality about a single family. Two adjoint descriptions of the relation give the two directions we need.
+In proving #rule-name[wp-post-frame] in @rules we showed that the operational transformer preserves a relation between two families of assertions. Induction and coinduction each require a bound on a single family. Two adjoint descriptions of the relation let us derive both bounds from the same one-step argument.
 
-Let $D(i,j,R)$ relate two queries $i$ and $j$ with a frame $R$. Write $X carries Y$ when $X(i) sep R tack.r Y(j)$ holds for every triple $(i,j,R)$ in $D$. The operator $I(X)$ collects all ways of reaching $j$ from some $i$ with a frame $R$, while $U(Y)$ quantifies over all ways of leaving $i$ to reach some $j$ with a frame $R$.
+Let $D(i,j,R)$ relate two triples $i$ and $j$ of masks, expressions and postconditions with a frame $R$. Write $X carries Y$ when $X(i) sep R tack.r Y(j)$ holds for every triple $(i,j,R)$ in $D$. The operator $I(X)$ collects all ways of reaching $j$ from some $i$ with a frame $R$, while $U(Y)$ quantifies over all ways of leaving $i$ to reach some $j$ with a frame $R$.
 $ I(X)(j) &eqdef exists i,R. med pure(D(i,j,R)) sep X(i) sep R, \
   U(Y)(i) &eqdef forall j,R. med pure(D(i,j,R)) => (R wand Y(j)). $
 By @indexed and the adjunction between separating conjunction and the wand,
@@ -106,11 +130,11 @@ Moving $S$ into a wand and quantifying over it gives the desired frame law.
 
 Finally, if a transformer $U <= V$ satisfies the frame law, then $U(Phi) sep R tack.r V(lambda v. med Phi(v) sep R)$ holds for every frame $R$. Transposing $R$ into the wand and quantifying over $R$ yields $U <= core(V)$.
 
-Both $wp$ and $twp$ satisfy the frame law by @rules, so taking the frame-preserving core leaves each unchanged. This argument concerns predicate transformers ordered by pointwise entailment. The more general universal property in @fsl[Cor. 6.12] concerns liftings of monads.
+Since @rules establishes the frame law for both $wp$ and $twp$, each is unchanged by taking its frame-preserving core. The construction here specializes to predicate transformers ordered by pointwise entailment. The more general universal property of @fsl[Cor. 6.12] concerns liftings of monads.
 
 == Termination under arbitrary interleavings <termination>
 
-Induction on a total judgment gives a hypothesis for the residual thread and one for each forked child. To use those hypotheses together under arbitrary interleavings, we lift termination to a least fixed point on whole thread pools.
+Strong termination in @adequacy covers the entire thread pool, including threads yet to be spawned. Induction on a total weakest precondition gives separate hypotheses for the residual expression and each new child. We need to combine them into a statement about executions in which the threads may interleave arbitrarily. To this end we introduce a least fixed point on whole thread pools and prove that we can combine the obligations for two pools by concatenating them.
 
 *The pool assertion.* Annotate each thread with its postcondition. A step preserves the annotation of the scheduled thread and appends any forked children with annotation $forkpost$. Write $L$ for an annotated list and $poolstep$ for the lifted scheduling relation. Let $termpool=mu H$, where
 $ H(X)(L) eqdef &forall sigma,L',sigma'. med pure((L,sigma) poolstep (L',sigma')) => \
@@ -159,7 +183,7 @@ Applying the $H$ premise to this lifted step and $S(sigma)$ yields two successiv
 
 == Resource laws and the rules for closed programs <ordinary>
 
-*Core duplicability and standard algebras.* In any resource algebra (@algebras), the laws of @fig-ra force the core $abs(a)$ to be duplicable. Applying the first core equation to $abs(a)$ and simplifying with the second gives $abs(a) dot abs(a) = abs(a)$.
+*Core duplicability and standard algebras.* The resource algebra laws of @fig-ra imply that the core used in @assertions is duplicable. Applying the first core equation to $abs(a)$ and using the second gives $abs(a) dot abs(a) = abs(a)$.
 
 The algebra $Ex(X)$ isolates exclusive ownership. Its elements are a unit, an element $ex(x)$ for each $x in X$, and an invalid conflict element. Any two nonunits compose to a conflict, including two copies of $ex(x)$, and every core is the unit. Because only the unit is compatible with $ex(x)$, its owner can change the value freely, giving $ex(x) leadsto ex(y)$. Full ownership of a heap cell shares this exclusion property, although the heap algebra of @heap also splits full permission into fractional shares.
 
@@ -173,27 +197,24 @@ Forward, suppose $r ⊨ P$, $s ⊨ Q$, and $r dot s incl t$. Then $t$ witnesses 
 
 *Basic updates.* The update clause of @fig-bi quantifies over the same frames as the algebraic update in @fig-ra. If $r incl s$, any frame compatible with $s$ is compatible with $r$, so a witness at $r$ serves at $s$, leaving explicit upward closure redundant. For introduction, choose the original resource. For composition, apply both updates against the same external frame. To frame $Q$, absorb $Q$'s resource into the external frame and recombine it with the result. Finally, if $a incl r$, every frame compatible with $r$ is compatible with $a$, so the witness for $a leadsto B$ also witnesses the update of $Own(a)$.
 
-*Fixed points and induction.* Write $<=$ for entailment in a complete BI and pointwise between families, with affineness, persistence, and updates assumed where needed. For any monotone endomap $F$, the Knaster–Tarski theorem @tarski yields
-$ mu F = ⋀ \{X med bar.v med F(X) <= X\}, quad
-  nu F = ⋁ \{X med bar.v med X <= F(X)\}. $
-If $m$ is the displayed meet, monotonicity gives $F(m) <= F(X) <= X$ for every $X$ in the set. Thus $F(m) <= m$, placing $F(m)$ back in the set and giving $m <= F(m)$. The dual argument verifies $nu F$, yielding induction and coinduction,
+*Fixed points and induction.* For completeness we justify the Knaster–Tarski construction @tarski in @pure-programs. Let $m$ be the meet of all $X$ such that $F(X) <= X$. For each such $X$, monotonicity gives $F(m) <= F(X) <= X$, whence $F(m) <= m$. Applying monotonicity again yields $F(F(m)) <= F(m)$. Thus $F(m)$ itself belongs to the defining set, so $m <= F(m)$. This proves that $m=mu F$. The dual argument identifies the join of all $X$ satisfying $X <= F(X)$ with $nu F$. The two bounds we use below follow directly from the meet and join.
 $ F(X) <= X ==> mu F <= X, quad X <= F(X) ==> X <= nu F. $
 
-*Program rules.* Every rule in @fig-wp-rules holds for $J=wp$ and for $J=twp$ when the same judgment is used throughout. At a value, the defining equation allows a same-mask update before establishing the postcondition, and introducing that update gives the return rule.
+*Program rules.* The following derivations apply to both $J=wp$ and $J=twp$, using the same judgment throughout each rule of @fig-wp-rules. At a value, unfolding either fixed point exposes a same-mask update of the postcondition. Introducing this update proves the return rule.
 
 Pure steps and forks follow by unfolding once. A pure step has the unique physical outcome $(e',sigma,[])$ from $(e,sigma)$ in every state $sigma$. Lowering the mask from $msk$ to $emptyset$ leaves permission to restore $msk$. Existence of the transition gives reducibility, uniqueness leaves one outcome, and we return the unchanged state interpretation with the residual judgment. For a fork with unique physical outcome $(v,sigma,[a])$, the same argument hands the given judgment to the child and discharges the parent by the value rule.
 
 Rule #rule-name[wp-post-frame] (@frames) lets a caller combine a frame $R$ with $Phi(v)$ to derive $Psi(v)$, even when the callee spawns children. Taking $R=emp$ gives monotonicity in the postcondition, choosing $Psi(v)=Phi(v) sep R$ gives the usual frame rule, and choosing $R=forall v. med Phi(v) wand Psi(v)$ yields #rule-name[wp-wand].
 
-For #rule-name[wp-bind], take an evaluation context $K$ as in @rules. In the partial case, set $Psi(v)=wp_msk K[v] post(Phi)$ and enlarge $wp$ by allowing $wp_msk a post(Psi)$ as an alternative at each query $(msk,K[a],Phi)$. Original alternatives satisfy the one-step condition by monotonicity. For a new alternative, a value $a$ unfolds to a same-mask update of the desired judgment, which we absorb by composing updates. For a non-value $a$, lifting gives progress and reflection reduces each step of $K[a]$ to the hole, where a new alternative covers the main residual and original alternatives cover spawned children. The enlarged family is post-fixed, so coinduction yields the rule.
+For #rule-name[wp-bind], take an evaluation context $K$ as in @rules. In the partial case, set $Psi(v)=wp_msk K[v] post(Phi)$ and enlarge $wp$ by allowing $wp_msk a post(Psi)$ as an alternative at each index $(msk,K[a],Phi)$. Original alternatives satisfy the one-step condition by monotonicity. For a new alternative, a value $a$ unfolds to a same-mask update of the desired judgment, which we absorb by composing updates. For a non-value $a$, lifting gives progress and reflection reduces each step of $K[a]$ to the hole, where a new alternative covers the main residual and original alternatives cover spawned children. The enlarged family is post-fixed, so coinduction yields the rule.
 
 For total correctness, use induction. Define $Psi$ using $twp$ and strengthen the family at $(msk,a,Psi)$ by conjoining $twp_msk K[a] post(Phi)$. A one-step proof for the strengthened family entails the original conjunct by monotonicity. For the added conjunct, we compose updates at a value. At a non-value, lifting gives progress and reflection reduces each step to the hole, where the strengthened conjunct covers the main residual and original judgments cover spawned children. The strengthened family is pre-fixed, so induction proves the total rule.
 
 == Fresh names and changes of mask <registry-proof>
 
-*Graph representation and tokens.* Lean represents the table of @satisfaction by a relation. Validity enforces functionality and finite support, avoiding any need to decide equality of formulas.
+*Graph representation and tokens.* In Lean we represent the invariant table of @satisfaction by a relation. Validity ensures functionality and finite support, so we can use the relation as a finite table without assuming decidable equality of formulas.
 
-Enabled tokens can cover infinite sets, including $top$. Disabled tokens must have finite support so that we can allocate in the presence of an arbitrary frame.
+Enabled tokens may cover infinite sets of names, including $top$, so we can initialize the full mask. Disabled tokens have finite support. Even in the presence of an arbitrary compatible frame, we can therefore choose a name outside both the existing table and the disabled support of the frame.
 
 *Fresh allocation.* Given $tableauth(t)$, we can extend $t$ at a fresh name $iota in ns^arrow.t$ with code $c$, obtaining $handle(iota,c)$ and $dis(iota)$. Fix any compatible frame. It contains no second table authority, and all of its handles agree with $t$. Both the domain of $t$ and the disabled support of the frame are finite, whereas $ns^arrow.t$ is infinite. Choosing $iota$ outside their union preserves handle agreement and sets the disabled count at $iota$ to one without touching any enabled token. The new $dis(iota)$ and supplied $den(c)$ form the closed branch of the new row in $W$, leaving the mask and existing rows untouched, so
 $ den(c) tack.r fupd(msk) always den(rawinv(ns,c)). $

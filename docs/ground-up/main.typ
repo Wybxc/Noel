@@ -3,7 +3,13 @@
 #show: format
 
 #front(draft: false)[
-  We construct a concurrent separation logic with higher-order ghost state and recursive specifications using discrete resources and ordinary predicates. Two circularities require different treatments. A resource that refers to a logical assertion contains a well-founded formula. We characterize when a conversion between formula and assertion can be established with no supporting resource. A proof that uses its own specification is checked against a single physical step and a closure of admissible rules. We give a compatibility criterion for closing such proofs. The least and greatest fixed points of the same step operator yield total and partial correctness. A reentrant job slot illustrates how clients combine these constructions. A separate fixed point accounts for abortable atomic updates.
+  A logic for higher-order state must explain how resources can refer to assertions that are themselves predicates on resources. A logic for recursive programs must explain when a proof may rely on the very specification it aims to establish. Noel is a concurrent separation logic that addresses these two problems separately, without step indices or a later modality.
+
+  For storage, we construct discrete resource algebras parameterized by well-founded formulas. An invariant can present its clients with a semantic assertion by retaining a persistent conversion between that assertion and the denotation of a stored formula. We prove that a conversion requiring no resources exists exactly when some formula denotes the assertion.
+
+  For recursion, we derive a rule for partial correctness by coinduction. The programmer specifies the entry points of the procedures. Closing these specifications under proof rules accounts for the intermediate expressions and lets a higher-order library use a callback contract while its proof is still in progress.
+
+  We obtain partial and total weakest preconditions as the greatest and least fixed points of one operational transformer and prove adequacy for thread pools. In Lean we use both storage and recursive reasoning to verify a reentrant job slot. We also derive a logically atomic specification for a compare-and-swap loop.
 ]
 
 #include "01-introduction.typ"
@@ -34,6 +40,9 @@
 
 #pagebreak(weak: true)
 #include "declarations.typ"
+
+#pagebreak(weak: true)
+#include "supporting-proofs.typ"
 
 #pagebreak(weak: true)
 #bibliography("references.bib", title: [References], style: "association-for-computing-machinery")

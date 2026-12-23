@@ -1,22 +1,30 @@
 #import "layout.typ": *
 #import "symbols.typ": *
 
-= Recursive specifications <recursion>
+= Recursive specifications and open proofs <recursion>
 #let bind = logic("bind")
+#let xs = $arrow(x)$
 
-== The gap between calls and their residuals <tail>
+== The limits of direct coinduction <tail>
 
-Consider a tail call $f(x)$ whose only step is to $f(x')$. If a family of entry assertions $B$ covers every such successor, we can try to prove $B <= F(B)$ directly. Coinduction then gives $B <= nu F$. Which family would we choose for the job of @fig-jobs?
+Consider a procedure whose only instruction is a tail call. In every state $f(x)$ takes one step to $f(x')$, leaving the state unchanged and spawning no threads. Suppose every call has the same proposed precondition and postcondition. Once we have justified the step, we are back at an instance of the very specification we set out to prove.
 
-Let $P$ be the private cell and $H$ the persistent part of its contract. At an input $n+1$ we wish to prove
-$ H sep P tack.r wp job(n+1) post(y. med pure(y=n+1) sep P). $
-The first step leaves $1+job(n)$. We have a proposed contract for $job(n)$ returning $n$, but the residual is a different expression and its postcondition demands $n+1$. Adding every residual to the list of entries would expose the context of every call. In the worker, that list would also have to account for the compare-and-swap, the two branches and the library used to invoke the callback. In a concurrent body it might have to specify all the children of a fork.
+This argument is an instance of coinduction. Recall that $F(X)$ describes what a program must do now if we may rely on $X$ for its successors. If $B$ collects our proposed specifications for the calls, the tail call establishes the premise of the following rule.
+$ B <= F(B) quad ==> quad B <= nu F $ The result is a partial correctness theorem. Indeed, the procedure can keep calling itself forever.
 
-The difference between a set of entry claims and its closure under proof rules is central to program verification by coinduction @byco[Thm. 1]. We will first describe which judgments may be proved while the entries are pending. We will then prove that a check on just the entries suffices to discharge the whole closure.
+Even a single addition complicates the proof. For a job with access to a private cell, let $P$ denote ownership of the cell and $H$ a persistent assumption. We propose the following specification.
+$ H sep P tack.r wp job(n) post(y. med pure(y=n) sep P) $
+At input $n+1$ the first step leaves us with $1+job(n)$. We have a specification for $job(n)$, but the machine is running a different expression, and the result we owe the caller is $n+1$. The family of entry specifications alone no longer suffices for direct coinduction.
 
-== A proof closure <closure>
+We could enlarge the family to include the addition. In a worker that calls the job, we would then have to account for the comparison, both branches of the worker and the code that invokes the callback. A fork would add the entry points of the child threads. Most of these obligations are routine consequences of the specifications we already have. Coinduction up to closure @byco[Thm. 1] lets us derive them as we go.
 
-#formal(<fig-closure>)[Open derivations for $q=(msk,e,Phi)$ and their discharge. The last rule uses the four alternatives in $G$.][
+== Closing entry specifications under proof rules <closure>
+
+A procedure may have several specifications, perhaps because different clients use it with different resources. Let $i$ range over the proposed specifications, including all choices of procedure, argument and logical parameters. Each $i$ determines a precondition $P_i$ and a query $q_i=(msk_i,e_i,Phi_i)$. For a given query, any one of the matching preconditions suffices. Their join is the assertion $B(q)$ in @fig-closure, with $fls$ for a query that has no entry. The reason for taking this particular join is the equivalence
+$ B <= X quad <==> quad forall i. med P_i tack.r X(q_i). $
+Thus we can reason about all the assumptions at once and still check each procedure separately. This is the existential image of the preconditions along $i mapsto q_i$, as described in @indexed.
+
+#formal(<fig-closure>)[Proof rules for a query $q=(msk,e,Phi)$. The equality in the last rule uses the inclusion of closed proofs in $G$.][
   *Entries and evaluation contexts*
   $ B(q) eqdef ⋁_(q_i=q) P_i $
   $ bind(X)(q) eqdef &exists K,a,Psi. med pure(e=K[a]) and (X(msk,a,Psi) sep \
@@ -29,84 +37,122 @@ The difference between a set of entry claims and its closure under proof rules i
   #infer($B <= F(G^* (B))$, $G^* (B) = nu F$)
 ]
 
-Let an entry $i$ have precondition $P_i$ and query $q_i=(msk_i,e_i,Phi_i)$. The index may range over a disjoint union of procedure arguments, including logical parameters. In @fig-closure the existential image of @indexed collects the entries into $B$. A query with no entry contributes $fls$. Different ways of meeting the same query are alternatives. They incur no obligation to supply all the preconditions together.
+For the addition, the rule we need is sequencing. The assertion $bind(X)(q)$ splits the resources between a computation $a$ in the hole of an evaluation context $K$ and a continuation for the rest of $K[a]$. The two parts agree on an intermediate postcondition $Psi$. As in @rules, $K$ must both lift steps out of the hole and reflect steps of the whole expression back into the hole.
 
-Let $K$ range over evaluation contexts satisfying the two directions of @rules. The existential in $bind$ chooses a hole together with its intermediate postcondition. As a running example let $K$ add one to its hole and put $Psi(y)=pure(y=n) sep P$. The first factor is obtained from the entry for $job(n)$ with $H sep P$. The second accepts $y=n$ and the returned cell, uses the arithmetic reduction and returns $n+1$ with that cell. No second copy of $P$ is required.
+Take $K[a]=1+a$ and $Psi(y)=pure(y=n) sep P$. The entry for $job(n)$ justifies the computation in the hole with $H sep P$. The continuation can start with no private cell at all. When it receives $Psi(y)$, it learns that $y=n$ and gets the cell back, so it can justify the arithmetic step and return $n+1$ with $P$. The proof uses the cell twice in sequence and never needs two copies of it.
 
-Write $G^* (B)$ for the least family containing $B$ and closed under $G$. The star denotes closure, including the entries themselves. The four disjuncts of $G$ permit a completed proof, a same-mask update, a call with its continuation, or the introduction of one step clause. All are monotone in $X$. In the bind clause the wand has $Psi(v)$ as its input. Choosing $Psi$ by existential quantification keeps this negative occurrence independent of $X$.
+The operator $G$ in @fig-closure allows four ways to extend a derivation. We may use a closed proof in $nu F$, perform a same-mask update, apply the sequencing rule, or justify one unfolding of $F$. All four rules are monotone in the family $X$ of available judgments. In particular, the antecedent of the wand in the sequencing rule is the chosen postcondition $Psi(v)$. Quantifying over $Psi$ keeps that negative occurrence independent of $X$.
 
-Put $C=G^* (B)$. We have $B <= C$ and $G(C) <= C$. These are usable rules for proving $C$, including under logical connectives. They entail $F(C) <= C$. They do not yet give $C <= F(C)$. For example, enter $tru$ for a query whose expression is stuck in the pure model of @pure-programs. The entry is immediately available in $C$ and cannot meet its step clause. Thus an open proof must never be unfolded as though all its hypotheses had been justified.
+The *proof closure* $C=G^* (B)$ is the least family containing the entries and closed under these rules. We have $B <= C$ and $G(C) <= C$, so the step rule gives $F(C) <= C$. The converse would already say too much. Suppose we enter $tru$ as the precondition of a stuck instruction in the pure machine of @pure-programs. Its entry gives us $tru$ in $C$, whereas the step clause would demand $fls$. To discharge the entries we must check that each of them meets its one-step obligation.
 
-== Coinduction up to closure <soundness>
+== Coinduction up to proof closure <soundness>
 
-Call a family $Y$ closed under $G$ if $G(Y) <= Y$. For a monotone rule operator $G$, use the compatibility test in @fig-closure. The meet $Y and F(Y)$ is pointwise. One may use a premise both as a judgment already available in $Y$ and as a proof that it can answer its next observation with residuals in $Y$. The test asks for one observation of the conclusion. It composes under pointwise disjunction. Indeed, a family closed under the disjunction is closed under each rule, so each test can be applied separately to that same family.
+Direct coinduction asks us to find every residual in the proposed family. We would like to look for it anywhere in the proof closure. The two principles have the following forms.
+$ B <= F(B) &quad ==> quad B <= nu F, \
+  B <= F(G^* (B)) &quad ==> quad G^* (B) <= nu F. $
+The second principle requires a condition on the proof rules. Here $B$ specifies what we assume at procedure entries, $G$ tells us how to derive further judgments, and $F$ states the operational obligations of each judgment. A proof rule may use its premises as established judgments and may also need to inspect what they can do next.
 
-#theorem[Closing the recursive group][
-  Let $F$ be monotone, let $G$ satisfy the test, and put $C=mu X. med B or G(X)$. If $B <= F(C)$ then $C <= nu F$. For the four rules of @closure we obtain $C=nu F$.
+To make this precise, take a family $Y$ closed under $G$. The meet $Y and F(Y)$ makes both pieces of information available at each premise. We ask that the rule then justify the next observation of its conclusion, with residuals in $Y$.
+$ forall Y. quad G(Y) <= Y quad ==> quad G(Y and F(Y)) <= F(Y) $
+At a value, the observation requires the postcondition up to an update. At a non-value, it requires a possible step and an account of every transition. We can check this condition one rule at a time. A family closed under a pointwise join of rules is closed under each rule separately, and the resulting bounds on the conclusions give the desired bound on their join.
+
+#theorem[Coinduction up to proof closure][
+  Let $F$ and $G$ be monotone endomaps of a complete lattice. Suppose the pair satisfies the compatibility condition in @fig-closure. For any $B$, put $C=mu X. med B or G(X)$. If $B <= F(C)$, then $C <= nu F$. For the four rules in @fig-closure we have $C=nu F$.
 ]
-#proof Put $D=C and F(C)$. We show $B or G(D) <= D$. The first projection follows from $D <= C$, monotonicity and $B or G(C) <= C$. For the second, the entry case is exactly $B <= F(C)$. The rule case is $G(D) <= F(C)$ by the test, since $G(C) <= C$. Thus induction on the least fixed point gives $C <= D$. Projecting gives $C <= F(C)$, so coinduction gives $C <= nu F$. The first disjunct of the chosen $G$ contributes $nu F <= C$. #qed
+#proof To apply coinduction to $C$ we need $C <= F(C)$. Put $D=C and F(C)$. We prove $C <= D$ by induction on the least fixed point defining $C$. It suffices to show
+$ B or G(D) <= C and F(C). $
+For the first bound, $D <= C$ gives $B or G(D) <= B or G(C) = C$ by monotonicity. For the second, the entries satisfy $B <= F(C)$ by hypothesis. Since $G(C) <= C$, the condition on the rules gives $G(D) <= F(C)$ as well. This completes the induction. We can now project $C <= F(C)$ and conclude $C <= nu F$ by coinduction. In @fig-closure the first disjunct of $G$ gives the reverse inequality $nu F <= C$. #qed
 
-*Checking the four rules.* For the completed judgment, closure means $nu F <= Y$. Hence $nu F = F(nu F) <= F(Y)$. For the step rule use $Y and F(Y) <= Y$ and monotonicity. For the update rule project $F(Y)$ under the update and absorb it. At a value this composes two updates. At a non-value frame the supplied state into the update and compose with the opening of the step clause. None of these cases uses a progress claim about the entries.
+*The closed proof, step and update rules.* To verify the condition for the first rule, observe that closure under this rule gives $nu F <= Y$, whence $nu F=F(nu F) <= F(Y)$. The step rule follows directly from $Y and F(Y) <= Y$ by monotonicity. For the update rule, project $F(Y)$ under the update. At a value we can compose this update with the one that establishes the postcondition. At a non-value we frame the state interpretation into the update and compose it with the opening update in the step clause.
 
-The remaining case is bind. Assume $bind(Y) <= Y$ and put $D=Y and F(Y)$. After choosing the witnesses, the hypothesis for the filled expression $K[a]$ supplies
+*The sequencing rule.* This is where the two projections of the meet serve different purposes. Assume $bind(Y) <= Y$ and now write $D=Y and F(Y)$. Once we have chosen the witnesses in $bind(D)$, the resources available for $K[a]$ are
 $ D(msk,a,Psi) sep L, quad
   L eqdef forall v. med Psi(v) wand D(msk,K[v],Phi). $
-We must produce $F(Y)(msk,K[a],Phi)$.
+We must establish $F(Y)(msk,K[a],Phi)$.
 
-If $a$ is a value $v$, the second projection of the first factor gives $fupd(msk) Psi(v)$. Frame $L$ into this update. Apply it at $v$, project the step clause of $D(msk,K[v],Phi)$ and absorb the update. A value at the hole has supplied no machine step. It is the continuation that justifies the observation of the whole expression.
+If the hole contains a value $v$, the second projection of $D(msk,v,Psi)$ gives $fupd(msk) Psi(v)$. Framing $L$ into this update lets us apply the continuation at $v$. Its second projection supplies $F(Y)(msk,K[v],Phi)$, into which we can absorb the update. The value in the hole has taken no step. The continuation itself must justify the next observation of the whole expression.
 
-If $a$ is a non-value, the filled expression is a non-value. Project the step clause for $a$ and supply the state. Lift a possible step through $K$ to establish progress. Now choose *any* step of $K[a]$. Reflection gives a step of $a$ with residual $a'$, the same new state, the same children and filled residual $K[a']$. Carry $L$ through the two updates and combine it with $Y(msk,a',Psi)$. Project the first conjunct in every result of $L$. This gives an instance of $bind(Y)$ for $K[a']$, hence the required $Y(msk,K[a'],Phi)$. The state and children pass through unchanged. This is why the continuation can contain linear resources. Only the main residual receives it. #qed
+If $a$ is a non-value, so is $K[a]$. This time the step comes from the hole. We use the second projection of $D(msk,a,Psi)$ with the supplied state interpretation and lift a possible step through $K$ to prove reducibility. To cover every transition, consider an arbitrary step of $K[a]$. Reflection gives a step of $a$ to some $a'$ with the same new state and children as the original step. The residual of the whole expression is $K[a']$.
 
-*Relation to up-to techniques.* There is a useful way to identify exactly what this proof requires. The notion of respectfulness originates in bisimulation proofs @sang. Ordinary compatibility of an up-to function with $F$ asks for $G(F(X)) <= F(G(X))$ @up. The hypothesis in the program verification theorem of Moore and colleagues @byco[Thm. 1] allows $F(G^* (X))$ on the right, where $G^* (X)$ is the least $G$-closed family containing $X$. Either test suffices here. Apply it to a $G$-closed $Y$ and use $Y and F(Y) <= F(Y)$ and $G^* (Y)=Y$.
+The step clause for $a$ gives us $Y(msk,a',Psi)$. We have carried $L$ through both updates, so by taking the first projection in each of its results we obtain
+$ Y(msk,a',Psi) sep (forall v. med Psi(v) wand Y(msk,K[v],Phi)). $
+This is an instance of $bind(Y)$ for $K[a']$, hence of $Y$ by closure. The new state interpretation and the children's judgments pass through unchanged. Only the main residual receives the continuation, which is why the continuation may own linear resources. #qed
 
-There is an even closer match. Generalized parameterized coinduction @gpaco is implemented in Paco. The library's weak respectfulness test, `wrespectful1` @gpacode, reads as follows when inclusion of predicates is interpreted as our order,
-$ X <= Y, quad X <= F(Y) quad ==> quad G(X) <= F(G^* (Y)). $
-The library's `rclo1` allows a rule to be applied to any subfamily of the closure. For monotone $G$ this gives precisely $G^* (Y)=mu Z. med Y or G(Z)$. This definition in the library is important here. The paper also studies a different condition called weak compatibility @gpaco[Def. 3.11].
+== Open weakest preconditions <hypotheses>
 
-#prop[Two forms of the rule test][
-  For monotone $F$ and $G$, weak respectfulness as displayed above is equivalent to the test on closed families.
-]
-#proof For one direction take $X=Y and F(Y)$, with $Y$ closed. For the converse let $C=G^* (Y)$. Then $X <= Y <= C$ and $X <= F(Y) <= F(C)$. By monotonicity and the closed-family test, $G(X) <= G(C and F(C)) <= F(C)$. #qed
-
-The closed-family presentation is particularly useful in the bind case. We could appeal directly to $bind(Y) <= Y$ after reflecting a step. No proof about all possible surrounding rules had to be repeated for this single rule. The application here is to families of resource assertions with a mask protocol, a linear continuation and a variable number of children.
-
-== Open hypotheses and higher-order libraries <hypotheses>
-
-Keep the physical world fixed. Write the pending specifications $hyps$ above $wp$ and the mask below it. The judgment of @traversal is
+While verifying a procedure body, we want to use a pending call in much the same way as a call to a verified library. Fix the world and let $hyps$ collect the specifications still to be discharged. The *open weakest precondition* is the assertion
 $ wp_msk^hyps e post(Phi) eqdef G^* (hyps)(msk,e,Phi). $
-For an empty group every query has precondition $fls$, giving the bottom family $bot$. The closing premise holds trivially, so
-$ wp_msk^bot e post(Phi) both wp_msk e post(Phi). $
-We drop the superscript in this case. The implementation computes the closed case directly and proves the equality with the empty closure separately.
+The superscript records the hypotheses of the proof. The machine, the state interpretation and the meaning of the closed judgment $wp$ are all independent of $hyps$.
 
-An open judgment is an assertion. For any $hyps$, the completed judgment rule in @fig-closure gives
-$ wp_msk e post(Phi) tack.r wp_msk^hyps e post(Phi). $
-The return, sequencing and postcondition rules still hold. For example, take the identity as the evaluation context. Applying the return rule to the continuation gives
+The first disjunct of $G$ in @fig-closure makes every closed proof available in an open one. When there are no pending hypotheses, the family of entries is $bot$, the constantly false assertion. The premise of the coinduction theorem is then trivial, giving the second law below.
+$ wp_msk e post(Phi) &tack.r wp_msk^hyps e post(Phi), \
+  wp_msk^bot e post(Phi) &both wp_msk e post(Phi). $
+We omit the superscript in the empty case. The implementation uses the closed judgment directly in this case and proves its equivalence to the empty closure.
+
+Return, sequencing and changes of postcondition are available even while hypotheses are pending. For instance, with the identity evaluation context, the sequencing rule and a return in the continuation give
 $ wp_msk^hyps e post(Phi) sep (forall v. med Phi(v) wand Psi(v))
     tack.r wp_msk^hyps e post(Psi). $
+These rules let us compose calls without inspecting their next steps. The example of the stuck instruction explains why we cannot simply unfold an arbitrary open judgment.
 
-Why can a library proved for completed programs still be unusable in a recursive proof? Look at the premise of the traversal rule in @traversal. The inclusion above gives
+== Passing a recursive callback to a library <traversal>
+
+A closed proof is always available in an open proof. It is tempting to conclude that a theorem about closed programs can also be used unchanged inside a recursive proof. A library that accepts a callback shows where this reasoning breaks down.
+
+Consider a tree copier that delegates the work of copying the children of a node to a separately verified traversal. A tree $t=node(xs)$ contains a finite list of subtrees $xs$. The only step of the copier is
+$ (copy(t),sigma) step (mapop(copy,xs),sigma,[]). $
+Here $mapop$ calls its first argument on each child and builds a node from the results. The implementer of the traversal can prove a theorem about any callback $f$ that computes a mathematical function $g$ and returns a resource $R$ to its caller.
+
+Suppose the theorem asks for the closed callback specification on the left below. While verifying the copier we have only the open specification on the right, with $f=copy$ and $g$ the identity.
 $ &(always forall x. med R wand wp f(x) post(y. med pure(y=g(x)) sep R)) \
   &quad tack.r always forall x. med R wand wp^hyps f(x) post(y. med pure(y=g(x)) sep R). $
-The library takes this premise as an *input*. A caller with only the right-hand side would need the reverse entailment to invoke a closed theorem. This negative occurrence blocks a uniform replacement of every judgment in a theorem by a larger one.
+Here we have omitted the full mask. Since the callback specification is a premise of the traversal theorem, we would need the entailment in the opposite direction. To supply the closed premise directly we would have to finish verifying the copier before we could use the traversal in its proof.
 
-Quantify the *whole theorem* over $hyps$. One instantiation then fixes both the callback and the conclusion. For the tree copier, let $B$ contain every entry of the copier. Each entry gives
+The library can avoid this circularity by quantifying over $hyps$ in the *whole theorem*. For every $hyps,f,g,R,xs$, it proves
+$ &(always forall x. med R wand wp^hyps f(x) post(y. med pure(y=g(x)) sep R)) sep R \
+  &quad tack.r wp^hyps mapop(f,xs) post(t. med pure(t=node(upright("map")(g,xs))) sep R). $
+Here $mapop$ denotes the program being verified, while $upright("map")$ in the postcondition denotes ordinary list mapping. With an empty list the traversal returns an empty node and the original $R$. On a nonempty list it can reuse the boxed contract for every child, passing the single resource $R$ from one call to the next.
+
+To use the theorem, let $B$ contain the proposed entry for every input tree. The entry rule gives
 $ R tack.r wp^B copy(t) post(y. med pure(y=t) sep R). $
-Abstract over $t$ and introduce the wand. Since this derivation has no external resource premise, one can box the resulting family when persistence is available. The box supplies the traversal's callback, with the identity as the mathematical function. Supply $R$ separately to traverse the children. This proves the *body* of the copier in the same environment, although the independently developed traversal has never seen $B$.
+After wand introduction and generalization over $t$, the proof has no resource assumptions, so we can introduce the box. This supplies the callback specification for $hyps=B$. We still have $R$ to start the traversal. Mapping the identity over $xs$ gives back $xs$, so the traversal returns the original tree and the resource, just as required by the body of the copier.
 
-Parameterized coinduction @paco also makes a set of available hypotheses explicit to support modular proofs. In the present construction the pending entries generate a least closure of proof rules. The greatest fixed point describing execution is fixed before the pending entries are chosen. This order leaves the physical adequacy theorem independent of the syntax of a recursive group.
+Taking $hyps=bot$ gives the usual theorem for closed programs. The author of the traversal library need never know which recursive procedures a client might choose to verify together. In Lean a single implicit parameter determines the hypotheses at both occurrences of $wp$.
 
-== Conservativity and linking <groups>
+== Discharging recursive specifications <groups>
 
-#theorem[Conservativity][
-  For the rules of @closure, $G^* (B)=nu F$ if and only if $B <= nu F$.
-]
-#proof The forward implication uses $B <= G^* (B)$. Conversely, $B <= nu F$ gives $B <= F(nu F) <= F(G^* (B))$ by unfolding and the inclusion of completed proofs. Apply the closing theorem of @soundness. #qed
+The copier proof meets the premise of the coinduction theorem because a call to $copy$ steps to the very body we have just verified under the proposed contract. The same reasoning works for mutually recursive procedures with different argument types.
 
-The check $B <= F(G^* (B))$ is equivalent by adjunction to $P_i tack.r F(G^* (B))(q_i)$ for every entry. In particular, suppose each call $f_i$ makes a pure physical step to body $b_i$. Take all masks to be $msk$ for simplicity. It suffices to check, for every environment $hyps$ and every $i$,
+Suppose each entry $f_i$ takes a unique step to $b_i$ in every state, leaving the state unchanged and creating no threads. For simplicity, take the same mask $msk$ throughout the group. A convenient proof obligation for each body, quantified over $hyps$ and $i$, is
 $ (always forall j. med P_j wand wp_msk^hyps f_j post(Phi_j)) sep P_i
      tack.r wp_msk^hyps b_i post(Phi_i). $
-Instantiate at $hyps=B$. The entries provide the boxed family exactly as for the copier, so $P_i$ suffices for the body. The pure step turns the body judgment into $F(G^* (B))(q_i)$. Closing the group gives $P_i tack.r wp_msk f_i post(Phi_i)$ for each member. Logical updates can be composed on either side of this proof, but an update alone cannot justify the required observation of a non-value.
+The boxed assumption lets the body call any member of the group whenever it can supply that member's precondition. It may also pass the contract to a library such as the traversal above.
 
-For @fig-jobs the index is the disjoint union of job inputs and worker inputs. The two call-entry reductions justify the two checks. A previously proved dependency may be injected by the completed-judgment rule. This allows a program to be verified one strongly connected component at a time, provided higher-order dependencies accept the callbacks in scope. No global table of assumed specifications occurs in the resulting theorem.
+Instantiate $hyps$ with the family $B$ of entries. As in the copier proof, we can derive the boxed assumption from the entry rule alone. The body therefore needs only $P_i$. The call step now yields
+$ P_i tack.r F(G^* (B))(q_i). $
+Collecting these obligations gives $B <= F(G^* (B))$. By @soundness we can discharge the whole group and obtain $P_i tack.r wp_msk f_i post(Phi_i)$ for every $i$. Logical updates may precede or follow the call step, but an update alone supplies no transition for a non-value.
 
-The one-step requirement is enough for safety. The loop in @pure-programs satisfies it too. Closing these groups at $mu F$ would therefore be unsound. Recursive total specifications require a separate source of well-founded descent.
+#theorem[Conservativity][
+  For the rules of @fig-closure, $G^* (B)=nu F$ if and only if $B <= nu F$.
+]
+#proof In one direction, $B <= G^* (B)$. In the other, suppose $B <= nu F$. Unfolding the closed judgment and including closed proofs in the closure gives
+$ B <= nu F = F(nu F) <= F(G^* (B)). $
+The theorem of @soundness now gives equality. #qed
+
+Thus a collection of already verified procedures contributes no new judgments to the closure. We can verify the strongly connected components of a call graph one at a time, provided the libraries used at each stage accept the callbacks in scope. The resulting closed theorem makes no reference to a table of pending specifications.
+
+The endlessly repeating tail call of @tail passes the entry check too. Extending the conclusion from $nu F$ to $mu F$ would require a separate argument for well-founded descent.
+
+== The rule condition and weak respectfulness <respectfulness>
+
+The condition of @soundness is a form of respectfulness, a notion that arose in work on bisimulation @sang. Ordinary compatibility of $G$ with $F$ requires $G(F(X)) <= F(G(X))$ @up. The program verification theorem of Moore and colleagues @byco[Thm. 1] allows $F(G^* (X))$ on the right. Either hypothesis suffices for our argument. For a $G$-closed family $Y$, we have $Y and F(Y) <= F(Y)$ and $G^* (Y)=Y$.
+
+A more precise comparison is possible with the Paco library. Parameterized coinduction @paco makes hypotheses available to support modular proofs. Its generalization @gpaco incorporates closure under proof rules. In the library, the weak respectfulness condition `wrespectful1` @gpacode for a monotone $G$ has the following form, with inclusion of predicates written as our order.
+$ X <= Y, quad X <= F(Y) quad ==> quad G(X) <= F(G^* (Y)) $
+Paco's `rclo1` allows a rule to be applied to any subfamily of the closure. For a monotone rule the result is precisely $G^* (Y)=mu Z. med Y or G(Z)$. Weak compatibility in the paper @gpaco[Def. 3.11] is a different condition.
+
+#prop[Two forms of the rule condition][
+  For monotone $F$ and $G$, weak respectfulness as displayed above is equivalent to the condition on closed families in @soundness.
+]
+#proof Given weak respectfulness, let $Y$ be closed and take $X=Y and F(Y)$. Then $G^* (Y)=Y$ gives the required bound. Conversely, put $C=G^* (Y)$. The two premises give $X <= Y <= C$ and $X <= F(Y) <= F(C)$. By monotonicity and the condition at $C$, we obtain $G(X) <= G(C and F(C)) <= F(C)$. #qed
+
+The advantage of the closed-family condition shows up in the sequencing proof. Once we have accounted for the masks, the continuation's resources and all the new threads, $bind(Y) <= Y$ lets us put the residual straight back into its context.

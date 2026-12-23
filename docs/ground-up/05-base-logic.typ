@@ -1,9 +1,13 @@
 #import "layout.typ": *
 #import "symbols.typ": *
 
-= The base logic and representability <base>
+= Assertions and their representations <base>
 
-== A complete BI of assertions <assertions>
+With the resource algebra fixed, we can interpret a formula as a predicate on resources. How closely must that predicate match the assertion a client wants to use? A saved proposition must identify the assertion wherever two receipts meet. An invariant can also draw on evidence retained by the thread that created it.
+
+== Interpreting assertions on resources <assertions>
+
+Fix a resource algebra $M$. The elements of $A=asrt(M)$ are predicates on valid resources, closed upwards under $incl$. We write $r ⊨ P$ when $P$ holds at $r$. Entailment is inclusion of predicates, so mutual entailment implies equality. In particular, we can use such an equality to rewrite a precondition even when it occurs inside a callback contract.
 
 #formal(<fig-bi>)[Satisfaction in the affine model. The variables $r,s,t$ range over valid resources. A frame $f$ ranges over all of $M$.][
   *Entailment and ownership*
@@ -21,67 +25,65 @@
     forall f. med Valid(r dot f) ==> exists t. med Valid(t dot f) and t ⊨ P $
 ]
 
-The logic of bunched implications (BI) distinguishes sharing a resource between two tests from splitting it between two owners @bi. Fix an algebra $M$ and let $A=asrt(M)$. An element of $A$ is a predicate on valid resources, closed upwards under $incl$ between valid resources. Write $r ⊨ P$ when the predicate holds. Entailment is inclusion of predicates and mutual entailment gives equality. This last property will let us use agreement about a *description* to rewrite a *semantic* assertion.
+The logic of bunched implications (BI) @bi lets us distinguish two ways of using the same resource. To establish $P and Q$ we may test $P$ and $Q$ on the whole resource. To establish $P sep Q$ we must find compatible parts for the two assertions. Since the resource may extend the product of those parts, we are free to discard either of them. Thus $P sep Q tack.r P$, and the unit $emp$ holds everywhere. We call this property *affineness*.
 
-The additive conjunction and disjunction are intersection and union. Universal and existential quantification are intersection and union over the index type. @fig-bi gives the other clauses. On the left $⊨$ takes the entire assertion to its right. Compare the two implications. Ordinary implication tests the consequent on an extension that already satisfies $P$. The wand lets the caller supply a separate resource for $P$.
-
-Order makes weakening possible. If $r$ covers two components, it covers either of them, so $P sep Q tack.r P$. Thus this model is affine and $emp=tru$. A complete BI in the abstract development is an extensional complete order equipped with the intuitionistic and separating connectives and their laws. Affineness, persistence and the update operations are separate assumptions when a rule uses them.
-
-The wand is right adjoint to separating conjunction,
+The two implications in @fig-bi reflect the same distinction. In the satisfaction clauses $⊨$ takes the whole assertion on its right. Ordinary implication tests extensions that themselves satisfy the antecedent. The wand allows a caller to supply a separate resource for that antecedent, giving the adjunction
 $ P sep Q tack.r R quad "iff" quad P tack.r Q wand R. $
-For the forward direction, an extension covering a resource for $P$ and one for $Q$ satisfies $R$. In the reverse direction, split a witness for $P sep Q$ and apply the wand at the first part to the second. Consequently separating conjunction preserves arbitrary joins in either argument. The core equation also gives $always P and Q tack.r always P sep Q$. If $r$ satisfies the left side, use $abs(r)$ and the original $r$ as the two parts. This is the precise reason we can keep a reusable fact alongside an unduplicated input.
+Indeed, if an extension contains resources for $P$ and $Q$, the left entailment yields $R$ there. Conversely, given a split witnessing $P sep Q$, the right entailment gives a wand on the first part that applies to the second. It follows that separating conjunction preserves arbitrary joins in either argument.
 
-The last clause in @fig-bi quantifies over the same frames as the update in @fig-ra. It is upward closed. If $r incl s$ and $s dot f$ is valid then $r dot f$ is valid too. The update at $r$ supplies the required result. This observation explains why taking an explicit upward closure in the implementation leaves the displayed semantics unchanged.
+The core explains a useful exception to the need for a split. Suppose $r$ satisfies $always P and Q$. Idempotence of the core lets us reserve $abs(r)$ for $always P$. Since $abs(r) dot r=r$, we can still use all of $r$ for $Q$. Hence
+$ always P and Q tack.r always P sep Q. $
+This is how the winning worker can keep a receipt and use the resource it names. The argument would fail for two arbitrary assertions.
+
+*Basic updates.* The last clause of @fig-bi quantifies over the same frames as the algebraic update in @fig-ra. If $r incl s$, any frame compatible with $s$ is compatible with $r$, so a witness for the update at $r$ also suffices at $s$. This proves upward closure and explains why the explicit upward closure in the Lean definition does not affect the clause.
 
 #lemma[Basic updates][
   We have $P tack.r upd P$, $upd (upd P) tack.r upd P$, and $upd P sep Q tack.r upd (P sep Q)$. Further, $a leadsto B$ implies
   $ Own(a) tack.r upd exists b in B. med Own(b). $
 ]
-#proof Keep the input for introduction. For composition, present the very same frame to the second update. For framing, add the component satisfying $Q$ to the external frame before running the update and return it with the new component. For ownership, $a incl r$ ensures that every external frame compatible with $r$ is compatible with $a$. Choose the witness promised by the algebraic update. #qed
 
-Arbitrary intersections and unions of upward-closed predicates are upward closed, so $A$ is complete. The same argument applies pointwise to families with any fixed domain. For a monotone endomap $F$ we use the Knaster–Tarski constructions @tarski
+#proof For introduction choose the original resource as the result. For composition apply both updates to the same frame. To frame $Q$, include its part of the resource in the external frame of the update and recombine it with the result. Finally, if $a incl r$, every frame compatible with $r$ is compatible with $a$, so the witness supplied by $a leadsto B$ also witnesses the update of $Own(a)$. #qed
+
+*Families of assertions.* Arbitrary intersections and unions preserve upward closure. They interpret universal and existential quantification and make $A$ a complete lattice. The space $A^Gamma$ of assertion families inherits the order and BI operations pointwise. For example, a postcondition in $A^Val$ assigns an assertion to each return value. This elementary observation suffices for the construction of the program logic. We develop the more general account of substitution and quantification in @indexed.
+
+We use $<=$ for entailment in a lattice of assertions and for pointwise entailment between families. The abstract results below assume a complete BI, with affineness, persistence and update operations as additional hypotheses wherever they are used. For any monotone endomap $F$, the Knaster–Tarski theorem @tarski gives
 $ mu F = ⋀ \{X med bar.v med F(X) <= X\}, quad
   nu F = ⋁ \{X med bar.v med X <= F(X)\}. $
-Here $<=$ is entailment, pointwise for families. If $m$ is the displayed meet then $F(m) <= F(X) <= X$ for every member of the set. Thus $F(m) <= m$. Monotonicity now makes $F(m)$ a member, giving $m <= F(m)$. The dual argument proves the second fixed-point equation. We will often use the reasoning principles directly,
+For example, if $m$ is the displayed meet, monotonicity yields $F(m) <= F(X) <= X$ for each member $X$ of the set. Hence $F(m) <= m$, so $F(m)$ itself belongs to the set and $m <= F(m)$. The dual argument establishes the equation for $nu F$. We will use the corresponding principles of induction and coinduction,
 $ F(X) <= X ==> mu F <= X, quad X <= F(X) ==> X <= nu F. $
-No finitary approximation or continuity assumption enters these arguments.
+Neither argument requires continuity or a bound on the number of iterations.
 
-== Predicates in context <indexed>
+== Denotation and exact representability <representable>
 
-We use the function-space model of _Fibered Separation Logic_ @fsl[§§3–4]. For a context $Gamma$, use $A^Gamma$ for families of assertions, with pointwise order and connectives. A postcondition is the case $Gamma=Val$. For $f : Delta -> Gamma$, substitution $f^* P=P ∘ f$ has both adjoints. This is the adjoint interpretation of quantification @fo. Here the two operations take a join or a meet over each inverse image,
-$ (exists_f X)(g) = ⋁_(f(d)=g) X(d), quad
-  (forall_f X)(g) = ⋀_(f(d)=g) X(d). $
-Thus $exists_f X <= Y$ iff $X <= f^* Y$, and $f^* Y <= X$ iff $Y <= forall_f X$. An empty inverse image gives bottom and top respectively. Projection gives ordinary binding. For example, a postcondition on $(g,v)$ can refer to parameters $g$ chosen before the procedure returned $v$.
-
-This accounts for a useful property of recursive definitions. A change of variables through the syntax of a fixed point is justified by a condition on its *entire* recursive equation.
-
-#prop[Substitution through a fixed point][
-  Suppose $F$ and $G$ are monotone on $A^Gamma$ and $A^Delta$ respectively, and $f^* F(X)=G(f^* X)$ for all $X$. Then
-  $ f^* (nu F)=nu G, quad f^* (mu F)=mu G. $
-]
-#proof Substitution takes a fixed point of $F$ to a fixed point of $G$, giving one inequality in each case. For the reverse greatest-point bound put $Y=nu G$. The unit $Y <= f^* exists_f Y$ gives
-$ Y=G(Y) <= G(f^* exists_f Y) = f^* F(exists_f Y). $
-By adjunction $exists_f Y$ is post-fixed for $F$. Apply coinduction and the adjunction once more. The least-point argument uses $f^* forall_f Y <= Y$ at $Y=mu G$ and induction. #qed
-
-The commuting equation is a genuine premise. In @program a spawned thread receives a different mask and postcondition from its parent. Substitution that changes the parent alone must still account for this recursive call. Monotonicity by itself does not establish the equation.
-
-== The representable fragment <representable>
-
-Return to $A=iProp_Sigma$. A formula has a denotation by recursion on its tree. Pure leaves, additive conjunction and disjunction, separating conjunction, wand and the box are interpreted by the corresponding operations just defined. The binder clauses take the meet or join of the denotations of all children. For instance
+For the particular algebra $R_Sigma$ of @fig-codes, the semantic assertion space is $iProp_Sigma$. We interpret formulas in this space by recursion on the tree. Pure leaves, conjunction, disjunction, separating conjunction, the wand and the box have the meanings just given. A binder takes the meet or join of the denotations of all its children. For example,
 $ den(c wand d) = den(c) wand den(d), quad
   den(forall n. med b(n)) = forall n. med den(b(n)). $
 
-Two clauses refer to the resource model. Write $j$ for the inclusion of the user component into $R_Sigma$. Let $handle(iota,c)$ denote a persistent claim about a single entry of the registry, explained in @invariants. We use
+In the remaining two clauses the distinction between a formula and its denotation matters. Let $j$ include the user component in $R_Sigma$, and write $handle(iota,c)$ for a persistent claim that the registry maps name $iota$ to code $c$. Then
 $ den(atom(o,k)) &= Own(j(emit_(C_Sigma) (o,k))), \
   den(rawinv(ns,c)) &= exists iota in ns^arrow.t. med handle(iota,c). $
-The atom consumes the actual *codes* of the children as arguments to $emit$. Likewise the second clause refers to an entry at code $c$. Looking up the entry and temporarily borrowing its contents will require a protocol. Structural interpretation alone gives no rule for taking $den(c)$ out of a handle.
+The operation receives the children's *codes*, just as the registry claim refers to the code stored at a particular name. For example, knowing that a registry entry exists tells us which formula we should interpret when opening the invariant. Possessing that knowledge alone gives no right to the resources satisfying the formula.
 
-An assertion $P$ is *exactly representable* if $den(c)=P$ for some $c$. This is a statement in the metalogic. To represent, for example, a natural-number existential, it suffices to have an exact representation of every instance. Choice gives a family of codes and the binder clause gives the desired equality. One may build formulas with arbitrary pure facts, but a pure fact tests no resource. It cannot in general implement a semantic predicate that inspects the current resource. There is no general operation for quoting arbitrary wands over semantic families, quantifiers over assertions or weakest preconditions. A particular such assertion can still be equivalent to a representable one.
+An assertion $P$ is *exactly representable* if $den(c)=P$ for some formula $c$. Equality here is equality of predicates on all valid resources. To represent an existential over natural numbers, for instance, choose a representing formula for each instance. The interpretation of the existential binder gives the desired equality.
 
-== Storage with a supporting resource <storage>
+The grammar contains arbitrary pure propositions, but their truth is independent of the current resource. This limits what we can encode through a pure leaf. Likewise there is no constructor for an arbitrary semantic quantifier over assertions or for a weakest precondition. A particular assertion of either form might still be equal to the denotation of a formula. The distinction between a general construction and a proof for one assertion will matter when we store a callback.
 
-#formal(<fig-storage>)[Converting an assertion, storing it and using its code. The code in #rule-name[pack] must support both the conversion and the first deposit.][
-  *Two wands and a support*
+== Representability relative to a supporting assertion <storage>
+
+Suppose a client puts a cell under a lock and wants each thread that acquires the lock to use the same verified operation on the cell. The lock can protect the cell together with the persistent contract $always Q$ of that operation. Although the cell has a simple representation, finding a formula for the contract could be much harder, particularly if it quantifies over arbitrary postconditions.
+
+The client already has a proof of $always Q$, however, and can retain it in the persistent handle it gives to other threads. On opening the invariant a thread combines the cell supplied by the invariant with the contract supplied by the handle. On closing, it returns the cell and keeps the contract. The stored formula therefore needs to account only for the cell.
+
+What the handle must retain in general is a way to convert the assertion used by clients into the one in the registry and back again. We use the separating equivalence of Iris @ibi,
+$ (P wandboth Q) eqdef (P wand Q) and (Q wand P). $
+The difference from $P both Q$ is important. Mutual entailment is a statement about all resources. A pair of wands is itself an assertion and may hold only on resources that supply extra information. By putting the pair under a box we make that information available at every opening and closing. Applying either wand still requires its input.
+
+We say that $P$ is *representable under support $H$* when
+$ store(P,H). $
+The existential is inside the entailment. Two resources satisfying $H$ may justify different choices of $c$, but for each installed invariant the conversion must work with the same code every time the invariant is opened.
+
+#formal(<fig-storage>)[Supported representations. In #rule-name[pack] the same witness serves for the persistent conversion and the initial invariant body.][
+  *Conversion and support*
   $ (P wandboth Q) eqdef (P wand Q) and (Q wand P) $
   $ store(P,H) $
   *Consequences*
@@ -92,42 +94,46 @@ An assertion $P$ is *exactly representable* if $den(c)=P$ for some $c$. This is 
   )
 ]
 
-Imagine having proved a reusable callback specification $always P$. A library wants to put $always P$ and a cell in an invariant. The cell has a code, but the callback might quantify over arbitrary postconditions. Does a table entry really have to describe the callback on every resource, including worlds where the provider never supplied this specification?
+For the lock example, #rule-name[support] in @fig-storage lets us represent $always Q$ by the pure formula for truth. One direction of the conversion discards the contract. The other recovers $always Q$ from the persistent evidence retained in the handle. This construction works for every $Q$. Trying the same proof for an exclusive cell would require recovering full ownership from the core of the resource, where no such ownership remains.
 
-We can separate what goes into the table from what the creator retains. The table stores $c$. The public handle carries a reusable *conversion*. The first line of @fig-storage recalls the separating equivalence of Iris @ibi. Unlike $P both Q$, which states two entailments in the metalogic, $P wandboth Q$ is an assertion. A resource may supply both directions even when they fail at the unit. The box lets us reuse the conversion. Each application still requires its input. The second line asks for such a conversion under a support $H$. The existential is inside the entailment. The code may depend on which resource satisfies $H$. Once chosen for a particular object, it must work again every time that object is accessed.
+With empty support the existential still appears to allow the choice of code to depend on the current resource. The unit of the algebra rules out any need for such a choice.
 
 #theorem[Empty support][
-  The #rule-name[exact] equivalence in @fig-storage specializes to a claim about validity in the resource model.
+  In the model of upward-closed predicates on valid resources, an assertion has a representation with empty support if and only if it has an exact representation.
   $ (tack.r exists c. med codec(P,c)) quad "iff" quad exists c. med den(c)=P. $
 ]
-#proof Evaluate the entailment at the valid unit. This yields *one* code $c$ and a conversion holding at the unit. Every resource extends the unit, so the conversion holds everywhere. Remove the box and supply an arbitrary resource satisfying $P$ to the first wand at the unit. This proves $P tack.r den(c)$. The other wand proves the converse. Extensionality gives equality. In the reverse direction choose the given code. Both directions become identity wands, valid already at the core of every resource. #qed
+#proof Evaluate the entailment at the valid unit $eps$. It gives one code $c$ for which the boxed conversion holds at $eps$. Every valid resource extends $eps$, so that same conversion holds everywhere. In particular, after eliminating the box we have both wands at the unit. Given any valid $r$ satisfying $P$, we can supply $r$ to the first wand since $eps dot r=r$. Thus $r$ satisfies $den(c)$. The other wand gives the converse implication, and extensionality yields $den(c)=P$.
 
-The #rule-name[support] rule in @fig-storage explains why the callback can be arbitrary. Choose the pure code for truth. The forward conversion forgets the boxed specification. The reverse conversion uses the specification retained persistently from the support. When $P$ is a linear permission, attempting the same construction for $store(P,P)$ would require producing $P$ from truth using only its core. For an exclusive cell that core contains no cell.
+Conversely, if $c$ denotes $P$, both wands are identity wands. They hold at the core of every resource, so the boxed conversion needs no support. #qed
 
-#lemma[Packing an initial value][
-  If $store(P,H)$ and $H tack.r P$, one copy of the support suffices for both the conversion and the deposit.
+*Installing the initial body.* A conversion tells us how to use the invariant once it exists. To create it, we also have to supply its initial contents. In the lock example the same resource includes the contract and the cell. Requiring two separate copies of that resource would make installation impossible.
+
+#lemma[Packing the initial body][
+  If $store(P,H)$ and $H tack.r P$, then
   $ H tack.r exists c. med codec(P,c) sep den(c). $
 ]
-#proof At a resource satisfying $H$ we have both $P$ and a witness $c$ for the conversion. This is initially an additive conjunction. Separate off the boxed conversion using the core equation of @assertions, keep a copy and apply the forward wand to $P$. This leaves precisely the conversion and the table contents. #qed
+#proof Fix a resource satisfying $H$. It satisfies $P$ and supplies a code $c$ with a persistent conversion. At first these facts hold in additive conjunction, since we obtained both from the same resource. The core argument of @assertions lets us separate the boxed conversion from $P$. We keep one copy of the conversion and apply its forward wand to $P$, obtaining $den(c)$ for the initial body. #qed
 
-The two premises are independent. The first describes how to move back and forth. The second pays for the first deposit. A linear $P$ with an exact code satisfies both with $H=P$. Nothing in the proof duplicates $H$.
+In particular, if $P$ has an exact representation, we can take $H=P$ even when the resource cannot be duplicated. The proof duplicates only the conversion.
 
-*Composition.* With a common support, conversions for $P$ and $Q$ combine under $sep$, $and$, $or$ and $wand$. To encode $P wand Q$, take an input for the code of $P$, run the conversion *backwards* to supply the original wand, then encode its output. The reverse conversion uses the opposite two directions. For $P sep Q$ one may also combine a support for $P$ with a separate support for $Q$ using $sep$. In the callback example this permits a table row for the cell and truth, with a public conversion retaining the callback.
+*Composing representations.* Given conversions for $P$ and $Q$ under common support, we can combine their codes under $sep$, $and$, $or$ and $wand$. The wand is instructive. To encode $P wand Q$ we first convert a resource for the code of $P$ *back* into $P$, apply the original wand, and convert its output into the code of $Q$. The converse uses the opposite directions. For separating conjunction we can also combine separate supports using $sep$. This justifies the lock example formally, using a code for the cell together with the pure formula for truth.
 
-For natural-number binders one sufficient premise is $store(P(n),H)$ for every $n$. At the given resource, choose the entire family of codes. Their persistent conversions hold at the same core. Both quantifiers can now be converted in either direction. If each instance instead needs $H(n)$, then $forall n. med H(n)$ suffices. Merely possessing $exists n. med H(n)$ generally equips us for one index. A client who changes a counter from $7$ to $8$ must eventually be able to close at $8$, even if it was allocated at $7$.
+For a natural-number binder it suffices to have $store(P(n),H)$ for every $n$. At any resource satisfying $H$, choose a code for each index. All the persistent conversions hold at the same core, so we can convert both the universal and the existential formula in either direction. If an instance needs its own support $H(n)$, the assertion $forall n. med H(n)$ suffices. An existential support would generally provide evidence for only one index. For instance, a client that changes a shared counter from $7$ to $8$ must be able to close the invariant at $8$, even if the counter was initialized at $7$.
 
-== Naming propositions <receipts>
+== Exact representation and saved propositions <receipts>
 
-A receipt serves a different purpose from a conversion. Two clients meeting at the same name need an equality they can use in *any* surrounding assertion. If each had a conversion valid only with its private support, equality of the physical codes alone would not imply that conclusion.
+In the slot proof, the worker has a grant for some $Q$ and the callback requires some $P$. The worker must identify the two assertions before it can apply the callback contract. Even if both parties had chosen the same code, conversions justified by their respective supports would establish no general equality of predicates. An exact representation gives precisely the equality we need.
 
-For each assertion $P$, choose a representative $c_P$ when one exists. Use an arbitrary fallback, say the code of false, otherwise. The definition checks the choice explicitly. In the agreement bank for a single proposition, suppressing the singleton function argument, we obtain
+Choose $c_P$ with $den(c_P)=P$ whenever such a formula exists. To make the choice function total we use a fixed fallback, say the formula for false, and check the denotation explicitly in the definition. Suppressing the singleton argument of the family in @arities, define
 $ (gamma saved P) eqdef pure(den(c_P)=P) and ghost(ag(c_P),gamma). $
-The pure conjunct ensures that a fallback confers no rights. The receipt itself has an exact code, consisting of the pure check and an atom. It is persistent because $ag(c_P)$ is its own core.
+The pure check rules out a receipt for an unrepresentable assertion. Since the check is a pure leaf and the ownership assertion is a resource atom, the receipt itself has an exact representation. It is persistent because $ag(c_P)$ is its own core.
 
 #prop[Saved propositions][
-  From $tack.r exists c. med codec(P,c)$ one obtains $tack.r upd exists gamma. med gamma saved P$. For every $gamma$,
+  Suppose the signature contains a bank for saved propositions. From $tack.r exists c. med codec(P,c)$ we obtain $tack.r upd exists gamma. med gamma saved P$. At any name $gamma$,
   $ (gamma saved P) sep (gamma saved Q) tack.r pure(P=Q). $
 ]
-#proof The empty-support theorem justifies the chosen code. Allocate a fresh singleton agreement entry by @banks. For agreement, validity at a shared name yields $c_P=c_Q$. Apply denotation and use the two pure conjuncts. #qed
+#proof By the empty-support theorem, $c_P$ denotes $P$. Allocating a fresh agreement element as in @banks thus gives both conjuncts of the receipt. For agreement, validity of the two fragments at $gamma$ implies $c_P=c_Q$. Taking denotations and using the two checks gives $P=Q$. #qed
 
-The generalization to an $I$-indexed predicate saves an element of $Agree(I -> C_Sigma)$ and requires exactness at each index. Equality of functions yields pointwise equality of the represented family. In particular the slot's provider can derive exactness from a receipt and install the full row. Later the worker rewrites the input from its grant using the equation above. The grant contains the actual resource, which agreement alone could never supply.
+The same proof works for an $I$-indexed predicate when every instance has an exact representation. Agreement on a single element of $Agree(I -> C_Sigma)$ identifies the entire family of codes, and hence the assertions at every index.
+
+For the job slot this argument has two uses. At allocation the producer can recover evidence of exact representability from the receipt and use it to encode the occupied branch of the invariant. At invocation the worker uses agreement to rewrite the precondition. The grant supplies the input. To explain why the worker can rely on the contract itself, we now turn to the semantics of programs.

@@ -46,7 +46,7 @@
 }
 #let appendix(body) = {
   show raw: set text(size: 10.5pt)
-  set heading(numbering: "A.", supplement: [Appendix])
+  set heading(numbering: "A.1", supplement: [Appendix])
   show heading.where(level: 1): it => context [
     Appendix #counter(heading).display("A"). #it.body
   ]
@@ -68,7 +68,7 @@
       #align(center)[*Abstract*]
       #v(6pt)
       #set text(size: 9.6pt)
-      #set par(first-line-indent: 0pt, leading: 0.49em)
+      #set par(first-line-indent: 1.2em, leading: 0.49em)
       #abstract
     ]
 }

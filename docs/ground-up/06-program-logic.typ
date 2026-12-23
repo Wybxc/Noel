@@ -1,45 +1,50 @@
 #import "layout.typ": *
 #import "symbols.typ": *
 
-= Concurrent program logic <program>
+= Weakest preconditions for concurrent programs <program>
 #let forkpost = $Phi_"f"$
 #let fs = $arrow(e)_"f"$
-#let carries = math.class("relation", math.attach($<=$, br: $D$))
 #let cat = math.class("binary", $plus.double$)
 #let termpool = $cal(T)$
 
-== Pure computation <pure-programs>
+At the call site the worker uses a weakest precondition as an assertion about the resources it owns. To justify that use we need to relate the assertion to what the machine can do next. We start with the simplest machine on which partial and total correctness disagree, then add the features needed for the worker proof.
 
-What must hold now to ensure that a program meets a given postcondition? In Dijkstra's predicate-transformer semantics @fixed, a weakest precondition includes termination. For an indefinitely running server we might instead ask that every finite execution be safe, with the postcondition required whenever the server returns. We will construct both predicates.
+== Weakest preconditions as fixed points <pure-programs>
 
-Start with a deterministic machine, one state, no fork and no logical updates. Assume that each expression is a value, has a unique next instruction, or is stuck. For a postcondition $Phi$ write $J(e,Phi)$ for the answer. There are only three equations,
-$ J(v,Phi)=Phi(v), quad J(e,Phi)=J(e',Phi), quad J(e_"stuck",Phi)=fls, $
-where the middle equation applies to a step from $e$ to $e'$. For an expression that takes two steps to return $v$ the equations determine the answer uniquely. For a loop $ell$ with the sole step $ell -> ell$, the equation is $J(ell,Phi)=J(ell,Phi)$. Every assertion solves this component. The greatest solution gives $tru$ and the least gives $fls$. Neither accepts a stuck instruction.
+Take a deterministic machine with a single state, no fork and no logical updates. Each expression is a value, has a unique successor, or is stuck. For a postcondition $Phi$, let $J(e,Phi)$ be the assertion we require of a caller. A value must meet the postcondition, a step passes the obligation on to the successor, and no caller can justify a stuck expression. Thus, when $e$ steps to $e'$,
+$ J(v,Phi)=Phi(v), quad J(e,Phi)=J(e',Phi), quad J(e_"stuck",Phi)=fls. $
 
-This use of two fixed points of one equation has a direct precedent in the treatment of partial and total weakest preconditions for non-step-indexed separation logic @matsushita[ch. 1, eq. (1.10)]. We next find the equation appropriate to a machine with shared state, thread creation and the invariant rule of @tour.
+These equations determine $J$ uniquely on any computation that terminates. For a loop $ell$ whose only step returns to $ell$, however, the middle equation reduces to $J(ell,Phi)=J(ell,Phi)$. Every assertion solves this component. Choosing the greatest solution gives $tru$ at the loop, as befits a specification that requires safety and constrains the result only on return. Choosing the least solution gives $fls$, as in Dijkstra's terminating weakest precondition @fixed. Both choices reject stuck instructions.
 
-== State and nondeterminism <state>
+Matsushita uses the same idea for partial and total correctness in a non-step-indexed separation logic @matsushita[ch. 1, Eq. (1.10)]. To carry it over to the worker, we have to account for the fact that another thread can change the state before our next instruction.
 
-Fix types $Expr$, $Val$ and $State$. There is an injection of values into expressions with a partial inverse defined exactly on its image. We suppress the injection. Values do not step. Write $red(e,sigma)$ if there is at least one machine step from $e$ in state $sigma$. For a non-value there are two demands. There must be such a step, and *each* possible step must have a suitable continuation. A universal quantifier over successors alone accepts a stuck load. An existential quantifier alone accepts a coin toss with a stuck branch.
+== Progress in a shared, nondeterministic state <state>
 
-The proof of a call owns only a local resource. When the scheduler gives the call a turn, it supplies a shared assertion $S(sigma)$, the *state interpretation*. The caller must return $S(sigma')$ for the state the machine actually reaches. For example, an ownership assertion for a single cell can justify reading it because, together with $S(sigma)$, it determines a fact about $sigma$. The state interpretation can then go to a different thread. The proof of the call may retain the cell but cannot count on another turn in the same global state.
+Fix types $Expr$, $Val$ and $State$, together with an injection of values into expressions and a partial inverse defined exactly on its image. We leave the injection implicit. Values cannot step. We write $red(e,sigma)$ when the expression $e$ can take a step in state $sigma$.
 
-== Fork and shared state <fork>
+A single obligation to establish the postcondition for every successor would admit a stuck load, since there are no successors to check. Requiring one good successor would admit a coin toss whose other branch gets stuck. A safe non-value must therefore be reducible, and the proof must cover every possible step.
 
-A thread step $(e,sigma) step (e',sigma',fs)$ produces a residual expression, a new state and a finite list of new threads. Empty lists account for ordinary instructions. With $cat$ denoting list concatenation, the scheduling rule is
+A thread's local resources may describe only a small part of memory. To reason about a scheduled step, we combine them with a shared assertion $S(sigma)$, the *state interpretation*. For a load, ownership of a cell together with $S(sigma)$ determines what value the thread will read. Restoring $S(sigma')$ for the state actually reached lets the next scheduled thread reason in the same way. The first thread can retain its cell even while other threads change the rest of the heap.
+
+== Thread creation and the obligations of a parent <fork>
+
+A thread step $(e,sigma) step (e',sigma',fs)$ produces a residual expression $e'$, a new state $sigma'$ and a finite list $fs$ of new threads. The list is empty for an ordinary instruction. Writing $cat$ for concatenation, the scheduling rule for a thread pool is
 #align(center, infer(
   $(e,sigma) step (e',sigma',fs)$,
   $(T_1 cat [e] cat T_2,sigma) poolstep (T_1 cat [e'] cat T_2 cat fs,sigma').$,
 ))
-In particular, index zero continues to designate the main thread. A returned value remains in its position. Other threads may continue to run.
+The selected thread keeps its position and the new threads are appended to the pool. In particular, the head remains the main thread, even after it has returned a value.
 
-Each new thread receives its own proof obligation. Fix once and for all a postcondition $forkpost : Val -> A$ for new threads. A world consists of $S$ and $forkpost$. The product in @fig-step uses the usual list convention. For $fs=[e_1,dots,e_n]$,
-$ bigast_(a in fs) X(top,a,forkpost) = bigast_(i=1)^n X(top,e_i,forkpost). $
-The empty product is $emp$. Two spawns of the same expression incur two obligations, even when their code is identical. If a worker needs a private cell, its parent must supply that permission at the fork. The parent has no claim to the worker's final result. In the absence of a join mechanism the main thread can return first.
+The parent must justify each new thread with resources available at the fork. To express this obligation, fix a postcondition $forkpost : Val -> A$ for all children. Together, $S$ and $forkpost$ form the *world* of the program logic. If $X(msk,e,Phi)$ is a candidate assertion for running $e$ at mask $msk$ with postcondition $Phi$, the children start at the full mask $top$ and require the separating product
+$ bigast_(a in fs) X(top,a,forkpost) = bigast_(i=1)^n X(top,e_i,forkpost)
+  quad "for" quad fs=[e_1,dots,e_n]. $
+The empty product is $emp$. Two occurrences of the same code incur two separate obligations. For instance, if both children require exclusive ownership of the same cell, the parent cannot justify the fork. Nor does the parent automatically receive the children's results. The main thread can return while they are still running.
 
-== A single one-step transformer <transformer>
+== A common transformer for partial and total correctness <transformer>
 
-#formal(<fig-step>)[One step and its two fixed points. Products over $fs$ count occurrences.][
+In the slot proof we temporarily changed the mask to use the invariant around the comparison. To define weakest preconditions we need to know how such updates compose and how they interact with a frame. We can leave their implementation open. Throughout the construction of the rules we assume a complete BI $A$ with masked updates satisfying same-mask introduction, monotonicity, composition, framing and the mask laws in @fig-masks. Adequacy will require a concrete interpretation of the updates. We state that additional hypothesis in @adequacy and construct an instance in @invariants.
+
+#formal(<fig-step>)[The one-step transformer and its extremal fixed points. Only the non-value clause invokes the transition relation. Products over $fs$ count occurrences.][
   $ X, F(X) : mask times Expr times (Val -> A) -> A $
   *Values* $(v in Val)$
   $ F(X)(msk,v,Phi) eqdef fupd(msk) Phi(v) $
@@ -51,15 +56,19 @@ The empty product is $emp$. Two spawns of the same expression incur two obligati
   $ wp_msk e post(Phi) eqdef (nu F)(msk,e,Phi) quad quad twp_msk e post(Phi) eqdef (mu F)(msk,e,Phi) $
 ]
 
-A query $q=(msk,e,Phi)$ fixes the parameters of one judgment. A candidate interpretation $X$ assigns an assertion in the complete BI $A$ to each query. Order these families pointwise. The operator $F$ takes a candidate for the residual programs and gives the obligation for the current one. Assume the masked updates of @tour, with same-mask introduction, monotonicity, composition, framing and the mask laws given in @invariants. The clauses adapt the state, mask and fork protocol of Iris @iris[Fig. 14 and §7.3].
+A *query* $q=(msk,e,Phi)$ specifies the judgment we want to prove. A family $X$ assigns an assertion to each query. We order such families pointwise as in @assertions. The one-step transformer $F$ uses $X$ for the residual programs and tells us what is required now. Its treatment of state, masks and forks follows Iris @iris[Fig. 14 and §7.3].
 
-Read @fig-step by cases. At a value the caller is entitled to its postcondition after a same-mask update. Otherwise, supply the current state interpretation. The first update can use the invariants in $msk$. At the point where the proof faces the machine it has passed to the empty mask. Every possible successor must restore $msk$. The test for progress and the case analysis on successors share their input by additive conjunction. In the output the state, the main residual and the children *split* their input by separating conjunction. Changing either connective would change who can use which resources.
+At a value, the first clause of @fig-step allows a same-mask update to establish $Phi(v)$. There is no physical step in this case. For a non-value, the wand takes the current state interpretation as input. An update from $msk$ to $emptyset$ permits the proof to use the available invariants before establishing reducibility and considering the possible transitions. For every transition the proof must restore $msk$ and provide the new state interpretation, the judgment for the main residual and the judgments for the children.
 
-All occurrences of $X$ are positive. In particular the antecedents of the wand and implication are independent of $X$. Induction on the list proves monotonicity of the separating product over children. Thus $F$ is monotone. This justifies taking the two fixed points at the foot of the figure. Both unfold to the same clause with themselves substituted for $X$, and $twp_msk e post(Phi) tack.r wp_msk e post(Phi)$. The choice also governs *every descendant* of a fork. A terminating main thread that immediately forks a divergent child would fail the total judgment. A definition that recurred into partial correctness on children could miss this distinction.
+Notice where the two conjunctions occur. Reducibility and the universal assertion about transitions are two tests on the same resources, so we combine them with $and$. After a step the residual threads can run independently. Their obligations, along with the new state interpretation, are combined with $sep$. This is the point at which the parent gives up the resources needed by its children.
 
-In the pure setting of @pure-programs, take $S=emp$, make every update the identity and restrict the language to steps with no children. These substitutions give exactly the three elementary equations. In general a same-mask update at a value can perform a genuine ghost transition, so the equation for a value retains the update.
+The antecedents of the wand and the implication are independent of $X$. All occurrences of $X$ in their consequents are positive, including those in the product over children, which is monotone by induction on the list. Thus $F$ is monotone. Its greatest and least fixed points both unfold to the same clauses, and
+$ twp_msk e post(Phi) tack.r wp_msk e post(Phi). $
+The choice of fixed point applies to every descendant. A main thread that forks a divergent child and immediately returns may satisfy the partial judgment, but it fails the total one.
 
-== Deriving rules and framing <rules>
+Taking $S=emp$, interpreting every update as the identity and returning to a deterministic machine without children gives exactly the equations of @pure-programs. In the general case even the value clause can perform a ghost update, which is why $Phi(v)$ alone would be too restrictive.
+
+== Framing and sequencing for both judgments <rules>
 
 #formal(<fig-wp-rules>)[Rules for $J=wp$ and $J=twp$. In #rule-name[wp-pure] and #rule-name[wp-fork], $e$ is a non-value and the indicated transition must be unique. In #rule-name[wp-bind], $K$ is an evaluation context.][
   #named-rules(
@@ -72,69 +81,56 @@ In the pure setting of @pure-programs, take $S=emp$, make every update the ident
   )
 ]
 
-@fig-wp-rules uses $J$ consistently for either fixed point. Unfolding at a value and introducing a same-mask update gives the return rule. A pure step must exist in every state and have the unique outcome $(e',sigma,[])$ from $(e,sigma)$. For a fork require the same property with outcome $(v,sigma,[a])$.
+In @fig-wp-rules we can take $J$ to be either weakest precondition, provided we use the same one throughout a rule. For a value, the defining equation permits a same-mask update before establishing the postcondition. Introducing that update gives the usual return rule.
 
-For a pure step reserve the resources for changing from $msk$ to $emptyset$ and back. Answer the progress test by existence. Uniqueness lets us return the unchanged state interpretation, the given residual and the empty product. For a fork the same argument places the given judgment in the child product. The main residual follows by the value rule.
+A pure step has the unique outcome $(e',sigma,[])$ from $(e,sigma)$ in every state $sigma$. As we change the mask to $emptyset$, we reserve the permission to restore $msk$. The existence of the step establishes reducibility. By uniqueness we have only one outcome to consider, and for that outcome we can return the unchanged state interpretation with the given residual judgment. The same argument for a fork with outcome $(v,sigma,[a])$ assigns the given judgment to the child. The parent meets its obligation by the value rule.
 
-*Changing postconditions.* The #rule-name[wp-post-frame] rule in @fig-wp-rules carries a single resource $R$ to the postcondition. Taking $R=emp$ gives monotonicity in $Phi$. Taking $Psi(v)=Phi(v) sep R$ yields the frame rule. Taking $R=forall v. med Phi(v) wand Psi(v)$ moves the proof of a postcondition change into the logic. This last version lets the proof spend a resource after it sees the return value.
+*Preserving a frame.* Suppose we call a function while retaining ownership of a private cell. The cell must remain available to the caller even if the function spawns children. More generally, #rule-name[wp-post-frame] allows the caller to combine a frame $R$ with the result assertion $Phi(v)$ to establish $Psi(v)$. Taking $R=emp$ gives monotonicity in the postcondition, and choosing $Psi(v)=Phi(v) sep R$ gives the usual frame rule. Taking $R=forall v. med Phi(v) wand Psi(v)$ gives #rule-name[wp-wand]. The caller supplies one resource before the call and can use it differently for each possible result.
 
-Here is a common argument for the two fixed points. Let $D(i,j,R)$ be a relation on pairs of queries and a frame. Write $X carries Y$ if $X(i) sep R tack.r Y(j)$ whenever $D(i,j,R)$. The two ways to transpose this condition are
-$ I(X)(j) &eqdef exists i,R. med pure(D(i,j,R)) sep X(i) sep R, \
-  U(Y)(i) &eqdef forall j,R. med pure(D(i,j,R)) => (R wand Y(j)), \
-  I(X) <= Y &quad "iff" quad X carries Y quad "iff" quad X <= U(Y). $
-These are the direct and inverse operations of @indexed with a separating product and its right adjoint along each edge.
+The key to proving the rule for *both* judgments is to consider just one application of $F$. Relate two queries with the same expression and mask whenever their postconditions satisfy the premise of #rule-name[wp-post-frame] for $R$. Suppose $X$ and $Y$ respect this relation, in the sense that $X$ at the first query, together with $R$, entails $Y$ at the second. At a value we can frame $R$ into the update and apply the premise. At a non-value we frame $R$ across both updates and use it at the main residual. Each child's query is related to itself with frame $emp$. Thus $F(X)$ and $F(Y)$ respect the same relation, without duplicating $R$.
 
-#lemma[Carrying a frame][
-  Suppose $X carries Y$ implies $F(X) carries F(Y)$. Then $nu F carries nu F$ and $mu F carries mu F$.
-]
-#proof Write $N=nu F$ and $M=mu F$. We have $N carries I(N)$ by reflexivity after transposition. The premise and unfolding give $N carries F(I(N))$. Thus $I(N)$ is post-fixed. Coinduction gives $I(N) <= N$. Dually $U(M) carries M$ yields $F(U(M)) carries M$, so $U(M)$ is pre-fixed. Induction gives $M <= U(M)$. Transpose back in both cases. #qed
+@frames proves the order-theoretic lemma that lifts this argument to both extremal fixed points. It also relates the result to the frame-preserving core of a predicate transformer @fsl[§6.1]. The frame may depend on parameters $g$ known before the call. At each $g$ the same argument relates the postconditions $Phi(g,dot)$ and $Psi(g,dot)$ using the frame $R(g)$.
 
-For the displayed rule, relate queries with the same expression and mask when their postconditions satisfy its premise. At a value frame $R$ into the update and apply the premise. At a non-value carry it past both updates and use it at the main residual. Each child is related to itself with frame $emp$. Giving the children a further copy of $R$ would invalidate the argument. At parameter $g$ the same proof works with $R(g)$ and postconditions $Phi(g,dot)$ and $Psi(g,dot)$, so a caller can retain a different resource at each index.
+*Evaluation contexts.* In the worker, the value returned by the comparison determines which branch runs next. To justify such sequencing, let $K$ be a context that takes non-values to non-values and lifts each step of its hole with the same state change and the same children. As long as the hole is a non-value, every step of $K[e]$ must also arise in this way. This reflection property rules out additional transitions that a proof about the hole would miss.
 
-*What framing adds.* Quantifying over all possible frames is an established way of enforcing locality @fr. For a predicate transformer $V$, at a fixed expression and mask, put
-$ core(V)(Phi) eqdef forall R. med R wand V(lambda v. med Phi(v) sep R). $
-This is the order-theoretic instance of the frame-preserving core @fsl[§6.1]. Instantiating at $emp$ gives $core(V) <= V$. For the frame law, combine the supplied frame with the frame quantified by the target. If $U <= V$ already satisfies the frame law, then $U(Phi) sep R tack.r V(lambda v. med Phi(v) sep R)$ for every $R$, so $U <= core(V)$. Thus the core is the greatest frame-preserving refinement in the pointwise order. Both program judgments are fixed by this operation. The argument here needs only predicate transformers and refinement. The general construction in @fsl[Cor. 6.12] compares liftings of monads.
+For #rule-name[wp-bind] in the partial case put $Psi(v)=wp_msk K[v] post(Phi)$. Enlarge the family $wp$ by allowing $wp_msk a post(Psi)$ as an alternative at each query $(msk,K[a],Phi)$. The original alternatives meet their one-step obligations by monotonicity. If $a$ is a value, the new alternative is a same-mask update of the desired judgment, which we can absorb by composing updates. Otherwise, lifting a step gives progress and reflecting an arbitrary step reduces it to a step at the hole. The main residual is covered by one of the new alternatives and the children by the original ones. The enlarged family is therefore post-fixed, and coinduction yields the rule.
 
-*Evaluation contexts.* A context $K$ takes non-values to non-values. It lifts steps at its hole, retaining the state change and all children. While the hole is a non-value every step of the filled expression must also arise this way. The last clause prevents a new, unchecked alternative. These hypotheses justify #rule-name[wp-bind] in @fig-wp-rules.
-To see the coinductive argument, abbreviate the inner postcondition by $Psi(v)=wp_msk K[v] post(Phi)$. Enlarge the family $wp$ by adding, at every query $(msk,K[a],Phi)$, the alternative $wp_msk a post(Psi)$. The old alternatives can step by monotonicity. At a value the added alternative is a same-mask update of the target, which can be absorbed by composing updates in the target equation. At a non-value lift a step for progress and reflect each actual step to the hole. The resulting main obligation is one of the added alternatives, and the children use the old ones. The enlarged family is post-fixed.
+For total correctness define $Psi$ using $twp$. This time strengthen the family at each query $(msk,a,Psi)$ by conjoining $twp_msk K[a] post(Phi)$. A one-step proof for the strengthened family implies the original conjunct by monotonicity. To establish the added conjunct we compose updates in the value case. In the non-value case we use the strengthened conjunct on the residual at the hole and the original judgments on the children. The family is pre-fixed, so induction proves the total rule.
 
-For the inductive argument define $Psi$ using $twp$. Restrict the total family at every query $(msk,a,Psi)$ by conjoining $twp_msk K[a] post(Phi)$. The restricted family is pre-fixed. A one-step proof implies the old conjunct by monotonicity. For the new conjunct the value case composes updates as before. The non-value case uses the extra conjunct on the residual of the hole, retaining the old one on children. Induction yields the required entailment.
-
-*Primitive instructions.* A convenient instance of lifting starts with an owned assertion $R$ and a non-value $e$. Suppose $S(sigma) sep R$ entails a pure guard $G(sigma)$ ensuring reducibility. Under the guard require that every step returns a value $v$ with no children and satisfies
+*Lifting a primitive instruction.* Let $e$ be a non-value and let $R$ describe the resources supplied by the caller. Suppose $S(sigma) sep R$ entails a pure guard $G(sigma)$ that ensures reducibility. Whenever the guard holds, require every transition to return a value $v$ with no children and to satisfy
 $ S(sigma) sep R tack.r fupd(msk) (S(sigma') sep Phi(v)). $
-Then $R tack.r twp_msk e post(Phi)$. Indeed, reserve the mask round trip, use the guard to answer progress and discharge each case by the displayed update and the value rule. The partial specification follows by weakening. @linking uses this rule for heap instructions.
+Then $R tack.r twp_msk e post(Phi)$. We reserve the permission to restore the mask, establish reducibility from the guard, and apply the displayed update and the value rule to each outcome. The partial specification follows by weakening. For a load, for instance, the guard will say that the address is bound to the claimed value in the current heap.
 
-== Adequacy <adequacy>
+== Adequacy for thread pools <adequacy>
 
-What justifies reading a logical judgment as a prediction about an actual machine? This step uses a model. Take $A=asrt(M)$ and suppose there is an assertion $W_msk$ for the shared resources available at mask $msk$. The masked update must be interpreted by
+The rules so far relate assertions to one another. To conclude that a running thread can take a step, we must be able to realize a logical update at a valid resource. This is where we use a concrete model.
+
+Take $A=asrt(M)$ and suppose an assertion $W_msk$ describes the shared resources associated with mask $msk$. We require the interpretation
 $ fupd(msk,msf) P = W_msk wand upd (W_msf sep P). $
-@invariants constructs this family and proves the laws needed for the rules. For adequacy itself the crucial fact is that supplying $W_msk$ to the wand exposes a basic update. A basic update at a valid resource can be realized by a valid resource, and we can keep any compatible frame throughout. An arbitrary abstract operation satisfying introduction and composition alone would give no such observation principle.
+Supplying $W_msk$ to the wand exposes a basic update. Its definition in @fig-bi gives a valid resource satisfying the result while preserving any compatible frame. The abstract laws for composing updates alone would not supply that witness. We construct $W_msk$ from the invariant registry in @satisfaction.
 
-Both adequacy theorems have the same initialization premise. For the indicated $J$, assume
+Both adequacy theorems start from a single thread $e$ in state $sigma$. For $J$ equal to the indicated judgment and $phi$ an ordinary predicate on return values, assume
 $ exists r. med Valid(r) and r ⊨ (W_top sep S(sigma) sep J_top thin e post(v. med pure(phi(v)))). $
-The formula $phi(v)$ here is an ordinary proposition. In particular a client must *initialize* both the model and the judgment.
+This premise requires a joint initialization of the resources for the model and for the program proof.
 
 #theorem[Safety of the pool][
-  With $J=wp$, every thread at every configuration reachable from $([e],sigma)$ in finitely many pool steps is a value or is reducible in the current state. If the head is a value $v$, then $phi(v)$.
+  Under the initialization premise for $J=wp$, every thread in every configuration reachable from $([e],sigma)$ in finitely many pool steps is either a value or reducible in the current state. Whenever the head is a value $v$, we have $phi(v)$.
 ]
-#proof Maintain a valid resource satisfying $W_top$, one state interpretation and a separating product of judgments at $top$, one per thread. The head keeps the original postcondition. The others carry $forkpost$. This holds initially. To simulate a scheduled step, split the product at the selected position. Supply the shared state to that thread and realize the first update with all other threads framed. Specialize the universal clause at the selected transition and realize the second update. We recover the new shared state, a replacement judgment at the same position and a product for exactly the appended threads. This proves preservation by induction on reachability.
+#proof Maintain a valid resource satisfying $W_top$, a single state interpretation, and a separating product of judgments at $top$, one per thread. The head keeps the original postcondition and the other threads have postcondition $forkpost$. The initialization premise gives precisely this assertion for a singleton pool.
 
-At the resulting configuration choose any non-value and perform just the first observation to obtain progress. This proof uses a witness of the maintained assertion and need not produce a successor configuration. If the head is a value, its same-mask update yields the pure result. #qed
+For a scheduled step, split the product at the selected thread. Supply the shared state interpretation and realize the first update, framing the resources of all the other threads. The universal clause applies to the scheduled transition. Realizing the second update restores the shared resources with the new state interpretation, replaces the judgment for the selected thread and adds a judgment for every appended child. Induction on reachability now gives the assertion for every reachable configuration.
 
-A proof of full termination must allow the scheduler to select *any* thread after each step. Proving termination separately on a fixed initial list would miss both interference and the creation of further threads. Call a configuration accessible if all its immediate successors are accessible, interpreting this definition inductively. Accessibility excludes every infinite execution and does not prescribe a common numeric bound on the length of executions.
+To check a particular non-value in such a configuration we need only the first update, which establishes reducibility. We may use the original witness afresh for each thread we check. If the head is a value, its same-mask update gives the pure result $phi(v)$. #qed
+
+A proof of total correctness must also account for threads that do not yet exist. A running thread can create new ones, and each step can change the state seen by all the others. We call a configuration *accessible* if all of its immediate successors are accessible, interpreting this definition inductively. Accessibility rules out infinite executions without requiring a common finite bound on their lengths.
 
 #theorem[Strong termination][
-  With $J=twp$, the safety and result conclusions hold and $([e],sigma)$ is accessible under pool steps.
+  Under the initialization premise for $J=twp$, the safety and result conclusions above hold, and $([e],sigma)$ is accessible under pool steps.
 ]
-#proof Safety follows from $mu F <= nu F$. For termination annotate each thread by its postcondition, retaining the annotation at a step and assigning $forkpost$ to each child. Write $L$ for such a list. On these lists take the auxiliary least fixed point $termpool=mu H$, where
-$ H(X)(L) eqdef &forall sigma,L',sigma'. med pure((L,sigma) poolstep (L',sigma')) => \
-    &quad S(sigma) wand fupd(top,emptyset) (fupd(emptyset,top) (S(sigma') sep X(L'))). $
-This clause takes the step as a premise. It omits progress and postcondition checks. For example, a stuck pool satisfies this clause vacuously. Those checks were supplied by the first theorem.
-
-The main part of the argument is the append law
+#proof Safety follows from $mu F <= nu F$. For termination we use an auxiliary least fixed point $termpool$ on pools annotated with their postconditions. It requires the shared state to be restored after every possible pool step, with $termpool$ established for the successor. Its crucial property is
 $ termpool(L) sep termpool(R) tack.r termpool(L cat R). $
-First, permutation preserves $termpool$ by induction. A scheduled position can be located in the other list, and the resulting lists are again permutations. Next use nested fixed-point induction, first on the left pool and then on the right. For a step in the left pool apply its induction hypothesis to the new left pool and the unchanged right pool. For a step in the right pool use its induction hypothesis with the unchanged left pool. In both cases frame the unscheduled resources across both updates. A permutation puts any newly spawned children at the end. Folding $H$ proves the law.
+A step in either part leaves the other part available as a frame. Nested induction on the two pool assertions makes this argument valid for arbitrary interleavings, including steps that append children.
 
-Induction on $twp$ at the full mask now gives $twp_top e post(Phi) tack.r termpool([(e,Phi)])$. A singleton value cannot step. For a non-value the residual and each child supply the induction hypotheses for singleton pools. Combine them by the append law. Finally induct on $termpool$ to obtain accessibility in the presence of $W_top sep S(sigma)$. Every step of the unannotated list lifts to an annotated step. Realize the two updates and apply the induction hypothesis to its successor. This is precisely the accessibility constructor. #qed
+Induction on $twp$ gives $twp_top e post(Phi) tack.r termpool([(e,Phi)])$. The append property combines the induction hypotheses for the main residual and all its children. Finally, in the presence of $W_top sep S(sigma)$, induction on $termpool$ establishes accessibility of the underlying configuration. @termination gives the definition and all three induction arguments. #qed
 
-This result concerns all schedules, including unfair ones. A retry loop can be perfectly safe while failing the accessibility condition. @atomicity gives such a use of partial correctness.
+Strong termination quantifies over unfair schedules as well as fair ones. The safety theorem remains useful for programs such as retry loops, where a competing thread may repeatedly prevent the current thread from completing.

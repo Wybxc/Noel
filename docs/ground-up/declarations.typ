@@ -4,7 +4,7 @@
 #show: appendix
 = Guide to the formalization <declarations>
 
-The tables locate the definitions and proofs in Noel at revision `bd186f9` @noel. Each row gives a section of this article, a module relative to the root in the header and names to search for in that file. For example, look up `stepWP` in #box[`Noel/Program/Step.lean`]. A module may contain several namespaces.
+The tables refer to revision `bd186f9` of Noel @noel. Each row pairs a section of the article with a module and the names to look up in that file. For example, `Program.Step` under Noel refers to #box[`Noel/Program/Step.lean`]. A file may contain several namespaces.
 
 #let index(root, ..rows) = {
   set ref(supplement: none)
@@ -27,20 +27,21 @@ The tables locate the definitions and proofs in Noel at revision `bd186f9` @noel
   ([@banks], "Ghost.Ownership", "own_alloc, own_update"),
   ([@signature], "Ghost.Signature", "Signature, InG"),
   ([@signature], "Vault.Formula", "Formula"),
-  ([@embeddings], "Ghost.Transport", "adjunction, push_update"),
+  ([@transport], "Ghost.Transport", "adjunction, push_update"),
   ([@assertions], "Core.BI", "bi, persistence, basic"),
-  ([@indexed], "Core.Fiber", "exists_adj, forall_adj"),
+  ([@indexed], "Core.Fiber", "existsAlong_adj, forallAlong_adj"),
+  ([@indexed], "Core.FixedPoint", "greatest_pull, least_pull"),
   ([@representable], "Vault.Representation", "iProp, denote"),
   ([@storage], "Vault.Representation", "codec, Storable, exact_iff"),
   ([@storage], "Vault.Storage", "fromBox, pack"),
   ([@receipts], "Ghost.Agreement", "saved_alloc, saved_agree"),
   ([@transformer], "Program.Step", "stepWP, step_mono"),
   ([@transformer], "Program.WP", "wp_unfold, twp_unfold"),
-  ([@rules], "Core.FixedPoint", "carriesGreatest, carriesLeast"),
-  ([@rules], "Core.Frame", "core, universal"),
+  ([@frames], "Core.FixedPoint", "carriesGreatest, carriesLeast"),
+  ([@frames], "Core.Frame", "core, universal"),
   ([@rules], "Program.Rules", "wp_post_frame, twp_bind"),
   ([@adequacy], "Program.Adequacy", "adequacy, total_adequacy"),
-  ([@adequacy], "Program.Adequacy", "poolT_append, poolT_to_acc"),
+  ([@termination], "Program.Adequacy", "poolT_append, poolT_to_acc"),
   ([@satisfaction], "Vault.Resource", "Res, Valid"),
   ([@masks], "Vault.Update", "wsat, shift, access"),
   ([@access], "Vault.Invariant", "inv_alloc_from, inv_open"),
@@ -49,7 +50,7 @@ The tables locate the definitions and proofs in Noel at revision `bd186f9` @noel
 
 The Lean expressions `codec P c` and `Storable P H` stand for #box[$codec(P,c)$] and #box[$store(P,H)$], respectively.
 
-Start the safety proof at `adequacy`. The proof of strong termination in `total_adequacy` first passes from a single thread to a pool assertion. The append lemma is the key to the fork case. The last implication turns that assertion into accessibility of configurations.
+For strong termination, `poolT_append` combines the obligations for the residual thread and its children. The lemma `poolT_to_acc` turns the resulting pool assertion into accessibility of the configuration.
 
 #pagebreak(weak: true)
 
@@ -84,4 +85,4 @@ The worker rule in @fig-lean takes its slot interface as a parameter. The proofs
 
 In @closure, `sat w B` denotes $G^* (B)$. The file `docs/ground-up/Correspondence.lean` checks the two triples in @slot and their closing argument, the storage formulas, $F$, the interpretation of $wp^hyps$ and its empty case, and the introduction and opening rules for atomic updates.
 
-The comparison with weak respectfulness in @soundness is a separate verification note supplied with this article. The theorem `compatible_iff_weakRespect` in `docs/ground-up/Respect.lean` checks both implications for the stated translation into the order on assertions. This comparison uses the mathematical definition given in the text. It does not import Paco into Lean.
+For the comparison in @respectfulness, `compatible_iff_weakRespect` in `docs/ground-up/Respect.lean` checks both directions of the equivalence. The proof uses the translation of weak respectfulness into the order on assertions given in the text and requires no import of Paco.

@@ -1,27 +1,38 @@
 #import "layout.typ": *
 #import "symbols.typ": *
 
-= Formula-indexed resource models <signatures>
+= A resource model indexed by formulas <signatures>
 
-== Indirection through formulas <codes>
+For the worker to use agreement, two receipts with the same name must identify the same assertion. It would suffice for them to identify the same *formula*, provided we could interpret that formula unambiguously as an assertion. This observation lets us define the resources before we know what an assertion is.
 
-The key ordering of the definitions comes from work on non-step-indexed invariants @matsushita and the design of Nola @nola[§§2.2 and 3]. Choose a type $C$ of well-founded descriptions before forming the resource algebra. A receipt can then record an element of $C$ by ordinary agreement. The order of construction is
+== Interpreting a formula after constructing the model <codes>
+
+Following the construction of non-step-indexed invariants @matsushita and the approach of Nola @nola[§§2.2 and 3], we first choose a type $C$ of well-founded formulas. We call a formula a *code* when we use it as data in a resource. An agreement bank can already store such data. Once we have constructed the resource algebra $M(C)$, we can define assertions and give each formula its denotation.
 $ C, quad M(C), quad A=asrt(M(C)), quad den(dot) : C -> A. $
-The last step interprets a code as an upward-closed predicate on *the resources that have already been constructed*. This order is important even when a description contains no resource atoms. Consider a code for $P wand Q$. Both children are subtrees, although the semantic operation is antitone in its first argument. Structural recursion can interpret both. No fixed point of a map antitone in $P$ is required.
 
-A closed grammar chosen once for the entire project would leave a difficulty. A library for saved predicates would need a constructor for predicates. A library for a pair of saved propositions might ask for a second constructor. A global enumeration would force the libraries to know about one another. We want to determine the grammar from independently given resource descriptions.
+Consider the magic wand. Although its semantic interpretation is antitone in the antecedent, both arguments of a syntactic wand are subtrees of the formula. We can therefore interpret them by structural recursion, without solving a fixed-point equation for an operation that reverses the order in one argument.
 
-== One argument, two arguments, a family <arities>
+The type of formulas still has to accommodate the resources we choose to build. For example, the invariant in @naming contains a receipt. A formula for its body must be able to say that the owner holds a particular agreement element at a particular name.
 
-An assertion can describe one object, two related objects, or every element of an interface indexed by $I$. The corresponding payload algebras are
+== From a saved proposition to a family of assertions <arities>
+
+For a single saved proposition we could add one constructor to the grammar. Its fields would be a name $gamma$ and a subformula $c$. Its denotation would be $ghost(ag(c),gamma)$, ownership of the agreement element at that name. Equality of the stored codes would then imply equality of their denotations.
+
+Now consider a library that wants one name for a pair of assertions, such as the precondition and postcondition of a command. Agreement on the pair lets clients compare both components at once. A library for an indexed predicate needs the same guarantee for every index in some type $I$. The three payload algebras are
 $ Agree(C), quad Agree(C times C), quad Agree(I -> C). $
-The last includes the first two by taking $I$ to be a singleton or a two-element set. It can also use an infinite $I$. A fragment agrees on a *whole function* of codes. In contrast, a bank of individual names for each index would permit independent allocation. The choice affects how a client can split and share the resource.
+A singleton index type recovers the first case and a two-element type recovers the second. The last construction also admits infinitely many indices. A client holds one agreement element for the entire family. With a separate name at each index, clients could instead allocate and share the entries independently.
 
-The syntax of the general construction only needs to know that an operation has one child per $i in I$. Its semantics needs to know that the children form one agreement element. This distinction is particularly useful here. Our concrete carrier for $Agree(D)$ is a predicate $D -> "Prop"$, which puts $D$ to the left of an arrow. Directly making this carrier a field of a recursive constructor would defeat the simple positivity argument.
+Adding a constructor for each such library would make the definition of formulas depend on the collection of libraries in use. A tempting alternative is to let each library supply its own resource type and put an element of that type directly in a formula. Agreement shows why this is problematic. Its carrier consists of sets, so the carrier for a saved predicate can be written as
+$ (I -> C) -> "Prop". $
+The occurrence of $C$ to the left of the outer arrow would violate strict positivity in an inductive definition of $C$.
 
-== Extensible signatures <signature>
+For a formula it suffices to record *which* operation to perform and to supply its children as a function of type $I -> C$. The library can form the singleton agreement element from those children once the formula type exists.
 
-#formal(<fig-codes>)[From a signature to a type of assertions. The middle group generates $C_Sigma$ inductively.][
+== Extending the grammar with resource operations <signature>
+
+A signature $Sigma$ separates these two tasks. To form a tree we need a set of operations $Op$ and, for each $o$, a type $Arg(o)$ indexing its children. To interpret an operation the library supplies a resource algebra $M_Sigma (D)$ for each type $D$ of codes and a function $emit_D$ that constructs an element of that algebra from the operation and its arguments.
+
+#formal(<fig-codes>)[From a signature to a type of assertions. The middle group defines the inductive type $C_Sigma$.][
   *Operations, positions and interpretation*
   $ o in Op quad quad i in Arg(o) quad quad k : Arg(o) -> D $
   $ emit_D : product_(o in Op) ((Arg(o) -> D) -> M_Sigma (D)) $
@@ -34,40 +45,24 @@ The syntax of the general construction only needs to know that an operation has 
   $ iProp_Sigma=asrt(R_Sigma) $
 ]
 
-A signature $Sigma$ consists of a type of operations $Op$, a type $Arg(o)$ of positions for each $o in Op$, and a resource algebra $M_Sigma (D)$ for each possible code type $D$. It also supplies the function $emit_D$ of @fig-codes. The notation $emit_D (o,k)$ means the resource emitted for operation $o$ with arguments $k$. A first-order algebra $M$ takes $Op=M$, no argument positions, constant carrier $M$, and returns the operation itself. The family above takes one operation with $I$ positions and emits $ag(k)$. Both use the same grammar.
+For the saved predicate of @arities there is a single operation with positions $I$. At a parameter $D$ we take $M_Sigma (D)=Agree(I -> D)$ and $emit_D (o,k)=ag(k)$. At the other extreme, an ordinary resource algebra $M$ needs no children at all. Its elements serve as the operations, $Arg(o)$ is empty, and $emit_D (o,k)=o$ in the constant algebra $M$.
 
-The middle of @fig-codes gives the grammar of the *least* type $C_Sigma$. The metavariable $k$ supplies the children of an atom, and $b$ supplies the instances of a binder. We give the symbols their logical meaning in @base.
+Both examples use the same inductive definition in @fig-codes. A pure leaf records a proposition of the ambient mathematics. An atom records an operation and a family of subformulas. A quantified formula likewise has one subtree for each natural number. A tree may have infinitely many immediate children, but each child is structurally smaller than its parent. Since the positions are fixed in advance, the formula type occurs only in strictly positive positions. Even a resource algebra with the negative occurrence in @arities is admissible. We never need an operation mapping arbitrary functions $D -> D'$ through $M_Sigma$.
 
-A pure leaf contains a proposition of the ambient mathematics. A binder has one subtree for each natural number. Trees can have infinitely many immediate children. Well-foundedness means one can recurse on the children. In particular, the type of positions is determined before the type of trees. The recursive type occurs only in the codomain of the child functions. There is no requirement to map an arbitrary function $D -> D'$ through $M_Sigma$. Even the agreement graph just discussed is permitted.
+Once we have $C_Sigma$, we instantiate the resource algebra at this type to obtain $U_Sigma=M_Sigma (C_Sigma)$. The full algebra $R_Sigma$ extends $U_Sigma$ with an invariant registry, persistent claims about its entries and permissions controlling access. This explains the last constructor in the grammar. The formula $rawinv(ns,c)$ can assert that the registry has an entry for $c$ in namespace $ns$. To interpret that claim we need only the registry. The proof that we can temporarily obtain $den(c)$ from the entry will depend on the access protocol in @invariants.
 
-The last two lines of @fig-codes complete the construction. Only once we have $C_Sigma$ do we instantiate the parameter $D$ with it. Here $Res(U,C)$ extends the user component $U$ by a finite table of codes, duplicable claims about entries, and tokens controlling access to them. @invariants gives the validity condition. For now observe that even the invariant constructor $rawinv(ns,c)$ can denote a claim that *an entry containing $c$ exists*. Its meaning uses the table algebra. It need not unfold the stored assertion to explain a reference to the entry.
+== Combining libraries in a single model <embeddings>
 
-== Composition and embedding <embeddings>
+The job slot needs a heap and a bank of saved propositions. A library for either component can specify its resource operations independently. To give a bank its own namespace, we pair each operation with a name $gamma$ of the bank's role and interpret the pair as a singleton map at $gamma$. To combine two signatures we take the tagged sum of their operations, keeping the positions of the selected operation. At each $D$ the combined algebra is a product. The selected component receives the emitted element and the other receives the unit.
 
-A sum of signatures uses tagged operations and the corresponding positions. Its resource algebra at $D$ is a product. Emission goes to the chosen side with the other component set to the unit. A bank adds a role-indexed name $gamma$ to the operation and emits a singleton map at that name. For example, a heap library and a library for receipts can occupy the left and right components of a single sum.
-
-One membership path, called `InG` in Lean, records a bank and its position in the sum. It determines both the injection of local operations into the grammar and an embedding $j$ of the local bank into global resources. If $o$ includes the name, emission obeys
+Two choices must agree when a library uses its bank. The formula for ownership must refer to the same component as the resource that the library allocates. A single membership path, `InG` in Lean, determines both the injection $j_"op"$ of bank operations and the embedding $j$ of bank resources. Including the name in $o$, we have
 $ emit_D^"global" (j_"op" (o),k) = j(emit_D^"bank" (o,k)). $
-Induction on the path proves the equation. At the bank it is reflexive. Passing through a sum adds the same tag to the operation and the same unit component to the emitted resource. Thus a code for local ownership and the assertion for that ownership refer to the same slot. The role distinguishes banks with identical payload types. The path supplies a particular occurrence. No uniqueness of arbitrary repeated paths is needed for this equation.
+This equation follows by induction on the path. At the bank the two sides coincide by definition. At each enclosing sum the tag selects precisely the component into which the embedding places the resource. Roles distinguish otherwise identical banks, and the equation holds for any chosen occurrence.
 
-*What a resource embedding must preserve.* Fix $D$ and write $X,Y$ for the smaller and larger algebras. The embedding preserves the unit, multiplication and core. There is a validity-preserving projection $p$ with $p(j(a))=a$. The crucial frame law is
+A library may have proved a local update before the invariant registry was added. To use it in the full model we must account for frames containing entries of that registry. For an embedding $j : X -> Y$ with projection $p$, the essential condition is
 $ Valid_Y (j(a) dot f) <==> Valid_Y (f) and Valid_X (a dot p(f)). $
-For inclusion into the left component it follows by expanding validity of a pair. The law composes by projecting the frame through both embeddings. It also implies reflection of validity by taking the frame to be the unit.
+We can now apply the local update to the projected frame $p(f)$ and use the condition again to show that the result is compatible with the entire frame $f$. The corresponding operation $j_!$ on assertions preserves ownership and separating conjunction and satisfies
+$ j_!(upd P) tack.r upd (j_! P). $
+@transport proves these statements and gives the adjunction that characterizes $j_!$.
 
-For assertions $P$ on $X$ and $Q$ on $Y$, use the following two changes of carrier, quantifying only over valid elements.
-$ (j^* Q)(a) &eqdef Q(j(a)), \
-  (j_! P)(r) &eqdef exists a. med j(a) incl r and P(a). $
-Restriction tests the larger assertion on the embedded resource. The other direction permits extra resources by upward closure. It is essential that restriction uses $j$ here. The projection $p$ will do a different job in the proof of the update law.
-
-#prop[Transport along a resource embedding][
-  The two operations form an adjunction. Moreover
-  $ j_! P tack.r Q &quad "iff" quad P tack.r j^* Q, \
-    j_! Own(a) &= Own(j(a)), \
-    j_!(P sep P') &= j_! P sep j_! P', \
-    j_!(upd P) &tack.r upd (j_! P). $
-]
-#proof For the adjunction test the forward implication at $j(a)$. In the converse direction use the witness $a$ and upward closure of $Q$. The ownership equation follows because $j$ preserves extension and reflects validity. Splitting a small witness and embedding both factors proves one inclusion for separation. Conversely combine the two small witnesses. The image of their product is contained in the large resource, so the product is valid by reflection.
-
-For the update take a witness $a$ and absorb any unused large resource into the frame $f$. Project $f$ to $p(f)$, run the small update and obtain $b$ satisfying $P$. The frame law first justifies using $p(f)$ and then ensures that $j(b)$ can coexist with *all* of $f$. This proves the displayed direction. #qed
-
-For example, a local update proved at one bank still holds with an entire invariant registry in the frame. The same proof says nothing about translating a stored code after changing $Sigma$. The code type may itself have changed. A library can be instantiated at a new layout. Transferring an already allocated handle would require a separate relation between the two models.
+Throughout this argument the code type $D$ stays fixed. We can instantiate the same library in a different signature, but its formulas may then have a different type. Transporting an already allocated handle between the two models would require a relation between their interpretations.

@@ -1,11 +1,24 @@
 #import "layout.typ": *
 #import "symbols.typ": *
 
-= Ghost state and its limits <resources>
+= Ghost state and the limits of agreement <resources>
 
-A worker can copy its receipt and cannot copy its full permission to a cell. At the level of the machine both capabilities are invisible. What makes one duplicable and the other exclusive? We answer this first for ordinary data, following the presentation of resource algebras in Iris @iris[§3].
+A producer can keep a copy of a receipt while putting another copy in the slot. Doing the same with full ownership of the private cell would invalidate the worker proof. To explain this difference, we need to say which resources can coexist and what their owners may change.
 
-== Resource algebras <algebras>
+== Resource algebras for ownership and agreement <algebras>
+
+We follow the presentation of resource algebras in Iris @iris[§3], specializing to discrete algebras with a unit. A separation algebra @la expresses compatibility by making composition partial. Here we can always form a product $a dot b$ and rearrange its factors. A separate validity predicate $Valid$ tells us whether the product describes a possible state.
+
+The underlying structure is a commutative monoid $(M,dot,eps)$. We say that $b$ *extends* $a$ if it contains $a$ as a factor, written $a incl b$. Validity is inherited by factors. Besides composition, the algebra has a total operation $a mapsto abs(a)$, the *core*, which extracts the information that can be shared. The laws in @fig-ra imply that $abs(a)$ can be duplicated. Indeed, applying the first core equation to $abs(a)$ and using the second gives $abs(a) dot abs(a)=abs(a)$.
+
+A thread that owns $a$ can change it without knowing what other threads own only if the change respects their resources. We write $a leadsto B$ for a *frame-preserving update*. For every frame $f$ compatible with $a$, some replacement $b in B$ must be compatible with the same $f$. We write $a leadsto b$ for a singleton target. Allowing the choice of $b$ to depend on $f$ will be important when allocating a fresh name.
+
+*Exclusive ownership.* The algebra $Ex(X)$ has a unit, an element $ex(x)$ for each $x in X$, and an invalid element representing conflict. Any two nonunits compose to a conflict, even if they are copies of $ex(x)$. Every core is the unit. Since the only frame compatible with $ex(x)$ is the unit, the owner may change the value freely, giving $ex(x) leadsto ex(y)$.
+
+*Agreement.* In $Agree(X)$ the elements are subsets of $X$. Composition is union, the unit is the empty set and the core is the identity. A set is valid if it has at most one member. Writing $ag(x)$ for a singleton, we obtain
+$ ag(x) dot ag(x) = ag(x), quad
+  Valid(ag(x) dot ag(y)) ==> x=y. $
+The first equation lets the producer give a receipt to each party. The second tells them what they can conclude when they meet. Together they rule out $ag(x) leadsto ag(y)$ for $x != y$, since another copy of $ag(x)$ would be a compatible frame before the change and an incompatible one afterwards.
 
 #formal(<fig-ra>)[Discrete unital resource algebras. The target $B$ is a subset of $M$.][
   *Extension and validity*
@@ -18,48 +31,42 @@ A worker can copy its receipt and cannot copy its full permission to a cell. At 
     forall f. med Valid(a dot f) ==> exists b in B. med Valid(b dot f) $
 ]
 
-A discrete unital resource algebra consists of a commutative monoid $(M,dot,eps)$, a validity predicate $Valid$ and a total core operation $a mapsto abs(a)$. @fig-ra gives the extension preorder and the laws for validity and the core.
-Separation algebras express compatibility by a partial composition @la. Here composition is total and validity distinguishes the combinations that can coexist. This choice lets us rearrange factors before proving compatibility. The core is the part that survives when only reusable information may be retained. For example, $abs(a) dot abs(a)=abs(a)$ by applying the first core equation at $abs(a)$ and using idempotence.
+*Products and finite maps.* In a product all operations and validity act componentwise. In a finite partial map $K fmap M$, absence serves as the unit at each key and we combine overlapping entries with the operation of $M$. Taking the core preserves the domain and takes the core of each payload. One implementation admits maps of arbitrary support as elements and requires finite support for validity. Since the domain of a product is the union of the two domains, every factor of a valid map still has finite support.
 
-A local change must remain possible however the rest of the machine divides up its resources. Read the last line of @fig-ra from left to right. Whatever frame $f$ is compatible with $a$ must admit a compatible replacement from $B$. Write $a leadsto b$ for a singleton target. The order of the quantifiers makes allocation possible. The final name can depend on the finite set of names used by the frame. It need not be chosen before seeing that set.
+*Authority and fragments.* To constrain local claims by a global fact, we combine an exclusive authority $auth a$ with fragments $frag b$ that compose according to a monoid. The standard inclusion construction requires $Valid(a)$ and $b incl a$ in the presence of an authority, and $Valid(b)$ in its absence. Two authorities always conflict. The heap in @heap uses a variant of this construction. There the authority determines the contents of each cell, while the fragments also bound the shares of a cell held by its readers.
 
-*Exclusive ownership.* In $Ex(X)$ take a unit, one element $ex(x)$ per $x in X$ and a conflict element. A product of two nonunits is a conflict. Only conflict is invalid. All cores are the unit. We have $ex(x) leadsto ex(y)$ because the only compatible frame is the unit. Even a second copy of $ex(x)$ is incompatible with the first.
+== Allocating named resources <banks>
 
-*Agreement.* In $Agree(X)$ take subsets of $X$ with union, empty unit and identity core. A set is valid when it has at most one member. Write $ag(x)$ for the singleton. Then
-$ ag(x) dot ag(x) = ag(x), quad
-  Valid(ag(x) dot ag(y)) ==> x=y. $
-These facts explain the value of receipts. They also explain why $ag(x) leadsto ag(y)$ fails if $x != y$. The observer holding a second $ag(x)$ is a compatible frame before the change and an incompatible one afterwards. Independence of readers prevents a writer from silently changing their common fact.
-
-*Products and finite maps.* A product uses all operations and validity componentwise. A finite partial map $K fmap M$ uses absence as the pointwise unit, combining overlapping entries with the operation of $M$. Its core preserves the domain and takes cores of the payloads. One can use all maps into an option type as the carrier and put finiteness of the domain in validity. The domain of a product is the union of the domains, so a factor of a valid product still has finite support.
-
-*Authority and fragments.* To relate a global fact to distributed claims, combine an exclusive authoritative component $auth a$ with a monoidal fragment $frag b$. In the standard inclusion construction a combined state is valid when $Valid(a)$ and $b incl a$. Without an authority one checks $Valid(b)$. Multiplying two authorities always fails validity. A valid authority can therefore constrain arbitrarily many separately owned fragments. We use this pattern with concrete compatibility predicates. For example, in @linking a fragment asserts both a value *and* a quantitative bound on access to a location. To change the cell one must rule out all positive shares of its old value in the frame.
-
-== Global ghost state <banks>
-
-As in the global resource construction of Iris @iris[§3.2], two libraries can request the very same algebra and still need independent state. Let $M_i$ describe the kind of resource requested by role $i$. For a finite layout take
+The slot and an unrelated library might both use agreement on the same type of values. To allocate their names independently, we give each role $i$ a component, called a *bank*, in a finite product @iris[§3.2]. If the payload algebra of that role is $M_i$, the global resource has type
 $ U = product_i (NN fmap M_i). $
-A role selects a component and a name selects a slot within that component. We call one component a bank. An element at name $gamma$ with payload $a$ denotes a singleton finite map in the selected bank and a unit everywhere else. We write $ghost(a,gamma)$ for ownership of this resource. The name carries its role, so adjoining another bank with the same carrier is unambiguous when the roles differ.
+A name $gamma$ selects a natural number in the bank for its role. We write $ghost(a,gamma)$ for ownership of the singleton map at that name, with the unit in every other bank.
 
-A present entry containing $eps$ differs from absence. Presence persists even when a payload is reduced to its core. In particular the empty bank cannot be decomposed into a fresh allocated slot and a remainder. Creating a slot requires an update.
+The difference between an absent entry and an entry containing $eps$ matters even when the payload carries no information. An allocated entry survives in the core, whereas no factor of an empty map can contain that entry. To create a new name we need an update.
 
 #lemma[Allocation][
-  Let $g$ assign a valid element of a bank's payload algebra to each possible name of that role. From the unit we can update to some singleton $[gamma arrow.l g(gamma)]$ in that bank.
+  Suppose $g(gamma)$ is a valid payload for every name $gamma$ of a given role. The unit admits a frame-preserving update to the set of singleton maps $[gamma arrow.l g(gamma)]$ in the corresponding bank.
 ]
-#proof Fix a compatible global frame. Its projection into this bank is valid, hence has finite domain. Choose a natural number outside that domain. At the new coordinate validity follows from the hypothesis on $g$. All old coordinates and all other banks are unchanged. Adding one entry preserves finite support. This is the witness required by the update relation. #qed
+#proof Fix a compatible global frame. Its projection onto the selected bank has finite domain, so there is a natural number outside that domain. At the fresh name the new entry is valid by hypothesis. All other entries and all other banks are unchanged, and adding a single entry preserves finite support. This choice of name therefore works for the given frame. #qed
 
-The corresponding assertion rule is $tack.r upd exists gamma. med ghost(g(gamma),gamma)$. It illustrates the division of work. A library requests a bank and proves a local validity or update fact. The program that links the libraries chooses a product and a path to the bank. The proof that the local fact survives arbitrary frames of the product is shared. @signatures generalizes both the path and the payload to resources with assertion arguments.
+In the logic this gives $tack.r upd exists gamma. med ghost(g(gamma),gamma)$, where $upd$ is the basic update modality. The lemma permits the payload to depend on the name chosen by the update. For ordinary data this freedom is convenient. For assertions it raises a difficulty.
 
-== Higher-order ghost state <paradox>
+== Two obstructions to unrestricted saved propositions <paradox>
 
-Can we obtain the receipts of @tour by choosing $M_i=Agree(A)$, where $A$ is the space of assertions? Two difficulties arise. One concerns the size of a candidate domain, the other concerns what could be deduced from its rules.
+To implement a receipt for $P$, the obvious choice is an agreement bank whose payload is $P$ itself. Taking $A$ to be the space of assertions, this would give the bank algebra $Agree(A)$. We first examine whether the resulting space of resources can be defined, and then ask what would follow from the proposed interface alone.
 
-*Size.* For a fixed $M$, consider the upward-closed predicates on valid elements, written $asrt(M)$. Suppose we could choose a set $A=asrt(M(A))$ with an independent agreement component containing arbitrary elements of $A$. At a fixed name let $r_P$ be the valid singleton for $ag(P)$ with all other components empty. For each subset $D subset.eq A$ form the upward-closed predicate
-$ T_D (r) quad "iff" quad exists P in D. med r_P incl r. $
-Since $r_P incl r_Q$ forces $P=Q$, testing $T_D$ at $r_Q$ recovers whether $Q in D$. This injects the power set of $A$ into $A$, in contradiction with Cantor's theorem. This is an argument about the proposed *full predicate* model with independent singleton resources. It says nothing about models that change the observations, restrict the predicates or store a smaller domain. In particular Knaster–Tarski gives fixed points of endomaps on an existing complete lattice. It cannot supply the set on which this construction depends.
+*The size of the assertion space.* Write $asrt(M)$ for the upward-closed predicates on valid elements of $M$. Suppose that a set $A=asrt(M(A))$ exists, with an independent agreement component for arbitrary members of $A$. Fix a name and let $r_P$ be the valid resource containing just $ag(P)$ at that name. For each subset $D subset.eq A$ define
+$ T_D(r) quad "iff" quad exists P in D. med r_P incl r. $
+This predicate is upward closed, hence an element of $A$. But the singletons satisfy $r_P incl r_Q$ only when $P=Q$, so
+$ T_D(r_Q) quad "iff" quad Q in D. $
+We could recover every subset $D$ from its predicate $T_D$, giving an injection of the power set of $A$ into $A$ in violation of Cantor's theorem.
 
-*Rules.* There is also a direct logical obstruction. Consider the named-proposition paradox @iris[§3.3]. Suppose receipts are persistent, agree immediately, and can be allocated for an arbitrary assertion chosen as a function of the fresh name. Form
+The argument uses both the full space of upward-closed predicates and the ability to observe each singleton independently. Restricting the predicates, changing the observations or storing elements of a smaller domain changes the problem. A fixed-point theorem for monotone operations would already require a complete lattice on which to act. Here it is the underlying set that we are trying to construct.
+
+*The named-proposition paradox.* Even without choosing a model, we can see a conflict between three proposed rules @iris[§3.3]. Suppose that receipts are persistent, that they give immediate agreement, and that the allocation rule above lets us save any assertion depending on the fresh name. Consider
 $ L(gamma) &eqdef exists P. med (gamma saved P) sep always(P => fls), \
   D(gamma) &eqdef (gamma saved L(gamma)). $
-In the presence of $D(gamma)$, assuming $L(gamma)$ yields a receipt for some $P$ together with a persistent refutation of $P$. Agreement identifies $P$ with $L(gamma)$, contradicting the assumption. Because $D(gamma)$ is persistent we have proved $always(L(gamma) => fls)$ from it. But then $D(gamma)$ itself, together with this refutation, witnesses $L(gamma)$. Hence $D(gamma)$ is impossible. Unrestricted dependent allocation would create just such a receipt.
+In the presence of $D(gamma)$, an assumption of $L(gamma)$ supplies a receipt for some $P$ and a persistent refutation of $P$. Agreement identifies this $P$ with $L(gamma)$, contradicting the assumption. Since $D(gamma)$ is persistent, this establishes
+$ D(gamma) tack.r always(L(gamma) => fls). $
+Now take $P=L(gamma)$ as the witness in the definition of $L(gamma)$. The receipt $D(gamma)$ and the refutation just derived supply both conjuncts. Thus $D(gamma)$ entails $L(gamma)$ as well as its refutation, yet unrestricted allocation could create just such a receipt.
 
-Iris puts the agreement conclusion under a later modality @iris2[§4.3]. Noel keeps immediate agreement and checks a premise on what the allocator can name. To allocate the problematic receipt one would have to exhibit a representation for $L(gamma)$. Quantification over all semantic assertions has no general representation rule. The next two sections construct the model that makes this restriction precise.
+Iris guards the agreement conclusion with a later modality @iris2[§4.3]. In the worker proof we used the equality immediately, to turn the grant into the required precondition. To retain that rule we will restrict which assertions can be named. The question is how to state the restriction so that a library can establish it for its own resources.

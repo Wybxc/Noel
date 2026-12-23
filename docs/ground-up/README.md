@@ -1,15 +1,19 @@
 # Noel from the Ground Up
 
-[Read the paper (PDF)](noel-from-the-ground-up.pdf) · [Typst entry point](main.typ) · [References](references.bib)
+[Read the article (PDF)](noel-from-the-ground-up.pdf) · [Typst source](main.typ) · [References](references.bib)
 
-A worker wins a compare-and-swap and takes a closure out of a shared slot. What lets it call that closure? What if the closure calls back into the same slot? The article follows those questions from a client proof through the resource model, program semantics and soundness argument.
+A worker takes a closure out of a shared slot. To run the closure it needs a private cell, and the closure may call the worker again. The article follows the proof from the first compare-and-swap to the point where the worker can safely make that call.
 
-## Reading paths
+## Reading the article
 
-* **Using the logic.** Start with [the two workers](02-tour.typ), then read [their linked implementation](10-linking.typ). The same specification appears as a mathematical rule and as a Lean theorem.
-* **Storing an assertion.** Follow [ghost state](03-ghost-state.typ), [formulas](04-formulas.typ), [storage with a supporting resource](05-base-logic.typ) and [invariant access](07-invariants.typ).
-* **Using a recursive contract.** Read [the common step operator](06-program-logic.typ), [the closure proof](08-recursion.typ) and [the abortable update](09-atomicity.typ). The comparison-and-swap loop needs both kinds of recursion.
-* **Checking a claim.** [Notation](notation.typ) and the [guide to declarations](declarations.typ) are appendices of the paper. The [discussion](11-discussion.typ) separates the established results from open questions.
+Start with [the worker's contract](02-tour.typ). It identifies two problems that can be studied independently.
+
+* **Storing an assertion.** The slot hides the resource it transfers. [Ghost state](03-ghost-state.typ) explains why naming arbitrary assertions is problematic. [Formulas](04-formulas.typ) and [representations](05-base-logic.typ) distinguish naming an assertion from making it available through [an invariant](07-invariants.typ).
+* **Using a recursive contract.** A job can rely on the worker's specification while its own proof is still open. The section on [weakest preconditions](06-program-logic.typ) gives the semantics of a closed specification. The section on [recursive proofs](08-recursion.typ) explains how a higher-order library can accept a pending callback and how the proof discharges the assumption.
+
+[The HeapLang implementation](10-linking.typ) brings these arguments together and shows the worker's rule in Lean. [Logical atomicity](09-atomicity.typ) uses a retry loop to distinguish restoring a client's resources from justifying a recursive call. [The discussion](11-discussion.typ) compares these constructions with related work and describes their limits.
+
+The appendices collect the [notation](notation.typ), [pointers to the Lean declarations](declarations.typ) and [supporting proofs](supporting-proofs.typ) for resource embeddings, substitution, framing and termination of thread pools.
 
 ## Build the PDF
 
@@ -27,7 +31,7 @@ The source uses the serif and math fonts built into Typst. For code and declarat
 
 The paper refers to [Noel at bd186f9](https://github.com/Wybxc/Noel/tree/bd186f9d5c9b8dbdfbcaf2fe842316b2a069330e) and its pinned [Jingle dependency](https://github.com/Wybxc/Jingle/tree/64ea80e432f74b6391e36314734701c5d4f8b1d8). The Lean library, examples and tests are covered by the [project checks](../ProofStatus.md). The declarations in the appendix are starting points for reading the proofs. Read each statement for its assumptions.
 
-Two Lean notes accompany the article. [Correspondence.lean](Correspondence.lean) derives both slot triples in Carol and checks the closing argument, the storage formulas, the step operator, the program judgment under hypotheses and the atomic update rules. [Respect.lean](Respect.lean) proves the equivalence with the stated order-theoretic translation of weak respectfulness. To check both files, run the following from the repository root on a revision containing the article.
+Two Lean notes accompany the article. [Correspondence.lean](Correspondence.lean) derives both slot triples in Carol and checks the closing argument, the storage formulas, the one-step transformer, the open weakest precondition and the atomic update rules. [Respect.lean](Respect.lean) proves the equivalence with the stated order-theoretic translation of weak respectfulness. To check both files, run the following from the repository root on a revision containing the article.
 
 ```sh
 lake build --wfail

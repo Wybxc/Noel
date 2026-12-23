@@ -8,15 +8,23 @@
 #let modify = instr("modify")
 #let op = math.upright("op")
 
-== Why physical atomicity is insufficient <atomic-vs-physical>
+== One abstract change across several instructions <atomic-vs-physical>
 
-Consider an increment that returns the new value. It reads $7$, computes $8$ and executes a compare-and-swap. Another thread may have changed the cell to $9$. In that case the instruction leaves $9$ in memory, and our increment starts over. We cannot give the first read the abstract effect of changing $7$ to $8$. We also cannot keep a client's invariant open from the read to the compare-and-swap. Between the two instructions the scheduler may run the entire competing increment.
+An increment reads $7$ from a shared counter and computes $8$. By the time it tries to replace $7$ with $8$, another thread has raised the counter to $9$. The comparison fails, leaving $9$ in memory. If the next attempt succeeds, the increment will return $10$.
 
-TaDA @tada introduced abstract atomic triples for specifying a multi-step operation by an atomic change of abstract state. In our example the client needs the right to choose a condition on the *successful* transition. For example, it might record that this thread has contributed one increment. The implementation must have access to that right on every attempt. The proof must account for exactly one expenditure on the path that returns.
+The client wants to count this call as a single contribution to the counter. Counting it at the first read would give the wrong answer, yet we cannot keep the client's invariant open until the comparison. Between the read and the comparison the scheduler can run another increment to completion. Each instruction is physically atomic, but the increment as a whole can take arbitrarily many steps.
+
+An abstract atomic triple, in the tradition of TaDA @tada, lets a client specify the effect of a successful attempt even when the implementation may have to try again. The proof has two obligations on failure. It must restore the client's right to participate in the update, and it must justify running the code again. We begin with the client's side of the argument.
 
 == Abortable atomic updates <updates>
 
-#formal(<fig-au>)[Abortable atomic updates. An abort in #rule-name[au-intro] returns $R$. In #rule-name[au-open] the primed binders allow the next opening to supply a different state.][
+Suppose the client wants the assertion $Q(m)$ when the increment returns $m$. The following *atomic update* describes what the client offers the implementation.
+$ au(n. med a mapsto n, a mapsto (n+1), Q(n+1), msk, f: msf) $
+Opening the update changes the mask from $msk$ to $msf$ and gives the implementation ownership of $a$ at its current value $n$. To abort, the implementation returns $a mapsto n$ unchanged and recovers the atomic update. To commit, it returns $a mapsto (n+1)$ and receives $Q(n+1)$. Either way it must restore $msk$.
+
+In the example the load opens the update at $7$ and immediately aborts. When the comparison opens it again, the client can supply $a mapsto 9$. This explains why the abort rule refers to the *same* $n$ within an opening, yet a later opening may use a different one. Allowing the implementation to return a cell with arbitrary contents on abort would let it change the counter without accounting for the change. Requiring all openings to agree on $n$ would rule out interference.
+
+#formal(<fig-au>)[Abortable atomic updates. In #rule-name[au-intro] an abort restores $R$. In #rule-name[au-open] the next opening may supply a fresh witness $x'$.][
   *Atomic update*
   $ &au(x. med alpha(x),y. med beta(x,y),Phi(x,y),msk,f: msf) eqdef \
     &quad nu R. med fupd(msk,msf) exists x. med alpha(x) sep \
@@ -36,22 +44,20 @@ TaDA @tada introduced abstract atomic triples for specifying a multi-step operat
   )
 ]
 
-Read the fixed point in @fig-au as two ways of closing an opening. We use the angle brackets of Iris @linear[§3.2] and display both masks of the accessor @ia. The client supplies $alpha(x)$ for a state $x$ chosen at the time of opening. The binder for $x$ extends across the bar, and the binder for $y$ extends to the continuation.
+In the general form of @fig-au, $alpha(x)$ describes the state offered by the client and $beta(x,y)$ describes what the implementation must supply on commit. The witness $x$ is in scope to the right of the bar, and $y$ is in scope in the continuation $Phi(x,y)$. In the increment example $y$ ranges over a singleton, so we omit its binder. We follow the angle-bracket notation of Iris @linear[§3.2] and display both masks of the accessor @ia.
 
-*Abort.* Return the very same $alpha(x)$ and recover the update. An abort accepting a fresh state $x'$ would allow a caller to change the client's state while reporting an abort.
+The two closing wands share the same resources. This is what the additive conjunction $and$ expresses. With a separating conjunction, a caller could set aside the abort wand as a separate resource while using the commit wand. The additive conjunction gives no such guarantee. Nor does it imply that every particular closing wand can be used only once. A wand might itself be persistent, or the caller might have other means of proving it.
 
-*Commit.* Choose $y$, deliver $beta(x,y)$ and receive $Phi(x,y)$. The arrow inside the brackets separates these last two assertions. The two closing wands are joined by additive conjunction. They draw on the same resource, so choosing one spends the right to use the other. With a separating conjunction a caller could retain the abort wand after committing.
-
-#lemma[Introducing and opening an update][
-  The rules #rule-name[au-intro] and #rule-name[au-open] in @fig-au hold for any masks and any assertions $alpha(x)$, $beta(x,y)$ and $Phi(x,y)$.
+#lemma[Introducing and opening an atomic update][
+  The rules #rule-name[au-intro] and #rule-name[au-open] in @fig-au hold for all masks and assertions $alpha(x)$, $beta(x,y)$ and $Phi(x,y)$.
 ]
-#proof Only the result of the abort wand mentions the recursive argument. The wand is monotone there and every enclosing operator preserves entailment. In #rule-name[au-intro] the premise says precisely that $R$ is post-fixed. Coinduction gives the conclusion. The fixed-point equation gives both directions of #rule-name[au-open]. Only the abort wand returns the update, so the commit wand cannot be used a second time. #qed
+#proof The recursive argument occurs only in the consequent of the abort wand. The wand is monotone in that position, and all the enclosing operators preserve entailment. The premise of #rule-name[au-intro] says precisely that $R$ is a post-fixed point of the resulting operator, so coinduction gives the conclusion. Unfolding the greatest fixed point gives both directions of #rule-name[au-open]. #qed
 
-For example, the update needed by the increment is
-$ au(n. med a mapsto n, a mapsto (n+1), Q(n+1), msk, f: msf). $
-Here $y$ ranges over a singleton, so the binder disappears. Opening at $n=7$ gives $a mapsto 7$. If we immediately hand $a mapsto 7$ back, the next opening is free to yield $a mapsto 9$. Returning $a mapsto 10$ at that second opening gives $Q(10)$. The first opening left us no way to demand $Q(8)$.
+Only the abort branch promises to return the atomic update. A successful commit delivers the continuation, which in general gives us no way to recover the update for another attempt. The entire construction takes place in the lattice of assertions and makes no reference to execution.
 
-== Logically atomic specifications <triples>
+== Logically atomic triples and client proofs <triples>
+
+The client can choose many different ways of recording a successful increment. For example, one client may want a fact about the number returned while another wants to update a ghost record of the calling thread's contribution. The implementation can accommodate both by quantifying over the final postcondition.
 
 #formal(<fig-triples>)[Logically atomic triples. The one-mask form follows Iris @linear[§3.2]. The two-mask form states the judgment used in Noel.][
   *Iris*
@@ -63,33 +69,32 @@ Here $y$ ranges over a singleton, so the binder disappears. Opening at $n=7$ giv
        tack.r wp_msk e post(Q) $
 ]
 
-A logically atomic triple puts the *program* between two pairs of brackets. Read @fig-triples by following the masks from the program to the client. In the upper formula $msk$ is reserved for the implementation. The client's update on the right can use the complement. Its inner mask is $emptyset$ and the program runs at $top$. The Iris library also supports a separate return expression and private postconditions @iawp.
+A logically atomic triple places the program between two pairs of angle brackets. In the Iris form at the top of @fig-triples, $msk$ is reserved for the implementation, so the client's update can use the complement. Its inner mask is $emptyset$, and the program runs at $top$. The Iris library also supports a separate return expression and private postconditions @iawp.
 
-The lower half of @fig-triples states Noel's triple as a judgment in the metalogic. The program starts at the outer mask. The abstract output $y$ can differ from the physical result $r(x,y)$. For instance a method that modifies a set could expose the new set to its proof while returning a Boolean.
+Noel states the triple as a judgment in the metalogic. The program starts at the outer mask $msk$, and the client supplies an atomic update with inner mask $msf$. The logical output $y$ may carry more information than the result $r(x,y)$ returned by the program. For example, a set operation could expose the new set to the proof while returning just a Boolean.
 
-The client fixes $Q$ before applying the triple. To use resource $R$, prove one opening from $R$. On abort recover $R$. On commit arrange to receive $Q(r(x,y))$. This is the premise of #rule-name[au-intro] in @fig-au, with continuation $Phi(x,y)=Q(r(x,y))$. In particular the client never has to construct a recursive assertion. Two applications explain why it is useful to leave $R$ arbitrary.
+To use the triple, a client fixes $Q$ and chooses a resource $R$ that it can recover on every abort. It then proves the premise of #rule-name[au-intro] for one opening, with $Phi(x,y)=Q(r(x,y))$. Coinduction takes care of all subsequent openings. The choice of $R$ depends on how the client owns the abstract state.
 
 #prop[Direct ownership][
-  Suppose $msf subset.eq msk$. Given the triple and $beta(x,y) tack.r Q(r(x,y))$ for every $y$, we have $alpha(x) tack.r wp_msk e post(Q)$.
+  Suppose the Noel triple in @fig-triples holds and $msf subset.eq msk$. If $beta(x,y) tack.r Q(r(x,y))$ for every $y$ at a fixed $x$, then $alpha(x) tack.r wp_msk e post(Q)$.
 ]
-#proof Choose $R=alpha(x)$. Reserve the difference between the masks (@invariants) and exhibit $x$. The reserve restores $msk$ with whatever resource is handed back. On abort that resource is exactly $R$. On commit the premise turns it into the requested postcondition. #qed
+#proof With direct ownership we can take $R=alpha(x)$. Reserving the difference between the masks as in @invariants lets us offer $alpha(x)$ and retain the means to restore $msk$. On abort we get back exactly $R$. On commit the premise converts the returned resource into the desired postcondition. #qed
+
+A client sharing the state through an invariant will generally have some private resources as well. Suppose each worker has a ghost ticket that it exchanges for evidence of a successful increment. Storing the ticket in the shared invariant would give the other threads access to it. Merely asking for the evidence in the postcondition would leave us without the ticket to pay for it. We can instead keep the ticket in a private assertion $C$ throughout the failed attempts.
 
 #prop[Shared ownership][
-  Put $I eqdef exists z. med alpha(h(z)) sep B(z)$ and $msf = rest$, with $ns^arrow.t subset.eq msk$. Suppose for all $z,y$ we can establish
-  $ beta(h(z),y) sep B(z) sep C tack.r fupd(msf) (I sep Q(r(h(z),y))). $
-  Then $inv(I,ns) sep C tack.r wp_msk e post(Q)$.
+  Suppose the Noel triple in @fig-triples holds. Let $I eqdef exists z. med alpha(h(z)) sep B(z)$ and $msf=rest$, with $ns^arrow.t subset.eq msk$. If for all $z,y$ we have
+  $ beta(h(z),y) sep B(z) sep C tack.r fupd(msf) (I sep Q(r(h(z),y))), $
+  then $inv(I,ns) sep C tack.r wp_msk e post(Q)$.
 ]
-#proof Use $R=inv(I,ns) sep C$. Open the invariant, disclose $x=h(z)$, and retain $B(z)$, the closing wand and $C$. Abort reconstructs $I$ at the old witness and returns $C$ untouched. Commit uses the premise, possibly changing the witness, and closes with the new $I$. In either case closing restores the outer mask. #qed
+#proof Take $R=inv(I,ns) sep C$. On opening the invariant with witness $z$, offer $alpha(h(z))$ and retain $B(z)$, the closing wand and $C$. An abort lets us reconstruct $I$ with the same witness, close the invariant and return $C$ untouched. On commit the premise supplies $I$, possibly with a new witness, together with the postcondition. Closing restores the outer mask in either case. #qed
 
-The representation requirement falls on $I$ when allocating the invariant. The private $C$, the final $Q$ and the general retry resource in the introduction rule require no code.
+Allocating the invariant requires a representation of $I$, as in @storage. The rule puts neither the private resource $C$ nor the postcondition $Q$ in the invariant table. We need no formula for either, and the introduction rule places no representability requirement on $R$.
 
-Consider a client with a single-use ghost ticket. During a failed attempt it is still owed the ticket, even if the invariant is already closed again. In the shared rule one places the ticket in $C$. Putting it in the postcondition alone would leave no argument for where it came from. Putting it in $I$ would give the other threads access to it.
+== Verifying a compare-and-swap loop <cas-loop>
 
-== The generic compare-and-swap loop <cas-loop>
+We can now return to the implementation. The increment is an instance of a loop that reads a cell, computes a replacement and tries to install it with a compare-and-swap. In @fig-cas the instruction $CAS$ returns the value it saw, whether or not it performed a write. The recursive call uses the same address and operation as the original call.
 
-Let $a$ contain an encoded state. A pure function $op$ computes both the replacement and the result. For every abstract input $x$, assume
-$ op(enc(x)) = (enc(next(x)), out(x)). $
-The instruction $CAS$ returns the value it saw, even on failure. In @fig-cas the recursive call captures the same address and operation.
 #program(<fig-cas>, ```text
 modify(a, op) =
     old := load(a)
@@ -97,20 +102,31 @@ modify(a, op) =
     seen := CAS(a, old, new)
     if seen = old then return result else modify(a, op)
 ```, [A read, a local computation and a conditional write.])
+
+Let $enc(x)$ encode the abstract state $x$ as a value in memory. Suppose the pure function $op$ computes a replacement value and a result according to
+$ op(enc(x)) = (enc(next(x)), out(x)) $
+for every $x$. The program has access only to the encoding. In particular, we make no assumption that $enc$ is injective.
+
 #theorem[One abstract transition][
-  Under the code equation above, the loop has the following specification, where the unique auxiliary output is suppressed.
+  Suppose the call in @fig-cas steps to the indicated body and $op$ satisfies the equation above. Then the loop satisfies the following triple, with the singleton output binder omitted.
   $ atomic(x. med a mapsto enc(x),modify(a,op),a mapsto enc(next(x)) med bar.v med ret thin out(x),msk,inner: msf). $
 ]
-#proof Fix $Q$. Write $U$ for the client's update, with continuation $Q(out(x))$. Use the recursive entry rule of @recursion with precondition $U$ and postcondition $Q$. A physical call step takes us into the body.
+#proof Fix $Q$ and write $U$ for the client's atomic update with continuation $Q(out(x))$. We apply the recursive rule of @groups with precondition $U$ and postcondition $Q$. The physical step from the call to the body justifies the use of that rule. It remains to check the body under the proposed contract.
 
-*Read.* Open $U$ around the load. It gives a cell at some $enc(x_0)$. The load leaves that cell unchanged. Abort and carry $U$ forward. We retain a local value $o$, the sample, with no assertion about the current contents of $a$.
+*The read.* Opening $U$ around the load gives us $a mapsto enc(x_0)$ for some $x_0$. The load leaves the cell unchanged, so we can abort the opening and recover $U$. We keep the sampled value $o=enc(x_0)$ in a local variable. We have given up ownership of the cell and can no longer assume it still contains $o$.
 
-*Compare.* Open $U$ afresh around the compare-and-swap. Let $x$ be the witness now supplied. If $enc(x) != o$, the cell remains $a mapsto enc(x)$. Abort. The test fails and the entry hypothesis consumes the recovered $U$. If $enc(x)=o$, the instruction writes $enc(next(x))$. Commit with the resulting cell, obtain $Q(out(x))$, and return the second projection of $op(o)$. The equation identifies that projection with $out(x)$. #qed
+*The comparison.* A fresh opening of $U$ around $CAS$ gives us $a mapsto enc(x)$ for some current state $x$. If $enc(x) != o$, the comparison leaves the cell unchanged. Aborting returns the very assertion $U$ that we need to apply the pending specification to the recursive call.
 
-This proof never infers $x=x_0$. Even a change away from and back to the sampled value is harmless here. It suffices for the operation equation to hold at the witness supplied for the successful instruction. Physical atomicity is used twice, for the two primitive instructions. Each admits a total specification. The recursive loop has only the partial one.
+If $enc(x)=o$, the instruction writes the first projection of $op(o)$. By the equation at $x$, this is $enc(next(x))$, so we can commit with the new cell and obtain $Q(out(x))$. The same equation identifies the second projection of $op(o)$ with $out(x)$, justifying the return. #qed
 
-== What clients can conclude <clients>
+Even if the cell has changed and changed back since the load, the proof goes through. The equation at the time of the successful comparison determines both the write and the return value. We never have to infer $x=x_0$.
 
-A counter client allocates a ghost entry for each of two workers. A worker changes its contribution from zero to one at commit. Abort must return its unspent fragment. The main thread can observe either $1$ or $2$, since it does not join its sibling. A stack client races one push against one pop. The pop returns empty or a singleton containing the pushed value. Its invariant can quantify over a length $n$ and use the list of $n$ copies of this value as $h(n)$.
+The failed comparison brings the two coinductive arguments together. Coinduction on the atomic update explains how the implementation gets $U$ back. Coinduction on program execution explains why it may use $U$ to call itself. Both the load and the comparison have total specifications, yet the loop has only a partial one. A competing thread could win every race.
 
-The stack compares entire immutable lists stored as single values. Pointer reuse and safe reclamation are outside this argument. Linearizability in the sense of Herlihy and Wing @lin compares histories with legal sequential histories that respect real-time order. The client theorems here establish safety for those programs. Inferring history refinement would require a further argument. Completion by a given thread is also a separate question. The update can be aborted repeatedly by logical coinduction. Repeating the code requires the separate physical entry argument. The triple itself concludes a closed $wp$.
+== Safety guarantees for a counter and a stack <clients>
+
+In the counter client two threads each increment a fresh counter once. Each has a private fragment for its own entry in a ghost map. At commit it changes its contribution from zero to one. On abort it must recover the unspent fragment so that it can still account for a later success. The main thread returns either $1$ or $2$, since it can complete its increment before or after the other thread and does not wait for it to finish.
+
+In the stack client one thread pushes a value while another pops from the same initially empty stack. The abstract state is a list. The invariant can quantify over a length $n$ and take $h(n)$ in the shared ownership rule to be the list of $n$ copies of the pushed value. The pop returns either the empty result or a singleton containing that value.
+
+These guarantees depend on what the program stores and what the client observes. The stack compares an entire immutable list as a single value, so its proof leaves pointer reuse and safe reclamation open. The two client theorems establish safety and constrain the results of the main thread. Linearizability in the sense of Herlihy and Wing @lin relates whole histories to legal sequential histories respecting real-time order. Deriving such a relation would require a further argument.

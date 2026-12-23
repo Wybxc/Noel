@@ -7,7 +7,7 @@ A worker can copy its receipt and cannot copy its full permission to a cell. At 
 
 == Resource algebras <algebras>
 
-#formal[Discrete unital resource algebras. The target $B$ is a subset of $M$.][
+#formal(<fig-ra>)[Discrete unital resource algebras. The target $B$ is a subset of $M$.][
   *Extension and validity*
   $ a incl b quad "iff" quad exists c. med b=a dot c $
   $ Valid(eps) quad quad Valid(a dot b) ==> Valid(a) $
@@ -16,7 +16,7 @@ A worker can copy its receipt and cannot copy its full permission to a cell. At 
   *Frame-preserving update*
   $ a leadsto B quad "iff" quad
     forall f. med Valid(a dot f) ==> exists b in B. med Valid(b dot f) $
-] <fig-ra>
+]
 
 A discrete unital resource algebra consists of a commutative monoid $(M,dot,eps)$, a validity predicate $Valid$ and a total core operation $a mapsto abs(a)$. @fig-ra gives the extension preorder and the laws for validity and the core.
 Separation algebras express compatibility by a partial composition @la. Here composition is total and validity distinguishes the combinations that can coexist. This choice lets us rearrange factors before proving compatibility. The core is the part that survives when only reusable information may be retained. For example, $abs(a) dot abs(a)=abs(a)$ by applying the first core equation at $abs(a)$ and using idempotence.

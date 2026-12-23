@@ -4,6 +4,8 @@
 
 Noel is a **later-free separation logic in Lean 4** for higher-order concurrent programs. You can specify a callback, store its contract behind a lock, and prove that two threads racing to run a job cannot both take its input. [Carol](docs/Carol.md) adds program verification commands to [Jingle](https://github.com/Wybxc/Jingle), an independent BI proof mode for Lean.
 
+[**Noel from the Ground Up**](docs/ground-up/noel-from-the-ground-up.pdf) develops the logic from a race between two workers for a single job. The [article sources and reading guide](docs/ground-up/) include an index from the mathematical arguments to the Lean declarations.
+
 [Write a specification](docs/Carol.md) · [Verify heap programs](docs/HeapLang.md) · [Compare with Iris](docs/Interface.md) · [Explore the concurrent job slot](docs/Once.md) · [Read the design](docs/Design.md)
 
 Lean checks the [safety and strong termination theorems](Noel/Program/Adequacy.lean) for an open, language-independent WP and TWP. [CI](.github/workflows/ci.yml) replays the compiled declarations and [checks their transitive axioms](docs/ProofStatus.md#reproduce-the-audit) across the library, examples and tests.

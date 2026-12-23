@@ -5,7 +5,7 @@
 
 == A complete BI of assertions <assertions>
 
-#formal[Satisfaction in the affine model. The variables $r,s,t$ range over valid resources. A frame $f$ ranges over all of $M$.][
+#formal(<fig-bi>)[Satisfaction in the affine model. The variables $r,s,t$ range over valid resources. A frame $f$ ranges over all of $M$.][
   *Entailment and ownership*
   $ P tack.r Q &quad "iff" quad forall r. med r ⊨ P ==> r ⊨ Q \
     r ⊨ emp &quad "always" \
@@ -19,7 +19,7 @@
   *Basic update*
   $ r ⊨ upd P quad "iff" quad
     forall f. med Valid(r dot f) ==> exists t. med Valid(t dot f) and t ⊨ P $
-] <fig-bi>
+]
 
 The logic of bunched implications (BI) distinguishes sharing a resource between two tests from splitting it between two owners @bi. Fix an algebra $M$ and let $A=asrt(M)$. An element of $A$ is a predicate on valid resources, closed upwards under $incl$ between valid resources. Write $r ⊨ P$ when the predicate holds. Entailment is inclusion of predicates and mutual entailment gives equality. This last property will let us use agreement about a *description* to rewrite a *semantic* assertion.
 
@@ -80,31 +80,33 @@ An assertion $P$ is *exactly representable* if $den(c)=P$ for some $c$. This is 
 
 == Storage with a supporting resource <storage>
 
-#formal[Converting an assertion, storing it and using its code. The code in #smallcaps[pack] must support both the conversion and the first deposit.][
-  *Definitions*
-  $ codec(P,c) eqdef always ((P wand den(c)) and (den(c) wand P)) $
-  $ store(P,H) quad "iff" quad H tack.r exists c. med codec(P,c) $
+#formal(<fig-storage>)[Converting an assertion, storing it and using its code. The code in #rule-name[pack] must support both the conversion and the first deposit.][
+  *Two wands and a support*
+  $ (P wandboth Q) eqdef (P wand Q) and (Q wand P) $
+  $ store(P,H) $
   *Consequences*
   #named-rules(
-    ("exact", $store(P,emp) quad "iff" quad exists c. med den(c)=P$),
+    ("exact", $(store(P,emp)) quad "iff" quad exists c. med den(c)=P$),
     ("support", $store(always P,always P)$),
     ("pack", $store(P,H) quad quad H tack.r P$, $H tack.r exists c. med codec(P,c) sep den(c)$),
   )
-] <fig-storage>
+]
 
 Imagine having proved a reusable callback specification $always P$. A library wants to put $always P$ and a cell in an invariant. The cell has a code, but the callback might quantify over arbitrary postconditions. Does a table entry really have to describe the callback on every resource, including worlds where the provider never supplied this specification?
 
-We can separate what goes into the table from what the creator retains. The table stores $c$. The public handle carries a reusable *conversion*. Read the first two lines of @fig-storage together. The two directions are ordinary wands. The ability to use them repeatedly leaves the obligation to supply their inputs intact. The storage judgment asks for such a conversion under a specified support $H$. The existential is inside the entailment. The code may depend on which resource satisfies $H$. Once chosen for a particular object, it must work again every time that object is accessed.
+We can separate what goes into the table from what the creator retains. The table stores $c$. The public handle carries a reusable *conversion*. The first line of @fig-storage recalls the separating equivalence of Iris @ibi. Unlike $P both Q$, which states two entailments in the metalogic, $P wandboth Q$ is an assertion. A resource may supply both directions even when they fail at the unit. The box lets us reuse the conversion. Each application still requires its input. The second line asks for such a conversion under a support $H$. The existential is inside the entailment. The code may depend on which resource satisfies $H$. Once chosen for a particular object, it must work again every time that object is accessed.
 
 #theorem[Empty support][
-  The #smallcaps[exact] equivalence of @fig-storage holds in the resource model.
+  The #rule-name[exact] equivalence in @fig-storage specializes to a claim about validity in the resource model.
+  $ (tack.r exists c. med codec(P,c)) quad "iff" quad exists c. med den(c)=P. $
 ]
 #proof Evaluate the entailment at the valid unit. This yields *one* code $c$ and a conversion holding at the unit. Every resource extends the unit, so the conversion holds everywhere. Remove the box and supply an arbitrary resource satisfying $P$ to the first wand at the unit. This proves $P tack.r den(c)$. The other wand proves the converse. Extensionality gives equality. In the reverse direction choose the given code. Both directions become identity wands, valid already at the core of every resource. #qed
 
-The #smallcaps[support] rule in @fig-storage explains why the callback can be arbitrary. Choose the pure code for truth. The forward conversion forgets the boxed specification. The reverse conversion uses the specification retained persistently from the support. When $P$ is a linear permission, attempting the same construction for $store(P,P)$ would require producing $P$ from truth using only its core. For an exclusive cell that core contains no cell.
+The #rule-name[support] rule in @fig-storage explains why the callback can be arbitrary. Choose the pure code for truth. The forward conversion forgets the boxed specification. The reverse conversion uses the specification retained persistently from the support. When $P$ is a linear permission, attempting the same construction for $store(P,P)$ would require producing $P$ from truth using only its core. For an exclusive cell that core contains no cell.
 
 #lemma[Packing an initial value][
-  Under the hypotheses of #smallcaps[pack] in @fig-storage, one copy of $H$ suffices for both the retained conversion and the deposit.
+  If $store(P,H)$ and $H tack.r P$, one copy of the support suffices for both the conversion and the deposit.
+  $ H tack.r exists c. med codec(P,c) sep den(c). $
 ]
 #proof At a resource satisfying $H$ we have both $P$ and a witness $c$ for the conversion. This is initially an additive conjunction. Separate off the boxed conversion using the core equation of @assertions, keep a copy and apply the forward wand to $P$. This leaves precisely the conversion and the table contents. #qed
 
@@ -123,7 +125,7 @@ $ (gamma saved P) eqdef pure(den(c_P)=P) and ghost(ag(c_P),gamma). $
 The pure conjunct ensures that a fallback confers no rights. The receipt itself has an exact code, consisting of the pure check and an atom. It is persistent because $ag(c_P)$ is its own core.
 
 #prop[Saved propositions][
-  From $store(P,emp)$ one obtains $tack.r upd exists gamma. med gamma saved P$. For every $gamma$,
+  From $tack.r exists c. med codec(P,c)$ one obtains $tack.r upd exists gamma. med gamma saved P$. For every $gamma$,
   $ (gamma saved P) sep (gamma saved Q) tack.r pure(P=Q). $
 ]
 #proof The empty-support theorem justifies the chosen code. Allocate a fresh singleton agreement entry by @banks. For agreement, validity at a shared name yields $c_P=c_Q$. Apply denotation and use the two pure conjuncts. #qed

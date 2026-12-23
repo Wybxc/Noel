@@ -32,13 +32,14 @@
   show math.equation: set text(font: "New Computer Modern Math", size: 0.96em)
   show math.equation.where(block: true): set block(above: 0.78em, below: 0.78em)
   show figure.caption: set text(size: 9.8pt)
-  set figure(placement: top, supplement: [Fig.], gap: 1.13em)
+  set figure(supplement: [Fig.], gap: 1.13em)
   show figure: set block(above: 1.1em, below: 1.1em)
   set figure.caption(separator: [. ])
   show bibliography: set text(size: 9.5pt)
   body
 }
 #let appendix(body) = {
+  show raw: set text(size: 10.5pt)
   set heading(numbering: "A.", supplement: [Appendix])
   show heading.where(level: 1): it => context [
     Appendix #counter(heading).display("A"). #it.body
@@ -77,18 +78,21 @@
 #let prop(name, body) = statement("Proposition", name, body)
 #let proof = [_Proof._#h(0.15em)]
 #let qed = [#h(1fr)#box(text(size: 8pt)[$square.stroked$])]
-#let program(code, caption) = figure(
-  box(align(left, raw(code.text, block: false))), kind: image, caption: caption)
-
-// Formula figures share the program figures' counter and caption format.
-#let formal(caption, body) = figure(
+// Float the labelled figure as a whole. With figure(placement: top), a
+// reference can target the source paragraph, even on the preceding page.
+#let top-figure(target, caption, body) = place(top, float: true, clearance: 1.1em)[
+  #figure(body, kind: image, caption: caption)#target
+]
+#let program(target, code, caption) = top-figure(target, caption,
+  box(align(left, raw(code.text, block: false))),
+)
+#let formal(target, caption, body) = top-figure(target, caption,
   block(width: 100%, breakable: false, above: 0pt, below: 0pt)[
     #set align(center)
     #set par(first-line-indent: 0pt, justify: false)
     #show math.equation.where(block: true): set block(above: 0.92em, below: 0.92em)
     #body
   ],
-  kind: image, caption: caption,
 )
 // A derivation has the same math size above and below its rule.
 #let display(eq) = math.equation(block: true, eq.body)
@@ -97,11 +101,12 @@
   inset: (x: 0.33em, y: 0.38em),
   display(premises), grid.hline(stroke: 0.45pt), display(conclusion),
 )
+#let rule-name(name) = box(smallcaps(name))
 #let named-rules(..rules) = grid(
   columns: (auto, auto), align: (center + horizon, right + horizon),
   column-gutter: 2.15em, row-gutter: 1.24em,
   ..rules.pos().map(row => (
     if row.len() == 2 { display(row.at(1)) } else { infer(row.at(1), row.at(2)) },
-    smallcaps[(#row.first())],
+    rule-name[(#row.first())],
   )).flatten(),
 )

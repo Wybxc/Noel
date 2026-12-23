@@ -19,7 +19,7 @@ $ en(emptyset) both emp, quad dis(iota) sep dis(iota) tack.r fls, \
   en(msk) sep en(msf) both pure(msk inter msf = emptyset) sep en(msk union msf). $
 Enabled and disabled tokens for the same name can coexist. The crucial restriction is on *two tokens of the same kind*.
 
-#formal[World satisfaction, mask change and the assertion exposed to clients. The table ranges over finite partial maps.][
+#formal(<fig-world>)[World satisfaction, mask change and the assertion exposed to clients. The table ranges over finite partial maps.][
   *World satisfaction*
   $ W eqdef exists t. med tableauth(t) sep
     bigast_((iota,c) in t) (en(\{iota\}) or (dis(iota) sep den(c))) $
@@ -30,7 +30,7 @@ Enabled and disabled tokens for the same name can coexist. The crucial restricti
   *Entry and invariant*
   $ den(rawinv(ns,c)) &eqdef exists iota in ns^arrow.t. med handle(iota,c) \
     inv(P,ns) &eqdef always exists c. med codec(P,c) sep den(rawinv(ns,c)) $
-] <fig-world>
+]
 
 *Location of the body.* The first line of @fig-world puts each entry of the table in one of two states. Follow the enabled token for one name $iota$ through an opening and a closing. The formalization takes the separating product over a list of entries with distinct keys.
 
@@ -67,19 +67,19 @@ $ den(rawinv(ns,c)) tack.r fupd(msk,msf) (den(c) sep
     (den(c) wand fupd(msf,msk) emp)). $
 On closing, the handle finds the same code in the current table. The disabled token forces the open alternative. Deposit the body together with that token and recover the enabled singleton. It combines with the reserved tokens and $en(msf)$ to restore $en(msk)$. The disabled token makes this closing argument single-use. Retaining a copy of the handle does not duplicate the token.
 
-#formal[Public invariant rules and physical atomicity. In #smallcaps[inv-open], $msf = rest$. In #smallcaps[wp-atomic], $J$ stands for either $wp$ or $twp$.][
+#formal(<fig-inv-rules>)[Public invariant rules and physical atomicity. In #rule-name[inv-open], $msf = rest$. In #rule-name[wp-atomic], $J$ stands for either $wp$ or $twp$.][
   #named-rules(
     ("inv-alloc", $store(P,H) quad quad H tack.r P$, $H tack.r fupd(msk) inv(P,ns)$),
     ("inv-persist", $inv(P,ns) tack.r always inv(P,ns)$),
     ("inv-open", $ns^arrow.t subset.eq msk$, $inv(P,ns) tack.r fupd(msk,msf) (P sep (P wand fupd(msf,msk) emp))$),
     ("wp-atomic", $e " is physically atomic"$, $fupd(msk,msf) (J_msf thin e post(v. med fupd(msf,msk) Phi(v))) tack.r J_msk thin e post(Phi)$),
   )
-] <fig-inv-rules>
+]
 
 *Hiding the representation.* The last line of @fig-world packages the token with a persistent conversion. A client can now state the opening and closing obligations using the same $P$ that appeared in the allocation proof.
 
 #theorem[Invariant rules][
-  The assertion $inv(P,ns)$ satisfies #smallcaps[inv-alloc], #smallcaps[inv-persist] and #smallcaps[inv-open] in @fig-inv-rules.
+  The assertion $inv(P,ns)$ satisfies #rule-name[inv-alloc], #rule-name[inv-persist] and #rule-name[inv-open] in @fig-inv-rules.
 ]
 #proof Pack the initial value as in @storage. Install $den(c)$, keeping the conversion as a frame. The two persistent assertions give the boxed existential. Persistence follows by idempotence. For access unpack $c$ and use the access rule for $den(rawinv(ns,c))$. One copy of the conversion changes the exposed $den(c)$ into $P$. In the closing wand a second copy changes $P$ back into $den(c)$. The code has stayed fixed throughout. #qed
 
@@ -87,7 +87,7 @@ For the one-shot slot the initial resource proves the occupied branch of a disju
 
 == Atomic access and initialization <atomic-access>
 
-Call $e$ physically atomic if it is a non-value and every step of $e$ returns a value in the main thread. This property alone says nothing about the existence of a step. The program judgment must establish progress. To prove #smallcaps[wp-atomic] in @fig-inv-rules, start from the judgment at $msf$ under the opening update. Unfold at the non-value. The opening update composes with the transition from $msf$ to $emptyset$ in the step clause. After any step, the main residual is a value. Its equation exposes the closing update, so we can compose the return from $emptyset$ to $msf$ with the restoration of $msk$. Frame the new state and the children across that restoration. With a non-value residual the postcondition might still be many steps away.
+Call $e$ physically atomic if it is a non-value and every step of $e$ returns a value in the main thread. This property alone says nothing about the existence of a step. The program judgment must establish progress. To prove #rule-name[wp-atomic] in @fig-inv-rules, start from the judgment at $msf$ under the opening update. Unfold at the non-value. The opening update composes with the transition from $msf$ to $emptyset$ in the step clause. After any step, the main residual is a value. Its equation exposes the closing update, so we can compose the return from $emptyset$ to $msf$ with the restoration of $msk$. Frame the new state and the children across that restoration. With a non-value residual the postcondition might still be many steps away.
 
 For a load this permits borrowing a cell and restoring it unchanged. For a store one must justify the new contents. For the slot's compare-and-swap, $a mapsto f$ becomes $a mapsto unit$ on success. That assertion alone suffices for the empty branch, leaving the winner the private permission. If the instruction observed $unit$, it changes nothing and the caller obtains no such permission. The closing update precedes the call through the returned closure. This accounts for the two rows in @slot.
 

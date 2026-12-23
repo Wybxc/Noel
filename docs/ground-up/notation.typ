@@ -55,8 +55,9 @@
   ([$C_Sigma, U_Sigma, R_Sigma$], [Codes, user resources and full resources], [@signature]),
   ([$j_!, j^*$], [Extension and restriction of assertions along a resource embedding], [@embeddings]),
   ([$den(c)$], [Denotation of code $c$], [@representable]),
-  ([$codec(P,c)$], [Reusable conversion between $P$ and $den(c)$], [@storage]),
-  ([$store(P,H)$], [$H tack.r exists c. med codec(P,c)$], [@storage]),
+  ([$P wandboth Q$], [Separating equivalence $(P wand Q) and (Q wand P)$], [@storage]),
+  ([$codec(P,c)$], [Reusable conversion to and from code $c$], [@storage]),
+  ([$store(P,H)$], [Storage supported by $H$], [@storage]),
   ([$gamma saved P$], [Receipt naming $P$ at $gamma$], [@receipts]),
 )
 
@@ -85,8 +86,8 @@
   ([$triple(P,e,Phi,msk)$], [Single-use contract $P wand wp_msk e post(Phi)$], [@callback]),
   ([$K[e]$], [Evaluation context filled by $e$], [@rules]),
   "Recursive specifications and atomicity",
-  ([$B, sat(B)$], [Entry specifications and their closure], [@closure]),
-  ([$J_hyps (msk,e,Phi)$], [Program judgment under hypotheses $hyps$], [@hypotheses]),
+  ([$B, G^* (B)$], [Entry specifications and their closure], [@closure]),
+  ([$wp_msk^hyps e post(Phi)$], [Program judgment under hypotheses $hyps$], [@hypotheses]),
   ([$au(x. med alpha,y. med beta,Q,msk,f: msf)$], [Abortable atomic update], [@updates]),
   ([$atomic(x. med alpha,e,y. med beta,msk,inner: msf)$], [Logically atomic triple returning $y$], [@triples]),
 )

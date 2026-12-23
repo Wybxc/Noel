@@ -3,9 +3,6 @@
 
 = Recursive specifications <recursion>
 #let bind = logic("bind")
-#let closed = logic("closed")
-#let under = logic("under")
-#let callback = logic("Callback")
 
 == The gap between calls and their residuals <tail>
 
@@ -19,26 +16,26 @@ The difference between a set of entry claims and its closure under proof rules i
 
 == A proof closure <closure>
 
-#formal[Open derivations for $q=(msk,e,Phi)$ and their discharge. The last rule uses the four alternatives in $G$.][
+#formal(<fig-closure>)[Open derivations for $q=(msk,e,Phi)$ and their discharge. The last rule uses the four alternatives in $G$.][
   *Entries and evaluation contexts*
   $ B(q) eqdef ⋁_(q_i=q) P_i $
   $ bind(X)(q) eqdef &exists K,a,Psi. med pure(e=K[a]) and (X(msk,a,Psi) sep \
     &quad (forall v. med Psi(v) wand X(msk,K[v],Phi))) $
   *Closure of the rules*
   $ G(X)(q) &eqdef (nu F)(q) or fupd(msk) X(q) or bind(X)(q) or F(X)(q), \
-    sat(B) &eqdef mu X. med B or G(X) $
+    G^* (B) &eqdef mu X. med B or G(X) $
   *Compatibility and discharge*
   $ forall Y. quad G(Y) <= Y quad ==> quad G(Y and F(Y)) <= F(Y) $
-  #infer($B <= F(sat(B))$, $sat(B) = nu F$)
-] <fig-closure>
+  #infer($B <= F(G^* (B))$, $G^* (B) = nu F$)
+]
 
 Let an entry $i$ have precondition $P_i$ and query $q_i=(msk_i,e_i,Phi_i)$. The index may range over a disjoint union of procedure arguments, including logical parameters. In @fig-closure the existential image of @indexed collects the entries into $B$. A query with no entry contributes $fls$. Different ways of meeting the same query are alternatives. They incur no obligation to supply all the preconditions together.
 
 Let $K$ range over evaluation contexts satisfying the two directions of @rules. The existential in $bind$ chooses a hole together with its intermediate postcondition. As a running example let $K$ add one to its hole and put $Psi(y)=pure(y=n) sep P$. The first factor is obtained from the entry for $job(n)$ with $H sep P$. The second accepts $y=n$ and the returned cell, uses the arithmetic reduction and returns $n+1$ with that cell. No second copy of $P$ is required.
 
-The four disjuncts of $G$ permit a completed proof, a same-mask update, a call with its continuation, or the introduction of one step clause. All are monotone in $X$. In the bind clause the wand has $Psi(v)$ as its input. Choosing $Psi$ by existential quantification keeps this negative occurrence independent of $X$.
+Write $G^* (B)$ for the least family containing $B$ and closed under $G$. The star denotes closure, including the entries themselves. The four disjuncts of $G$ permit a completed proof, a same-mask update, a call with its continuation, or the introduction of one step clause. All are monotone in $X$. In the bind clause the wand has $Psi(v)$ as its input. Choosing $Psi$ by existential quantification keeps this negative occurrence independent of $X$.
 
-Put $C=sat(B)$. We have $B <= C$ and $G(C) <= C$. These are usable rules for proving $C$, including under logical connectives. They entail $F(C) <= C$. They do not yet give $C <= F(C)$. For example, enter $tru$ for a query whose expression is stuck in the pure model of @pure-programs. The entry is immediately available in $C$ and cannot meet its step clause. Thus an open proof must never be unfolded as though all its hypotheses had been justified.
+Put $C=G^* (B)$. We have $B <= C$ and $G(C) <= C$. These are usable rules for proving $C$, including under logical connectives. They entail $F(C) <= C$. They do not yet give $C <= F(C)$. For example, enter $tru$ for a query whose expression is stuck in the pure model of @pure-programs. The entry is immediately available in $C$ and cannot meet its step clause. Thus an open proof must never be unfolded as though all its hypotheses had been justified.
 
 == Coinduction up to closure <soundness>
 
@@ -75,16 +72,25 @@ The closed-family presentation is particularly useful in the bind case. We could
 
 == Open hypotheses and higher-order libraries <hypotheses>
 
-Keep the physical world fixed. There are two forms of hypothesis environment, interpreted by
-$ J_closed eqdef nu F, quad J_(under(B)) eqdef sat(B). $
-Open judgments are assertions. We can therefore put one in a wand, quantify over a family of them, or use one to describe an argument of a higher-order procedure. The rules of @closure give the inclusion $wp <= jh$ in either environment. They also give the same return, sequencing and postcondition rules in both. For example, take the identity as evaluation context. Using the return rule on the continuation of bind yields
-$ jh(msk,e,Phi) sep (forall v. med Phi(v) wand Psi(v))
-    tack.r jh(msk,e,Psi). $
+Keep the physical world fixed. Write the pending specifications $hyps$ above $wp$ and the mask below it. The judgment of @traversal is
+$ wp_msk^hyps e post(Phi) eqdef G^* (hyps)(msk,e,Phi). $
+For an empty group every query has precondition $fls$, giving the bottom family $bot$. The closing premise holds trivially, so
+$ wp_msk^bot e post(Phi) both wp_msk e post(Phi). $
+We drop the superscript in this case. The implementation computes the closed case directly and proves the equality with the empty closure separately.
 
-Why can a library proved about completed programs still be unusable in a recursive proof? Abbreviate the callback premise of @traversal by $callback_hyps (f)$. If the hypothesis environment is open, $callback_closed (f) tack.r callback_hyps (f)$ by the inclusion above. But the library takes this premise as an *input*. To apply a closed theorem to a caller who has only $callback_hyps (f)$ we would need the reverse entailment. The tempting operation of replacing every program judgment in a theorem by a larger one fails already at this negative occurrence.
+An open judgment is an assertion. For any $hyps$, the completed judgment rule in @fig-closure gives
+$ wp_msk e post(Phi) tack.r wp_msk^hyps e post(Phi). $
+The return, sequencing and postcondition rules still hold. For example, take the identity as the evaluation context. Applying the return rule to the continuation gives
+$ wp_msk^hyps e post(Phi) sep (forall v. med Phi(v) wand Psi(v))
+    tack.r wp_msk^hyps e post(Psi). $
 
-Quantify the *whole theorem* over $hyps$. Fixing a particular $hyps$ then simultaneously fixes the interpretation of every callback and of the conclusion. For example, in the tree traversal of @traversal, let $B$ contain every entry of the copier. Each entry gives
-$ R tack.r J_(under(B)) (top,copy(t),lambda y. med pure(y=t) sep R). $
+Why can a library proved for completed programs still be unusable in a recursive proof? Look at the premise of the traversal rule in @traversal. The inclusion above gives
+$ &(always forall x. med R wand wp f(x) post(y. med pure(y=g(x)) sep R)) \
+  &quad tack.r always forall x. med R wand wp^hyps f(x) post(y. med pure(y=g(x)) sep R). $
+The library takes this premise as an *input*. A caller with only the right-hand side would need the reverse entailment to invoke a closed theorem. This negative occurrence blocks a uniform replacement of every judgment in a theorem by a larger one.
+
+Quantify the *whole theorem* over $hyps$. One instantiation then fixes both the callback and the conclusion. For the tree copier, let $B$ contain every entry of the copier. Each entry gives
+$ R tack.r wp^B copy(t) post(y. med pure(y=t) sep R). $
 Abstract over $t$ and introduce the wand. Since this derivation has no external resource premise, one can box the resulting family when persistence is available. The box supplies the traversal's callback, with the identity as the mathematical function. Supply $R$ separately to traverse the children. This proves the *body* of the copier in the same environment, although the independently developed traversal has never seen $B$.
 
 Parameterized coinduction @paco also makes a set of available hypotheses explicit to support modular proofs. In the present construction the pending entries generate a least closure of proof rules. The greatest fixed point describing execution is fixed before the pending entries are chosen. This order leaves the physical adequacy theorem independent of the syntax of a recursive group.
@@ -92,14 +98,14 @@ Parameterized coinduction @paco also makes a set of available hypotheses explici
 == Conservativity and linking <groups>
 
 #theorem[Conservativity][
-  For the rules of @closure, $sat(B)=nu F$ if and only if $B <= nu F$.
+  For the rules of @closure, $G^* (B)=nu F$ if and only if $B <= nu F$.
 ]
-#proof The forward implication uses $B <= sat(B)$. Conversely, $B <= nu F$ gives $B <= F(nu F) <= F(sat(B))$ by unfolding and the inclusion of completed proofs. Apply the closing theorem of @soundness. #qed
+#proof The forward implication uses $B <= G^* (B)$. Conversely, $B <= nu F$ gives $B <= F(nu F) <= F(G^* (B))$ by unfolding and the inclusion of completed proofs. Apply the closing theorem of @soundness. #qed
 
-The check $B <= F(sat(B))$ is equivalent by adjunction to $P_i tack.r F(sat(B))(q_i)$ for every entry. In particular, suppose each call $f_i$ makes a pure physical step to body $b_i$. Take all masks to be $msk$ for simplicity. It suffices to check, for every environment $hyps$ and every $i$,
-$ (always forall j. med P_j wand jh(msk,f_j,Phi_j)) sep P_i
-     tack.r jh(msk,b_i,Phi_i). $
-Instantiate at $under(B)$. The entries provide the boxed family exactly as for the copier, so $P_i$ suffices for the body. The pure step turns the body judgment into $F(sat(B))(q_i)$. Closing the group gives $P_i tack.r wp_msk f_i post(Phi_i)$ for each member. Logical updates can be composed on either side of this proof, but an update alone cannot justify the required observation of a non-value.
+The check $B <= F(G^* (B))$ is equivalent by adjunction to $P_i tack.r F(G^* (B))(q_i)$ for every entry. In particular, suppose each call $f_i$ makes a pure physical step to body $b_i$. Take all masks to be $msk$ for simplicity. It suffices to check, for every environment $hyps$ and every $i$,
+$ (always forall j. med P_j wand wp_msk^hyps f_j post(Phi_j)) sep P_i
+     tack.r wp_msk^hyps b_i post(Phi_i). $
+Instantiate at $hyps=B$. The entries provide the boxed family exactly as for the copier, so $P_i$ suffices for the body. The pure step turns the body judgment into $F(G^* (B))(q_i)$. Closing the group gives $P_i tack.r wp_msk f_i post(Phi_i)$ for each member. Logical updates can be composed on either side of this proof, but an update alone cannot justify the required observation of a non-value.
 
 For @fig-jobs the index is the disjoint union of job inputs and worker inputs. The two call-entry reductions justify the two checks. A previously proved dependency may be injected by the completed-judgment rule. This allows a program to be verified one strongly connected component at a time, provided higher-order dependencies accept the callbacks in scope. No global table of assumed specifications occurs in the resulting theorem.
 

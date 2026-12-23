@@ -21,7 +21,7 @@ The syntax of the general construction only needs to know that an operation has 
 
 == Extensible signatures <signature>
 
-#formal[From a signature to a type of assertions. The middle group generates $C_Sigma$ inductively.][
+#formal(<fig-codes>)[From a signature to a type of assertions. The middle group generates $C_Sigma$ inductively.][
   *Operations, positions and interpretation*
   $ o in Op quad quad i in Arg(o) quad quad k : Arg(o) -> D $
   $ emit_D : product_(o in Op) ((Arg(o) -> D) -> M_Sigma (D)) $
@@ -32,7 +32,7 @@ The syntax of the general construction only needs to know that an operation has 
   *Resources and assertions*
   $ U_Sigma = M_Sigma (C_Sigma) quad quad R_Sigma=Res(U_Sigma,C_Sigma) $
   $ iProp_Sigma=asrt(R_Sigma) $
-] <fig-codes>
+]
 
 A signature $Sigma$ consists of a type of operations $Op$, a type $Arg(o)$ of positions for each $o in Op$, and a resource algebra $M_Sigma (D)$ for each possible code type $D$. It also supplies the function $emit_D$ of @fig-codes. The notation $emit_D (o,k)$ means the resource emitted for operation $o$ with arguments $k$. A first-order algebra $M$ takes $Op=M$, no argument positions, constant carrier $M$, and returns the operation itself. The family above takes one operation with $I$ positions and emits $ag(k)$. Both use the same grammar.
 

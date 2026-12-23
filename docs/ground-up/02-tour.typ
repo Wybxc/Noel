@@ -4,19 +4,18 @@
 = A tour of Noel <tour>
 #let run = instr("tryRun")
 #let xs = $arrow(x)$
-#let callback = logic("Callback")
 
 == A shared one-shot slot <slot>
 
 A producer fills cell $a$ with a closure $f$, where $f != unit$, and gives two workers the pair $(a,f)$. Each runs the code in @fig-slot with its own argument $x$. The machine returns the *old value* from a compare-and-swap.
-#program(```text
+#program(<fig-slot>, ```text
 tryRun(a, f, x) =
     seen := CAS(a, f, unit)
     if seen = f then
         y := seen(x)
         return [y]
     else return unit
-```, [Claiming a job from the shared slot.]) <fig-slot>
+```, [Claiming a job from the shared slot.])
 The singleton $[y]$ is a tagged result. In particular, $[unit]$ records a successful invocation of a job that returned $unit$. A bare $unit$ reports that the worker failed to acquire the job. Neither the address nor the closure value is secret.
 
 Suppose the job needs full ownership of another cell $d$ containing $v$. Write $P$ for $d mapsto v$. The producer installs a shared invariant with body
@@ -55,7 +54,7 @@ To match the witnesses the producer allocates a name $gamma$ and obtains a recei
 $ (gamma saved P) sep (gamma saved Q) tack.r pure(P=Q). $
 This is an equality of assertions. It does not reveal whether either one holds. For instance, a receipt naming $fls$ would be harmless. A rule extracting its contents would be disastrous.
 
-#formal[The worker's specification. The slot $a$, the closure $f$ and the receipt name $gamma$ are fixed.][
+#formal(<fig-worker>)[The worker's specification. The slot $a$, the closure $f$ and the receipt name $gamma$ are fixed.][
   *Shared state and callback*
   $ shared eqdef pure(f != unit) sep exists P. med inv((a mapsto f sep (gamma saved P) sep P) or a mapsto unit,ns) $
   $ offer(Phi) eqdef &exists P. med always (gamma saved P) sep \
@@ -65,7 +64,7 @@ This is an equality of assertions. It does not reveal whether either one holds. 
     &(exists y. med pure(r=[y]) sep Phi(x,y) sep (exists Q. med (gamma saved Q) sep Q)) $
   *Worker rule*
   $ shared sep offer(Phi) tack.r wp run(a,f,x) post(r. med outcome(Phi,x,r)) $
-] <fig-worker>
+]
 
 In @fig-worker the two occurrences of $exists P$ have independent scopes. Try reading the worker rule without the two receipts. The first existential would supply the resource for some job, and the second the specification of a potentially different one.
 
@@ -82,11 +81,11 @@ This derivation has two useful points of abstraction. A different slot represent
 == Reentrant callbacks <reentry>
 
 Make the following two closures capture $a$ and $d$. The worker runs the slot with the job closure as $f$. On a positive natural number the job recurs on its predecessor. All other inputs use the second clause.
-#program(```text
+#program(<fig-jobs>, ```text
 worker(x) = tryRun(a, job, x)
 job(n+1)  = 1 + job(n)
 job(x)    = load(d) ; worker(x) ; return x
-```, [The two mutually recursive closures. The second clause of the job is the fallback.]) <fig-jobs>
+```, [The two mutually recursive closures. The second clause of the job is the fallback.])
 Put $H eqdef always shared sep always(gamma saved P)$ and $Phi(x,y) eqdef pure(y=x)$. The two proposed contracts for @fig-jobs are
 $ &triple(H, worker(x),r. med outcome(Phi,x,r)), \
   &triple(H sep P, job(x),y. med pure(y=x) sep P). $
@@ -101,12 +100,9 @@ One might try to keep an ordinary collection of recursive hypotheses next to eac
 $ (copy(t),sigma) step (mapop(copy,xs),sigma,[]). $
 The traversal library may have been verified before the copier was written. Its proof cannot know the recursive group. But demanding the finished correctness theorem for $copy$ before using $mapop$ would beg the question.
 
-Write $J_hyps$ for the program judgment under a collection of pending specifications. Here we omit the full mask. Define
-$ callback_hyps (f,g,R) eqdef
-  always forall x. med R wand J_hyps (f(x),lambda y. med pure(y=g(x)) sep R). $
-A useful traversal specification, quantified over $hyps,f,g,R,xs$, is
-$ callback_hyps (f,g,R) sep R tack.r
-  J_hyps (mapop(f,xs),lambda t. med pure(t=node("map"(g,xs))) sep R). $
+Put pending specifications in a superscript on $wp$, writing $wp^hyps e post(Phi)$. We omit the full mask. With no pending specifications this is the usual $wp$. The traversal theorem is quantified over $hyps,f,g,R,xs$.
+$ &(always forall x. med R wand wp^hyps f(x) post(y. med pure(y=g(x)) sep R)) sep R \
+  &quad tack.r wp^hyps mapop(f,xs) post(t. med pure(t=node(upright("map")(g,xs))) sep R). $
 The first occurrence of $mapop$ describes code. The $upright("map")$ in the postcondition is ordinary list mapping. The traversal uses the callback once per child, passing along the same resource $R$. For the empty list it returns a node with no children and the original resource.
 
 For the copier choose $f=copy$ and $g$ the identity. The entry hypothesis supplies the callback for *every* child. The result is $node(xs)$, the original tree. The library and all callback calls use the very same $hyps$ as the surrounding proof. Specializing $hyps$ to the closed case recovers a familiar rule about $wp$. Quantifying over it is what makes the proof useful during construction of the copier as well.

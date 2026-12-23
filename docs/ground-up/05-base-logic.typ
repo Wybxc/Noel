@@ -5,7 +5,7 @@
 
 == A complete BI of assertions
 
-Fix an algebra $M$ and let $A=asrt(M)$. An element of $A$ is a predicate on valid resources, closed upwards under $incl$ between valid resources. Write $r ⊨ P$ when the predicate holds. Entailment is inclusion of predicates and mutual entailment gives equality. This last property will let us use agreement about a *description* to rewrite a *semantic* assertion.
+The logic of bunched implications (BI) distinguishes sharing a resource between two tests from splitting it between two owners @bi. Fix an algebra $M$ and let $A=asrt(M)$. An element of $A$ is a predicate on valid resources, closed upwards under $incl$ between valid resources. Write $r ⊨ P$ when the predicate holds. Entailment is inclusion of predicates and mutual entailment gives equality. This last property will let us use agreement about a *description* to rewrite a *semantic* assertion.
 
 The additive conjunction and disjunction are intersection and union. Universal and existential quantification are intersection and union over the index type. A pure proposition $pure(phi)$ holds everywhere if $phi$ holds and nowhere otherwise. The remaining clauses, with $r,s,t$ ranging over valid resources, are
 $ r ⊨ emp &quad "always", \
@@ -40,7 +40,7 @@ No finitary approximation or continuity assumption enters these arguments.
 
 == Predicates in context
 
-For a context $Gamma$, use $A^Gamma$ for families of assertions, with pointwise order and connectives. A postcondition is the case $Gamma=Val$. For $f : Delta -> Gamma$, substitution $f^* P=P ∘ f$ has both adjoints. They take a join or a meet over each inverse image,
+We use the function-space model of _Fibered Separation Logic_ @fsl[§§3–4]. For a context $Gamma$, use $A^Gamma$ for families of assertions, with pointwise order and connectives. A postcondition is the case $Gamma=Val$. For $f : Delta -> Gamma$, substitution $f^* P=P ∘ f$ has both adjoints. This is the adjoint interpretation of quantification @fo. Here the two operations take a join or a meet over each inverse image,
 $ (exists_f X)(g) = ⋁_(f(d)=g) X(d), quad
   (forall_f X)(g) = ⋀_(f(d)=g) X(d). $
 Thus $exists_f X <= Y$ iff $X <= f^* Y$, and $f^* Y <= X$ iff $Y <= forall_f X$. An empty inverse image gives bottom and top respectively. Projection gives ordinary binding. For example, a postcondition on $(g,v)$ can refer to parameters $g$ chosen before the procedure returned $v$.

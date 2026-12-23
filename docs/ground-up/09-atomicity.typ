@@ -12,7 +12,7 @@
 
 Consider an increment that returns the new value. It reads $7$, computes $8$ and executes a compare-and-swap. Another thread may have changed the cell to $9$. In that case the instruction leaves $9$ in memory, and our increment starts over. We cannot give the first read the abstract effect of changing $7$ to $8$. We also cannot keep a client's invariant open from the read to the compare-and-swap. Between the two instructions the scheduler may run the entire competing increment.
 
-What a client needs is the right to choose a condition on the *successful* transition. For example, it might record that this thread has contributed one increment. The implementation must have access to that right on every attempt. The proof must account for exactly one expenditure on the path that returns.
+TaDA @tada introduced abstract atomic triples for specifying a multi-step operation by an atomic change of abstract state. In our example the client needs the right to choose a condition on the *successful* transition. For example, it might record that this thread has contributed one increment. The implementation must have access to that right on every attempt. The proof must account for exactly one expenditure on the path that returns.
 
 == Abortable atomic updates
 
@@ -95,4 +95,4 @@ This proof never infers $x=x_0$. Even a change away from and back to the sampled
 
 A counter client allocates a ghost entry for each of two workers. A worker changes its contribution from zero to one at commit. Abort must return its unspent fragment. The main thread can observe either $1$ or $2$, since it does not join its sibling. A stack client races one push against one pop. The pop returns empty or a singleton containing the pushed value. Its invariant can quantify over a length $n$ and use the list of $n$ copies of this value as $h(n)$.
 
-The stack compares entire immutable lists stored as single values. Pointer reuse and safe reclamation are outside this argument. The client theorems establish safety for those programs. They supply neither a history refinement theorem nor a guarantee that a given thread eventually commits. The update can be aborted repeatedly by logical coinduction. Repeating the code requires the separate physical entry argument. The triple itself concludes a closed $wp$.
+The stack compares entire immutable lists stored as single values. Pointer reuse and safe reclamation are outside this argument. Linearizability in the sense of Herlihy and Wing @lin compares histories with legal sequential histories that respect real-time order. The client theorems here establish safety for those programs. Inferring history refinement would require a further argument. Completion by a given thread is also a separate question. The update can be aborted repeatedly by logical coinduction. Repeating the code requires the separate physical entry argument. The triple itself concludes a closed $wp$.

@@ -10,7 +10,7 @@ A worker can copy its receipt and cannot copy its full permission to a cell. At 
 A discrete unital resource algebra consists of a commutative monoid $(M,dot,eps)$, a validity predicate $Valid$ and a total core operation $a mapsto abs(a)$. We use the extension preorder $a incl b$ if $b=a dot c$ for some $c$. In addition to the monoid laws we require
 $ &Valid(eps), quad Valid(a dot b) ==> Valid(a), \
   &abs(a) dot a = a, quad abs(abs(a))=abs(a), quad a incl b ==> abs(a) incl abs(b). $
-Composition is total. Validity distinguishes the combinations that can coexist. This choice lets us rearrange factors before proving compatibility. The core is the part that survives when only reusable information may be retained. For example, $abs(a) dot abs(a)=abs(a)$ by applying the first core equation at $abs(a)$ and using idempotence.
+Separation algebras express compatibility by a partial composition @la. Here composition is total and validity distinguishes the combinations that can coexist. This choice lets us rearrange factors before proving compatibility. The core is the part that survives when only reusable information may be retained. For example, $abs(a) dot abs(a)=abs(a)$ by applying the first core equation at $abs(a)$ and using idempotence.
 
 A local change must remain possible however the rest of the machine divides up its resources. The frame-preserving update relation is
 $ a leadsto B quad "iff" quad
@@ -30,7 +30,7 @@ These facts explain the value of receipts. They also explain why $ag(x) leadsto 
 
 == Global ghost state
 
-Two libraries can request the very same algebra and still need independent state. Let $M_i$ describe the kind of resource requested by role $i$. For a finite layout take
+As in the global resource construction of Iris @iris[§3.2], two libraries can request the very same algebra and still need independent state. Let $M_i$ describe the kind of resource requested by role $i$. For a finite layout take
 $ U = product_i (NN fmap M_i). $
 A role selects a component and a name selects a slot within that component. We call one component a bank. An element at name $gamma$ with payload $a$ denotes a singleton finite map in the selected bank and a unit everywhere else. We write $ghost(a,gamma)$ for ownership of this resource. The name carries its role, so adjoining another bank with the same carrier is unambiguous when the roles differ.
 
@@ -56,4 +56,4 @@ $ L(gamma) &eqdef exists P. (gamma saved P) sep always(P => fls), \
   D(gamma) &eqdef (gamma saved L(gamma)). $
 In the presence of $D(gamma)$, assuming $L(gamma)$ yields a receipt for some $P$ together with a persistent refutation of $P$. Agreement identifies $P$ with $L(gamma)$, contradicting the assumption. Because $D(gamma)$ is persistent we have proved $always(L(gamma) => fls)$ from it. But then $D(gamma)$ itself, together with this refutation, witnesses $L(gamma)$. Hence $D(gamma)$ is impossible. Unrestricted dependent allocation would create just such a receipt.
 
-Iris puts the agreement conclusion under a later modality. Noel keeps immediate agreement and checks a premise on what the allocator can name. To allocate the problematic receipt one would have to exhibit a representation for $L(gamma)$. Quantification over all semantic assertions has no general representation rule. The next two sections construct the model that makes this restriction precise.
+Iris puts the agreement conclusion under a later modality @iris2[§4.3]. Noel keeps immediate agreement and checks a premise on what the allocator can name. To allocate the problematic receipt one would have to exhibit a representation for $L(gamma)$. Quantification over all semantic assertions has no general representation rule. The next two sections construct the model that makes this restriction precise.

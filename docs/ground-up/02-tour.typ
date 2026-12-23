@@ -39,7 +39,7 @@ The winner can now spend $P$ on the call. The loser has no call to justify. Clos
 
 == From a job to an unknown callback
 
-Suppose the slot is a library. One client might install a job reading a single cell, another a job that requires an entire data structure. Can the library invoke either one without inspecting the representation? For an input assertion $P$ and a result relation $Phi$, a provider offers
+The question also arises for embedded code pointers. In XCAP @xcap the logic must describe the behavior of code reached indirectly through data. Here the code is a closure supplied to a library. One client might install a job reading a single cell, another a job that requires an entire data structure. Can the library invoke either one without inspecting the representation? For an input assertion $P$ and a result relation $Phi$, a provider offers
 $ always forall x. triple(P, f(x), y. Phi(x,y) sep P). $
 
 Three things are present at the call site. The value $f$ names executable code. The boxed assertion supplies a reusable rule about the code. The winning worker supplies a single instance of $P$. In Noel an unboxed triple abbreviates $P wand wp e {Phi}$, so eliminating the box, specializing at $x$ and applying the wand gives
@@ -51,7 +51,7 @@ After the call $P$ is available because the postcondition returned it. The box o
 
 There is a gap in this argument if the proof of the shared slot hides its input behind $exists P$ and the supplier of the rule independently hides its input behind $exists Q$. These binders need not choose the same witness. Even two proofs about the same physical closure can describe different preconditions.
 
-To match the witnesses the producer allocates a name $gamma$ and obtains a receipt $gamma saved P$. The double arrow follows the notation for saved propositions in Iris 2.0 @iris2[§4.3]. A receipt is persistent. The most useful rule for it is
+To match the witnesses the producer allocates a name $gamma$ and obtains a receipt $gamma saved P$. Saved propositions in iCAP track how their names are shared using fractions @saved. We follow Iris 2.0 @iris2[§4.3] in writing a double arrow and giving the client a persistent receipt. The most useful rule for it is
 $ (gamma saved P) sep (gamma saved Q) tack.r pure(P=Q). $
 This is an equality of assertions. It does not reveal whether either one holds. For instance, a receipt naming $fls$ would be harmless. A rule extracting its contents would be disastrous.
 

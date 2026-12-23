@@ -1,10 +1,8 @@
 import Lean.Util.CollectAxioms
 import Examples.Directory.Link
-import Examples.Shared.LinkedLock
-import Examples.Counter
-import Examples.Landin
+import Examples.HeapLang.Recursion
+import Examples.HeapLang.Calls
 import Examples.Map.Client
-import Examples.Once
 import Examples.HeapLang.Linked
 import Examples.HeapLang.Atomic
 import Examples.HeapLang.Cells
@@ -22,13 +20,9 @@ run_cmd Elab.Command.liftTermElabM do
       ``Noel.HeapLang.Modify.checkBody, ``Noel.HeapLang.Copy.checkBody, ``Noel.HeapLang.Landin.applyLoaded,
       ``Noel.HeapLang.Landin.checkBody, ``Noel.HeapLang.SpinLock.spinBody,
       ``Noel.HeapLang.Lock.invoke, ``Noel.HeapLang.Once.tryRun_spec,
-      ``Noel.HeapLang.Once.checkBody, ``Noel.Cell.client, ``Noel.Cell.nonTailBody, ``Noel.Traversal.copyBody,
-      ``Noel.Registry.dispatch, ``Noel.Registry.serviceBody, ``Noel.Shared.SpinLock.spinBody,
-      ``Noel.Shared.LockClient.invoke, ``Noel.Shared.LockClient.register,
-      ``Noel.Shared.Landin.ReturnsZero, ``Noel.Shared.Landin.applyLoaded,
-      ``Noel.Shared.Landin.checkBody, ``Noel.Shared.Counter.checkBody,
-      ``Noel.Tests.Storage.installFamily, ``Noel.Tests.Storage.replaceFamily,
-      ``Noel.Once.dispatch, ``Noel.Once.tryRun_spec, ``Noel.Once.checkBody] do
+      ``Noel.HeapLang.Once.checkBody, ``Noel.HeapLang.Recursion.nonTailBody, ``Noel.Traversal.copyBody,
+      ``Noel.Registry.dispatch, ``Noel.Registry.serviceBody, ``Noel.HeapLang.Landin.ReturnsZero,
+      ``Noel.Tests.Storage.installFamily, ``Noel.Tests.Storage.replaceFamily] do
     Meta.forallTelescope (← getConstInfo law).type fun xs result => do
       let envs ← xs.filterM fun x => do
         return (← x.fvarId!.getDecl).binderInfo.isInstImplicit &&
@@ -38,19 +32,20 @@ run_cmd Elab.Command.liftTermElabM do
   for law in #[
       ``Noel.HeapLang.Stack.run, ``Noel.HeapLang.Counter.worker,
       ``Noel.HeapLang.Copy.copy, ``Noel.HeapLang.Landin.call, ``Noel.HeapLang.SpinLock.acquire,
-      ``Noel.HeapLang.Once.worker, ``Noel.Cell.nonTail, ``Noel.Traversal.copy, ``Noel.Registry.service,
-      ``Noel.Shared.SpinLock.acquire, ``Noel.Shared.Landin.call, ``Noel.Once.worker,
+      ``Noel.HeapLang.Once.worker, ``Noel.HeapLang.Recursion.nonTail, ``Noel.Traversal.copy, ``Noel.Registry.service,
+      ``Noel.HeapLang.Calls.identity, ``Noel.HeapLang.Calls.identityTotal,
       ``Noel.Carol.loop_spec, ``Noel.Carol.recursive_spec] do
     Meta.forallTelescope (← getConstInfo law).type fun xs result => do
       unless result.isAppOf ``Noel.Carol.closedIn do throwError "{law} lost its closed boundary"
       for x in xs do
         if (← Meta.inferType x).isAppOf ``Noel.Carol.LogicFor then
           throwError "{law} captured an outer environment"
-  let some spec := (← getConstInfo ``Noel.Traversal.MapSpec).value? | throwError "Missing MapSpec"
-  Meta.lambdaTelescope spec fun _ body => do
-    unless body.isForall && body.binderInfo.isInstImplicit &&
-        body.bindingDomain!.isAppOf ``Noel.Carol.LogicFor do
-      throwError "MapSpec must quantify over the caller's assumptions"
+  for name in #[``Noel.Traversal.MapSpec, ``Noel.HeapLang.Copy.MapSpec] do
+    let some spec := (← getConstInfo name).value? | throwError "Missing {name}"
+    Meta.lambdaTelescope spec fun _ body => do
+      unless body.isForall && body.binderInfo.isInstImplicit &&
+          body.bindingDomain!.isAppOf ``Noel.Carol.LogicFor do
+        throwError "MapSpec must quantify over the caller's assumptions"
 
   -- Check the visible type. Synthesized BI instances legitimately refer to
   -- the model, so traversing all implicit arguments would reject every law.
@@ -66,9 +61,10 @@ run_cmd Elab.Command.liftTermElabM do
       ``Noel.Ghost.own_alloc_with, ``Noel.Ghost.own_update_with, ``Noel.Ghost.own_agree,
       ``Noel.Ghost.saved, ``Noel.Ghost.savedPred_alloc, ``Noel.Ghost.saved_agree,
       ``Noel.inv, ``Noel.inv_alloc, ``Noel.inv_alloc_from, ``Noel.inv_open,
-      ``Noel.Shared.SpinLock.isLock, ``Noel.Shared.SpinLock.acquire, ``Noel.Shared.SpinLock.release,
-      ``Noel.Shared.LockClient.invoke, ``Noel.Once.offer, ``Noel.Once.tryRun_spec,
-      ``Noel.Cell.client, ``Noel.Traversal.copyBody, ``Noel.Traversal.copy, ``Noel.Shared.Landin.ReturnsZero,
+      ``Noel.HeapLang.SpinLock.isLock, ``Noel.HeapLang.SpinLock.acquire, ``Noel.HeapLang.SpinLock.release,
+      ``Noel.HeapLang.Lock.invoke, ``Noel.HeapLang.Once.offer, ``Noel.HeapLang.Once.tryRun_spec,
+      ``Noel.HeapLang.Copy.MapSpec, ``Noel.HeapLang.Copy.checkBody, ``Noel.HeapLang.Landin.ReturnsZero,
+      ``Noel.Examples.twice, ``Noel.Traversal.copyBody, ``Noel.Traversal.copy,
       ``Noel.Traversal.MapSpec, ``Noel.Registry.dispatch, ``Noel.Registry.Transition.edge,
       ``Noel.Tests.Ownership.publish, ``Noel.Tests.Ownership.advance,
       ``Noel.Tests.Storage.installFamily, ``Noel.Tests.Storage.replaceFamily] do
@@ -103,7 +99,7 @@ run_cmd do
         ``Noel.HeapLang.Landin.applyLoaded, ``Noel.HeapLang.Landin.realize,
         ``Noel.HeapLang.SpinLock.acquire, ``Noel.HeapLang.SpinLock.release,
         ``Noel.HeapLang.Lock.callback, ``Noel.HeapLang.Once.checkBody,
-        ``Noel.HeapLang.Once.Store.take, ``Noel.Once.invoke,
+        ``Noel.HeapLang.Once.Store.take, ``Noel.HeapLang.Once.invoke,
         ``Noel.HeapLang.alloc, ``Noel.HeapLang.load, ``Noel.HeapLang.store,
         ``Noel.HeapLang.cas, ``Noel.HeapLang.cas_fail, ``Noel.HeapLang.spawn,
         ``Noel.Canon.sound, ``Noel.Ghost.saved_agree, ``Noel.Vault.Store.install,
@@ -112,15 +108,15 @@ run_cmd do
         ``Noel.HeapLang.split_read, ``Noel.Ghost.Heap.split]),
       (``Noel.HeapLang.Once.atMostOne, #[``Noel.HeapLang.Once.winner, ``Noel.Ghost.saved_agree,
         ``Noel.HeapLang.pointsTo_distinct]),
-      (``Noel.Cell.nonTail, #[``Noel.Carol.recursive_spec, ``Noel.Cell.nonTailBody]),
-      (``Noel.Once.linked, #[
-        ``Noel.adequacy, ``Noel.Shared.spawn, ``Noel.Shared.cas, ``Noel.atomic_access, ``Noel.Carol.accessWP,
-        ``Noel.Ghost.own_alloc, ``Noel.Ghost.saved_alloc, ``Noel.Ghost.own_agree,
+      (``Noel.HeapLang.Recursion.nonTail, #[``Noel.Carol.recursive_spec, ``Noel.HeapLang.Recursion.nonTailBody]),
+      (``Noel.HeapLang.Calls.safeCalls, #[``Noel.Examples.twice, ``Noel.HeapLang.Calls.identity, ``Noel.adequacy]),
+      (``Noel.HeapLang.Calls.totalIdentity, #[``Noel.HeapLang.Calls.identityTotal, ``Noel.total_adequacy]),
+      (``Noel.HeapLang.Linked.slot_safe, #[
+        ``Noel.atomic_access, ``Noel.Carol.accessWP, ``Noel.Ghost.saved_alloc, ``Noel.Ghost.own_agree,
         ``Noel.Ghost.saved_agree, ``Noel.Ghost.denote_atom, ``Noel.Vault.Store.install,
-        ``Noel.Once.Store.take, ``Noel.Once.dispatch, ``Noel.Once.tryRun_spec,
-        ``Noel.Once.checkBody, ``Noel.Once.child, ``Noel.Once.parallel,
+        ``Noel.HeapLang.Once.Store.take, ``Noel.HeapLang.Once.invoke, ``Noel.HeapLang.Once.tryRun_spec,
+        ``Noel.HeapLang.Once.checkBody, ``Noel.HeapLang.Once.child, ``Noel.HeapLang.Once.parallel,
         ``Noel.Carol.recursive_spec, ``Noel.Canon.sound]),
-      (``Noel.Once.atMostOne, #[``Noel.Once.winner, ``Noel.Cell.Memory.exclusive]),
       (``Noel.Registry.Catalog.linked, #[
         ``Noel.adequacy, ``Noel.Canon.sound, ``Noel.Ghost.own_alloc,
         ``Noel.Ghost.saved_alloc, ``Noel.Registry.Catalog.allocate, ``Noel.Ghost.own_agree,
@@ -143,20 +139,17 @@ run_cmd do
       (``Noel.Tests.LibraryFiber.noNegative, #[``Noel.Tests.Uniformity.noExport]),
       (``Noel.Canon.sound, #[``Noel.Canon.Compatible.sound,
         ``Noel.Canon.Compatible.merge, ``Noel.Canon.bindLayer_step]),
-      (``Noel.Shared.SpinLock.spinBody, #[``Noel.twp_implies_wp, ``Noel.Shared.SpinLock.tryAcquire]),
-      (``Noel.Shared.Counter.snapshot, #[``Noel.Carol.elimAtomicWP, ``Noel.inv_open]),
-      (``Noel.Once.run, #[``Noel.Carol.elimBasicViaShift, ``Noel.Ghost.own_alloc, ``Noel.Ghost.saved_alloc]),
-      (``Noel.Shared.Counter.mark, #[``Noel.Shared.Counter.spend, ``Noel.Ghost.own_update]),
-      (``Noel.Shared.SpinLock.make, #[``Noel.inv_alloc_from, ``Noel.Vault.storeOr, ``Noel.Vault.combine]),
-      (``Noel.Shared.SpinLock.release, #[``Noel.atomic_access, ``Noel.Cell.Memory.exclusive]),
-      (``Noel.Shared.Landin.fetch, #[``Noel.atomic_access, ``Noel.Carol.accessTWP, ``Noel.inv_open]),
-      (``Noel.Shared.Counter.increment, #[``Noel.Carol.loop_spec]),
-      (``Noel.Shared.SpinLock.acquire, #[``Noel.Carol.loop_spec]),
+      (``Noel.HeapLang.SpinLock.spinBody, #[``Noel.twp_implies_wp, ``Noel.HeapLang.SpinLock.tryAcquire]),
+      (``Noel.HeapLang.Counter.allocate, #[``Noel.Ghost.own_alloc, ``Noel.Ghost.Heap.alloc]),
+      (``Noel.HeapLang.Once.run, #[``Noel.Carol.elimBasicViaShift, ``Noel.Ghost.saved_alloc]),
+      (``Noel.HeapLang.Counter.mark, #[``Noel.HeapLang.Counter.spend, ``Noel.Ghost.own_update]),
+      (``Noel.HeapLang.SpinLock.make, #[``Noel.inv_alloc_from, ``Noel.Vault.storeOr, ``Noel.Vault.combine]),
+      (``Noel.HeapLang.SpinLock.release, #[``Noel.atomic_access, ``Noel.HeapLang.pointsTo_split]),
+      (``Noel.HeapLang.Landin.fetch, #[``Noel.atomic_access, ``Noel.Carol.accessTWP, ``Noel.inv_open]),
+      (``Noel.HeapLang.SpinLock.acquire, #[``Noel.Carol.loop_spec]),
       (``Noel.Traversal.copy, #[``Noel.Carol.recursive_spec]),
-      (``Noel.Shared.LinkedLock.linked, #[``Noel.Shared.LockClient.invoke,
-        ``Noel.Shared.LockClient.register, ``Noel.Cell.nonTail]),
-      (``Noel.Shared.LockClient.invoke, #[``Noel.Shared.SpinLock.acquire,
-        ``Noel.Shared.SpinLock.release]),
+      (``Noel.HeapLang.Linked.lock_safe, #[``Noel.HeapLang.Lock.invoke, ``Noel.HeapLang.Lock.callback]),
+      (``Noel.HeapLang.Lock.invoke, #[``Noel.HeapLang.SpinLock.acquire, ``Noel.HeapLang.SpinLock.release]),
       (``Noel.Tests.Uniformity.noUnfold, #[``Noel.Tests.Uniformity.noExport, ``Noel.adequacy])] do
     let mut todo := [root]
     let mut seen : NameSet := {}

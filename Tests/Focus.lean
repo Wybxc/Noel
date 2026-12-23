@@ -1,4 +1,4 @@
-import Examples.Cell
+import Noel.HeapLang
 open Noel
 open Noel.Carol Noel.Carol.Local Iris.BI Iris.Std
 /-! Regressions for Carol's program positions and evaluation-context search. -/
@@ -87,15 +87,15 @@ example [Noel.Affine Assertion] :
 end
 
 section
-open Noel.Cell
+open Noel.HeapLang
 variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
-variable (w : World (lang ρ) A) (f x : Nat) (P : Nat → A) [LogicFor w]
+variable (w : World (lang ρ) A) (a f x : HeapLang.Val) (P : HeapLang.Val → A) [LogicFor w]
 
 /- A registered address, an ordinary function and a value expression
-can be mixed in one proof without introducing a coercion on Nat. -/
+can be mixed in one proof without introducing a coercion on heap values. -/
 example :
-    WP Expr.load { y => P y } ∗ (∀ y, { P y } (f y) { v => P v }) ∗
-      (∀ v, { P v } (Expr.store v) { emp }) ⊢ WP (Expr.store (f Expr.load)) { emp } := by
+    WP (Expr.load a) { y => P y } ∗ (∀ y, { P y } (f y) { v => P v }) ∗
+      (∀ v, { P v } (Expr.store a v) { emp }) ⊢ WP ((Expr.store a) (f (Expr.load a))) { emp } := by
   fail_if_success have _ := f x
   iintro ⟨Hload,Hcall,Hstore⟩
   wp_apply Hload using [] as y Hy
@@ -120,9 +120,9 @@ example [Noel.Affine A] :
   fail_if_success wp_apply Hchild using [] as v Hv
   iexact H
 
-example [Noel.Affine A] :
-    WP (f x) { z => P z } ∗ WP (Expr.choose (.call f x) .load) { z => P z } ⊢
-      WP (Expr.choose (.call f x) .load) { z => P z } := by
+example [Noel.Affine A] (flag : Bool) :
+    WP (f x) { z => P z } ∗ WP (if flag then Expr.call f x else Expr.load a) { z => P z } ⊢
+      WP (if flag then Expr.call f x else Expr.load a) { z => P z } := by
   iintro ⟨Hleft, H⟩
   fail_if_success wp_apply Hleft using [] as v Hv
   iexact H

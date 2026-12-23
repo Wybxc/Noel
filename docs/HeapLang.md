@@ -89,7 +89,7 @@ The language uses administrative normal form. Operands are values and `.seq e k`
 * The [finite map](../Noel/Ghost/Heap/Map.lean) is shared data. The physical semantics can use it without importing WP, Vault or ownership. A [dependency test](../Tests/HeapLang/Semantics.lean) checks this boundary.
 * [Ghost.Heap](../Noel/Ghost/Heap.lean) is independent of programs. It provides a named heap interpretation, local shares and frame-preserving changes for any location and value types. Updating a map needs decidable equality on locations. Logical agreement does not require executable equality on the stored values.
 * The [model](../Noel/HeapLang/Model.lean) requests one heap bank through `InG`. A client can link further ghost state. A location is an address inside that bank, independent of the bank's ghost name.
-* [`twp_primitive`](../Noel/Program/Rules.lean) requires physical progress and a proof for each successor. For allocation, a bound on the finite map supplies progress. The update proof then handles an arbitrary fresh location chosen by the machine. The same theorem handles the [one-cell language](../Examples/Shared/Machine.lean).
+* [`twp_primitive`](../Noel/Program/Rules.lean) requires physical progress and a proof for each successor. For allocation, a bound on the finite map supplies progress. The update proof then handles an arbitrary fresh location chosen by the machine. The same theorem gives the [other primitive laws](../Noel/HeapLang/PrimitiveLaws.lean), including read-only access with a fractional share.
 * [Adequacy](../Noel/HeapLang/Adequacy.lean) constructs the actual initial pool. Use `safe` or `total` when a program allocates its own footprint. Use `safeFrom` or `totalFrom` with an explicitly compatible initial fragment or extra ghost resources.
 
 ## Four libraries on one heap
@@ -117,4 +117,6 @@ example (h : State) (tree input : Val) (n : Nat) :
 
 The result distinguishes an empty slot from a job returning unit. The latter returns `.node [.unit]`. Safety covers all reachable threads. The main result condition applies on return. There is no claim of starvation freedom, successful completion under every schedule, or an execution history theorem about which worker won.
 
-The [import check](../Tests/HeapLang/Linked.lean) rules out the older machines in this build. The [proof dependency check](../Tests/Modularity/Integration.lean) follows the combined proof through the four libraries, actual instructions, invariant installation, recursive closure and physical adequacy. Both machines reuse the [same callback assertion](../Examples/Map/Callback.lean) and [same job invocation proof](../Examples/Once/Offer.lean).
+[Concrete uses](../Tests/HeapLang/Linked.lean) include both a terminating base case and a cyclic program. The [proof dependency check](../Tests/Modularity/Integration.lean) follows the combined proof through the four libraries, actual instructions, invariant installation, recursive closure and physical adequacy. HeapLang and a separate stateless tree language share the [same callback assertion](../Examples/Map/Callback.lean).
+
+For a retrying operation with a single abstract state change, continue with [logical atomicity](LogicalAtomicity.md). The counter uses the same finite-map library twice, for physical addresses and an independent ghost map of worker contributions.

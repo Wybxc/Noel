@@ -99,7 +99,7 @@ core W Φ    := ∀ R, R -∗ W (fun v => Φ v ∗ R)
 
 Selecting `emp` gives `core W ≤ W`. To frame `core W` by `R` and then test another frame `S`, test `W` once with `R ∗ S`. Associativity supplies the required rearrangement. If `V` is strong, then `V ≤ W` exactly when `V ≤ core W`. This gives the largest frame-preserving refinement, the identity law for strong transformers and idempotence. This specialization works without a bind law.
 
-A [one-cell counterexample](../Tests/Fiber.lean) adapts Example 5.14 of the paper. `wipe` evaluates a postcondition at the resource unit for every input. It accepts `emp`. Framing that specification with an exclusive cell view would imply that the view holds at the unit. A case split on the possible frame proves this impossible. Lean therefore proves `core wipe ≠ wipe`.
+A [heap counterexample](../Tests/Fiber.lean) adapts Example 5.14 of the paper. `wipe` evaluates a postcondition at the resource unit for every input. It accepts `emp`. Framing that specification with ownership of the empty heap authority would imply that this authority holds at the resource unit. The exclusive authority component rules this out.
 
 For both of Noel's fixed points the opposite conclusion holds. The [one-step proof](Design.md#one-framing-argument-for-both-fixed-points) preserves a linear resource through mask changes while giving it only to the main residual. Existential image and right residual lift this fact to the two fixed points. As a result `wp_frame_core` and `twp_frame_core` prove the frame quantifier redundant. No client has to introduce or eliminate it.
 

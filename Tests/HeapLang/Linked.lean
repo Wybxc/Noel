@@ -1,14 +1,6 @@
 import Examples.HeapLang.Linked
 
-/-! These are linked clients of the same physical machine. The two shared
-implementation-independent contracts are allowed to cross model boundaries. -/
-open Lean in
-run_cmd do
-  for m in (← getEnv).header.moduleNames do
-    for forbidden in #[`Examples.Cell, `Examples.Shared.Machine, `Examples.Closed,
-        `Examples.Map.Interface, `Examples.Once.Slot, `Examples.Once.Store] do
-      if forbidden.isPrefixOf m then throwError "HeapLang client imports a second machine from {m}"
-
+/-! Check the shared code table on concrete inputs and arbitrary heaps. -/
 namespace Noel.HeapLang.Tests
 open Linked
 

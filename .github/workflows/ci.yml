@@ -26,7 +26,7 @@ jobs:
         run: python3 scripts/check.py
       - name: Check the isolated strict positivity counterexample
         run: lake env lean -DwarningAsError=true scripts/Positivity.lean
-      - name: Exercise map, shared callbacks, the knot, concurrent CAS and the job slot
+      - name: Run heap, closure, concurrency and atomic operation checks
         run: lake env lean --run scripts/Modularity.lean
       - name: Check finite programs and open contracts
         run: python3 scripts/decision.py

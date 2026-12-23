@@ -12,6 +12,12 @@ run_cmd do
 
 variable {ρ : Code} (s : State) (l : Nat) (v : Val)
 
+theorem unresolved (env : Val) (missing : ρ l env v = none) :
+    ¬ (lang ρ).Reducible (.call (.closure l env) v) s := by
+  rintro ⟨_, _, _, step⟩
+  cases step with
+  | enter code => rw [missing] at code; contradiction
+
 theorem dangling : ¬ (lang ρ).Reducible (.load (.loc l)) (s.set l none) := by
   rintro ⟨_, _, _, step⟩
   cases step with

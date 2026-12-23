@@ -24,7 +24,7 @@ private meta def isAssertionType (ty? : Option Lean.Expr) : TermElabM Bool := do
   let some ty := ty? | return false
   let ty ← instantiateMVars ty
   if ty.isAppOf ``Assertion then return true
-  -- A language often gives its carrier a concrete name (e.g. PropS).
+  -- A language often gives its carrier a concrete name (e.g. PropH).
   -- An unknown signature in a known assertion type is harmless. A bare
   -- variable, a Prop or a type signature must keep the ordinary reading.
   if ty.isSort || ty.getAppFn.isMVar then return false

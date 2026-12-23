@@ -81,15 +81,14 @@ theorem noProjection :
 end Resources
 
 section Contexts
-open Uniformity Cell Vault
+open Uniformity HeapLang
+local instance : Model := singleHeap
 /-- The forward rule for completed WPs cannot be used in the argument
 of a wand. Such a rule would export an unchecked recursive assumption. -/
 theorem noNegative :
-    letI := (Vault.model Memory).updates
-    let w := Cell.model emptyCode
-    ¬ (∀ (σ : Hypotheses w) (R : PropM),
+    let w := world emptyCode
+    ¬ (∀ (σ : Hypotheses w) (R : PropH),
       (wp w ⊤ (.ret 0) absurdPost -∗ₙ R) ⊢ₙ σ.judges ⊤ (.ret 0) absurdPost -∗ₙ R) := by
-  letI := (Vault.model Memory).updates
   intro w h
   apply noExport
   intro σ

@@ -1,11 +1,11 @@
-import Examples.Shared.Memory
+import Examples.Directory.Roles
 import Noel.Carol.Storage
 import Noel.Carol.Display
 
 /-! One ownership predicate and one bank selection for both arity-zero
 values and operations with an assertion argument. -/
 namespace Noel.Tests.Ownership
-open Cell Ghost Iris.BI Iris.Std Carol
+open Registry Ghost Iris.BI Iris.Std Carol
 open scoped Noel.Logic Carol.Local
 
 /- Library signatures and proof states use the same notation. -/
@@ -36,12 +36,12 @@ inductive Slot
 inductive Extra
 
 /-- Update a counter and keep the meaning of a named predicate. -/
-abbrev Counter : Signature where
+noncomputable abbrev Counter : Signature where
   Op := Nat
   Arg _ := Unit
-  Val D := Memory ⊗ᵍ Agreement D
+  Val D := Ledger ⊗ᵍ Agreement D
   alg _ := inferInstance
-  emit n xs := ⟨Memory.both n, Agreement.single (xs ())⟩
+  emit n xs := ⟨RA.op (Heap.authority (entries 0 n)) (view n), Agreement.single (xs ())⟩
 
 section Abstract
 variable {s : Signature} [InG s Slot Counter] (k : Name Slot)
@@ -50,7 +50,7 @@ variable (P : iProp s) (i j : Nat)
 theorem publish [Storable P] :
     (emp : iProp s) ⊢ |==> ∃ γ : Name Slot, own γ i (fun _ => P) :=
   own_alloc_with (g := Counter) s Slot i (fun _ => P) (fun xs =>
-    ⟨Memory.full_valid i, Agreement.single_ok (xs ())⟩)
+    ⟨Heap.full_valid (h := entries 0 i) (l := 0) (by simp [entries]), Agreement.single_ok (xs ())⟩)
 
 /-- The old ownership proves its argument was representable. A client
 changing the counter never supplies that evidence again. -/
@@ -58,13 +58,16 @@ theorem advance :
     own k i (fun _ => P) ⊢ |==> own k j (fun _ => P) := by
   refine own_update_with k ?_
   intro D encode frame hf
-  exact ⟨Memory.replaceFull i j frame.left hf.1, hf.2⟩
+  have step := Heap.store_change (h := entries 0 i) (l := 0) (v := i)
+    (by simp [entries]) j
+  simp only [entries, Heap.Map.set_set] at step
+  exact ⟨step frame.left hf.1, hf.2⟩
 
-variable [InG s Word Memory] (γ : Name Word)
+variable [InG s Word Ledger] (γ : Name Word)
 
-/-- info: InG s Word Memory : Type 1 -/
+/-- info: InG s Word Ledger : Type 1 -/
 #guard_msgs in
-#check InG s Word Memory
+#check InG s Word Ledger
 
 open Lean Elab Tactic in
 local elab "show_ownership" : tactic => withMainContext do
@@ -72,14 +75,14 @@ local elab "show_ownership" : tactic => withMainContext do
 
 /--
 info:
-∗Hword : own γ (Memory.fragment 1)
+∗Hword : own γ (view 1)
 ∗Hcounter : own k i fun x => P
-⊢ |={⊤}=> own γ (Memory.fragment 1) ∗ own k j fun x => P
+⊢ |={⊤}=> own γ (view 1) ∗ own k j fun x => P
 -/
 #guard_msgs in
 theorem framed :
-    own γ (Memory.fragment 1) ∗ own k i (fun _ => P) ⊢
-      |={⊤}=> own γ (Memory.fragment 1) ∗ own k j (fun _ => P) := by
+    own γ (view 1) ∗ own k i (fun _ => P) ⊢
+      |={⊤}=> own γ (view 1) ∗ own k j (fun _ => P) := by
   iintro ⟨Hword,Hcounter⟩
   show_ownership
   imod (advance k P i j) $$ Hcounter with Hcounter
@@ -98,15 +101,15 @@ example [Storable P] :
 
 end Abstract
 
-abbrev original := bank Word Memory ⊕ᵍ bank Slot Counter
-abbrev extended := bank Extra Memory ⊕ᵍ original
+noncomputable abbrev original := bank Word Ledger ⊕ᵍ bank Slot Counter
+noncomputable abbrev extended := bank Extra Ledger ⊕ᵍ original
 
 example (k : Name Slot) (P : iProp extended) (i j : Nat) :
     own k i (fun _ => P) ⊢ |==> own k j (fun _ => P) := advance k P i j
 
 /-- Extension is on the left. The existing selection stays on the right. -/
 example {s g : Signature} {R : Type} [p : InG s R g] :
-    (inferInstance : InG (bank R Memory ⊕ᵍ s) R g) = .right p := rfl
+    (inferInstance : InG (bank R Ledger ⊕ᵍ s) R g) = .right p := rfl
 
 example {l r : Signature} :
     (inferInstance : InG (bank Word l ⊕ᵍ bank Word r) Word r) = .right .here := rfl

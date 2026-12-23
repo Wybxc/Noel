@@ -43,15 +43,15 @@ The prefixes on the left indicate reusable and spatial hypotheses. The name `y` 
 
 In a program position, `g (f x)` can run a computation before calling `g`. With `f g : Val → Expr`, it means `seq (f x) g`. Carol tries ordinary Lean application first. If `f x` already yields a value accepted by `g`, the program contains no extra sequencing step. Write `seq e k` explicitly when you want to show the continuation, especially when a language uses the same type for values and expressions.
 
-A language can also give meaning to a value in function position. In [Cell](../Examples/Cell.lean), a function address is a natural number. The next proof calls two such addresses in sequence.
+[HeapLang](HeapLang.md) lets a value appear in function position. Execution requires a closure with a code label and a captured value. The next proof uses two such calls.
 
 ```lean
-import Examples.Cell
-open Noel Noel.Cell Noel.Carol Iris.BI
+import Noel.HeapLang
+open Noel Noel.HeapLang Noel.Carol Iris.BI
 open scoped Noel.Carol.Local
 
 variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
-variable (w : World (lang ρ) A) (f g x : Nat) (P : Nat → A)
+variable (w : World (lang ρ) A) (f g x : Val) (P : Val → A)
 
 example [LogicFor w] :
     ({ P x } (f x) { v => P v }) ∗ (∀ v, { P v } (g v) { r => P r }) ∗ P x ⊢
@@ -62,7 +62,7 @@ example [LogicFor w] :
   iexact Hy
 ```
 
-The four program forms below select this syntax automatically. Use `program(…)` to construct a program separately. The extension handles nested unary calls. It installs no coercion on naturals. In a precondition, a pure fact, or an ordinary Lean definition, `f x` still requires a Lean function.
+The four program forms below select this syntax automatically. Use `program(…)` to construct a program separately. The extension handles nested unary calls. It installs no coercion on heap values. In a precondition, a pure fact, or an ordinary Lean definition, `f x` still requires a Lean function.
 
 For `WP (h (g (f x))) @ E { r => P r }`, the contract chosen in `wp_apply` determines how much to do.
 
@@ -72,9 +72,9 @@ For `WP (h (g (f x))) @ E { r => P r }`, the contract chosen in `wp_apply` deter
 | `g (f x)` | `WP (h y) @ E { r => P r }` |
 | `h (g (f x))` | `P y` |
 
-A contract for `g x` cannot skip the computation of `f x`. The language supplies [evaluation frames](../Noel/Program/Context.lean) identifying where execution can proceed. Carol tries the innermost such position first, works outward, and finally tries the whole program. Unsuccessful attempts restore the original resources. The [tests](../Tests/Focus.lean) also reject a choice branch and a forked child as positions in the parent.
+A contract for `g x` cannot skip the computation of `f x`. The language supplies [evaluation frames](../Noel/Program/Context.lean) identifying where execution can proceed. Carol tries the innermost such position first, works outward, and finally tries the whole program. Unsuccessful attempts restore the original resources. The [tests](../Tests/Focus.lean) also reject a conditional branch and a forked child as positions in the parent.
 
-When a precondition is a named bundle of resources, `wp_apply` first tries to frame it as a unit. If that fails, it can open a transparent `abbrev` such as the [slot handle](../Examples/Once/Client.lean). It can follow successive abbreviations after selecting an entry, as in `wp_apply IH $$ %(Request.job n) using [HP] as v ⟨%hv,HP⟩`. It accepts a complete package defined with `def` but will leave that definition folded when searching for inputs. [Bundle tests](../Tests/Carol.lean) cover both cases. The search uses only the named spatial hypotheses and the persistent context. A failed search reports the contract, selected inputs and original goal.
+When a precondition is a named bundle of resources, `wp_apply` first tries to frame it as a unit. If that fails, it can open a transparent `abbrev` such as the [slot handle](../Examples/HeapLang/Once/Client.lean). It can follow successive abbreviations after selecting an entry, as in `wp_apply IH $$ %(Request.job n) using [HP] as v ⟨%hv,HP⟩`. It accepts a complete package defined with `def` but will leave that definition folded when searching for inputs. [Bundle tests](../Tests/Carol.lean) cover both cases. The search uses only the named spatial hypotheses and the persistent context. A failed search reports the contract, selected inputs and original goal.
 
 ## Masks and total correctness
 
@@ -139,44 +139,45 @@ The [context rules](../Noel/Program/Rules.lean) for nested WP and TWP use checke
 
 Use `imod` directly in a WP or TWP goal for an update that preserves the current mask. This works under recursive hypotheses too. The language can register `Language.Atomic` once for each primitive that returns a value in every physical successor. In a closed program proof `iinv` can then reduce the mask for the duration of such an operation. The proof must justify inclusion of the namespace in the current mask.
 
-Here is a [checked example](../Tests/Atomic.lean) using a concrete heap read. `pt n` means that the shared word contains `n`. The tactic `iinv` opens the invariant. The postcondition gains a resource obligation to restore the word.
+Here is a [checked example](../Tests/Atomic.lean) using a concrete heap read. `a ↦ n` gives exclusive ownership of the value `n` at address `a`. The tactic `iinv` opens the invariant. The postcondition gains a resource obligation to restore the word.
 
 ```lean
-import Examples.Shared.Machine
-open Noel Noel.Cell Noel.Shared Noel.Carol Iris.Std Iris.BI
+import Noel.HeapLang
+open Noel Noel.HeapLang Noel.Carol Iris.Std Iris.BI
 open scoped Noel.Carol.Local
 
 variable [m : Model] [p : Program]
 
-example (N : Namespace) (n : Nat) (E : CoPset) (h : nclose N ⊆ E) :
-    closed (world p.code) => inv N (pt n) ⊢ WP Expr.load @ E { v => ⌜v = n⌝ } := by
+example (N : Namespace) (a n : Val) (E : CoPset) (h : nclose N ⊆ E) :
+    closed (world p.code) => inv N (a ↦ n) ⊢ WP (Expr.load a) @ E { v => ⌜v = n⌝ } := by
   wp_closed
   iintro #Hi
   iinv Hi with Hw
-  wp_apply (read n) using [Hw] as v ⟨%eq,Hw⟩
-  iframe
+  wp_load Hw
+  isplitr []
+  · iexact Hw
   ipureintro
-  exact eq
+  rfl
 ```
 
 Immediately after `iinv` the proof mode shows
 
 ```text
-□Hi : inv N (pt n)
-∗Hw : pt n
-⊢ WP Expr.load @ (E \ ↑N) { v => pt n ∗ ⌜v = n⌝ }
+□Hi : inv N (a ↦ n)
+∗Hw : a ↦ n
+⊢ WP (Expr.load a) @ (E \ ↑N) { v => a ↦ n ∗ ⌜v = n⌝ }
 ```
 
 For more control, give a name to the closing wand. In [the total version](../Tests/Atomic.lean), `iinv Hi with Hw Hclose` at full mask produces
 
 ```text
-□Hi : inv N (pt n)
-∗Hw : pt n
-∗Hclose : pt n ={⊤ \ ↑N,⊤}=∗ emp
-⊢ TWP Expr.load @ (⊤ \ ↑N) { v => |={⊤ \ ↑N,⊤}=> ⌜v = n⌝ }
+□Hi : inv N (a ↦ n)
+∗Hw : a ↦ n
+∗Hclose : a ↦ n ={⊤ \ ↑N,⊤}=∗ emp
+⊢ TWP (Expr.load a) @ (⊤ \ ↑N) { v => |={⊤ \ ↑N,⊤}=> ⌜v = n⌝ }
 ```
 
-After the load, `imod Hclose $$ Hw with _` returns the word and restores the mask. `imodintro` leaves the desired equality. In both proofs the same `read n` rule proves total correctness. The safety proof uses it without an explicit conversion. [The counter](../Examples/Counter/Protocol.lean) uses an explicit close to restore an existentially quantified row.
+After the load, `imod Hclose $$ Hw with _` returns the word and restores the mask. `imodintro` leaves the desired equality. The total load rule also applies to a safety goal. For multi-step library operations, [logical atomicity](LogicalAtomicity.md) uses a separate update that supports abort and commit.
 
 An arbitrary local recursive assumption may claim an atomic operation without proving its step. Open the invariant in the completed primitive proof. Apply the resulting specification to a recursive body using `wp_apply`.
 
@@ -235,37 +236,37 @@ For a completed premise, write `closed u => WP e { P }`. The enclosing environme
 
 ### Sharing an environment across definitions
 
-The [shared machine](../Examples/Shared/Machine.lean) uses a model for the resource layout and a program for the code table. Both determine the world, so callers can omit it. Here `RunLoaded` says that reading a callback that always returns zero suffices to dispatch a call returning zero.
+The [HeapLang model](../Noel/HeapLang/Model.lean) uses a model for the resource layout and a program for the code table. Both determine the world, so callers can omit it. Here `RunLoaded` says that reading a callback that always returns zero suffices to dispatch a call returning zero.
 
 ```lean
-import Examples.Landin.Interface
-open Noel Noel.Shared Noel.Shared.Landin Noel.Cell Noel.Carol Iris.BI
+import Examples.HeapLang.Landin.Interface
+open Noel Noel.HeapLang Noel.HeapLang.Landin Noel.Carol Iris.BI
 open scoped Noel.Carol.Local
 
 variable [m : Model] [p : Program] [LogicFor (world p.code)]
 
-abbrev RunLoaded (n : Nat) : PropS :=
-  { WP Expr.load { f => ReturnsZero f } } (dispatch n) { v => ⌜v = 0⌝ }
+abbrev RunLoaded (a : Val) (n : Nat) : PropH :=
+  { WP (Expr.load a) { f => ReturnsZero f } } (dispatch a n) { v => ⌜v = 0⌝ }
 
-theorem runLoaded (n : Nat) : ⊢ RunLoaded n := by
+theorem runLoaded (a : Val) (n : Nat) : ⊢ RunLoaded a n := by
   unfold RunLoaded
   istart
   iintro Hread
-  iapply (applyLoaded n)
+  iapply (applyLoaded a n)
   iexact Hread
 ```
 
 Use one environment per section. The two views work together through ordinary calls. A bare world supplies no default, and conflicting choices [fail during elaboration](../Tests/Modularity/Uniform.lean). When passing an entire provider to a future recursive group, quantify over its instance in the [provider interface](ModularLibraries.md#uniform-partial-correctness).
 
-Use `open scoped Noel.Carol.Local` when the language already provides concrete names such as `Expr` and `PropS`. In generic examples, `Assertion` is the local carrier. Inside `namespace Noel` write `Local.Assertion` to distinguish it from the model constructor `Noel.Assertion R`.
+Use `open scoped Noel.Carol.Local` when the language already provides concrete names such as `Expr` and `PropH`. In generic examples, `Assertion` is the local carrier. Inside `namespace Noel` write `Local.Assertion` to distinguish it from the model constructor `Noel.Assertion R`.
 
 ### Closing a recursive proof
 
-For a recursive family, `recursive_spec` checks the physical entry step and accepts the library body directly. See [map](../Examples/Map/Client.lean) and [Landin's knot](../Examples/Landin.lean). For a single entry, [the spin loop](../Examples/Shared/SpinLock.lean) and [the CAS retry](../Examples/Counter/Retry.lean) use `loop_spec`. Their induction hypothesis is one boxed triple. Use `iapply IH` without producing a dummy argument. `imod` performs same-mask updates directly. Ordinary clients call uniform theorems directly. Instance resolution supplies the hypotheses of the current recursive group.
+For a recursive family, `recursive_spec` checks the physical entry step and accepts the library body directly. See [map](../Examples/Map/Client.lean) and [Landin's knot](../Examples/HeapLang/Landin.lean). For a single entry, [the spin loop](../Examples/HeapLang/SpinLock.lean) and [the CAS retry](../Noel/HeapLang/Modify.lean) use `loop_spec`. Their induction hypothesis is one boxed triple. Use `iapply IH` without producing a dummy argument. `imod` performs same-mask updates directly. Ordinary clients call uniform theorems directly. Instance resolution supplies the hypotheses of the current recursive group.
 
 ## How Lean chooses a reading
 
-`□`, `∗`, `-∗` and `⌜…⌝` enter assertion syntax in the local scope. The contents of preconditions, postconditions and entailments are assertions too. Write `: Assertion` or a transparent alias for the active carrier, such as `: PropS`, on a definition whose outermost connective has a Lean meaning, such as `∀`, `→`, `∧` or `∨`. A Lean proposition inside `⌜…⌝` retains its usual meaning. For example, `⌜1 ≤ v ∧ v ≤ 2⌝ ∗ receipt i` combines a pure bound with the worker's receipt.
+`□`, `∗`, `-∗` and `⌜…⌝` enter assertion syntax in the local scope. The contents of preconditions, postconditions and entailments are assertions too. Write `: Assertion` or a transparent alias for the active carrier, such as `: PropH`, on a definition whose outermost connective has a Lean meaning, such as `∀`, `→`, `∧` or `∨`. A Lean proposition inside `⌜…⌝` retains its usual meaning. For example, `⌜result v⌝ ∗ receipt γ i` combines a pure bound with the worker's receipt.
 
 Write `inv N (P ∗ □ Q)`, `saved k (P ∧ □ Q)` or `Storable (P ∨ Q) P` directly. The [storage display tests](../Tests/Storage.lean) check these application forms. A mask-changing update `|={E,F}=> P` can appear as an assertion. Within an assertion argument `P ={E,F}=∗ Q` means `P -∗ |={E,F}=> Q`. As a standalone proposition it means `⊢ P ={E,F}=∗ Q`.
 

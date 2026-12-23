@@ -1,5 +1,5 @@
-import Examples.Lock
-import Examples.Landin.Interface
+import Examples.HeapLang.Lock
+import Examples.HeapLang.Landin.Interface
 
 namespace Noel.Tests.Storage
 open Iris.BI Iris.Std Noel.Carol
@@ -132,24 +132,23 @@ example (P : iProp s) : Storable P → Storable P P := by
   exact inferInstance
 
 section
-open Shared Shared.SpinLock Shared.LockClient Cell
-variable [m : Model] [Ghost.InG resources Ticket Memory] [p : Program]
+open HeapLang HeapLang.SpinLock HeapLang.Lock
+variable [m : Model] [p : Program] (a : Val)
 
-example [LogicFor (world p.code)] (P : PropS) :
-    isLock P ∗ locked ∗ P ⊢ WP (Expr.store 0) { emp } := by
+example [LogicFor (world p.code)] (P : PropH) :
+    isLock a P ∗ locked a ∗ P ⊢ WP (Expr.store a 0) { emp } := by
   iintro ⟨#HL,Ht,HP⟩
-  fail_if_success wp_apply (release P) using [HP] as v Hv
-  wp_apply (release P) using [Ht HP] as v Hv
+  fail_if_success wp_apply (release a P) using [HP] as v Hv
+  wp_apply (release a P) using [Ht HP] as v Hv
   iexact Hv
 
-variable [Ghost.InG resources Payload Memory] {tag : Nat}
-
-example (code : p.code tag 0 = some (spin tag)) [LogicFor (world p.code)] (f : Expr) :
-    isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
+example {tag : Nat} (code : p.code tag a .unit = some (spin tag a))
+    [LogicFor (world p.code)] (f : Expr) (P : PropH) :
+    isLock a (payload P f) ⊢ WP (withLock tag a f) { emp } := by
   iintro #HL
-  have sealedProof := (letI : LogicFor (world p.code) := .closed; invoke code f)
+  have sealedProof := (letI : LogicFor (world p.code) := .closed; invoke P f a code)
   fail_if_success wp_apply sealedProof using [] as v H
-  wp_apply (invoke code f) using [] as v H
+  wp_apply (invoke P f a code) using [] as v H
   iexact H
 end
 
@@ -157,12 +156,12 @@ end Noel.Tests.Storage
 
 /- Without a program environment a concrete machine cannot silently
 choose the empty hypotheses, even for an entirely named predicate. -/
-open Noel Noel.Carol Noel.Shared Noel.Cell Iris.BI
+open Noel Noel.Carol Noel.HeapLang Iris.BI
 open scoped Noel.Carol.Local
 
 /-- error: No program environment. Supply [LogicFor w] or [c : Logic], or use `closed w => …` for completed WP. -/
 #guard_msgs (error, drop info) in
-#check WP Expr.load { emp }
+#check WP (Expr.load 0) { emp }
 
 /- A late instance cannot reach back into an earlier premise. -/
 section
@@ -175,11 +174,11 @@ variable (w : World L A) (e : L.Expr) (P : A)
 end
 
 example (_ρ : Code) : True := by
-  letI : Model := singleWord
+  letI : Model := singleHeap
   letI : Program := ⟨_ρ⟩
   fail_if_success have _ := (inferInstance : Local.Logic)
   fail_if_success have _ := (inferInstance : LogicFor (world _ρ))
-  fail_if_success have _ : PropS := WP Expr.load { emp }
-  fail_if_success have _ : PropS := Landin.ReturnsZero 0
-  fail_if_success have _ := Landin.applyLoaded 0
+  fail_if_success have _ : PropH := WP (Expr.load 0) { emp }
+  fail_if_success have _ : PropH := Landin.ReturnsZero 0
+  fail_if_success have _ := Landin.applyLoaded 0 0
   trivial

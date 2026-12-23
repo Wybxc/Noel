@@ -36,7 +36,7 @@ end Service
 
 The example is compiled as a standalone file by [the documentation check](../scripts/check.py). The declaration of `record` contains no storage evidence. The first line of `read` names the handle. The next line opens the invariant, splits the body and marks the two reusable facts. `Hclose` is spatial. The final two frames restore the body and return its reusable facts. If the body also contained an exclusive resource, the same script could not both restore it and return it.
 
-[The directory client](../Examples/Directory/Client.lean) and [the slot client](../Examples/Once/Slot.lean) are more abstract. They share the [naming law](../Noel/Ghost/Naming.lean) and can be compiled without importing the model. This is a difference in the laws available to a proof. Both clients still use ordinary assertions and the same proof commands.
+[The directory client](../Examples/Directory/Client.lean) and [the slot client](../Examples/HeapLang/Once/Slot.lean) are more abstract. They share the [naming law](../Noel/Ghost/Naming.lean) and can be compiled without importing the model. This is a difference in the laws available to a proof. Both clients still use ordinary assertions and the same proof commands.
 
 ## Reading an Iris proof as a Noel proof
 
@@ -50,9 +50,9 @@ The comparison uses Rocq Iris for the design of the public operations and [Iris-
 | Name a proposition | [Saved propositions and predicates](https://plv.mpi-sws.org/coqdoc/iris/iris.base_logic.lib.saved_prop.html) | `saved γ P`, `savedPred γ Φ`, `saved_agree` | These are persistent agreement receipts. Iris also exposes fractions and guarded agreement. Noel requires exact representability on publication. |
 | State a program contract | [WP and triple notation](https://plv.mpi-sws.org/coqdoc/iris/iris.bi.weakestpre.html) | `WP e @ E { v => Q v }`, `{ P } e @ E { v => Q v }` | The Noel triple is a wand into WP. The Iris continuation-style triple binds a result pattern and continuation. Reuse is explicit in Noel with `□`. |
 | Focus a call | [HeapLang proof mode](https://plv.mpi-sws.org/coqdoc/iris/iris.heap_lang.proofmode.html) and [generic bind](https://plv.mpi-sws.org/coqdoc/iris/iris.program_logic.weakestpre.html) | `wp_apply Hf using [Hx] as y Hy` | The language supplies certified evaluation positions. Unrelated spatial hypotheses stay framed. |
-| Prove a recursive lock | [Spin lock, including `iLöb` and `iInv`](https://plv.mpi-sws.org/coqdoc/iris/iris.heap_lang.lib.spin_lock.html) | [`spinBody` and `acquire`](../Examples/Shared/SpinLock.lean) | The instance `[LogicFor w]` shares the caller’s assumptions between the recursive call and the loop body. A physical entry step justifies each recursive use. There is no general Löb rule. |
+| Prove a recursive lock | [Spin lock, including `iLöb` and `iInv`](https://plv.mpi-sws.org/coqdoc/iris/iris.heap_lang.lib.spin_lock.html) | [`spinBody` and `acquire`](../Examples/HeapLang/SpinLock.lean) | The instance `[LogicFor w]` shares the caller’s assumptions between the recursive call and the loop body. A physical entry step justifies each recursive use. There is no general Löb rule. |
 
-For total correctness use `TWP e { v => Q v }` or `TOTAL { P } e { v => Q v }`. The [machine](../Examples/Shared/Machine.lean) proves a single total specification for each read, write and CAS. `wp_apply` accepts each one in either kind of goal. In the [lock proof](../Examples/Shared/SpinLock.lean) a single attempt terminates and a series of attempts may run forever. A safety proof by a productive cycle does not justify termination. A proof of total correctness must account for every spawned thread. [The roadmap](Roadmap.md) states the execution guarantees separately.
+For total correctness use `TWP e { v => Q v }` or `TOTAL { P } e { v => Q v }`. The [machine](../Noel/HeapLang/PrimitiveLaws.lean) proves a single total specification for each read, write and CAS. `wp_apply` accepts each one in either kind of goal. In the [lock proof](../Examples/HeapLang/SpinLock.lean) a single attempt terminates and a series of attempts may run forever. A safety proof by a productive cycle does not justify termination. A proof of total correctness must account for every spawned thread. [The roadmap](Roadmap.md) states the execution guarantees separately.
 
 ## Three checks on one assertion
 
@@ -77,7 +77,7 @@ Each check happens at a different point in a proof. For example, the job slot ow
 | Ordinary and parameterized program rules | Derive [the latter](../Noel/Program/Lifting.lean) by applying the former to each input | Both extrema preserve input-dependent frames and varying evaluation contexts. [Tests](../Tests/Lifting.lean) also rule out a frame chosen by the result. |
 | Scalar and indexed updates | Lift one masked update pointwise | [Swapping two branches](../Tests/Updates.lean) agrees with changing the pool in the family BI. No second update dictionary is required. |
 | Proof-mode operations and semantic connectives | Derive proof-mode views | [Carol](../Noel/Carol/Storage.lean) uses the checked native rules. [The semantic import test](../Tests/Boundary.lean) excludes the proof-mode model. |
-| Storage and cyclic reasoning | Share the assertion type, keep their checks independent | [The slot](../Examples/Once/Store.lean) can transfer a payload after one CAS. Only [the body proof](../Examples/Once/Client.lean) can justify a recursive callback. A name alone implies neither fact. |
+| Storage and cyclic reasoning | Share the assertion type, keep their checks independent | [The slot](../Examples/HeapLang/Once/Store.lean) can transfer a payload after one CAS. Only [the body proof](../Examples/HeapLang/Once/Client.lean) can justify a recursive callback. A name alone implies neither fact. |
 
 ### How far one level reaches
 
@@ -89,12 +89,12 @@ Only a model author describes a new resource algebra or an assertion-valued oper
 
 ### Ordinary and higher-order resources together
 
-[The mixed resource test](../Tests/Ownership.lean) declares a word and a counter. The counter keeps a named assertion `P` while its value changes. This is the actual goal after the two resources enter the proof.
+[The mixed resource test](../Tests/Ownership.lean) uses a fragment of a ghost ledger and a counter. The counter keeps a named assertion `P` while its value changes. This is the actual goal after the two resources enter the proof.
 
 ```text
-∗Hword : own γ (Memory.fragment 1)
+∗Hword : own γ (view 1)
 ∗Hcounter : own k i fun x => P
-⊢ |={⊤}=> own γ (Memory.fragment 1) ∗ own k j fun x => P
+⊢ |={⊤}=> own γ (view 1) ∗ own k j fun x => P
 ```
 
 The client applies `imod (advance k P i j) $$ Hcounter with Hcounter`, introduces the update and frames both resources. The library proves `advance` once, for any layout containing its role. The [implementation](../Noel/Ghost/Ownership.lean) derives the ordinary word update from the same rule. A [regression check](../Tests/Modularity/Integration.lean) inspects the signatures users see and separately checks that the two proofs actually share this rule.
@@ -103,7 +103,7 @@ The client applies `imod (advance k P i j) $$ Hcounter with Hcounter`, introduce
 
 `Storable P` abbreviates `Storable P emp`. For a generic holder, `Storable P P` may be enough to create an invariant. In particular `own γ x ∗ □ WP e { v => Q v }` can be installed with that payload in hand. An exact code for this arbitrary WP cannot be inferred. There is no automatic fresh agreement name for it either. To export such a callback, name the representable input and pair its receipt with the boxed contract, as in the example above. This is an observable limit on library design.
 
-Agreement says that two receipts at the same name identify equal semantic assertions. It cannot create the named resource. The [winning worker](../Examples/Once.lean) gets its actual input from a successful CAS. Two nonzero outcomes for the same exclusive job would entail two incompatible fragments.
+Agreement says that two receipts at the same name identify equal semantic assertions. It cannot create the named resource. The [winning worker](../Examples/HeapLang/Once.lean) gets its actual input from a successful CAS. Two successful receipts for the same job would entail two full shares of its private data cell. A successful unit result is wrapped in a singleton node.
 
 ### Replacing a stored callback
 
@@ -151,11 +151,11 @@ The client opening the invariant can return a different contract. It must still 
 After acquiring the lock, [Carol prints](../Tests/ExperimentDisplay.lean) the caller's predicate, the ticket and the callback.
 
 ```text
-□HL : isLock (payload dataWord f)
-∗Ht : locked
-∗HR : dataWord
-□Hf : { dataWord } f { dataWord }
-⊢ WP (f.seq fun x => Expr.store 0) { emp }
+□HL : isLock a (payload P f)
+∗Ht : locked a
+∗HR : P
+□Hf : { P } f { P }
+⊢ WP (f.seq fun x => Expr.store a 0) { emp }
 ```
 
-The next command is `wp_apply Hf using [HR] as x HR`. It neither opens the storage representation nor supplies a recursive proof object. [The checked lock client](../Examples/Lock.lean) shows the rest of the proof.
+The next command is `wp_apply Hf using [HR] as x HR`. It neither opens the storage representation nor supplies a recursive proof object. [The checked lock client](../Examples/HeapLang/Lock.lean) shows the rest of the proof.

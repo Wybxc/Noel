@@ -1,5 +1,5 @@
 import Noel.Carol.Recursion
-import Examples.Closed
+import Noel.HeapLang.Adequacy
 
 /-! Which uses of an ambient WP would be unsound? -/
 namespace Noel.Tests.Uniformity
@@ -240,39 +240,31 @@ example : ∀ (_h : Hypotheses w), True := by
 end Display
 
 section Counterexample
-open Cell Vault
+open HeapLang
+local instance : Model := singleHeap
 open scoped Noel.Logic
 
 /- A local seed can claim a false post even on a value. The physical
 safety theorem at the empty execution refutes an unrestricted export.
 Unlike a failed proof search, this proves impossibility in the model. -/
-abbrev emptyCode : Code := fun _ _ => none
-abbrev absurdPost (_ : Nat) : PropM := Connectives.pure False
-abbrev badEntries : Unit → Entry (lang emptyCode) PropM :=
+abbrev emptyCode : Code := fun _ _ _ => none
+abbrev absurdPost (_ : Val) : PropH := Connectives.pure False
+abbrev badEntries : Unit → Entry (lang emptyCode) PropH :=
   fun _ => ⟨⟨⊤, .ret 0, absurdPost⟩, Connectives.emp⟩
 
 theorem noExport :
-    letI := (Vault.model Memory).updates
-    let w := Cell.model emptyCode
+    let w := world emptyCode
     ¬ (∀ σ : Hypotheses w, σ.judges ⊤ (.ret 0) absurdPost ⊢ₙ wp w ⊤ (.ret 0) absurdPost) := by
-  letI := (Vault.model Memory).updates
   intro w exportAll
   have invalid : Connectives.emp ⊢ₙ wp w ⊤ (.ret 0) absurdPost :=
     Complete.trans (assumeEntry w badEntries ()) (exportAll (withEntries w badEntries))
-  have safe : (lang emptyCode).Safe (.ret 0) 0 (fun _ => False) := by
-    apply adequacy (Vault.model Memory) w
-    let u : Memory := ⟨.one 0, .unit⟩
-    have hu : RA.valid u := ⟨0, Or.inr rfl, Or.inl rfl⟩
-    refine ⟨⟨start u, start_valid hu⟩, ?_⟩
-    exact BI.sep_right (Complete.trans BI.sep_emp.mpr (BI.sep_right invalid))
-      _ (start_pool (denote (s := Memory)) hu)
-  exact safe.result .refl (v := 0) rfl
+  have bad : (lang emptyCode).Safe (.ret 0) .empty (fun _ => False) :=
+    HeapLang.safe .empty invalid
+  exact bad.result .refl (v := 0) rfl
 
 theorem noUnfold :
-    letI := (Vault.model Memory).updates
-    let w := Cell.model emptyCode
+    let w := world emptyCode
     ¬ (∀ σ : Hypotheses w, FP.Below (Canon.Hypotheses.family σ) (stepWP w (Canon.Hypotheses.family σ))) := by
-  letI := (Vault.model Memory).updates
   intro w unfoldAll
   apply noExport
   intro σ

@@ -45,6 +45,10 @@ def set : Map L V where
 @[simp] theorem lookup_set_ne {k : L} (ne : k ≠ l) :
     (h.set l x).lookup k = h.lookup k := by simp [set, ne]
 
+@[simp] theorem set_set (y : Option V) : (h.set l x).set l y = h.set l y := by
+  ext k
+  by_cases eq : k = l <;> simp [eq]
+
 theorem set_same (hx : h.lookup l = x) : h.set l x = h := by
   apply Map.ext
   funext k

@@ -1,4 +1,5 @@
 import Examples.Map.Provider
+import Noel.Program.Adequacy
 import Examples.Directory.Client
 import Examples.Directory.Registry
 
@@ -11,17 +12,17 @@ open scoped Noel.Logic Carol.Local
 abbrev directory : Directory A :=
   ⟨naming resources Entry,record,save,read⟩
 
-abbrev lease (k : Name Entry) (g : Name TicketRole) : A :=
+noncomputable abbrev lease (k : Name Entry) (g : Name TicketRole) : A :=
   permit directory k (own g (view 1))
 
 theorem leaseOf (k : Name Entry) (g : Name TicketRole) :
     saved k (own g (view 1)) ∗ own g (view 1) ⊢ lease k g :=
   Noel.BI.sep_left (saved_persist _ _)
 
-abbrev ready : A := ∃ g k, lease k g
+noncomputable abbrev ready : A := ∃ g k, lease k g
 
 theorem allocate : (emp : A) ⊢ |={⊤}=> ready := by
-  have vg : RA.valid (view 1) := ⟨1,Or.inl rfl,Or.inr rfl⟩
+  have vg := view_valid 1
   iintro _
   imod (own_alloc resources TicketRole (view 1) vg) $$ [] with ⟨%g,Hg⟩
   · iempintro

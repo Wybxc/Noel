@@ -17,8 +17,8 @@ The original criterion is met. The checked code connects actual programs to phys
 | How does a program act on predicates? | Evaluate the fixed point on a query. Derive lifting, framing and bind for varying parameters. | [Input-dependent frames and values](../Tests/Lifting.lean) |
 | What is a contract? | A BI assertion. A triple is a wand into the local WP or TWP. Boxing is explicit. | [Two calls, a retained frame and a stored-data eliminator](../Examples/Twice.lean) |
 | How is the interpretation selected? | A lexical `Logic` instance supplies the world and pending specifications. The mask sits on the call. | [Client guide](Carol.md), [scope tests](../Tests/Notation.lean) and [proof-state tests](../Tests/Display.lean) |
-| What executes an unknown function? | The physical code environment supplies the step. A logical assumption appears only in a client proof. | [Missing-entry proof and provider/client composition](../Examples/Cell.lean) |
-| What replaces later for program recursion? | A greatest fixed point of the positive step operator, with a least closure internal to group proofs. Only a real step exposes a recursive hypothesis. | [Generic unfolding](../Noel/Program/WP.lean) and [checked non-tail body](../Examples/Recursion.lean) |
+| What executes an unknown function? | The physical code environment supplies the step. A logical assumption appears only in a client proof. | [Missing-entry proof and provider/client composition](../Noel/HeapLang/Semantics.lean) |
+| What replaces later for program recursion? | A greatest fixed point of the positive step operator, with a least closure internal to group proofs. Only a real step exposes a recursive hypothesis. | [Generic unfolding](../Noel/Program/WP.lean) and [checked non-tail body](../Examples/HeapLang/Recursion.lean) |
 | How do naming and invariant installation fit together? | One judgment over semantic assertions. At empty support it characterizes exact representation. With a resource in hand it admits persistent conversions. | [Representation](../Noel/Vault/Representation.lean) and [installation](../Noel/Vault/Invariant.lean) |
 | How is an abstract payload protected? | Pack it once at allocation. A handle keeps the selected code and boxed conversions. Access takes only the semantic assertion. | [Lock and callback client](Modularity.md#a-spin-lock-with-an-abstract-payload) |
 | How does a recursive callback cross a library boundary? | The provider quantifies over the assumptions shared by callback and result. A completed WP is available under any assumptions. | [Interface](../Examples/Map/Interface.lean) and [separate client](../Examples/Map/Client.lean) |
@@ -26,7 +26,7 @@ The original criterion is met. The checked code connects actual programs to phys
 | How do concurrent retries preserve ownership? | The attempt returns the original linear precondition on failure. Fork transfers one verified child WP. | [Counter protocol](Modularity.md#two-workers-and-a-retrying-counter) |
 | How can the resource exist without a recursive domain equation? | The table and agreement components hold codes. Their carrier is fixed before forming semantic assertions. | [Concrete representation and initial validity](../Noel/Vault/Resource.lean) |
 | How do invariants interact with steps? | One table, one enabled mask, finite disabled support and a linear restoration wand. A scheduled step returns the state and restores its mask. | [Token operations](../Noel/Vault/Resource.lean) and [the exact update](../Noel/Vault/Update.lean) |
-| What is the theorem about execution? | All finite schedules have progress for each thread, and a returned main value satisfies its pure postcondition. | [Physical statement](../Noel/Program/Adequacy.lean) and [closed instantiation](../Examples/Closed.lean) |
+| What is the theorem about execution? | All finite schedules have progress for each thread, and a returned main value satisfies its pure postcondition. | [Physical statement](../Noel/Program/Adequacy.lean) and [closed instantiation](../Examples/HeapLang/Calls.lean) |
 | What must a proof mode do? | Reuse IPM, preserve masks and the correctness mode, and display the original triples after a call. | [Thin macros](../Noel/Carol/Tactics.lean) and [negative tests](../Tests/Carol.lean) |
 
 ## Three checked interfaces
@@ -37,7 +37,7 @@ The question is whether the local hypothesis can be used under a continuation wh
 
 The first version of the pure-step interface only targeted the final WP. The body of a group needs the same operation targeting its local closure. The implementation now proves `step_pure` for an arbitrary successor family. The ordinary `wp_pure_step` follows by unfolding. Trying to discharge the pure transition premise also revealed an unwanted spatial argument on a general BI. The final operator checks progress additively and uses ordinary implication for the step fact. The state, resources and child threads remain spatial.
 
-The [body theorem](../Examples/Recursion.lean) uses a boxed contract for recursive calls. The enclosing rule discharges that hypothesis after checking the physical entry step. [Canon soundness](Design.md#group-soundness) uses the candidate `C ∧ F(C)`. A client never supplies this candidate. [The traversal experiment](Modularity.md#recursive-callbacks-through-a-separate-map-library) quantifies over the current hypotheses so a recursive client can use a separately compiled provider. The [uniform binder](ModularLibraries.md#uniform-partial-correctness) makes the stage implicit.
+The [body theorem](../Examples/HeapLang/Recursion.lean) uses a boxed contract for recursive calls. The enclosing rule discharges that hypothesis after checking the physical entry step. [Canon soundness](Design.md#group-soundness) uses the candidate `C ∧ F(C)`. A client never supplies this candidate. [The traversal experiment](Modularity.md#recursive-callbacks-through-a-separate-map-library) quantifies over the current hypotheses so a recursive client can use a separately compiled provider. The [uniform binder](ModularLibraries.md#uniform-partial-correctness) makes the stage implicit.
 
 ### 2. A concrete store with a fresh-name policy
 
@@ -51,11 +51,11 @@ Opening uses the enabled singleton to rule out an already-open row. Closing uses
 
 ### 3. From a real initial element to a physical result
 
-The [one-cell model](../Examples/Closed.lean) has a fully checked user RA. Its two slots are an authority for the state interpretation and an exclusive view for the client. Both must name the same value when present. The identity example starts with authority alone. The provider's physical code equation establishes the callback specification. The linked client uses that specification twice.
+The [heap library](../Noel/Ghost/Heap.lean) relates a finite state authority to per-address shares. The [closure example](../Examples/HeapLang/Calls.lean) starts with the authority alone for any initial heap. The provider’s code equation establishes the callback specification. The linked client uses that specification twice.
 
 [Vault.start](../Noel/Vault/Resource.lean) is valid for any valid user resource. `start_pool` splits its fields into the empty authoritative graph, the everywhere-one enabled count and the user injection. The table witness is the empty list, whose row fold is `emp`.
 
-[Cell.safeCalls](../Examples/Closed.lean) instantiates the whole chain with a single store and world. Its external premises specify code and physical inputs. `Cell.totalIdentity` also proves strong termination for one resolved call. The [pool argument](Roadmap.md#strong-total-correctness) covers every scheduling choice.
+[Calls.safeCalls](../Examples/HeapLang/Calls.lean) instantiates the whole chain for any initial finite heap. Its external premises specify code and physical inputs. `Calls.totalIdentity` also proves strong termination for one resolved call. The [pool argument](Roadmap.md#strong-total-correctness) covers every scheduling choice.
 
 ## Work left inside the design
 
@@ -64,7 +64,7 @@ The [one-cell model](../Examples/Closed.lean) has a fully checked user RA. Its t
 | Library assembly | Extend the case studies using automatically inferred membership for [named resources and signatures](ModularLibraries.md). Preserve [transport laws and counterexamples](FiberAndLibraries.md). |
 | Concurrent examples | Generalize the [one-shot slot](Once.md) to multiple independently allocated cells. Track fresh names and specify how a producer replenishes a slot. |
 | Strong termination | Expose a decreasing measure for recursive groups. Use the existing total-adequacy theorem on terminating forked clients. |
-| Language engineering | Generalize the one-cell load, store, fork and CAS rules to the selected heap. The language implements the same reduction interface. No new WP is needed. |
+| Language engineering | Use the existing [HeapLang primitive laws](../Noel/HeapLang/PrimitiveLaws.lean) as a template for additional instructions. Each rule discharges progress and the resource change for every physical successor. |
 | User experience | Improve contract elaboration and context selection as concrete libraries motivate them. The names and heuristics of future tactics are not semantic commitments. |
 
 The [integration checks](ModularLibraries.md#integration-checks) distinguish these engineering steps from research on more general presentations and stronger recursive rules. Run `lake build` and `python3 scripts/check.py --strict` for the library and all examples. Existing client statements must keep the same logical premises.

@@ -1,14 +1,8 @@
 import Examples.Twice
-import Examples.Cell
-import Examples.Closed
-import Examples.Recursion
 import Examples.Map
-import Examples.Lock
-import Examples.Landin
-import Examples.Counter
-import Examples.Shared.LinkedLock
 import Examples.Directory.Link
-import Examples.Once
+import Examples.HeapLang.Calls
+import Examples.HeapLang.Recursion
 import Examples.HeapLang.Cells
 import Examples.HeapLang.Linked
 import Examples.HeapLang.Atomic

@@ -132,7 +132,7 @@ The two answers agree on all 384 queries, including the 216 robust ones. Program
 
 ### Client effort
 
-In [Twice.lean](../Examples/Twice.lean), the proof of `twice` uses four tactic lines. The same commands work after eliminating a representation predicate. [Carol.lean](../Tests/Carol.lean) checks rollback on incorrect or duplicate selections, disappearance of consumed resources and a one-shot specification with two spatial inputs. In [Cell.lean](../Examples/Cell.lean), the same notation calls a natural-number address. The [execution check](../Tests/Execution.lean) verifies that a successor callback is invoked at `x` and `x + 1` and that the machine returns `x + 2`.
+In [Twice.lean](../Examples/Twice.lean), the proof of `twice` uses four tactic lines. The same commands work after eliminating a representation predicate. [Carol.lean](../Tests/Carol.lean) checks rollback on incorrect or duplicate selections, disappearance of consumed resources and a one-shot specification with two spatial inputs. In [HeapLang](../Noel/HeapLang/Notation.lean), the same notation calls a closure carrying a code label and an environment. The [execution check](../Tests/Execution.lean) verifies that a successor callback is invoked at `x` and `x + 1` and that the machine returns `x + 2`.
 
 **Decision.** Implement the direct WP. Eliminate registration from the call rule entirely. A descriptor in storage is ordinary data with a theorem about it. A cyclic collection of implementations needs a simultaneous proof of that theorem. An unverified table cannot produce a logical assumption.
 
@@ -220,51 +220,53 @@ The first call leaves `HR` in the continuation. The second uses postcondition tr
 
 ### The representation boundary
 
-A library publishes a predicate on values and a rule that turns this predicate into an ordinary contract. A client can invoke the result without knowing whether the library used a cell, a name, or a closure record. The [reference example](../Examples/Landin.lean) uses this pattern.
+A library publishes a predicate on values and a rule that turns this predicate into an ordinary contract. A client can invoke the result without knowing whether the library used a cell, a name, or a closure record. The [reference example](../Examples/HeapLang/Landin.lean) uses this pattern.
 
 ```text
 loaded(r,f) = ⌜f = clos(r)⌝ ∗ inv (callbackNamespace r) (Cell r)
 realize     : loaded(r,f) ⊢ ReturnsZero(f)
 ```
 
-The cell holds a physical pointer. Its invariant contains the factual connection to the code table. A different library can keep a boxed callback with a linear resource, as in [the spin lock](../Examples/Lock.lean). Both interfaces return semantic assertions.
+The cell holds a closure that captures its own address. The invariant records the exact closure. Its entry equation connects that closure to executable code. A different library can keep a boxed callback with a linear resource, as in [the spin lock](../Examples/HeapLang/Lock.lean). Both interfaces return semantic assertions.
 
 ### Concrete cyclic case
 
-[The Lean experiment](Modularity.md#a-recursive-pointer-stored-in-a-reference) connects a write and a private invariant to a complete dispatch client. Its [entry family](../Examples/Landin.lean) accepts an arbitrary next argument. The checked physical safety theorem constrains the result whenever the computation returns.
+[The Lean experiment](Modularity.md#a-recursive-pointer-stored-in-a-reference) connects a write and a private invariant to a complete dispatch client. Its [entry family](../Examples/HeapLang/Landin.lean) accepts an arbitrary next argument. The checked physical safety theorem constrains the result whenever the computation returns.
 
 Take a reference `r` containing a function. Let `clos(r)` be code that returns zero on zero input and otherwise loads the function from `r` and calls it. For simplicity `n` ranges over natural numbers. The operational semantics gives any application of the closure one actual entry step.
 
 ```text
-Cell(r)  = ∃ g, r ↦ g ∗ ⌜g = clos(r)⌝
+Cell(r)  = r ↦ clos(r)
 I(r)     = Inv (callbackNamespace r) (Cell r)
 loaded(r,f) = ⌜f = clos(r)⌝ ∗ I(r)
 ReturnsZero(f)  = □ ∀ n, { emp } (app f (natV n)) { v => ⌜v = natV 0⌝ }
 ```
 
-The cell body uses physical ownership and equality. The private predicate `loaded` can in turn be installed using the persistence of the handle. The proof in Lean checks `Storable (loaded f g) (loaded f g)`. It makes no assertion about changing the witness of a stored existential to an arbitrary new one.
+The cell body uses physical ownership. The load rule supplies equality with the stored closure. The private predicate `loaded` can in turn be installed using the persistence of the handle. The proof in Lean checks `Storable (loaded a f g) (loaded a f g)`. It makes no assertion about changing the witness of a stored existential to an arbitrary new one.
 
-To prove `loaded(r,f) ⊢ ReturnsZero(f)`, seed the recursive proof with precondition `I(r)` for every input. After the concrete entry reduction, the recursive case opens `I(r)` for the load, obtains the equality, closes with the unchanged contents and invokes the guarded recursive hypothesis on the smaller input. The partial proof does not use the numerical decrease. Substituting a nondecreasing call still proves the conditional postcondition, but establishes no termination claim. Replacing the base case with a wrong return must fail.
+To prove `loaded(r,f) ⊢ ReturnsZero(f)`, seed the recursive proof with precondition `I(r)` for every input. After the concrete entry reduction, the recursive case opens `I(r)` for the load, obtains the equality, closes with the unchanged contents and invokes the recursive contract on the next input. The partial proof does not use the numerical decrease. Substituting a nondecreasing call still proves the conditional postcondition, but establishes no termination claim. Replacing the base case with a wrong return must fail.
 
 This is a concrete version of the cycle tested by Nola's Landin example. The solution is deliberately asymmetric. Operational recursion is admitted by a theorem about actual reductions. The storage code denotes a resource with a nonrecursive definition. A negative occurrence of a semantic specification in a client assumption remains a normal BI implication.
 
 ### Reading a shared dispatch cell
 
-Here is the [reference provider](../Examples/Landin.lean) in its file context. `fetch` is the atomic read that restores the row. `realize` uses the already closed recursive specification. `loadCallback` unifies the returned address with that descriptor.
+Here is the [reference provider](../Examples/HeapLang/Landin.lean) in its file context. `fetch` is the atomic read that restores the row. `realize` uses the already closed recursive specification. `loadCallback` connects a loaded value with that descriptor. The section variable `code` supplies `∀ a n, p.code tag a (.nat n) = some (rhs next a n)`.
 
 ```lean
-theorem loadCallback (code : ∀ n, p.code f n = some (rhs next n)) :
-    ref f ⊢ WP Expr.load { g => ReturnsZero g } := by
+theorem loadCallback (a : Val) :
+    closed (world p.code) => ref a (.closure tag a) ⊢
+      WP (Expr.load a) { g => ReturnsZero g } := by
+  wp_closed
   iintro #Hr
-  wp_apply (fetch f) using [] as g %hg
-  iapply (realize code g)
+  wp_apply (fetch a (.closure tag a)) using [] as g %hg
+  iapply (realize code a g)
   iunfold loaded
   iframe #
   ipureintro
   exact hg
 ```
 
-The [dispatch client](../Examples/Landin/Interface.lean) depends on the returned `ReturnsZero` contract alone. A mutable cell that accepts multiple implementations would need a uniform family of descriptors and a realization theorem valid for every allowed replacement.
+The [dispatch client](../Examples/HeapLang/Landin/Interface.lean) depends on the returned `ReturnsZero` contract alone. A mutable cell that accepts multiple implementations would need a uniform family of descriptors and a realization theorem valid for every allowed replacement.
 
 ### Where a real restriction remains
 
@@ -316,7 +318,7 @@ The [program tactics](../Noel/Carol/Tactics.lean) operate inside the proof mode.
 | WP under hypotheses | `Hypotheses.focus` | `Hypotheses.wand` | `Hypotheses.ret` |
 | TWP | `twp_focus` | `twp_wand` | `twp_return` |
 
-The [search](../Noel/Carol/Focus.lean) follows one chain of [language certificates](../Noel/Program/Context.lean). An instance `EvalFrame L e a K k` selects `a`, proves `K a = e` and supplies `IsCtx K`. On return, `K (ofVal v)` either equals `k v` or reaches it in a certified pure step. The generic sequence instance uses `HasSeq.ret`. A language can expose its own constructors by delegating to that instance, as in [Cell](../Examples/Cell.lean), or use `EvalFrame.direct` when the result goes straight into the hole. There is no frame for an unchosen alternative or the child of a fork.
+The [search](../Noel/Carol/Focus.lean) follows one chain of [language certificates](../Noel/Program/Context.lean). An instance `EvalFrame L e a K k` selects `a`, proves `K a = e` and supplies `IsCtx K`. On return, `K (ofVal v)` either equals `k v` or reaches it in a certified pure step. The generic sequence instance uses `HasSeq.ret`. A language can expose its own constructors by delegating to that instance, as in [Cell](../Noel/HeapLang/Semantics.lean), or use `EvalFrame.direct` when the result goes straight into the hole. There is no frame for an unchosen alternative or the child of a fork.
 
 For nested contexts `K (J a)` the proof combines both directions of both context laws. The continuation resumes the inner frame and keeps the outer one, yielding `K (j v)`. The [tests](../Tests/Focus.lean) cover the innermost program, an intermediate specification, and failure to find a legal position. Carol tries the deepest position first, works outward and finally tries the entire goal. No extra bind premise is generated for the client. The three sequence-specific rules remain specializations of the focus rules.
 
@@ -387,7 +389,7 @@ The standard resource has the following components.
 R = U × Exclusive(Graph Pos C) × Graph Pos C × EnabledMasks × DisabledNames
 ```
 
-A saved predicate lives in a bank of `U`. No new table component is needed. The [smallest cell model](../Examples/Closed.lean) uses its memory algebra directly. The [linked lock](../Examples/Shared/LinkedLock.lean) declares three roles with that same algebra. Each role gets its own bank. `InG` derives both the algebra embedding and storage constructor from a single path. Changing the layout recompiles those instances. Existing allocated handles remain tied to their particular model.
+A saved predicate lives in a bank of `U`. No new table component is needed. The [minimal layout](../Noel/HeapLang/Model.lean) supplies a single finite heap bank. [The concurrent counter](../Examples/HeapLang/Atomic.lean) adds a ghost map with Boolean keys to record worker contributions. Each role gets its own bank. `InG` derives both the algebra embedding and storage constructor from a single path. Changing the layout recompiles those instances. Existing allocated handles remain tied to their particular model.
 
 ### Assertions and updates
 
@@ -507,9 +509,9 @@ The greatest fixed point of the displayed body supplies `Retry`. The implementat
 
 The operation `wp w E e Φ` is an element of the assertion algebra. Its postcondition is any function from values into the same algebra. It can occur under a wand, in the antecedent of a theorem, under a logical binder, or inside another postcondition. Clients can reason hypothetically about an unknown function. In particular `P -∗ WP …` is a valid hypothesis with no global declaration step. Openness of the formula language and representability in shared storage are separate properties.
 
-Openness also applies to languages. [Language.lean](../Noel/Program/Language.lean) requires expressions, values, a physical state, value injection and recognition, and a one-step relation with a list of spawned expressions. Value recognition is a partial inverse and values cannot step. A world adds just `state : State → A` and `forkPost : Val → A`. The physical implementation environment is an argument of the language definition. For instance `Cell.lang ρ` has a step relation parameterized by an ordinary code map `ρ`.
+Openness also applies to languages. [Language.lean](../Noel/Program/Language.lean) requires expressions, values, a physical state, value injection and recognition, and a one-step relation with a list of spawned expressions. Value recognition is a partial inverse and values cannot step. A world adds just `state : State → A` and `forkPost : Val → A`. The physical implementation environment is an argument of the language definition. For instance `HeapLang.lang ρ` has a step relation parameterized by an ordinary code map `ρ`.
 
-There is no contract field in `Language`. Missing machine code does not execute by logical decree. [Cell.unresolved](../Examples/Cell.lean) proves the resulting call cannot step. A theorem about an external symbol quantifies over all actual environments implementing its premise. A single fixed world is shared by the implementation and its client when composing proofs.
+There is no contract field in `Language`. Missing machine code does not execute by logical decree. [HeapLang.Tests.unresolved](../Tests/HeapLang/Semantics.lean) proves the resulting call cannot step. A theorem about an external symbol quantifies over all actual environments implementing its premise. A single fixed world is shared by the implementation and its client when composing proofs.
 
 ### One-step transformer
 
@@ -639,7 +641,7 @@ The [compatibility criterion](ModularLibraries.md#when-a-new-recursive-rule-is-s
 
 ### Checked non-tail boundary
 
-[Non-tail recursion](../Examples/Recursion.lean) uses the natural-number input as the group index. At zero, `countdown` returns zero. At a successor it calls itself on the predecessor and adds one to the result. Its precondition is an arbitrary resource `R`. The postcondition combines the result equality with `R`. The uniform proof `nonTailBody` takes cases on the input. It calls `wp_apply IH using [HR] as v ⟨%hv,HR⟩` and uses `wp_ret` in the continuation. The final theorem `nonTail` discharges the group with `recursive_spec` and the physical step from the linked code table.
+[Non-tail recursion](../Examples/HeapLang/Recursion.lean) uses the natural-number input as the group index. At zero, `countdown` returns zero. At a successor it calls itself on the predecessor and adds one to the result. Its precondition is an arbitrary resource `R`. The postcondition combines the result equality with `R`. The uniform proof `nonTailBody` takes cases on the input. It calls `wp_apply IH using [HR] as v ⟨%hv,HR⟩` and uses `wp_ret` in the continuation. The final theorem `nonTail` discharges the group with `recursive_spec` and the physical step from the linked code table.
 
 ### Using the rule in a library
 
@@ -657,7 +659,7 @@ There is deliberately no replacement for arbitrary negative recursive equations.
 
 ### Module assembly
 
-Make each library theorem parametric in the completed physical environment. A provider proves facts about its own code entries. The client uses only exported entailments at that environment. [Cell.lean](../Examples/Cell.lean) demonstrates the boundary with `client`, `identity` and `linked`. The final theorem has a physical code equation and no callback assumption. There is no step that searches the code table for a logical theorem.
+Make each library theorem parametric in the completed physical environment. A provider proves facts about its own code entries. The client uses only exported entailments at that environment. [Calls.lean](../Examples/HeapLang/Calls.lean) demonstrates the boundary with the generic `twice` client, `identity` and `linked`. The final theorem has a physical code equation and no callback assumption. There is no step that searches the code table for a logical theorem.
 
 For several libraries, form the dependency graph of the exported specifications. Discharge acyclic dependencies by ordinary theorem application. Prove each strongly connected component with `wp_group`. A dependency on an unproved member of the same component must be expressed through the local closure after progress. A pair of Lean theorems parameterized by one another is insufficient. An external combinator that requires the ordinary WP of the very function being proved needs special care. The local seed is not that WP. For a reusable higher-order combinator, export a [uniform theorem](Modularity.md#recursive-callbacks-through-a-separate-map-library) once. The recursive client can then instantiate both its callback and its conclusion under the same hypotheses without importing its implementation. There is no automatic conversion from the local closure to a callback contract before group soundness. Export a boxed specification only after proving that all captured assumptions can be reused. One-shot specifications stay wands.
 
@@ -691,7 +693,7 @@ To observe progress of any non-value, start again from the invariant at that rea
 
 ### A concrete closed test
 
-[Closed.lean](../Examples/Closed.lean) supplies a physical state algebra with two exclusive slots. A valid authority and view must agree. The state predicate owns the authority and the example starts without an outstanding view. The client calls an identity implementation twice and returns its input. `Cell.safeCalls` constructs the initial witness explicitly from the one-cell authority, obtains the initial split via `Vault.start_pool`, specializes the linked client and applies `adequacy`. Its external premises contain only the code equation and the physical parameters. The [strong-termination proof](Roadmap.md#strong-total-correctness) additionally establishes accessibility of the pool for `Cell.totalIdentity`.
+[Calls.lean](../Examples/HeapLang/Calls.lean) uses the standard [HeapLang initial pool](../Noel/HeapLang/Adequacy.lean) with any finite heap. The client calls an identity closure twice and returns its input. `Calls.safeCalls` needs only a code equation and physical parameters. `Calls.totalIdentity` establishes [strong termination](Roadmap.md#strong-total-correctness) of one resolved call.
 
 ### Trust boundary
 
@@ -772,10 +774,11 @@ Each row links to the defining module. For a shorter route from a specification 
 ### Sequence of work
 
 1. **Keep the foundation checked.** The strict audit covers the store, the two bind proofs, recursive closure and both adequacy theorems.
-2. **Select resources by role.** The [lock](../Examples/Shared/LinkedLock.lean), [counter](../Examples/Counter.lean) and [job slot](Once.md) share a language and use distinct layouts built from [named banks](ModularLibraries.md#selecting-a-named-resource).
-3. **Prove a library contract once.** A [program environment](ModularLibraries.md#uniform-partial-correctness) supplies the same assumptions to callback premises and the conclusion. The [map](../Examples/Map/Client.lean) and [mutually recursive job](../Examples/Once/Client.lean) discharge physical entry steps at their recursive boundaries.
-4. **Assemble stored protocols.** One [signature](ModularLibraries.md#extensible-ownership-of-formulas) supports the [reordered assembly](../Tests/Modularity/Reorder.lean), the [directory](../Examples/Directory/Link.lean) and the [concurrent slot](../Examples/Once.lean).
-5. **Use a finite heap.** [HeapLang](HeapLang.md) gives closures, allocation, load, store, free, CAS and fork a shared operational semantics. The [linked heap client](../Examples/HeapLang/Linked.lean) combines recursive tree copy, a spin lock, Landin’s knot and a reentrant job slot. The original one-cell examples keep their small models as independent instantiations. The same generic `twp_primitive` covers those deterministic instructions and all fresh choices of a dynamic allocation.
+2. **Select resources by role.** The [lock](../Examples/HeapLang/Lock.lean), [counter](../Examples/HeapLang/Atomic/Counter.lean) and [job slot](Once.md) share a language and use distinct layouts built from [named banks](ModularLibraries.md#selecting-a-named-resource).
+3. **Prove a library contract once.** A [program environment](ModularLibraries.md#uniform-partial-correctness) supplies the same assumptions to callback premises and the conclusion. The [map](../Examples/Map/Client.lean) and [mutually recursive job](../Examples/HeapLang/Once/Client.lean) discharge physical entry steps at their recursive boundaries.
+4. **Assemble stored protocols.** One [signature](ModularLibraries.md#extensible-ownership-of-formulas) supports the [reordered assembly](../Tests/Modularity/Reorder.lean), the [directory](../Examples/Directory/Link.lean) and the [concurrent slot](../Examples/HeapLang/Once.lean).
+5. **Use a finite heap.** [HeapLang](HeapLang.md) gives closures, allocation, load, store, free, CAS and fork a shared operational semantics. The [linked heap client](../Examples/HeapLang/Linked.lean) combines recursive tree copy, a spin lock, Landin’s knot and a reentrant job slot. The generic `twp_primitive` covers both deterministic instructions and all fresh choices of a dynamic allocation.
+6. **Specify a retrying operation.** The [verified CAS loop](LogicalAtomicity.md) exports logically atomic triples. The counter and stack clients share a commit rule and keep their own representation invariants.
 
 The proof-mode slice stays usable during these steps. Each tactic enhancement should remove a concrete burden from an existing client. Completing a large interactive tactic language is not a prerequisite for evaluating the logic.
 
@@ -823,7 +826,7 @@ python3 scripts/progress.py
 python3 scripts/check.py
 ```
 
-Run `lake env lean Examples/Cell.lean` to check the concrete client or `lake env lean scripts/Audit.lean` to inspect dependencies. `python3 scripts/check.py --strict` passes on this snapshot. See [Proof status](ProofStatus.md) for the independent study checks.
+Run `lake env lean Noel/HeapLang/Semantics.lean` to check the concrete client or `lake env lean scripts/Audit.lean` to inspect dependencies. `python3 scripts/check.py --strict` passes on this snapshot. See [Proof status](ProofStatus.md) for the independent study checks.
 
 To inspect progress interactively, open `Examples/Twice.lean` and place the cursor after `wp_apply`. The consumed spatial input should be absent and the new value binder should be a Lean local. In `Tests/Carol.lean` the failure checks use Lean's `fail_if_success`. Removing that wrapper from a negative example reveals the current diagnostic.
 
@@ -843,7 +846,7 @@ These links pin [the inspected Rattle revision](https://github.com/anthropics/ra
 | [Leads](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/triples/src/Leading.antt#L45-L75) and [triple interface](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/triples/src/Triple.antt) | Identify loop and call reasoning separately from an unrestricted logical induction principle. Here one group theorem handles recursion. |
 | [Thread adequacy](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/sep/src/Adequate/Thread.antt#L431-L470) and [call interpreter equations](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/sep/src/Proofs/Solution.antt#L4) | Rattle distinguishes inlining, jumping and measures. The call interpreter accounts for a step before the callee. This design uses physical entry steps and starts with partial correctness. |
 | [Named hypothesis removal](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/specs/src/Proofs/SepScript.antt#L57-L96) and [separation scripts](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/sep/src/Script.antt) | Taking selected hypotheses needs a proof of a resource split. Use IPM's existing context operations for the same obligation. |
-| [Cell clients](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/contracts/tests/src/Memory/Cells/AppCode.antt) and [hard cases](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/contracts/tests/src/HardParts.antt) | Evaluate interface quality with actual calls and shared state. The one-cell example only tests the first part of this goal. |
+| [Cell clients](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/contracts/tests/src/Memory/Cells/AppCode.antt) and [hard cases](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/contracts/tests/src/HardParts.antt) | Evaluate interface quality with actual calls and shared state. [The linked program](../Examples/HeapLang/Linked.lean) exercises both with closures, recursive calls and dynamically allocated addresses. |
 
 ### Papers and mechanizations
 

@@ -101,6 +101,16 @@ def check_examples():
                                cwd=ROOT, check=True)
 
 
+def check_local_links():
+    """Catch links to retired examples even when their old oleans are cached."""
+    for page in [ROOT / "README.md", *(ROOT / "docs").rglob("*.md")]:
+        for link in re.finditer(r"\]\(([^)\s]+)\)", page.read_text()):
+            target = link[1].split("#", 1)[0]
+            if target and "://" not in target and not target.startswith("mailto:"):
+                require((page.parent / target).exists(),
+                        f"Broken path in {page.relative_to(ROOT)}: {target}")
+
+
 def check_module_map():
     """Every module in the library should be discoverable by its actual name."""
     design = (ROOT / "docs/Design.md").read_text()
@@ -160,6 +170,7 @@ def main():
     check_examples()
     check_excerpts()
     check_module_map()
+    check_local_links()
     if args.strict and (actual or pending):
         for key, loc in actual.items():
             print(f"{key}  {gaps[key]}  {loc}", file=sys.stderr)

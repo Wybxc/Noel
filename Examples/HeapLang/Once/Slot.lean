@@ -1,11 +1,11 @@
-import Examples.Once.Offer
+import Examples.HeapLang.Once.Offer
 import Noel.HeapLang.Notation
 
 /-! The slot's public contract mentions a receipt and a single linear
 grant. The client never opens the slot invariant. Unit means empty and
 a singleton node wraps a successful return, including a return of unit. -/
 namespace Noel.HeapLang.Once
-open Iris.BI Iris.Std Carol Noel.Once
+open Iris.BI Iris.Std Carol
 open scoped Carol.Local
 
 def tryRun (a f x : Val) : Expr :=
@@ -53,7 +53,7 @@ theorem tryRun_spec [LogicFor w] (Φ : Val → Val → A) (k : b.Key) (a f x : V
   by_cases h : seen = f
   · rw [ite_eq_left h,h]
     isimp only [claimed, h, ite_true] at H
-    wp_apply (Noel.Once.invoke b.toNaming Φ k f x) using [Hoffer H] as v H
+    wp_apply (invoke b.toNaming Φ k f x) using [Hoffer H] as v H
     wp_ret
     iright
     iexists v

@@ -3,7 +3,7 @@ import Noel.Carol.Recursion
 
 /-! One higher-order job package, independent of the value representation,
 the storage scheme and the instruction that transfers the input. -/
-namespace Noel.Once
+namespace Noel.HeapLang.Once
 open Iris.BI Carol
 open scoped Carol.Local
 
@@ -30,4 +30,4 @@ theorem invoke [c : Local.Logic] [Local.Calls c.lang] [Noel.Affine Local.Asserti
   iexists P
   iframe ∗ #
 
-end Noel.Once
+end Noel.HeapLang.Once

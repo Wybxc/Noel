@@ -87,7 +87,7 @@ python3 scripts/decision.py
 python3 scripts/progress.py
 ```
 
-The first command runs the five [higher-order and concurrent examples](docs/Modularity.md#running-the-programs). The remaining commands check a rejected recursive type, compare WP with reachability on finite programs, and explore scheduling and visibility assumptions. These finite checks complement the Lean proofs.
+The first command runs seven checks on the [higher-order and concurrent examples](docs/Modularity.md#running-the-programs). The remaining commands check a rejected recursive type, compare WP with reachability on finite programs, and explore scheduling and visibility assumptions. These finite checks complement the Lean proofs.
 
 ## Examples
 
@@ -96,13 +96,14 @@ The first command runs the five [higher-order and concurrent examples](docs/Modu
 | [Dynamic references](Examples/HeapLang/Cells.lean) | Allocate two cells and frame a write, or fork readers with half a share each. Both programs terminate on every schedule. |
 | [Logically atomic operations](docs/LogicalAtomicity.md) | Verify one CAS loop, then use its abstract contracts to reason about two concurrent increments and a stack. |
 | [Four libraries, one heap](Examples/HeapLang/Linked.lean) | Compose a spin lock protecting a recursive map, a self-referential closure and a race for one reentrant job. [Read the linked proof](docs/HeapLang.md#four-libraries-on-one-heap). |
-| [Two calls on one physical cell](Examples/Closed.lean) | Both safety and termination follow from an actual initial resource. |
-| [Non-tail recursion](Examples/Recursion.lean) | The caller uses a recursive result in its continuation. |
-| [Shared spin lock](Examples/Shared/LinkedLock.lean) | Two threads share a lock protecting a linear resource and a callback. |
-| [Landin’s knot](Examples/Landin.lean) | A cell stores the address of code that calls through the same cell. |
-| [Concurrent counter](Examples/Counter.lean) | A forked worker and its parent retry a compare-and-swap operation. |
+| [Call a closure twice](Examples/HeapLang/Calls.lean) | The generic callback client links to an identity closure. Its entry step also gives a total call rule. |
+| [Non-tail recursion](Examples/HeapLang/Recursion.lean) | The caller uses a recursive result in its continuation. |
+| [Shared spin lock](Examples/HeapLang/Lock.lean) | Two threads share a lock protecting a linear resource and a callback. |
+| [Landin’s knot](Examples/HeapLang/Landin.lean) | A closure captures the address where it is stored and calls through that address. |
+| [Concurrent counter](Examples/HeapLang/Atomic/Counter.lean) | A ghost map tracks the two workers. The parent returns 1 or 2 without a join. |
+| [Concurrent stack](Examples/HeapLang/Atomic/Stack.lean) | A push races a pop. Even a unit payload is distinguishable from an empty stack. |
 | [Callback directory](Examples/Directory/Link.lean) | Agreement identifies a hidden precondition before a recursive call. |
-| [One-shot job slot](Examples/Once.lean) | A callback may re-enter the slot. Only a successful claim transfers its input. |
+| [One-shot job slot](Examples/HeapLang/Once.lean) | A callback may re-enter the slot. Only a successful claim transfers its input. |
 
 ## Scope
 

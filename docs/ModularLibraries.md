@@ -65,14 +65,14 @@ For every input tree, every reachable non-value can step, and any returned resul
 
 ## Selecting a named resource
 
-A role selects a resource kind. A name chooses a fresh index within it. The [memory library](../Examples/Shared/Memory.lean) takes `[InG s Role Memory]` and a `γ : Name Role`. Its rules range over all matching layouts. Only linkers specify where each bank lives.
+A role selects a resource kind. A name chooses a fresh index within it. The [memory library](../Noel/Ghost/Heap.lean) takes `[InG s Role (Heap.Resource L V)]` and a `γ : Name Role`. Its rules range over all matching layouts. Only linkers specify where each bank lives.
 
 ```lean
-scoped instance layout : Model where
-  layout := bank Word Memory ⊕ᵍ bank Job Memory ⊕ᵍ bank Key (Saved Unit)
+abbrev layout : Model where
+  layout := bank HeapRole (Heap.Resource Nat Val) ⊕ᵍ bank Once.Store.Key (Saved Unit)
 ```
 
-The [job slot](../Examples/Once/Store.lean) declares two uses of the same algebra and one name for a semantic assertion. Use one distinct role per independent bank. An ordinary `M` with `RA M` has zero assertion arguments. The declaration `bank R M` already includes its storage operation.
+The [linked program](../Examples/HeapLang/Linked.lean) uses one bank for heap addresses and a second for names of semantic assertions. The [directory roles](../Examples/Directory/Roles.lean) show how two banks of the same algebra can use the same numeric index independently. Use one distinct role per independent bank. An ordinary `M` with `RA M` has zero assertion arguments. The declaration `bank R M` already includes its storage operation.
 
 The role determines the declaration. Typeclass search looks in the right branch first. Prepending a bank to a layout preserves existing selections, even in a proof generic in the old layout. Two occurrences of the same role do not create two independently selectable banks. Give them distinct roles. [The lookup tests](../Tests/Ownership.lean) check this order and a local choice of the other path. Using the payload type as a second input to search made the operation ambiguous in generic `own γ x` expressions.
 
@@ -138,7 +138,7 @@ Use ordinary Lean instance polymorphism. A generic predicate takes `[c : Logic]`
 |---|---|
 | Several predicates and proofs | Declare `variable [LogicFor w]` in a [section](Carol.md#supplying-the-environment). Ordinary arguments can mention contracts before the colon. |
 | A library theorem | Write `theorem run [LogicFor w] (e : L.Expr) …` if the section has no environment yet. Use ordinary proof tactics. |
-| A named predicate such as [`ReturnsZero`](../Examples/Landin/Interface.lean) | Uses such as `ReturnsZero f` in a postcondition inherit the enclosing interpretation. |
+| A named predicate such as [`ReturnsZero`](../Examples/HeapLang/Landin/Interface.lean) | Uses such as `ReturnsZero f` in a postcondition inherit the enclosing interpretation. |
 | A library passed to a future caller | A field can bind `[LogicFor w]` directly. A proposition such as [`MapSpec`](../Examples/Map/Interface.lean) uses `∀ [LogicFor w], …` so the caller can choose a fresh context later. |
 | A completed input inside an open theorem | Write `(closed w => WP e { P }) ⊢ WP e { P }`. Only the first occurrence of WP is fixed. |
 

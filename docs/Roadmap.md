@@ -9,7 +9,7 @@ A client should be able to strengthen the guarantee of a contract without learni
 | Goal | Quantification | Proof object | Current state |
 |---|---|---|---|
 | Concurrent safety | Every finite prefix of every schedule | `wp = ν stepWP` | Checked through [physical adequacy](../Noel/Program/Adequacy.lean), including the [shared lock and CAS counter](Modularity.md). |
-| Strong total correctness | No infinite pool execution, including forked work | `twp = μ stepWP` and safety | Checked through `total_adequacy` for a [closed identity call](../Examples/Closed.lean), [dynamic allocation and parallel readers](../Examples/HeapLang/Cells.lean). General total recursion remains open. |
+| Strong total correctness | No infinite pool execution, including forked work | `twp = μ stepWP` and safety | Checked through `total_adequacy` for a [closed identity call](../Examples/HeapLang/Calls.lean), [dynamic allocation and parallel readers](../Examples/HeapLang/Cells.lean). General total recursion remains open. |
 | Fair return of a particular call or main | All admissible maximal runs reach the selected return or an explicitly allowed exit | Safety plus a request-specific progress certificate | Checked conditional rank lemma for one continuously enabled worker on an infinite run. General certification is planned. |
 | Every thread eventually returns | For each created thread, eventual return under the stated assumptions | One certificate for each thread and completion policy | Planned. New threads may continue to appear. |
 | Reactive liveness | Every issued request eventually receives its matching answer | A family indexed by request identity | A finite server experiment. The running server can satisfy this forever. |
@@ -39,7 +39,7 @@ The checked proof in [Adequacy.lean](../Noel/Program/Adequacy.lean) uses a secon
 1. Pair each expression with its postcondition. `poolF` requires a successor assertion for every possible scheduled transition, with the state and mask restored. `poolT` is its least fixed point.
 2. `poolT_append` combines independent pools under arbitrary interleavings. `twp_to_poolT` uses it to combine the residual computation and its children.
 3. `poolT_to_acc` turns the pool proof into accessibility of the physical execution. The separate safety proof uses `forgetTotal` and `adequacy` to rule out stuck non-values and check the main result.
-4. [The identity call](../Examples/Closed.lean) instantiates the theorem. Next check a decreasing mutually recursive pair, a fork of two terminating calls and a negative example with a divergent child. Scheduling fairness plays no role in this guarantee.
+4. [The identity call](../Examples/HeapLang/Calls.lean) instantiates the theorem. Next check a decreasing mutually recursive pair, a fork of two terminating calls and a negative example with a divergent child. Scheduling fairness plays no role in this guarantee.
 
 This target is comparable to the least fixed point and strong normalization in Iris-Lean's [total WP](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/ProgramLogic/TotalWeakestPre.lean#L117) and [total adequacy](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/ProgramLogic/TotalAdequacy.lean#L199-L218). Noel does not import those modules.
 

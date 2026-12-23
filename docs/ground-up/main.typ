@@ -3,13 +3,11 @@
 #show: format
 
 #front(draft: false)[
-  A logic for higher-order state must explain how resources can refer to assertions that are themselves predicates on resources. A logic for recursive programs must explain when a proof may rely on the very specification it aims to establish. Noel is a concurrent separation logic that addresses these two problems separately, without step indices or a later modality.
+  Higher-order state and recursive procedures give rise to two kinds of circularity. A resource may need to name an assertion that is itself a predicate on resources, while a proof may rely on the very contract it aims to establish. We address the two problems independently in Noel, a concurrent separation logic formalized in Lean without step indices or a later modality.
 
-  For storage, we construct discrete resource algebras parameterized by well-founded formulas. An invariant can present its clients with a semantic assertion by retaining a persistent conversion between that assertion and the denotation of a stored formula. We prove that a conversion requiring no resources exists exactly when some formula denotes the assertion.
+  We parameterize discrete resource algebras by well-founded formulas. An invariant presents a semantic assertion to its clients through a persistent conversion between that assertion and the denotation of a stored formula. We prove that an assertion admits such a conversion without supporting resources if and only if some formula denotes it exactly.
 
-  For recursion, we derive a rule for partial correctness by coinduction. The programmer specifies the entry points of the procedures. Closing these specifications under proof rules accounts for the intermediate expressions and lets a higher-order library use a callback contract while its proof is still in progress.
-
-  We obtain partial and total weakest preconditions as the greatest and least fixed points of one operational transformer and prove adequacy for thread pools. In Lean we use both storage and recursive reasoning to verify a reentrant job slot. We also derive a logically atomic specification for a compare-and-swap loop.
+  The greatest and least fixed points of one operational transformer give partial and total weakest preconditions, both adequate for thread pools. For partial correctness we derive a coinductive rule for mutually dependent contracts. We verify a reentrant job slot and derive a logically atomic specification for a compare-and-swap loop.
 ]
 
 #include "01-introduction.typ"
@@ -28,9 +26,9 @@
 
 #include "08-recursion.typ"
 
-#include "09-atomicity.typ"
+#include "09-linking.typ"
 
-#include "10-linking.typ"
+#include "10-atomicity.typ"
 
 #include "11-discussion.typ"
 

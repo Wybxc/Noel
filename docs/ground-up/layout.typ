@@ -86,7 +86,7 @@
 #let qed = [#h(1fr)#box(text(size: 8pt)[$square.stroked$])]
 // Float the labelled figure as a whole. With figure(placement: top), a
 // reference can target the source paragraph, even on the preceding page.
-#let top-figure(target, caption, body) = place(top, float: true, clearance: 1.1em)[
+#let top-figure(target, caption, body) = place(top + center, float: true, clearance: 1.1em)[
   #figure(body, kind: image, caption: caption)#target
 ]
 #let listing(code) = box(align(left, raw(code.text, block: false)))

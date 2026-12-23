@@ -2,16 +2,16 @@
 
 [Read the article (PDF)](noel-from-the-ground-up.pdf) · [Typst source](main.typ) · [References](references.bib)
 
-A worker takes a closure out of a shared slot. To run the closure it needs a private cell, and the closure may call the worker again. The article follows the proof from the first compare-and-swap to the point where the worker can safely make that call.
+A worker claims a closure from a shared slot. Calling it requires a private cell, and the closure can call the worker back. The article follows that one call through the resource model, the proof of mutual recursion, and the Lean implementation.
 
 ## Reading the article
 
 Start with [the worker's contract](02-tour.typ). It identifies two problems that can be studied independently.
 
-* **Storing an assertion.** The slot hides the resource it transfers. [Ghost state](03-ghost-state.typ) explains why naming arbitrary assertions is problematic. [Formulas](04-formulas.typ) and [representations](05-base-logic.typ) distinguish naming an assertion from making it available through [an invariant](07-invariants.typ).
-* **Using a recursive contract.** A job can rely on the worker's specification while its own proof is still open. The section on [weakest preconditions](06-program-logic.typ) gives the semantics of a closed specification. The section on [recursive proofs](08-recursion.typ) explains how a higher-order library can accept a pending callback and how the proof discharges the assumption.
+* **Storing an assertion.** The worker needs to match the resource it gets from the slot to a hidden precondition. [Ghost state](03-ghost-state.typ) explains what goes wrong if we give every assertion a name. [Formulas](04-formulas.typ) and [representations](05-base-logic.typ) show why the receipt in the slot needs an exact representation and why a lock can get by with less. [Invariant access](07-invariants.typ) explains what happens to the resource during the comparison.
+* **Using a recursive contract.** [Weakest preconditions](06-program-logic.typ) give closed specifications their meaning. [Recursive proofs](08-recursion.typ) start with a tail call and follow a tree copier into a higher-order library. A callback premise shows why the library needs to work under pending assumptions. The proof then establishes when we can discharge those assumptions.
 
-[The HeapLang implementation](10-linking.typ) brings these arguments together and shows the worker's rule in Lean. [Logical atomicity](09-atomicity.typ) uses a retry loop to distinguish restoring a client's resources from justifying a recursive call. [The discussion](11-discussion.typ) compares these constructions with related work and describes their limits.
+[A reentrant worker in HeapLang](09-linking.typ) brings both arguments back to the slot. It places the two-worker safety theorem beside the bounded execution tests and shows the proof of the worker rule in Lean. [Logical atomicity](10-atomicity.typ) asks what changes when a failed comparison leads to a retry. [The discussion](11-discussion.typ) compares the two techniques with guarded recursion in Iris and describes their limits.
 
 The appendices collect the [notation](notation.typ), [pointers to the Lean declarations](declarations.typ) and [supporting proofs](supporting-proofs.typ) for resource embeddings, substitution, framing and termination of thread pools.
 

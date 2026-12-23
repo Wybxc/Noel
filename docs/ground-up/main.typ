@@ -13,6 +13,8 @@
 
 #include "03-ghost-state.typ"
 
+#include "04-formulas.typ"
+
 #counter(heading).update(8)
 #include "09-atomicity.typ"
 

@@ -99,10 +99,10 @@ $ (copy(t),sigma) step (mapop(copy,xs),sigma,[]). $
 The traversal library may have been verified before the copier was written. Its proof cannot know the recursive group. But demanding the finished correctness theorem for $copy$ before using $mapop$ would beg the question.
 
 Write $J_hyps$ for the program judgment under a collection of pending specifications. Here we omit the full mask. Define
-$ callback_hyps(f,g,R) eqdef
+$ callback_hyps (f,g,R) eqdef
   always forall x. R wand J_hyps (f(x),lambda y. pure(y=g(x)) sep R). $
 A useful traversal specification, quantified over $hyps,f,g,R,xs$, is
-$ callback_hyps(f,g,R) sep R tack.r
+$ callback_hyps (f,g,R) sep R tack.r
   J_hyps (mapop(f,xs),lambda t. pure(t=node("map"(g,xs))) sep R). $
 The first occurrence of $mapop$ describes code. The $upright("map")$ in the postcondition is ordinary list mapping. The traversal uses the callback once per child, passing along the same resource $R$. For the empty list it returns a node with no children and the original resource.
 

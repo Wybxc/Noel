@@ -48,7 +48,7 @@ The corresponding assertion rule is $tack.r upd exists gamma. ghost(g(gamma),gam
 Can we obtain the receipts of §2 by choosing $M_i=Agree(A)$, where $A$ is the space of assertions? Two difficulties arise. One concerns the size of a candidate domain, the other concerns what could be deduced from its rules.
 
 *Size.* For a fixed $M$, consider the upward-closed predicates on valid elements, written $asrt(M)$. Suppose we could choose a set $A=asrt(M(A))$ with an independent agreement component containing arbitrary elements of $A$. At a fixed name let $r_P$ be the valid singleton for $ag(P)$ with all other components empty. For each subset $D subset.eq A$ form the upward-closed predicate
-$ T_D(r) quad "iff" quad exists P in D. r_P incl r. $
+$ T_D (r) quad "iff" quad exists P in D. r_P incl r. $
 Since $r_P incl r_Q$ forces $P=Q$, testing $T_D$ at $r_Q$ recovers whether $Q in D$. This injects the power set of $A$ into $A$, in contradiction with Cantor's theorem. This is an argument about the proposed *full predicate* model with independent singleton resources. It says nothing about models that change the observations, restrict the predicates or store a smaller domain. In particular Knaster–Tarski gives fixed points of endomaps on an existing complete lattice. It cannot supply the set on which this construction depends.
 
 *Rules.* There is also a direct logical obstruction. Following the named-proposition paradox of @iris, §3.3, suppose receipts are persistent, agree immediately, and can be allocated for an arbitrary assertion chosen as a function of the fresh name. Form

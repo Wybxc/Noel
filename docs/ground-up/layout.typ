@@ -16,7 +16,7 @@
       let n = counter(page).get().first()
       let number = counter(page).display("1")
       let marks = query(heading.where(level: 1)).filter(x => x.location().page() <= n)
-      let running = if guide { [Mathematical notation] } else if n == 1 { [] } else if calc.odd(n) or marks.len() == 0 { [#title] } else { marks.last().body }
+      let running = if guide { [#title] } else if n == 1 { [] } else if calc.odd(n) or marks.len() == 0 { [#title] } else { marks.last().body }
       set text(size: 10pt)
       grid(columns: (1fr,auto,1fr),
         if calc.even(n) { number }, emph(running), if calc.odd(n) { align(right,number) })
@@ -80,8 +80,3 @@
 #let qed = [#h(1fr)#box(text(size: 8pt)[$square.stroked$])]
 #let program(code, caption) = figure(
   box(align(left, raw(code.text, block: false))), kind: image, caption: caption)
-#let compact(body) = {
-  set text(size: 9.2pt)
-  set par(leading: 0.44em, justify: false, spacing: 0.45em, first-line-indent: 0pt)
-  body
-}

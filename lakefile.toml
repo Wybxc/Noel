@@ -6,7 +6,7 @@ testDriver = "Tests"
 [[require]]
 name = "jingle"
 git.url = "https://github.com/Wybxc/Jingle.git"
-rev = "64ea80e432f74b6391e36314734701c5d4f8b1d8"
+rev = "efa9217abc0a561fed817b10137371bc76dccb14"
 
 [[lean_lib]]
 name = "Noel"

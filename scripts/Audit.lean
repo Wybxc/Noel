@@ -3,8 +3,8 @@ import Noel
 import Examples
 import Tests
 
-/-! Print transitive dependencies of the public checkpoints. Check the
-name of every axiom in the project namespaces, including generated names. -/
+/-! Report the public checkpoints and scan the loaded libraries by module.
+A namespace filter alone misses private declarations and external namespaces. -/
 open Lean in
 run_cmd do
   let env ← getEnv
@@ -177,11 +177,29 @@ run_cmd do
     ``Noel.Vault.quantify, ``Noel.Vault.storeAll, ``Noel.Vault.storeBox,
     ``Noel.Vault.storeOr, ``Noel.Vault.storeAnd, ``Noel.Vault.storeWand, ``Noel.Vault.model_valid,
     ``Noel.Vault.start_pool]
-  for (n, _) in env.constants do
-    if (`Noel).isPrefixOf n then
-      for ax in ← collectAxioms n do
-        unless #[`propext, `Quot.sound, `Classical.choice, `sorryAx].contains ax do
-          throwError "{n} uses an unexpected dependency {ax}"
+  let roots := #[`Noel, `Examples, `Tests, `Jingle]
+  let mut counts := Array.replicate roots.size 0
+  let mut incomplete := 0
+  for (n, info) in env.constants do
+    let mod := match env.getModuleIdxFor? n with
+      | some idx => env.header.moduleNames[idx.toNat]!
+      | none => Name.anonymous
+    let i := roots.findIdx (·.isPrefixOf mod)
+    if i < roots.size && !info.isUnsafe && (info.isTheorem || info.isDefinition || info.isAxiom) then
+      counts := counts.set! i (counts[i]! + 1)
+    -- Preserve the original namespace check for other Noel constants too.
+    else if !(`Noel).isPrefixOf n then
+      continue
+    for ax in ← collectAxioms n do
+      if ax == `sorryAx then
+        if incomplete < 5 then IO.println s!"placeholder dependency {n} in {mod}"
+        incomplete := incomplete + 1
+      else unless #[`propext, `Quot.sound, `Classical.choice].contains ax do
+        throwError "{n} in {mod} uses an unexpected dependency {ax}"
+  for root in roots, count in counts do
+    unless count > 0 do throwError "No declarations selected from {root}"
+    IO.println s!"Checked {count} safe declarations from {root}"
+  IO.println s!"audit placeholders {incomplete}"
   for n in checkpoints do
     let axs ← collectAxioms n
     let state := if axs.contains `sorryAx then "pending" else "clean"

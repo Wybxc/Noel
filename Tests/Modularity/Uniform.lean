@@ -166,6 +166,8 @@ variable (u : World L A) (e : L.Expr) (P : A)
 #guard_msgs (error, drop info) in
 #check fun [LogicFor u] [LogicFor w] => { P } e { P }
 
+/- Keep the rejected statement anonymous. With a named theorem, Lean's error
+recovery would leave an admitted declaration in this test module. -/
 /-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
 #guard_msgs in
 example [LogicFor w] [LogicFor u] :

@@ -18,6 +18,8 @@
 
 #include "06-program-logic.typ"
 
+#include "07-invariants.typ"
+
 #counter(heading).update(8)
 #include "09-atomicity.typ"
 

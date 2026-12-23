@@ -5,7 +5,7 @@
 
 == Indirection through formulas
 
-The key ordering of the definitions comes from work on non-step-indexed invariants @matsushita and the design of Nola @nola[§3]. Choose a type $C$ of well-founded descriptions before forming the resource algebra. A receipt can then record an element of $C$ by ordinary agreement. The order of construction is
+The key ordering of the definitions comes from work on non-step-indexed invariants @matsushita and the design of Nola @nola[§§2.2 and 3]. Choose a type $C$ of well-founded descriptions before forming the resource algebra. A receipt can then record an element of $C$ by ordinary agreement. The order of construction is
 $ C, quad M(C), quad A=asrt(M(C)), quad den(dot) : C -> A. $
 The last step interprets a code as an upward-closed predicate on *the resources that have already been constructed*. This order is important even when a description contains no resource atoms. Consider a code for $P wand Q$. Both children are subtrees, although the semantic operation is antitone in its first argument. Structural recursion can interpret both. No fixed point of a map antitone in $P$ is required.
 

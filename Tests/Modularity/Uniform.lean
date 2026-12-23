@@ -139,70 +139,57 @@ example (outer : Hypotheses w) [LogicFor w] (e : L.Expr) (P : A) :
   fail_if_success exact viaFixed w e P
   exact throughField w e P
 
-/- Even when two worlds have the same carrier, a requested world must match. -/
-example (u : World L A) [a : LogicFor w] [_b : LogicFor u] :
-    (inferInstance : LogicFor w) = a := rfl
-
+/- A second ambient parameter is rejected even if a hidden predicate
+would have found a type-correct choice by instance order. -/
 abbrev named [c : Local.Logic] (e : Local.Expr) (P : Local.Assertion) : Local.Assertion :=
   □ { P } e { P }
 
 section
-variable [c : Local.Logic] [h : LogicFor c.world] (e : c.lang.Expr) (P : c.carrier)
-/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
-#guard_msgs (error, drop info) in
-#check WP e { emp }
-/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
-#guard_msgs (error, drop info) in
-#check named e P
-
-example : named (c := c) e P = @named c e P := rfl
-end
-
-section
 variable (u : World L A) (e : L.Expr) (P : A)
-section
-variable [LogicFor w] [LogicFor u]
+
 /-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
 #guard_msgs (error, drop info) in
-#check WP e { P }
+#check fun [c : Local.Logic] [_h : LogicFor c.world] (x : c.lang.Expr) => WP x { emp }
+
 /-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
 #guard_msgs (error, drop info) in
-#check TOTAL { P } e { P }
+#check fun [LogicFor w] [LogicFor u] => WP e { P }
+
 /-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
 #guard_msgs (error, drop info) in
-#check named e P
+#check fun [LogicFor u] [LogicFor w] => TWP e { P }
+
+/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+#guard_msgs (error, drop info) in
+#check fun [LogicFor w] [LogicFor u] => TOTAL { P } e { P }
+
+/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+#guard_msgs (error, drop info) in
+#check fun [LogicFor u] [LogicFor w] => { P } e { P }
 
 /-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
 #guard_msgs in
-theorem cannotChooseByOrder : named e P = callback u e P := rfl
+theorem cannotChooseByOrder [LogicFor w] [LogicFor u] :
+    named e P = callback u e P := rfl
 
-example : (closed w => named e P) = (@callback _ _ _ _ _ w .closed e P) := rfl
-example : callback w e P ⊢ callback w e P := hidden w e P
-
--- An explicit boundary still picks the requested interpretation.
-example : (closed w => callback w e P) = (@callback _ _ _ _ _ w .closed e P) := rfl
-end
-section
-variable [LogicFor u] [LogicFor w]
 /-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
 #guard_msgs (error, drop info) in
-#check TWP e { P }
-/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
-#guard_msgs (error, drop info) in
-#check { P } e { P }
-/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
-#guard_msgs (error, drop info) in
-#check named e P
-end
+#check fun [LogicFor u] [LogicFor w] => named e P
 
-section
-variable [a : LogicFor w] [b : LogicFor w]
 /-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
 #guard_msgs (error, drop info) in
-#check callback w e P
+#check fun [LogicFor w] [LogicFor w] => callback w e P
 
-example : (closed w => callback w e P) = (@callback _ _ _ _ _ w .closed e P) := rfl
-end
+-- Name the second interpretation as ordinary data, without installing it.
+example [_h : LogicFor w] (σ : Hypotheses u) :
+    @named (Local.ofWorld u σ) e P = @callback _ _ _ _ _ u ⟨σ⟩ e P := rfl
+
+example [LogicFor w] :
+    (closed u => named e P) = (@callback _ _ _ _ _ u .closed e P) := rfl
+
+example [a : LogicFor w] (_other : Hypotheses u) :
+    (inferInstance : LogicFor w) = a := rfl
+
 section
 variable (σ : Hypotheses w)
 /-- error: No program environment. Supply [LogicFor w] or [c : Logic], or use `closed w => …` for completed WP. -/

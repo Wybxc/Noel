@@ -115,70 +115,30 @@ scoped macro_rules
   | `({ $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@triple noel_logic% iprop($p))) e m q
   | `(TOTAL { $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@totalTriple noel_logic% iprop($p))) e m q
 
-/- Named predicates can hide the entire specification. Inspect only
-ordinary applications that Lean elaborated with an implicit program
-instance. This diagnostic neither rewrites declarations nor changes search.
-An explicit @-application, named dictionary or projection selects its input. -/
+/- A named predicate can hide the entire judgment. Reject a second
+ambient parameter at its binder, independently of how the body uses it.
+Deliberate local definitions (including `closed`) have lexical scope. -/
 section
-open Lean Elab Command Meta
-private meta def isProgramEnv (ty : Lean.Expr) : Bool :=
-  ty.isAppOf ``Logic || ty.isAppOf ``LogicFor
+open Lean Elab Command
 
-private meta def ambiguousCall (i : TermInfo) : MetaM Bool := do
-  let e ← instantiateMVars i.expr
-  if let some fn := e.getAppFn.constName? then
-    if (← getEnv).isProjectionFn fn &&
-        (fn.getPrefix == ``Logic || fn.getPrefix == ``LogicFor) then return false
-  let envs ← i.lctx.foldlM (init := #[]) fun ds d => do
-    let ty ← instantiateMVars d.type
-    return if isProgramEnv ty then ds.push (d, ty) else ds
-  if envs.size < 2 then return false
-  let some (last, _) := envs.back? | return false
-  let mut ty ← inferType e.getAppFn
-  for arg in e.getAppArgs do
-    let .forallE name _ body bi := ty | break
-    ty := body
-    unless bi.isInstImplicit do continue
-    if i.stx[1].getArgs.any (fun stx =>
-        stx.isOfKind ``Lean.Parser.Term.namedArgument && stx[1].getId == name) then continue
-    let a := arg.consumeMData
-    if a.isAppOf ``ambient then
-      if last.isLet && a.getAppArgs.contains last.toExpr then continue
-      return true
-    unless a.isFVar do continue
-    let some (_, argTy) := envs.find? (fun p => p.1.toExpr == a) | continue
-    if argTy.isAppOf ``Logic then
-      if last.isLet && last.toExpr == a then continue
-      return true
-    -- An indexed call with a fixed world does not depend on the order
-    -- of instances for other worlds. Only matching indices compete.
-    if last.isLet then continue
-    for (d, other) in envs do
-      if d.toExpr == a then continue
-      let otherTy := if other.isAppOf ``Logic then
-        mkApp3 (mkConst ``LogicFor) (mkApp (mkConst ``Logic.lang) d.toExpr)
-          (mkApp (mkConst ``Logic.carrier) d.toExpr) (mkApp (mkConst ``Logic.world) d.toExpr)
-      else other
-      if ← isDefEq argTy otherTy then return true
-  return false
+private meta def isEnvironment (d : LocalDecl) : Bool :=
+  !d.isLet && (d.type.isAppOf ``Logic || d.type.isAppOf ``LogicFor)
+
+private meta def secondEnvironment : Info → Bool
+  | .ofTermInfo i => Id.run do
+    unless i.isBinder && i.expr.isFVar do return false
+    let some d := i.lctx.find? i.expr.fvarId! | return false
+    return isEnvironment d && i.lctx.any (fun p => p.index < d.index && isEnvironment p)
+  | _ => false
 
 initialize addLinter {
-  name := `Noel.Carol.Local.implicitEnvironment
+  name := `Noel.Carol.Local.singleEnvironment
   run := fun _ => do
     if (← get).messages.hasErrors || !(← getEnv).contains ``LogicFor then return
     for tree in ← getInfoTrees do
-      tree.visitM' (m := CommandElabM) (fun ctx info _ => do
-        let .ofTermInfo i := info | return true
-        if i.isBinder || !i.expr.isApp || !(i.stx.isIdent || i.stx.isOfKind ``Lean.Parser.Term.app)
-            || i.stx[0].isOfKind ``Lean.Parser.Term.explicit then return true
-        if (← get).messages.hasErrors then return false
-        -- Most terms have at most one choice. Avoid starting MetaM for them.
-        if (i.lctx.foldl (init := 0) fun n d => if isProgramEnv d.type then n + 1 else n) < 2 then
-          return true
-        if ← ctx.runMetaM i.lctx (ambiguousCall i) then
-          logErrorAt i.stx ambiguousEnvironment
-          return false
-        return true) (fun _ _ _ _ => return)
+      if let some (.ofTermInfo i) := tree.findInfo? secondEnvironment then
+        logErrorAt i.stx ambiguousEnvironment
+        return
 }
 end
 
@@ -189,11 +149,11 @@ namespace Noel.Carol
 /-- Select completed WP for a whole law or for one assertion in a
 larger specification. Calls inside the expression use that same choice. -/
 abbrev closedIn {L : Language} {A : Type} (w : World L A) {α : Sort u}
-    (goal : [LogicFor w] → α) : α :=
-  let h : LogicFor w := .closed
-  @goal h
+    (goal : Canon.Hypotheses w → α) : α :=
+  let σ : Canon.Hypotheses w := .closed
+  goal σ
 
 scoped macro "closed " w:term:max " => " goal:term : term =>
-  `(closedIn $w (fun [h : LogicFor $w] => letI := Local.ofWorld $w h.hypotheses; $goal))
+  `(closedIn $w (fun σ => letI : LogicFor $w := ⟨σ⟩; letI := Local.ofWorld $w σ; $goal))
 
 end Noel.Carol

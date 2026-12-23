@@ -76,9 +76,9 @@ closed premise at its own world, even under a named outer specification. -/
 scoped elab "wp_closed" : tactic => withMainContext do
   let goal ← getMainGoal
   let target ← Meta.withConfig (fun c => { c with zeta := false }) <| Meta.whnf (← goal.getType)
-  unless target.isLet && target.letValue!.isAppOf ``LogicFor.closed do
+  unless target.isLet && target.letValue!.isAppOf ``Canon.Hypotheses.closed do
     throwError "wp_closed expects a completed specification"
   goal.setType target
-  evalTactic (← `(tactic| (intro h; letI := Local.ofWorld _ h.hypotheses)))
+  evalTactic (← `(tactic| (intro σ; letI : LogicFor _ := ⟨σ⟩; letI := Local.ofWorld _ σ)))
 
 end Noel.Carol

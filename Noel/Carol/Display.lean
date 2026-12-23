@@ -177,11 +177,9 @@ meta def printClosed : Delab := do
   guard (e.getAppNumArgs == 5 && e.appArg!.isLambda)
   let w := e.getAppArgs[2]!
   let name := (← getLCtx).getUnusedName `hyp
-  let body ← withAppArg <| withBindingBody' name pure fun h => do
-    let c ← try Local.fromContext do
-      let σ ← mkAppOptM ``LogicFor.hypotheses #[none, none, some w, some h]
-      mkAppM ``Local.ofWorld #[w,σ]
-    catch _ => failure
+  let body ← withAppArg <| withBindingBody' name pure fun σ => do
+    let c ← try Local.fromContext (mkAppM ``Local.ofWorld #[w,σ])
+      catch _ => failure
     withLetDecl `this (mkConst ``Local.Logic) c fun _ => delab
   guard (body.raw.find? fun t => t.isIdent && t.getId == name).isNone
   let world ← withNaryArg 2 delab

@@ -2,13 +2,13 @@
 
 Start with an ordinary Lean definition. Read `{ P } e { v => Q v }` as “give the program `P` and receive `Q v` if it returns `v`.” A safety contract rules out getting stuck but permits divergence. Prefix the triple with `TOTAL` to require strong termination as well.
 
-[Jingle](https://github.com/Wybxc/Jingle) supplies the common BI notation and tactics such as `iintro`, `iapply` and `iframe`. Carol adds program specifications, `wp_apply`, recursive proofs and domain rules for updates and invariants. A Noel client needs only `import Noel`. The example opens the namespace `Jingle.BI` for notation. All the quantifiers and update operations used below come from the client environment.
+[Jingle](https://github.com/Wybxc/Jingle) supplies the common BI notation and tactics such as `iintro`, `iapply` and `iframe`. Carol adds program specifications, `wp_apply`, recursive proofs and domain rules for updates and invariants. A Noel client needs only `import Noel`. Opening `Noel.Carol` and `Noel.Carol.Local` is sufficient for ordinary contracts and proof scripts. Examples that name masks explicitly also open `Jingle.Std` for `CoPset`.
 
 ## A reusable callback
 
 ```lean
 import Noel
-open Noel.Carol Noel.Carol.Local Jingle.BI
+open Noel.Carol Noel.Carol.Local
 
 variable [c : Logic]
 
@@ -49,7 +49,7 @@ In a program position, `g (f x)` can run a computation before calling `g`. With 
 
 ```lean
 import Noel.HeapLang
-open Noel Noel.HeapLang Noel.Carol Jingle.BI
+open Noel Noel.HeapLang Noel.Carol
 open scoped Noel.Carol.Local
 
 variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
@@ -97,7 +97,7 @@ The triple is an assertion that can be passed to a client. Prefix it with `⊢` 
 
 ```lean
 import Noel
-open Noel.Carol Noel.Carol.Local Jingle.BI Jingle.Std
+open Noel.Carol Noel.Carol.Local Jingle.Std
 
 variable [c : Logic] (P : Assertion) (e : Expr) (E : CoPset) (Q : Val → Assertion)
 
@@ -112,7 +112,7 @@ A reusable total contract can be applied twice under a fixed mask. The same tact
 
 ```lean
 import Noel
-open Noel.Carol Noel.Carol.Local Jingle.BI Jingle.Std
+open Noel.Carol Noel.Carol.Local Jingle.Std
 
 variable [c : Logic] (E : CoPset) (P : Val → Assertion)
 
@@ -145,7 +145,7 @@ Here is a [checked example](../Tests/Atomic.lean) using a concrete heap read. `a
 
 ```lean
 import Noel.HeapLang
-open Noel Noel.HeapLang Noel.Carol Jingle.Std Jingle.BI
+open Noel Noel.HeapLang Noel.Carol Jingle.Std
 open scoped Noel.Carol.Local
 
 variable [m : Model] [p : Program]
@@ -189,7 +189,7 @@ Use `[c : Logic]` if the language itself is abstract. When a library already kno
 
 ```lean
 import Noel
-open Noel Noel.Carol Jingle.BI Jingle.Std
+open Noel Noel.Carol Jingle.Std
 open scoped Noel.Carol.Local
 
 variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
@@ -234,7 +234,7 @@ Most proofs have one environment. Two environments may coexist in the same decla
 
 ```lean
 import Noel
-open Noel Noel.Carol Jingle.BI
+open Noel Noel.Carol
 open scoped Noel.Carol.Local
 
 variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
@@ -267,7 +267,7 @@ The [HeapLang model](../Noel/HeapLang/Model.lean) uses a model for the resource 
 
 ```lean
 import Examples.HeapLang.Landin.Interface
-open Noel Noel.HeapLang Noel.HeapLang.Landin Noel.Carol Jingle.BI
+open Noel Noel.HeapLang Noel.HeapLang.Landin Noel.Carol
 open scoped Noel.Carol.Local
 
 variable [m : Model] [p : Program] [LogicFor (world p.code)]
@@ -301,7 +301,7 @@ A definition that mentions resources alone needs no program environment. A known
 
 ```lean
 import Noel
-open Noel Noel.Carol Jingle.BI
+open Noel Noel.Carol
 open scoped Noel.Carol.Local
 
 variable {A : Type} [Noel.BI A] [Persistence A]

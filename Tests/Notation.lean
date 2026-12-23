@@ -1,7 +1,7 @@
 import Examples.Twice
 
 open Noel
-open Noel.Carol Jingle.BI Jingle.Std
+open Noel.Carol Jingle.Std
 
 /-! Expected-type disambiguation, ordinary Lean syntax and lexical scope. -/
 namespace CarolTests

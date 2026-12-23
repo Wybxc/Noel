@@ -35,7 +35,7 @@ A callback preserves the caller's predicate `P` whenever it returns. The [client
 ```lean
 import Noel
 
-open Noel.Carol Noel.Carol.Local Jingle.BI
+open Noel.Carol Noel.Carol.Local
 
 variable [c : Logic]
 

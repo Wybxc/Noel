@@ -2,7 +2,7 @@ import Noel.Carol.Tactics
 
 /-! The callback is unknown. Callers need no registry or code representation. -/
 namespace Noel.Examples
-open Jingle.BI Noel.Carol Noel.Carol.Local
+open Noel.Carol Noel.Carol.Local
 
 variable [c : Logic]
 

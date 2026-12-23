@@ -2,6 +2,12 @@ import Noel.Carol.Application
 
 /-! Client notation in ordinary Lean declarations. A postcondition without
 a binder ignores the result. All four forms use the same mask and post syntax. -/
+namespace Noel.Carol
+/- The empty assertion is also useful in ordinary Lean terms, outside a
+judgment or triple. Expose the operation itself in the client namespace. -/
+export Jingle.Connectives (emp)
+end Noel.Carol
+
 namespace Noel.Carol.Local
 open Jingle.BI Jingle.Std
 

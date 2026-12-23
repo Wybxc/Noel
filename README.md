@@ -15,7 +15,7 @@ Suppose `f` consumes `P x` and, if it returns `y`, gives back `P y`. The box `â–
 ```lean
 import Noel
 
-open Noel.Carol Noel.Carol.Local Jingle.BI
+open Noel.Carol Noel.Carol.Local
 
 variable [c : Logic]
 

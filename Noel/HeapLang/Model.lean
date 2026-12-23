@@ -74,7 +74,7 @@ theorem pointsTo_distinct (a b v u : Val) :
     pointsTo a 1 v ∗ₙ pointsTo b 1 u ⊢ₙ Connectives.pure (a ≠ b) := by
   by_cases e : a = b
   · subst b
-    refine Complete.trans (pointsTo_agree a 1 1 v u) (BI.pure_spec.mpr fun h _ => ?_)
+    refine Complete.trans (pointsTo_agree a 1 1 v u) (BI.pure_mono fun h => ?_)
     exact False.elim ((show ¬ ((1 : Rat) + 1 ≤ 1) by grind) h.2)
   · exact BI.pure_intro e
 

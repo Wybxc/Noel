@@ -23,7 +23,7 @@ variable {K : Operator I A}
 private theorem close (m : FP.Mono K) (S : I → A) :
     FP.Below (fun q => S q ∨ₙ K (saturated K S) q) (saturated K S) :=
   FP.rollLeast (F := fun X q => S q ∨ₙ K X q)
-    (fun _ _ h j => BI.or_elim BI.or_intro_l (BI.or_right (m h j)))
+    (fun _ _ h j => BI.or_elim BI.or_intro_l (BI.or_intro_right_trans (m h j)))
 
 theorem seed_le (m : FP.Mono K) (S : I → A) : FP.Below S (saturated K S) :=
   fun q => Complete.trans BI.or_intro_l (close m S q)

@@ -25,7 +25,7 @@ theorem reserve (P : Pred Bool (Assertion R)) :
     Below P (masked pick (fun _ => ∅)
         (masked (fun _ => ∅) pick Connectives.emp ∗ₙ P)) := by
   letI := S.updates
-  exact fun b => MaskedUpdate.reserve (LawfulSet.empty_subset (s := pick b))
+  exact fun b => BI.fupd_reserve (LawfulSet.empty_subset (s := pick b))
 
 /-- After changing masks, composition retains exactly one spatial frame. -/
 theorem compose (P R : Pred Bool (Assertion R)) :
@@ -33,6 +33,6 @@ theorem compose (P R : Pred Bool (Assertion R)) :
     masked pick (fun _ => ∅) (masked (fun _ => ∅) pick P) ∗ₙ R ⊢ₙ
       masked pick pick (P ∗ₙ R) := by
   letI := S.updates
-  exact Complete.trans (BI.sep_left masked_trans) masked_frame
+  exact Complete.trans (BI.sep_mono_left masked_trans) masked_frame
 
 end Noel.Tests.Updates

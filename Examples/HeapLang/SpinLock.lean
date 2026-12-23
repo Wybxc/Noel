@@ -37,8 +37,8 @@ private theorem ticket : (a ↦ 1 : PropH) = (held a ∗ locked a) := by
   rw [show (1/3 : Rat) + 2/3 = 1 by grind] at h
   exact h
 
-private theorem split : a ↦ 1 ⊢ held a ∗ locked a := BI.entails_of_eq (ticket a)
-private theorem join : held a ∗ locked a ⊢ a ↦ 1 := BI.entails_of_eq (ticket a).symm
+private theorem split : a ↦ 1 ⊢ held a ∗ locked a := (ticket a).to_bi.mp
+private theorem join : held a ∗ locked a ⊢ a ↦ 1 := (ticket a).to_bi.mpr
 
 theorem exclusive : locked a ∗ locked a ⊢ ⌜False⌝ := by
   iintro ⟨H1,H2⟩

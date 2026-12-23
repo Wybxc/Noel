@@ -13,7 +13,7 @@ variable {E : CoPset} {e e' : L.Expr} {P Q : L.Val → A}
 
 theorem wp_return (v : L.Val) :
     Q v ⊢ₙ wp w E (L.ofVal v) Q :=
-  BI.entails_trans MaskedUpdate.intro (wp_value w E v Q).mpr
+  BI.entails_trans BI.fupd_intro (wp_value w E v Q).mpr
 
 theorem wp_post_frame {R : A} (k : ∀ v, P v ∗ₙ R ⊢ₙ Q v) :
     wp w E e P ∗ₙ R ⊢ₙ wp w E e Q :=
@@ -26,15 +26,15 @@ theorem twp_post_frame {R : A} (k : ∀ v, P v ∗ₙ R ⊢ₙ Q v) :
 /-- Postcondition transformation with one linear continuation. -/
 theorem wp_wand :
     wp w E e P ∗ₙ (all fun v => P v -∗ₙ Q v) ⊢ₙ wp w E e Q :=
-  wp_post_frame w fun v => Complete.trans BI.sep_symm (BI.wand_elim (BI.all_elim v))
+  wp_post_frame w fun v => Complete.trans BI.sep_symm (BI.wand_elim (BI.forall_elim v))
 
 theorem twp_wand :
     twp w E e P ∗ₙ (all fun v => P v -∗ₙ Q v) ⊢ₙ twp w E e Q :=
-  twp_post_frame w fun v => Complete.trans BI.sep_symm (BI.wand_elim (BI.all_elim v))
+  twp_post_frame w fun v => Complete.trans BI.sep_symm (BI.wand_elim (BI.forall_elim v))
 
 private theorem shift_all {E F : CoPset} {ι : Sort _} (G : ι → A) :
     shift E F (all G) ⊢ₙ all fun i => shift E F (G i) :=
-  BI.all_intro fun i => MaskedUpdate.mono (BI.all_elim i)
+  BI.forall_intro fun i => MaskedUpdate.mono (BI.forall_elim i)
 
 theorem absorb_stepWP (X : Family L A) (q : Query L A) :
     shift q.mask q.mask (stepWP w X q) ⊢ₙ stepWP w X q := by
@@ -49,12 +49,12 @@ theorem absorb_stepWP (X : Family L A) (q : Query L A) :
               Connectives.pure (L.step q.expr s e' s' fs) →ₙ
                 shift ∅ q.mask
                   (w.state s' ∗ₙ X ⟨q.mask, e', q.post⟩ ∗ₙ children w X fs)))) ?_
-      apply BI.all_intro
+      apply BI.forall_intro
       intro s
-      refine Complete.trans (BI.all_elim s) ?_
+      refine Complete.trans (BI.forall_elim s) ?_
       apply BI.wand_intro
       refine Complete.trans MaskedUpdate.frame_right ?_
-      refine Complete.trans (MaskedUpdate.mono (BI.wand_elim Complete.refl)) ?_
+      refine Complete.trans (MaskedUpdate.mono BI.wand_elim_left) ?_
       exact MaskedUpdate.trans
 
 /-- Sequencing through a certified evaluation context preserves partial correctness. -/
@@ -72,17 +72,17 @@ theorem wp_bind {K : L.Expr → L.Expr} (h : L.IsCtx K) :
   have hXtoYspec (a : L.Expr) :
       X ⟨E, a, P⟩ ⊢ₙ Y ⟨E, K a, Q⟩ := by
     refine Complete.trans ?_ (BI.or_intro_r (P := X ⟨E, K a, Q⟩))
-    refine BI.witness a ?_
-    exact BI.witness (⟨rfl, rfl, rfl⟩ : E = E ∧ Q = Q ∧ K a = K a) Complete.refl
+    refine BI.exists_intro_trans a ?_
+    exact BI.exists_intro_trans (⟨rfl, rfl, rfl⟩ : E = E ∧ Q = Q ∧ K a = K a) Complete.refl
   have hXtoY : FP.Below X Y := fun q => BI.or_intro_l
   have hY : FP.Below Y (stepWP w Y) := by
     intro q
     rcases q with ⟨m, ex, post⟩
     apply BI.or_elim
     · exact hXtoFY ⟨m, ex, post⟩
-    · apply BI.some_elim
+    · apply BI.exists_elim
       intro a
-      apply BI.some_elim
+      apply BI.exists_elim
       intro hp
       obtain ⟨hm, hpost, hex⟩ := hp
       change m = E at hm
@@ -122,35 +122,34 @@ theorem wp_bind {K : L.Expr → L.Expr} (h : L.IsCtx K) :
                   shift ∅ E (w.state s' ∗ₙ Y ⟨E, t, Q⟩ ∗ₙ children w Y fs)
           change (all fun s => w.state s -∗ₙ shift E ∅ (Src s)) ⊢ₙ
             (all fun s => w.state s -∗ₙ shift E ∅ (Tgt s))
-          apply BI.all_intro
+          apply BI.forall_intro
           intro s
           apply BI.wand_intro
           have hget : (all fun s => w.state s -∗ₙ shift E ∅ (Src s)) ∗ₙ w.state s ⊢ₙ
               shift E ∅ (Src s) :=
-            Complete.trans (BI.sep_left (BI.all_elim s) (R := w.state s))
-              (BI.wand_elim Complete.refl)
+            Complete.trans (BI.sep_mono_left (BI.forall_elim s) (Q := w.state s))
+              BI.wand_elim_left
           refine Complete.trans hget (MaskedUpdate.mono ?_)
           refine BI.and_intro ?_ ?_
           · refine Complete.trans BI.and_elim_l (BI.pure_mono ?_)
             intro hr
             rcases hr with ⟨e', s', fs, hst⟩
             exact ⟨K e', s', fs, h.lift hst⟩
-          · apply BI.all_intro; intro t
-            apply BI.all_intro; intro s'
-            apply BI.all_intro; intro fs
-            apply BI.pure_imp; intro hstepK
+          · apply BI.forall_intro; intro t
+            apply BI.forall_intro; intro s'
+            apply BI.forall_intro; intro fs
+            apply BI.pure_imp_intro; intro hstepK
             obtain ⟨e0, hteq, hstepA⟩ := h.reflect hn hstepK
             subst t
             have hSrcApply : Src s ⊢ₙ
                 shift ∅ E (w.state s' ∗ₙ X ⟨E, e0, P⟩ ∗ₙ children w X fs) := by
               refine Complete.trans BI.and_elim_r ?_
-              refine Complete.trans (BI.all_elim e0) ?_
-              refine Complete.trans (BI.all_elim s') ?_
-              refine Complete.trans (BI.all_elim fs) ?_
-              exact Complete.trans (BI.and_intro Complete.refl (BI.pure_intro hstepA))
-                (BI.imp_elim Complete.refl)
+              refine Complete.trans (BI.forall_elim e0) ?_
+              refine Complete.trans (BI.forall_elim s') ?_
+              refine Complete.trans (BI.forall_elim fs) ?_
+              exact BI.pure_imp_elim hstepA
             refine Complete.trans hSrcApply (MaskedUpdate.mono ?_)
-            refine BI.sep_right ?_
+            refine BI.sep_mono_right ?_
             exact BI.sep_mono (hXtoYspec e0) (children_mono w hXtoY fs)
   have hYX : FP.Below Y X := FP.coinduct (F := stepWP w) hY
   have h0 : X ⟨E, e, P⟩ ⊢ₙ Y ⟨E, K e, Q⟩ := hXtoYspec e
@@ -218,35 +217,34 @@ theorem twp_bind {K : L.Expr → L.Expr} (h : L.IsCtx K) :
                     shift ∅ E (w.state s' ∗ₙ T ⟨E, t, Q⟩ ∗ₙ children w T fs)
             change (all fun s => w.state s -∗ₙ shift E ∅ (Src s)) ⊢ₙ
               (all fun s => w.state s -∗ₙ shift E ∅ (Tgt s))
-            apply BI.all_intro
+            apply BI.forall_intro
             intro s
             apply BI.wand_intro
             have hget : (all fun s => w.state s -∗ₙ shift E ∅ (Src s)) ∗ₙ w.state s ⊢ₙ
                 shift E ∅ (Src s) :=
-              Complete.trans (BI.sep_left (BI.all_elim s) (R := w.state s))
-                (BI.wand_elim Complete.refl)
+              Complete.trans (BI.sep_mono_left (BI.forall_elim s) (Q := w.state s))
+                BI.wand_elim_left
             refine Complete.trans hget (MaskedUpdate.mono ?_)
             refine BI.and_intro ?_ ?_
             · refine Complete.trans BI.and_elim_l (BI.pure_mono ?_)
               intro hr
               rcases hr with ⟨e', s', fs, hst⟩
               exact ⟨K e', s', fs, h.lift hst⟩
-            · apply BI.all_intro; intro t
-              apply BI.all_intro; intro s'
-              apply BI.all_intro; intro fs
-              apply BI.pure_imp; intro hstepK
+            · apply BI.forall_intro; intro t
+              apply BI.forall_intro; intro s'
+              apply BI.forall_intro; intro fs
+              apply BI.pure_imp_intro; intro hstepK
               obtain ⟨e0, hteq, hstepA⟩ := h.reflect hn hstepK
               subst t
               have hSrcApply : Src s ⊢ₙ
                   shift ∅ E (w.state s' ∗ₙ X ⟨E, e0, P⟩ ∗ₙ children w X fs) := by
                 refine Complete.trans BI.and_elim_r ?_
-                refine Complete.trans (BI.all_elim e0) ?_
-                refine Complete.trans (BI.all_elim s') ?_
-                refine Complete.trans (BI.all_elim fs) ?_
-                exact Complete.trans (BI.and_intro Complete.refl (BI.pure_intro hstepA))
-                  (BI.imp_elim Complete.refl)
+                refine Complete.trans (BI.forall_elim e0) ?_
+                refine Complete.trans (BI.forall_elim s') ?_
+                refine Complete.trans (BI.forall_elim fs) ?_
+                exact BI.pure_imp_elim hstepA
               refine Complete.trans hSrcApply (MaskedUpdate.mono ?_)
-              refine BI.sep_right ?_
+              refine BI.sep_mono_right ?_
               have hSpec : X ⟨E, e0, P⟩ ⊢ₙ T ⟨E, K e0, Q⟩ := by
                 rw [hXSpec e0]
                 exact BI.and_elim_r
@@ -272,13 +270,13 @@ theorem twp_bind {K : L.Expr → L.Expr} (h : L.IsCtx K) :
 theorem step_pure (X : Family L A) (h : L.PureStep e e') :
     X ⟨E, e', Q⟩ ⊢ₙ stepWP w X ⟨E, e, Q⟩ := by
   simp only [stepWP, h.nonvalue]
-  refine BI.all_intro fun s => BI.wand_intro (Complete.trans BI.sep_symm ?_)
-  refine Complete.trans (reserve (LawfulSet.empty_subset (s := E))) (MaskedUpdate.mono ?_)
+  refine BI.forall_intro fun s => BI.wand_intro (Complete.trans BI.sep_symm ?_)
+  refine Complete.trans (BI.fupd_reserve (LawfulSet.empty_subset (s := E))) (MaskedUpdate.mono ?_)
   refine BI.and_intro (BI.pure_intro ⟨_, _, _, h.progress s⟩) ?_
-  refine BI.all_intro fun _ => BI.all_intro fun _ => BI.all_intro fun _ => BI.pure_imp fun hs => ?_
+  refine BI.forall_intro fun _ => BI.forall_intro fun _ => BI.forall_intro fun _ => BI.pure_imp_intro fun hs => ?_
   obtain ⟨rfl, rfl, rfl⟩ := h.unique hs
   exact Complete.trans frame_right (MaskedUpdate.mono
-    (Complete.trans BI.emp_sep.mp (BI.sep_right BI.sep_emp.mpr)))
+    (Complete.trans BI.emp_sep.mp (BI.sep_mono_right BI.sep_emp.mpr)))
 
 theorem wp_pure_step (h : L.PureStep e e') :
     wp w E e' Q ⊢ₙ wp w E e Q := by
@@ -286,7 +284,7 @@ theorem wp_pure_step (h : L.PureStep e e') :
 
 theorem twp_return (v : L.Val) :
     Q v ⊢ₙ twp w E (L.ofVal v) Q :=
-  Complete.trans MaskedUpdate.intro (twp_value w E v Q).mpr
+  Complete.trans BI.fupd_intro (twp_value w E v Q).mpr
 
 theorem twp_pure_step (h : L.PureStep e e') :
     twp w E e' Q ⊢ₙ twp w E e Q := by
@@ -305,17 +303,17 @@ theorem twp_primitive {R : A} (G : L.State → Prop)
     R ⊢ₙ twp w E e Q := by
   refine Complete.trans ?_ (twp_unfold w E e Q).mpr
   simp only [stepWP, nonvalue]
-  refine BI.all_intro fun s => BI.wand_intro (Complete.trans BI.sep_symm ?_)
+  refine BI.forall_intro fun s => BI.wand_intro (Complete.trans BI.sep_symm ?_)
   refine Complete.trans (BI.and_intro Complete.refl (guard s))
-    (BI.imp_elim (BI.pure_imp fun hs => ?_))
-  refine Complete.trans (reserve (LawfulSet.empty_subset (s := E))) (MaskedUpdate.mono ?_)
+    (BI.imp_elim (BI.pure_imp_intro fun hs => ?_))
+  refine Complete.trans (BI.fupd_reserve (LawfulSet.empty_subset (s := E))) (MaskedUpdate.mono ?_)
   refine BI.and_intro (BI.pure_intro (progress s hs)) ?_
-  refine BI.all_intro fun t => BI.all_intro fun s' => BI.all_intro fun fs =>
-    BI.pure_imp fun h => ?_
+  refine BI.forall_intro fun t => BI.forall_intro fun s' => BI.forall_intro fun fs =>
+    BI.pure_imp_intro fun h => ?_
   obtain ⟨v, rfl, rfl, update⟩ := result s hs t s' fs h
   refine Complete.trans frame_right (Complete.trans (MaskedUpdate.mono
     (Complete.trans BI.emp_sep.mp update)) (Complete.trans MaskedUpdate.trans ?_))
-  exact MaskedUpdate.mono (BI.sep_right
+  exact MaskedUpdate.mono (BI.sep_mono_right
     (Complete.trans (twp_return w (E := E) (Q := Q) v) BI.sep_emp.mpr))
 
 private theorem step_fork (X : Family L A) {child : L.Expr} {v : L.Val}
@@ -323,15 +321,15 @@ private theorem step_fork (X : Family L A) {child : L.Expr} {v : L.Val}
     (ret : emp ⊢ₙ X ⟨E, L.ofVal v, fun r => Connectives.pure (r = v)⟩) :
     X ⟨⊤, child, w.forkPost⟩ ⊢ₙ stepWP w X ⟨E, e, fun r => Connectives.pure (r = v)⟩ := by
   simp only [stepWP, h.nonvalue]
-  refine BI.all_intro fun s => BI.wand_intro (Complete.trans BI.sep_symm ?_)
-  refine Complete.trans (reserve (LawfulSet.empty_subset (s := E))) (MaskedUpdate.mono ?_)
+  refine BI.forall_intro fun s => BI.wand_intro (Complete.trans BI.sep_symm ?_)
+  refine Complete.trans (BI.fupd_reserve (LawfulSet.empty_subset (s := E))) (MaskedUpdate.mono ?_)
   refine BI.and_intro (BI.pure_intro ⟨L.ofVal v, s, [child], h.progress s⟩) ?_
-  refine BI.all_intro fun _ => BI.all_intro fun _ => BI.all_intro fun _ =>
-    BI.pure_imp fun hs => ?_
+  refine BI.forall_intro fun _ => BI.forall_intro fun _ => BI.forall_intro fun _ =>
+    BI.pure_imp_intro fun hs => ?_
   obtain ⟨rfl, rfl, rfl⟩ := h.unique hs
   refine Complete.trans frame_right (MaskedUpdate.mono ?_)
-  refine Complete.trans (BI.sep_mono ret (BI.sep_right BI.sep_emp.mpr)) ?_
-  apply BI.entails_of_eq
+  refine Complete.trans (BI.sep_mono ret (BI.sep_mono_right BI.sep_emp.mpr)) ?_
+  apply Jingle.OrderOps.entails.of_eq
   simp only [children, List.foldr]
   ac_rfl
 
@@ -392,12 +390,12 @@ private theorem atomic_fixed {E' : CoPset} {X : Family L A}
     all fun s => w.state s -∗ₙ shift E ∅ (R s)
   refine Complete.trans (shift_all (E := E) (F := E')
     (fun s => w.state s -∗ₙ shift E' ∅ (R' s))) ?_
-  apply BI.all_intro
+  apply BI.forall_intro
   intro s
-  refine Complete.trans (BI.all_elim s) ?_
+  refine Complete.trans (BI.forall_elim s) ?_
   apply BI.wand_intro
   refine Complete.trans MaskedUpdate.frame_right ?_
-  refine Complete.trans (MaskedUpdate.mono (BI.wand_elim Complete.refl)) ?_
+  refine Complete.trans (MaskedUpdate.mono BI.wand_elim_left) ?_
   refine Complete.trans MaskedUpdate.trans ?_
   apply MaskedUpdate.mono
   change R' s ⊢ₙ R s
@@ -405,19 +403,18 @@ private theorem atomic_fixed {E' : CoPset} {X : Family L A}
   apply BI.and_intro
   · exact BI.and_elim_l
   · refine Complete.trans BI.and_elim_r ?_
-    apply BI.all_intro
+    apply BI.forall_intro
     intro e'
-    refine Complete.trans (BI.all_elim e') ?_
-    apply BI.all_intro
+    refine Complete.trans (BI.forall_elim e') ?_
+    apply BI.forall_intro
     intro s'
-    refine Complete.trans (BI.all_elim s') ?_
-    apply BI.all_intro
+    refine Complete.trans (BI.forall_elim s') ?_
+    apply BI.forall_intro
     intro fs
-    refine Complete.trans (BI.all_elim fs) ?_
-    apply BI.pure_imp
+    refine Complete.trans (BI.forall_elim fs) ?_
+    apply BI.pure_imp_intro
     intro hs
-    refine Complete.trans (BI.and_intro Complete.refl (BI.pure_intro hs)) ?_
-    refine Complete.trans (BI.imp_elim Complete.refl) ?_
+    refine Complete.trans (BI.pure_imp_elim hs) ?_
     obtain ⟨v, hv⟩ := h.returns hs
     have he : L.ofVal v = e' := L.of_to hv
     subst e'
@@ -425,19 +422,18 @@ private theorem atomic_fixed {E' : CoPset} {X : Family L A}
       rw [BI.equiv_iff.mpr (unroll _), step_value]
       exact MaskedUpdate.trans
     have hX : shift E E (Q v) ⊢ₙ X ⟨E, L.ofVal v, Q⟩ := by
-      rw [BI.equiv_iff.mpr (unroll _), step_value]
-      exact Complete.refl
+      rw [(unroll _).to_eq, step_value]
     have hQev : Q v ⊢ₙ X ⟨E, L.ofVal v, Q⟩ :=
-      Complete.trans (MaskedUpdate.intro (E := E) (P := Q v)) hX
+      Complete.trans (BI.fupd_intro (E := E) (P := Q v)) hX
     have hPayload : Q v ∗ₙ (w.state s' ∗ₙ children w X fs) ⊢ₙ
         w.state s' ∗ₙ X ⟨E, L.ofVal v, Q⟩ ∗ₙ children w X fs := by
-      refine Complete.trans (BI.sep_left hQev) ?_
+      refine Complete.trans (BI.sep_mono_left hQev) ?_
       have hEq : (X ⟨E, L.ofVal v, Q⟩ ∗ₙ (w.state s' ∗ₙ children w X fs)) =
           (w.state s' ∗ₙ (X ⟨E, L.ofVal v, Q⟩ ∗ₙ children w X fs)) := by ac_rfl
-      exact BI.entails_of_eq hEq
+      exact hEq.to_bi.mp
     have hStep1 : w.state s' ∗ₙ X ⟨E', L.ofVal v, Q'⟩ ∗ₙ children w X fs ⊢ₙ
         w.state s' ∗ₙ shift E' E (Q v) ∗ₙ children w X fs :=
-      BI.sep_right (BI.sep_mono hX' Complete.refl)
+      BI.sep_mono_right (BI.sep_mono_left hX')
     have hArr : (w.state s' ∗ₙ shift E' E (Q v) ∗ₙ children w X fs) =
         (shift E' E (Q v) ∗ₙ (w.state s' ∗ₙ children w X fs)) := by ac_rfl
     have hPull : shift ∅ E'
@@ -448,7 +444,7 @@ private theorem atomic_fixed {E' : CoPset} {X : Family L A}
           (w.state s' ∗ₙ X ⟨E', L.ofVal v, Q'⟩ ∗ₙ children w X fs) ⊢ₙ
         shift ∅ E' (shift E' E (Q v) ∗ₙ (w.state s' ∗ₙ children w X fs)) :=
       Complete.trans (MaskedUpdate.mono hStep1)
-        (MaskedUpdate.mono (BI.entails_of_eq hArr))
+        (MaskedUpdate.mono hArr.to_bi.mp)
     exact Complete.trans hSrc
       (Complete.trans hPull (MaskedUpdate.mono hPayload))
 
@@ -483,11 +479,10 @@ theorem wp_focus {a : L.Expr} {K : L.Expr → L.Expr} {k : L.Val → L.Expr}
     (frame : L.EvalFrame e a K k) :
     wp w E a P ∗ₙ (all fun v => P v -∗ₙ wp w E (k v) Q) ⊢ₙ wp w E e Q := by
   rw [← frame.fill]
-  refine Complete.trans (BI.sep_right (BI.all_mono fun v => BI.wand_right ?_))
+  refine Complete.trans (BI.sep_mono_right (BI.forall_mono fun v => BI.wand_mono_right ?_))
     (wp_cut w frame.ctx)
   rcases frame.resume v with eq | step
   · rw [eq]
-    exact Complete.refl
   · exact wp_pure_step w step
 
 theorem wp_seq_cut [L.HasSeq] {k : L.Val → L.Expr} :
@@ -502,11 +497,10 @@ theorem twp_focus {a : L.Expr} {K : L.Expr → L.Expr} {k : L.Val → L.Expr}
     (frame : L.EvalFrame e a K k) :
     twp w E a P ∗ₙ (all fun v => P v -∗ₙ twp w E (k v) Q) ⊢ₙ twp w E e Q := by
   rw [← frame.fill]
-  refine Complete.trans (BI.sep_right (BI.all_mono fun v => BI.wand_right ?_))
+  refine Complete.trans (BI.sep_mono_right (BI.forall_mono fun v => BI.wand_mono_right ?_))
     (twp_cut w frame.ctx)
   rcases frame.resume v with eq | step
   · rw [eq]
-    exact Complete.refl
   · exact twp_pure_step w step
 
 theorem twp_seq_cut [L.HasSeq] {k : L.Val → L.Expr} :

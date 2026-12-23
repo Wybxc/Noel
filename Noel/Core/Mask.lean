@@ -1,5 +1,5 @@
 import Noel.Core.Update
-import Jingle.BI.Mask
+import Jingle.BI.Updates
 
 /-! The mask protocol is independent of both the store and the program logic. -/
 namespace Noel
@@ -9,18 +9,12 @@ open Jingle.Std Connectives
 export Jingle (MaskedUpdate)
 namespace MaskedUpdate
 export Jingle.MaskedUpdate (shift subset mono trans mask_frame_right_strong frame_right)
-variable {A : Type} [BI A] [MaskedUpdate A] {E F : CoPset} {P : A}
-
-/-- Reserve the right to restore the outer mask. -/
-theorem reserve (h : F ⊆ E) : P ⊢ₙ shift E F (shift F E emp ∗ₙ P) :=
-  Complete.trans BI.emp_sep.mpr
-    (Complete.trans (BI.sep_left (subset h)) frame_right)
-
-theorem intro : P ⊢ₙ shift E E P :=
-  Complete.trans (reserve (E := E) (F := E) (fun _ h => h))
-    (Complete.trans (mono frame_right) (Complete.trans trans (mono BI.emp_sep.mp)))
-
 end MaskedUpdate
+
+namespace BI
+export Jingle (fupd_intro fupd_reserve)
+end BI
+
 namespace Fiber
 variable {Γ A : Type} [BI A] [MaskedUpdate A]
 

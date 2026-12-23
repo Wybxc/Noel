@@ -17,7 +17,7 @@ scoped instance (priority := low) elimBasicViaShift [BasicUpdate A] [Jingle.BIUp
     [h : ElimModal φ p io p' (MaskedUpdate.shift E E P) P' Q R] :
     ElimModal φ p io p' iprop(|==> P) P' Q R where
   elim_modal hφ := by
-    refine Complete.trans (Noel.BI.sep_left ?_) (h.elim_modal hφ)
+    refine Complete.trans (Noel.BI.sep_mono_left ?_) (h.elim_modal hφ)
     exact intuitionisticallyIf_mono (p := p) (Jingle.BIUpdateFUpdate.fupd_of_bupd (P := P) (E := E))
 
 private theorem useOpening {E F : CoPset} (p : Bool) (io : InOut) {U P Q R : A}
@@ -25,11 +25,10 @@ private theorem useOpening {E F : CoPset} (p : Bool) (io : InOut) {U P Q R : A}
     (h : MaskedUpdate.shift E F R ⊢ₙ Q) :
     ElimModal True p io false U P Q R where
   elim_modal _ := by
-    refine Complete.trans (Noel.BI.sep_left
+    refine Complete.trans (Noel.BI.sep_mono_left
       (Complete.trans (intuitionisticallyIf_elim (p := p) (P := U)) opening)) ?_
     refine Complete.trans MaskedUpdate.frame_right ?_
-    exact Complete.trans (MaskedUpdate.mono (Complete.trans Noel.BI.sep_symm
-      (Noel.BI.wand_elim Complete.refl))) h
+    exact Complete.trans (MaskedUpdate.mono Noel.BI.wand_elim_right) h
 
 section
 variable (w : World L A) (E : CoPset) (e : L.Expr) (Q : L.Val → A)
@@ -93,10 +92,10 @@ private theorem accessorRule {X B : Type} {E F : CoPset} (α β : X → A)
     intro _
     apply Noel.BI.wand_intro
     apply Noel.BI.wand_intro
-    refine Complete.trans (Noel.BI.sep_left Noel.BI.emp_sep.mp) ?_
+    refine Complete.trans (Noel.BI.sep_mono_left Noel.BI.emp_sep.mp) ?_
     refine Complete.trans Noel.BI.sep_symm (atomic_access (α := α) (β := β)
       (Q := Q) W change carry ?_)
-    exact fun x => Complete.trans Noel.BI.sep_symm (Noel.BI.wand_elim (Noel.BI.all_elim x))
+    exact fun x => Complete.trans Noel.BI.sep_symm (Noel.BI.wand_elim (Noel.BI.forall_elim x))
 
 scoped instance accessWP (w : World L A) (E F : CoPset) (e : L.Expr) {X : Type}
     (α β : X → A) (Q : L.Val → A) [ha : L.Atomic e] :

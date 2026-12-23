@@ -7,7 +7,8 @@ In every concrete resource model one can also refute unrestricted Löb. -/
 namespace Noel.Tests.BI
 open Jingle.BI Jingle.Std
 
-/- Name equality catches a new wrapper even when it would unfold by rfl. -/
+/- Check the heads of operations and laws. Name equality also rejects wrappers
+   that prove the same theorem by applying Jingle's proof. -/
 run_cmd do
   for (core, shared) in #[
       (``Noel.OrderOps.entails, ``Jingle.OrderOps.entails),
@@ -19,7 +20,16 @@ run_cmd do
       (``Noel.all, ``Jingle.all),
       (``Noel.someOf, ``Jingle.someOf),
       (``Noel.BasicUpdate.upd, ``Jingle.BasicUpdate.upd),
-      (``Noel.MaskedUpdate.shift, ``Jingle.MaskedUpdate.shift)] do
+      (``Noel.MaskedUpdate.shift, ``Jingle.MaskedUpdate.shift),
+      (``Noel.BI.equiv_iff, ``Jingle.BI.equiv_iff),
+      (``Noel.BI.forall_intro, ``Jingle.BI.forall_intro),
+      (``Noel.BI.exists_elim, ``Jingle.BI.exists_elim),
+      (``Noel.BI.pure_imp_intro, ``Jingle.BI.pure_imp_intro),
+      (``Noel.BI.sep_mono, ``Jingle.BI.sep_mono),
+      (``Noel.BI.wandIff, ``Jingle.BI.wandIff),
+      (``Noel.BI.intuitionistically_elim, ``Jingle.BI.intuitionistically_elim),
+      (``Noel.BI.fupd_intro, ``Jingle.fupd_intro),
+      (``Noel.BI.fupd_reserve, ``Jingle.fupd_reserve)] do
     unless core == shared do throwError "Expected {shared}, found {core}"
 
 theorem swap {A : Type} [Noel.BI A] (P Q : A) :

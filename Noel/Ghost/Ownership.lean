@@ -132,9 +132,9 @@ theorem own_alloc_with_from (s : Signature) (Role : Type) [InG s Role g]
     (emp : iProp s) ⊢ₙ upd (someOf fun γ : Name Role =>
       Connectives.pure (lower ≤ γ.index) ∧ₙ own γ o P) := by
   refine Complete.trans (fresh s Role _ (ok (fun i => codeOf (P i))) lower)
-    (BasicUpdate.mono (BI.some_elim ?_))
+    (BasicUpdate.mono (BI.exists_elim ?_))
   intro γ
-  exact BI.witness γ (BI.and_right (BI.and_intro
+  exact BI.exists_intro_trans γ (BI.and_mono_right (BI.and_intro
     (BI.pure_intro fun i => codeOf_spec (P i)) Complete.refl))
 
 theorem own_alloc_with (s : Signature) (Role : Type) [InG s Role g]
@@ -142,7 +142,7 @@ theorem own_alloc_with (s : Signature) (Role : Type) [InG s Role g]
     (ok : ∀ {D : Type} (xs : g.Arg o → D), valid (g.emit o xs)) :
     (emp : iProp s) ⊢ₙ upd (someOf fun γ : Name Role => own γ o P) :=
   Complete.trans (own_alloc_with_from s Role o P ok 0)
-    (BasicUpdate.mono (BI.some_elim fun γ => BI.witness γ BI.and_elim_r))
+    (BasicUpdate.mono (BI.exists_elim fun γ => BI.exists_intro_trans γ BI.and_elim_r))
 
 /-- The same argument can occur in both operations. Quantifying over a
 single encoding preserves that sharing in the update premise. -/
@@ -228,7 +228,7 @@ theorem own_alloc_from (s : Signature) (Role : Type) [InG s Role M] (x : M)
 theorem own_alloc (s : Signature) (Role : Type) [InG s Role M] (x : M) (hx : valid x) :
     (emp : iProp s) ⊢ₙ upd (someOf fun γ : Name Role => own γ x) :=
   Complete.trans (own_alloc_from s Role x hx 0)
-    (BasicUpdate.mono (BI.some_elim fun γ => BI.witness γ BI.and_elim_r))
+    (BasicUpdate.mono (BI.exists_elim fun γ => BI.exists_intro_trans γ BI.and_elim_r))
 
 end Plain
 end Noel.Ghost

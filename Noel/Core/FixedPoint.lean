@@ -22,13 +22,13 @@ def least (F : (I → A) → I → A) : I → A :=
 variable {F : (I → A) → I → A} {X : I → A}
 
 theorem coinduct (h : Below X (F X)) : Below X (greatest F) :=
-  BI.sExists_intro (A := Fiber.Pred I A) (S := fun Y => Below Y (F Y)) h
+  BI.sExists_intro (PROP := Fiber.Pred I A) (Ψ := fun Y => Below Y (F Y)) h
 
 theorem induct (h : Below (F X) X) : Below (least F) X :=
-  BI.sForall_elim (A := Fiber.Pred I A) (S := fun Y => Below (F Y) Y) h
+  BI.sForall_elim (PROP := Fiber.Pred I A) (Ψ := fun Y => Below (F Y) Y) h
 
 theorem unroll (m : Mono F) : Below (greatest F) (F (greatest F)) := by
-  apply BI.sExists_elim (A := Fiber.Pred I A) (S := fun Y => Below Y (F Y))
+  apply BI.sExists_elim (PROP := Fiber.Pred I A) (Φ := fun Y => Below Y (F Y))
   exact fun _ hy i => Complete.trans (hy i) (m (coinduct hy) i)
 
 theorem roll (m : Mono F) : Below (F (greatest F)) (greatest F) :=
@@ -38,7 +38,7 @@ theorem unfoldGreatest (m : Mono F) (i : I) :
     greatest F i ⊣⊢ₙ F (greatest F) i := ⟨unroll m i, roll m i⟩
 
 theorem rollLeast (m : Mono F) : Below (F (least F)) (least F) := by
-  apply BI.sForall_intro (A := Fiber.Pred I A) (S := fun Y => Below (F Y) Y)
+  apply BI.sForall_intro (PROP := Fiber.Pred I A) (Ψ := fun Y => Below (F Y) Y)
   exact fun _ hy i => Complete.trans (m (induct hy) i) (hy i)
 
 theorem unfoldLeast (m : Mono F) (i : I) :
@@ -108,11 +108,11 @@ theorem carriesGreatest (m : Mono F)
     someOf fun i => someOf fun R => someOf fun _ : K i j R => greatest F i ∗ₙ R
   have into : Carries K (greatest F) image := by
     intro i j R h
-    exact BI.witness i (BI.witness R (BI.witness h Complete.refl))
+    exact BI.exists_intro_trans i (BI.exists_intro_trans R (BI.exists_intro_trans h Complete.refl))
   have closed : Below image (F image) := by
     intro j
-    refine BI.some_elim fun i => BI.some_elim fun R => BI.some_elim fun h => ?_
-    exact Complete.trans (BI.sep_left (unroll m i)) (step into h)
+    refine BI.exists_elim fun i => BI.exists_elim fun R => BI.exists_elim fun h => ?_
+    exact Complete.trans (BI.sep_mono_left (unroll m i)) (step into h)
   exact fun {_ j _} h => Complete.trans (into h) (coinduct closed j)
 
 /-- The right residual of the same image supplies a pre-fixed family. -/
@@ -123,13 +123,13 @@ theorem carriesLeast (m : Mono F)
     all fun j => all fun R => all fun _ : K i j R => R -∗ₙ least F j
   have out : Carries K residual (least F) := by
     intro i j R h
-    exact BI.wand_elim (Complete.trans (BI.all_elim j)
-      (Complete.trans (BI.all_elim R) (BI.all_elim h)))
+    exact BI.wand_elim (Complete.trans (BI.forall_elim j)
+      (Complete.trans (BI.forall_elim R) (BI.forall_elim h)))
   have closed : Below (F residual) residual := by
     intro i
-    refine BI.all_intro fun j => BI.all_intro fun R => BI.all_intro fun h => BI.wand_intro ?_
+    refine BI.forall_intro fun j => BI.forall_intro fun R => BI.forall_intro fun h => BI.wand_intro ?_
     exact Complete.trans (step out h) (rollLeast m j)
-  exact fun {i _ _} h => Complete.trans (BI.sep_left (induct closed i)) (out h)
+  exact fun {i _ _} h => Complete.trans (BI.sep_mono_left (induct closed i)) (out h)
 
 end Noel.FP
 

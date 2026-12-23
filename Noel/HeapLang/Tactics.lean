@@ -54,9 +54,9 @@ scoped macro "wp_call " eq:term : tactic =>
 variable [m : Model]
 
 theorem split_read (a v : Val) : a ↦ v ⊢ a ↦{1/2} v ∗ a ↦{1/2} v :=
-  BI.entails_of_eq (pointsTo_halves a v)
+  (pointsTo_halves a v).to_bi.mp
 
 theorem join_read (a v : Val) : a ↦{1/2} v ∗ a ↦{1/2} v ⊢ a ↦ v :=
-  BI.entails_of_eq (pointsTo_halves a v).symm
+  (pointsTo_halves a v).to_bi.mpr
 
 end Noel.HeapLang

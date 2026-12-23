@@ -17,7 +17,7 @@ noncomputable abbrev lease (k : Name Entry) (g : Name TicketRole) : A :=
 
 theorem leaseOf (k : Name Entry) (g : Name TicketRole) :
     saved k (own g (view 1)) ∗ own g (view 1) ⊢ lease k g :=
-  Noel.BI.sep_left (saved_persist _ _)
+  Noel.BI.sep_mono_left (saved_persist _ _)
 
 noncomputable abbrev ready : A := ∃ g k, lease k g
 
@@ -55,7 +55,7 @@ theorem linked (t : Tree) : (lang traverse).Safe (.copy t) () (fun y => y = t) :
   apply adequacy (Vault.model resources) world
   have valid : RA.valid (RA.unit : resources.User) := RA.unit_ok
   refine ⟨⟨Vault.start RA.unit, Vault.start_valid valid⟩,?_⟩
-  exact Noel.BI.sep_right (Complete.trans Noel.BI.sep_emp.mpr (Noel.BI.sep_right (run t)))
+  exact Noel.BI.sep_mono_right (Complete.trans Noel.BI.sep_emp.mpr (Noel.BI.sep_mono_right (run t)))
     _ (Vault.start_pool (Vault.denote (s := resources)) valid)
 
 end Noel.Registry.Catalog

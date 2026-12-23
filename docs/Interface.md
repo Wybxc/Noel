@@ -76,7 +76,7 @@ Each check happens at a different point in a proof. For example, the job slot ow
 | Open and closed program judgments | Use `[LogicFor w]` for ordinary libraries. Select completed WP for a law or an individual premise with `closed w => …` | [Conservativity](../Noel/Canon/Soundness.lean) gives equality with WP for every query once a group is productive. [Negative tests](../Tests/Modularity/Uniform.lean) prevent unguarded export and unfolding. |
 | Ordinary and parameterized program rules | Derive [the latter](../Noel/Program/Lifting.lean) by applying the former to each input | Both extrema preserve input-dependent frames and varying evaluation contexts. [Tests](../Tests/Lifting.lean) also rule out a frame chosen by the result. |
 | Scalar and indexed updates | Lift one masked update pointwise | [Swapping two branches](../Tests/Updates.lean) agrees with changing the pool in the family BI. No second update dictionary is required. |
-| Proof-mode operations and semantic connectives | Derive proof-mode views | [Carol](../Noel/Carol/Storage.lean) uses the checked native rules. [The semantic import test](../Tests/Boundary.lean) excludes the proof-mode model. |
+| BI in semantic proofs and in the proof mode | One set of operations and laws from Jingle | [Name checks](../Tests/BI.lean) verify the shared declarations. [The dependency test](../Tests/Boundary.lean) checks use of the laws independently of the proof engine. |
 | Storage and cyclic reasoning | Share the assertion type, keep their checks independent | [The slot](../Examples/HeapLang/Once/Store.lean) can transfer a payload after one CAS. Only [the body proof](../Examples/HeapLang/Once/Client.lean) can justify a recursive callback. A name alone implies neither fact. |
 
 ### How far one level reaches

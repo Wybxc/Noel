@@ -49,7 +49,7 @@ theorem spend (i : Bool) (h : Heap.Map Bool Nat) (E : CoPset) :
   have zero : h.lookup i = some 0 := Heap.lookup (s := resources) γ h i 1 0 r hr
   have step := Heap.store (s := resources) γ zero 1
   exact Complete.trans step (Complete.trans basic_to_shift (MaskedUpdate.mono
-    (Complete.trans Noel.BI.emp_sep.mpr (Noel.BI.sep_left (Noel.BI.pure_intro zero))))) r hr
+    (Complete.trans Noel.BI.emp_sep.mpr (Noel.BI.sep_mono_left (Noel.BI.pure_intro zero))))) r hr
 
 theorem mark (i : Bool) (n : Nat) (E : CoPset) :
     contributions γ n ∗ ticket γ i ⊢ |={E}=>

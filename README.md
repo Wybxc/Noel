@@ -115,7 +115,7 @@ The logic supports higher-order storage with [representation conditions](docs/De
 
 | Module | Role |
 |---|---|
-| [Core](Noel/Core) | Resources, native BI, predicate families, updates, fixed points and framing |
+| [Core](Noel/Core) | The resource model, [shared BI laws](docs/Design.md#shared-bi-and-imports), predicate families, updates, fixed points and framing |
 | [Ghost](Noel/Ghost) | Named ownership, [finite heaps](Noel/Ghost/Heap.lean), transport and saved predicates |
 | [Vault](Noel/Vault) | Interpreted storage, the invariant table and assertion-level access |
 | [Program](Noel/Program) | The language interface, open WP, rules and concurrent adequacy |
@@ -129,7 +129,7 @@ The [module index](docs/Design.md#repository-map) links definitions to their fil
 
 * [Iris](https://people.mpi-sws.org/~dreyer/papers/iris-ground-up/paper.pdf) supplies the reference design for open WP, masks, invariants, and fork obligations.
 * [Nola](https://shiatsumat.github.io/papers/pldi2025-nola.pdf) motivates the distinction between stored descriptions and their semantic interpretation.
-* [Jingle](https://github.com/Wybxc/Jingle) is the pinned BI and proof-mode dependency. Noel supplies the resource model and program logic. Carol adds program-specific rules and syntax.
+* [Jingle](https://github.com/Wybxc/Jingle) provides the BI operations, generic proofs and proof mode. Noel supplies the resource model and program logic. Carol adds program-specific rules and syntax.
 * [Iris-Lean](https://github.com/leanprover-community/iris-lean/tree/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris) is the source of the original Lean proof engine adapted by Jingle. [Iris in Lean](https://arxiv.org/abs/2609.24252) and [MoSeL](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) inform the reuse of its proof mode.
 * [rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic) provides implementation examples of stored formulas, recursive calls and termination measures.
 * [Program Logics à la Carte](https://maxv.dk/program_logics_a_la_carte.pdf) informs linear continuations. [XCAP](https://flint.cs.yale.edu/flint/publications/xcap.pdf) motivates the code-pointer example.

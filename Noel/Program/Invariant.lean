@@ -17,15 +17,15 @@ theorem atomic_access {A B X : Type} [BI A] [MaskedUpdate A]
     (body : ∀ x, α x ∗ₙ R ⊢ₙ W (fun v => β x ∗ₙ Q v)) :
     shift E F (someOf fun x => α x ∗ₙ (β x -∗ₙ shift F E emp)) ∗ₙ R ⊢ₙ goal := by
   refine Complete.trans frame_right (Complete.trans (MaskedUpdate.mono ?_) change)
-  refine BI.some_left_elim fun x => ?_
+  refine Complete.trans BI.sep_exists_right.mp (BI.exists_elim fun x => ?_)
   let close := β x -∗ₙ shift F E emp
   have move : ((α x ∗ₙ close) ∗ₙ R) = ((α x ∗ₙ R) ∗ₙ close) := by ac_rfl
-  refine Complete.trans (BI.entails_of_eq move) ?_
-  refine Complete.trans (BI.sep_left (body x)) (carry ?_)
+  refine Complete.trans move.to_bi.mp ?_
+  refine Complete.trans (BI.sep_mono_left (body x)) (carry ?_)
   intro v
   have restore : ((β x ∗ₙ Q v) ∗ₙ close) = ((close ∗ₙ β x) ∗ₙ Q v) := by ac_rfl
-  refine Complete.trans (BI.entails_of_eq restore) ?_
-  refine Complete.trans (BI.sep_left (BI.wand_elim Complete.refl)) ?_
+  refine Complete.trans restore.to_bi.mp ?_
+  refine Complete.trans (BI.sep_mono_left BI.wand_elim_left) ?_
   exact Complete.trans frame_right (MaskedUpdate.mono BI.emp_sep.mp)
 
 end Noel

@@ -11,18 +11,30 @@ the full semantic stack without opening Carol. Check the transitive imports. -/
 open Lean in
 run_cmd do
   let env ← getEnv
+  -- The shared laws use Jingle's BI notation. Keep the proof engine, guarded
+  -- rules, example models and Carol out of the transitive import graph.
+  let sharedBI := #[`Jingle.BI.Base, `Jingle.BI.Mask, `Jingle.BI.Notation, `Jingle.BI.Syntax,
+    `Jingle.BI.Laws, `Jingle.BI.Persistence, `Jingle.BI.Classes, `Jingle.BI.Extensions,
+    `Jingle.BI.DerivedLaws, `Jingle.BI.Updates]
   for n in env.header.moduleNames do
-    if (`Jingle).isPrefixOf n &&
-        !((`Jingle.Std).isPrefixOf n || n == `Jingle.BI.Base || n == `Jingle.BI.Mask) then
+    if [`Noel.Carol, `JingleExamples, `JingleTest].any (·.isPrefixOf n) ||
+        ((`Jingle).isPrefixOf n && !(`Jingle.Std).isPrefixOf n && !sharedBI.contains n) then
       throwError "The semantic stack acquired a dependency on {n}"
   for n in #[``Noel.Frame.universal, ``Noel.Fiber.bi, ``Noel.Fiber.equal_adj,
       ``Noel.wp_frame_core, ``Noel.twp_frame_core, ``Noel.Assertion.bi, ``Noel.Assertion.basic, ``Noel.wp_unfold, ``Noel.twp_unfold] do
     if (← collectAxioms n).contains `sorryAx then
       throwError "{n} depends on a placeholder"
 
-  -- Look through proof bodies. A parameterized rule has to reuse its scalar
-  -- rule. The scalar rule must work without constructing a family over contexts.
+  -- Check actual use in proof bodies as well as the import graph. Generic
+  -- laws come from Jingle. Parameterized rules build on the scalar rules.
   for (root, required, forbidden) in #[
+      (``Noel.FP.induct, #[``Jingle.BI.sForall_elim], #[]),
+      (``Noel.FP.coinduct, #[``Jingle.BI.sExists_intro], #[]),
+      (``Noel.Fiber.forall_adj, #[``Jingle.BI.forall_intro, ``Jingle.BI.forall_elim], #[]),
+      (``Noel.Fiber.exists_adj, #[``Jingle.BI.exists_intro, ``Jingle.BI.exists_elim], #[]),
+      (``Noel.Vault.pack, #[``Jingle.BI.intuitionistically_sep_idem], #[]),
+      (``Noel.wp_return, #[``Jingle.fupd_intro], #[]),
+      (``Noel.step_pure, #[``Jingle.fupd_reserve], #[]),
       (``Noel.Vault.Store.shift, #[``Noel.worldShift], #[``Noel.Fiber.masked]),
       (``Noel.FP.least, #[``Noel.Fiber.order], #[]),
       (``Noel.FP.greatest, #[``Noel.Fiber.order], #[]),

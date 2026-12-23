@@ -89,7 +89,7 @@ theorem reuse [LogicFor w] (e : L.Expr) (P : A) :
   fail_if_success exact fixed w e P
   have same : callback w e P ⊢ □ { P } e { P } := hidden w e P
   have call : (□ { P } e { P }) ∗ P ⊢ WP e { P } := provider w e P
-  exact Complete.trans (Noel.BI.sep_left same) call
+  exact Complete.trans (Noel.BI.sep_mono_left same) call
 
 /-- Generic and indexed libraries can call each other. -/
 example [c : Local.Logic] (e : Local.Expr) (P : Local.Assertion) (E : CoPset) :
@@ -168,7 +168,7 @@ variable (u : World L A) (e : L.Expr) (P : A)
 
 /-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
 #guard_msgs in
-theorem cannotChooseByOrder [LogicFor w] [LogicFor u] :
+example [LogicFor w] [LogicFor u] :
     named e P = callback u e P := rfl
 
 /-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/

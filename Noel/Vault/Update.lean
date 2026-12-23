@@ -30,15 +30,13 @@ private theorem pool_merge (E D : CoPset) :
     S.pool E ∗ₙ S.masks.en D ⊣⊢ₙ Connectives.pure (E ## D) ∗ₙ S.pool (E ∪ D) := by
   apply BI.equiv_iff.mp
   unfold pool
-  rw [BI.assoc, BI.equiv_iff.mpr (S.masks.combine E D), ← BI.assoc,
-    BI.comm (Q := Connectives.pure (E ## D)), BI.assoc]
+  rw [BI.sep_assoc.to_eq, BI.equiv_iff.mpr (S.masks.combine E D), ← BI.sep_assoc.to_eq,
+    (BI.sep_comm (Q := Connectives.pure (E ## D))).to_eq, BI.sep_assoc.to_eq]
 
 private theorem pool_split {E D : CoPset} (h : E ## D) :
     (S.pool E ∗ₙ S.masks.en D) = S.pool (E ∪ D) := by
   rw [BI.equiv_iff.mpr (S.pool_merge E D)]
-  have e : (Connectives.pure (E ## D) : Assertion R) = emp :=
-    Complete.antisymm BIAffine.drop (BI.pure_intro h)
-  rw [e, BI.unit]
+  rw [(BI.pure_emp h).to_eq, BI.emp_sep.to_eq]
 
 /-- Reserve the difference once and pass it to the restoring wand. -/
 theorem restrictMask {E F : CoPset} (h : F ⊆ E) :
@@ -49,9 +47,9 @@ theorem restrictMask {E F : CoPset} (h : F ⊆ E) :
   apply BI.wand_intro
   refine Complete.trans BI.emp_sep.mp (Complete.trans ?_ BasicUpdate.intro)
   rw [← split]
-  apply BI.sep_right
+  apply BI.sep_mono_right
   apply BI.wand_intro
-  rw [BI.comm, split]
+  rw [BI.sep_comm.to_eq, split]
   exact Complete.trans BI.sep_emp.mpr BasicUpdate.intro
 
 /-- The restored pool and the reserved piece themselves witness disjointness. -/
@@ -59,14 +57,14 @@ theorem extendMask {E F D : CoPset} {P : Assertion R} (h : E ## D) :
     S.shift E F (Connectives.pure (F ## D) →ₙ P) ⊢ₙ S.shift (E ∪ D) (F ∪ D) P := by
   rw [shift_eq, shift_eq]
   apply BI.wand_intro
-  rw [← S.pool_split h, ← BI.assoc]
-  refine Complete.trans (BI.sep_left (BI.wand_elim Complete.refl)) ?_
+  rw [← S.pool_split h, ← BI.sep_assoc.to_eq]
+  refine Complete.trans (BI.sep_mono_left BI.wand_elim_left) ?_
   refine Complete.trans BasicUpdate.frame_right (BasicUpdate.mono ?_)
-  rw [BI.assoc, BI.comm (Q := S.masks.en D), ← BI.assoc,
-    BI.equiv_iff.mpr (S.pool_merge F D), BI.assoc]
+  rw [BI.sep_assoc.to_eq, (BI.sep_comm (Q := S.masks.en D)).to_eq, ← BI.sep_assoc.to_eq,
+    BI.equiv_iff.mpr (S.pool_merge F D), BI.sep_assoc.to_eq]
   refine BI.wand_elim (BI.pure_spec.mpr fun hd _ => BI.wand_intro ?_)
-  refine Complete.trans (BI.sep_left BIAffine.drop) (Complete.trans BI.emp_sep.mp (BI.sep_right ?_))
-  exact Complete.trans (BI.and_intro Complete.refl (BI.pure_intro hd)) (BI.imp_elim Complete.refl)
+  refine Complete.trans (BI.sep_mono_left BIAffine.drop) (Complete.trans BI.emp_sep.mp (BI.sep_mono_right ?_))
+  exact BI.pure_imp_elim hd
 
 @[instance_reducible] def updates : MaskedUpdate (Assertion R) where
   shift := S.shift
@@ -87,7 +85,7 @@ private theorem foldr_sep_perm {A X : Type} [BI A] (f : X → A) {l₁ l₂ : Li
       rw [ih]
   | swap x y l =>
       simp only [List.foldr_cons]
-      rw [← BI.assoc, BI.comm (P := f y) (Q := f x), BI.assoc]
+      rw [← BI.sep_assoc.to_eq, (BI.sep_comm (P := f y) (Q := f x)).to_eq, BI.sep_assoc.to_eq]
   | trans h1 h2 ih1 ih2 => exact ih1.trans ih2
 
 private theorem exists_perm_cons_of_mem {α : Type} {a : α} :
@@ -116,30 +114,6 @@ private theorem rows_split (S : Store K R) {t rest : List (Pos × K)}
     rows S t = (row S i c ∗ₙ rows S rest) := by
   rw [rows_perm S h]
   rfl
-
-private theorem use_pure_left {p : Prop} {A C Y : Assertion R}
-    (h : A ⊢ₙ Connectives.pure p) (k : p → A ∗ₙ C ⊢ₙ Y) :
-    A ∗ₙ C ⊢ₙ Y := by
-  intro r hr
-  have hA : A.holds r :=
-    (BI.sep_left_affine (P := A) (Q := C)) r hr
-  have hp : p := h r hA
-  exact k hp r hr
-
-private theorem pure_left_elim {p : Prop} {P Y : Assertion R}
-    (k : p → P ⊢ₙ Y) : Connectives.pure p ∗ₙ P ⊢ₙ Y := by
-  intro r hr
-  have hp : p :=
-    (BI.sep_left_affine (P := Connectives.pure p) (Q := P)) r hr
-  have hP : P.holds r :=
-    (BI.sep_right_affine (P := Connectives.pure p) (Q := P)) r hr
-  exact k hp r hP
-
-private theorem pure_insert {p : Prop} (hp : p) (P : Assertion R) :
-    P ⊢ₙ Connectives.pure p ∗ₙ P := by
-  intro r hr
-  refine ⟨⟨RA.unit, RA.unit_ok⟩, r, ?_, hp, hr⟩
-  exact ⟨RA.unit, by rw [RA.unit_r, RA.comm, RA.unit_r]⟩
 
 private theorem diff_union_nclose {E N : CoPset} (h : N ⊆ E) :
     (E \ N) ∪ N = E := by
@@ -182,14 +156,14 @@ private theorem singleton_disjoint_diff (N : CoPset) (i : Pos) :
 
 private theorem en_split {E F : CoPset} (h : E ## F) :
     S.masks.en (E ∪ F) ⊢ₙ S.masks.en E ∗ₙ S.masks.en F := by
-  have he : (Connectives.pure (E ## F) : Assertion R) = emp := BI.pure_eq_emp h
+  have he : (Connectives.pure (E ## F) : Assertion R) = emp := (BI.pure_emp h).to_eq
   refine Complete.trans ?_ (S.masks.combine E F).mpr
   rw [he]
   exact BI.emp_sep.mpr
 
 private theorem en_merge {E F : CoPset} (h : E ## F) :
     S.masks.en E ∗ₙ S.masks.en F ⊢ₙ S.masks.en (E ∪ F) := by
-  have he : (Connectives.pure (E ## F) : Assertion R) = emp := BI.pure_eq_emp h
+  have he : (Connectives.pure (E ## F) : Assertion R) = emp := (BI.pure_emp h).to_eq
   refine Complete.trans (S.masks.combine E F).mp ?_
   rw [he]
   exact BI.emp_sep.mp
@@ -205,7 +179,7 @@ private theorem en_split3 {E N : CoPset} {i : Pos} (h : N ⊆ E) (hi : i ∈ N) 
       rw [singleton_union_diff hi]
     rw [hEqN]
     exact en_split S (singleton_disjoint_diff N i)
-  exact Complete.trans (en_split S diff_disjoint) (BI.sep_right hN)
+  exact Complete.trans (en_split S diff_disjoint) (BI.sep_mono_right hN)
 
 private theorem en_merge3 {E N : CoPset} {i : Pos} (h : N ⊆ E) (hi : i ∈ N) :
     S.masks.en (E \ N) ∗ₙ (S.masks.en {i} ∗ₙ S.masks.en (N \ {i})) ⊢ₙ
@@ -218,7 +192,7 @@ private theorem en_merge3 {E N : CoPset} {i : Pos} (h : N ⊆ E) (hi : i ∈ N) 
       rw [singleton_union_diff hi]
     rw [hEqN]
     exact en_merge S (singleton_disjoint_diff N i)
-  exact Complete.trans (BI.sep_right hN) (en_merge S diff_disjoint)
+  exact Complete.trans (BI.sep_mono_right hN) (en_merge S diff_disjoint)
 
 private theorem en_self_conflict (i : Pos) :
     S.masks.en {i} ∗ₙ S.masks.en {i} ⊢ₙ Connectives.pure False := by
@@ -226,10 +200,10 @@ private theorem en_self_conflict (i : Pos) :
     intro hd
     exact hd i ⟨(CoPset.in_singleton (p := i) (q := i)).mpr rfl,
       (CoPset.in_singleton (p := i) (q := i)).mpr rfl⟩
-  refine Complete.trans ?_ (BI.pure_mono (p := ({i} : CoPset) ## {i}) (q := False)
+  refine Complete.trans ?_ (BI.pure_mono (φ1 := ({i} : CoPset) ## {i}) (φ2 := False)
     (fun h => absurd h hdiag))
   refine Complete.trans (S.masks.combine {i} {i}).mp ?_
-  exact BI.sep_left_affine
+  exact BI.sep_elim_left
     (P := Connectives.pure (({i} : CoPset) ## {i}))
     (Q := S.masks.en ({i} ∪ {i}))
 
@@ -238,9 +212,8 @@ private theorem row_open (i : Pos) (c : K) :
       (S.denote c ∗ₙ S.dis i) ∗ₙ row S i c := by
   have hres : row S i c ∗ₙ S.masks.en {i} ⊢ₙ
       (S.dis i ∗ₙ S.denote c) ∗ₙ S.masks.en {i} :=
-    BI.or_resolve_right
-      (P := S.masks.en {i}) (Q := S.dis i ∗ₙ S.denote c)
-      (C := S.masks.en {i}) (S.en_self_conflict i)
+    Complete.trans BI.sep_or_right.mp
+      (BI.or_elim (Complete.trans (S.en_self_conflict i) BI.false_elim) Complete.refl)
   have hmap : (S.dis i ∗ₙ S.denote c) ∗ₙ S.masks.en {i} ⊢ₙ
       (S.denote c ∗ₙ S.dis i) ∗ₙ
         (S.masks.en {i} ∨ₙ (S.dis i ∗ₙ S.denote c)) :=
@@ -258,8 +231,7 @@ private theorem open_table (ok : S.Valid) {E : CoPset} {N : Namespace} (hN : ncl
       (S.masks.en (E \ nclose N) ∗ₙ
         (S.denote c ∗ₙ
           (S.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))))) := by
-  refine use_pure_left (A := S.authority t ∗ₙ S.handle i c)
-    (C := rows S t ∗ₙ S.masks.en E) (ok.lookup t i c) ?_
+  refine BI.pure_elim _ (Complete.trans BI.sep_elim_left (ok.lookup t i c)) ?_
   intro hmem
   obtain ⟨rest, hperm⟩ := exists_perm_cons_of_mem hmem
   rw [rows_split S hperm]
@@ -279,26 +251,19 @@ private theorem open_table (ok : S.Valid) {E : CoPset} {N : Namespace} (hN : ncl
   -- Step 1: push hen into the context.
   have step1 : (A ∗ₙ H) ∗ₙ ((R0 ∗ₙ T) ∗ₙ S.masks.en E) ⊢ₙ
       (A ∗ₙ H) ∗ₙ ((R0 ∗ₙ T) ∗ₙ (F ∗ₙ (I ∗ₙ G))) :=
-    BI.sep_right (BI.sep_right hen)
+    BI.sep_mono_right (BI.sep_mono_right hen)
   -- Step 2: rearrange so hrow applies to R0 ∗ I.
   have eq2 : ((A ∗ₙ H) ∗ₙ ((R0 ∗ₙ T) ∗ₙ (F ∗ₙ (I ∗ₙ G)))) =
       ((R0 ∗ₙ I) ∗ₙ ((A ∗ₙ T) ∗ₙ (F ∗ₙ (H ∗ₙ G)))) := by
     ac_rfl
-  have step2 : (A ∗ₙ H) ∗ₙ ((R0 ∗ₙ T) ∗ₙ (F ∗ₙ (I ∗ₙ G))) ⊢ₙ
-      ((R0 ∗ₙ I) ∗ₙ ((A ∗ₙ T) ∗ₙ (F ∗ₙ (H ∗ₙ G)))) := by
-    rw [eq2]
-    exact Complete.refl
   have step3 : ((R0 ∗ₙ I) ∗ₙ ((A ∗ₙ T) ∗ₙ (F ∗ₙ (H ∗ₙ G)))) ⊢ₙ
       (((D ∗ₙ Q) ∗ₙ R0) ∗ₙ ((A ∗ₙ T) ∗ₙ (F ∗ₙ (H ∗ₙ G)))) :=
-    BI.sep_left hrow
+    BI.sep_mono_left hrow
   have eq4 : ((((D ∗ₙ Q) ∗ₙ R0) ∗ₙ ((A ∗ₙ T) ∗ₙ (F ∗ₙ (H ∗ₙ G))))) =
       ((A ∗ₙ (R0 ∗ₙ T)) ∗ₙ (F ∗ₙ (D ∗ₙ (H ∗ₙ (Q ∗ₙ G))))) := by
     ac_rfl
-  have step4 : (((D ∗ₙ Q) ∗ₙ R0) ∗ₙ ((A ∗ₙ T) ∗ₙ (F ∗ₙ (H ∗ₙ G)))) ⊢ₙ
-      ((A ∗ₙ (R0 ∗ₙ T)) ∗ₙ (F ∗ₙ (D ∗ₙ (H ∗ₙ (Q ∗ₙ G))))) := by
-    rw [eq4]
-    exact Complete.refl
-  exact Complete.trans step1 (Complete.trans step2 (Complete.trans step3 step4))
+  exact Complete.trans step1
+    (Complete.trans eq2.to_bi.mp (Complete.trans step3 eq4.to_bi.mp))
 
 private abbrev wsatAt (S : Store K R) (t : List (Pos × K)) : Assertion R :=
   Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
@@ -318,8 +283,8 @@ private theorem open_pool (ok : S.Valid) {E : CoPset} {N : Namespace}
   have hEqIn : (S.handle i c ∗ₙ
         (someOf (wsatAt S) ∗ₙ S.masks.en E)) =
       (someOf (wsatAt S) ∗ₙ (S.handle i c ∗ₙ S.masks.en E)) := by ac_rfl
-  refine Complete.trans (BI.entails_of_eq hEqIn) ?_
-  apply BI.some_left_elim
+  refine Complete.trans hEqIn.to_bi.mp ?_
+  refine Complete.trans BI.sep_exists_right.mp (BI.exists_elim ?_)
   intro t
   have hEqT : (wsatAt S t ∗ₙ (S.handle i c ∗ₙ S.masks.en E)) =
       (Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
@@ -336,11 +301,11 @@ private theorem open_pool (ok : S.Valid) {E : CoPset} {N : Namespace}
             (S.denote c ∗ₙ
               (S.handle i c ∗ₙ
                 (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))))))) :=
-    BI.sep_right (S.open_table ok hN hi c t)
+    BI.sep_mono_right (S.open_table ok hN hi c t)
   have hwsat : (Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
         (S.authority t ∗ₙ rows S t)) ⊢ₙ S.wsat := by
     rw [wsat_eq S]
-    exact BI.some_intro (F := wsatAt S) t
+    exact BI.exists_intro (Ψ := wsatAt S) t
   have stepWsat : (Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
         ((S.authority t ∗ₙ rows S t) ∗ₙ
           (S.masks.en (E \ nclose N) ∗ₙ
@@ -364,8 +329,8 @@ private theorem open_pool (ok : S.Valid) {E : CoPset} {N : Namespace}
             (S.denote c ∗ₙ
               (S.handle i c ∗ₙ
                 (S.dis i ∗ₙ S.masks.en (nclose N \ {i})))))) := by ac_rfl
-    refine Complete.trans (BI.entails_of_eq hEq) ?_
-    exact BI.sep_left hwsat
+    refine Complete.trans hEq.to_bi.mp ?_
+    exact BI.sep_mono_left hwsat
   have hEqOut : (S.wsat ∗ₙ
         (S.masks.en (E \ nclose N) ∗ₙ
           (S.denote c ∗ₙ
@@ -377,9 +342,9 @@ private theorem open_pool (ok : S.Valid) {E : CoPset} {N : Namespace}
             (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))))) := by
     unfold pool
     ac_rfl
-  exact Complete.trans (BI.entails_of_eq hEqT)
+  exact Complete.trans hEqT.to_bi.mp
     (Complete.trans stepOpen
-      (Complete.trans stepWsat (BI.entails_of_eq hEqOut)))
+      (Complete.trans stepWsat hEqOut.to_bi.mp))
 
 private theorem disable_conflict (ok : S.Valid) (i : Pos) (D : Assertion R) :
     (S.dis i ∗ₙ D) ∗ₙ S.dis i ⊢ₙ Connectives.pure False := by
@@ -387,14 +352,13 @@ private theorem disable_conflict (ok : S.Valid) (i : Pos) (D : Assertion R) :
       ((S.dis i ∗ₙ S.dis i) ∗ₙ D) := by ac_rfl
   rw [hEq]
   exact Complete.trans
-    (BI.sep_left_affine (P := S.dis i ∗ₙ S.dis i) (Q := D))
+    (BI.sep_elim_left (P := S.dis i ∗ₙ S.dis i) (Q := D))
     (ok.disable_once i)
 
 private theorem row_close (ok : S.Valid) (i : Pos) (c : K) :
     row S i c ∗ₙ S.dis i ⊢ₙ S.masks.en {i} ∗ₙ S.dis i :=
-  BI.or_resolve_left
-    (P := S.masks.en {i}) (Q := S.dis i ∗ₙ S.denote c)
-    (C := S.dis i) (disable_conflict S ok i (S.denote c))
+  Complete.trans BI.sep_or_right.mp
+    (BI.or_elim Complete.refl (Complete.trans (disable_conflict S ok i (S.denote c)) BI.false_elim))
 
 private theorem close_table (ok : S.Valid) {E : CoPset} {N : Namespace}
     (hN : nclose N ⊆ E) {i : Pos} (hi : i ∈ nclose N) (c : K)
@@ -404,11 +368,7 @@ private theorem close_table (ok : S.Valid) {E : CoPset} {N : Namespace}
         (S.dis i ∗ₙ (S.masks.en (nclose N \ {i}) ∗ₙ
           (rows S t' ∗ₙ S.masks.en (E \ nclose N))))) ⊢ₙ
     (S.authority t' ∗ₙ rows S t') ∗ₙ S.masks.en E := by
-  refine use_pure_left (A := S.authority t' ∗ₙ S.handle i c)
-    (C := S.denote c ∗ₙ
-      (S.dis i ∗ₙ (S.masks.en (nclose N \ {i}) ∗ₙ
-        (rows S t' ∗ₙ S.masks.en (E \ nclose N)))))
-    (ok.lookup t' i c) ?_
+  refine BI.pure_elim _ (Complete.trans BI.sep_elim_left (ok.lookup t' i c)) ?_
   intro hmem
   obtain ⟨rest, hperm⟩ := exists_perm_cons_of_mem hmem
   rw [rows_split S hperm]
@@ -423,35 +383,35 @@ private theorem close_table (ok : S.Valid) {E : CoPset} {N : Namespace}
   let I : Assertion R := S.masks.en {i}
   have hdropH : (A ∗ₙ H) ∗ₙ (D ∗ₙ (Q ∗ₙ (G ∗ₙ ((R0 ∗ₙ T) ∗ₙ F)))) ⊢ₙ
       A ∗ₙ (D ∗ₙ (Q ∗ₙ (G ∗ₙ ((R0 ∗ₙ T) ∗ₙ F)))) :=
-    BI.sep_left (BI.sep_left_affine (P := A) (Q := H))
+    BI.sep_mono_left (BI.sep_elim_left (P := A) (Q := H))
   refine Complete.trans hdropH ?_
   have eq1 : (A ∗ₙ (D ∗ₙ (Q ∗ₙ (G ∗ₙ ((R0 ∗ₙ T) ∗ₙ F))))) =
       ((R0 ∗ₙ Q) ∗ₙ (A ∗ₙ (D ∗ₙ (G ∗ₙ (T ∗ₙ F))))) := by ac_rfl
-  refine Complete.trans (BI.entails_of_eq eq1) ?_
+  refine Complete.trans eq1.to_bi.mp ?_
   have stepRow : ((R0 ∗ₙ Q) ∗ₙ (A ∗ₙ (D ∗ₙ (G ∗ₙ (T ∗ₙ F))))) ⊢ₙ
       ((I ∗ₙ Q) ∗ₙ (A ∗ₙ (D ∗ₙ (G ∗ₙ (T ∗ₙ F))))) :=
-    BI.sep_left (S.row_close ok i c)
-      (R := A ∗ₙ (D ∗ₙ (G ∗ₙ (T ∗ₙ F))))
+    BI.sep_mono_left (S.row_close ok i c)
+      (Q := A ∗ₙ (D ∗ₙ (G ∗ₙ (T ∗ₙ F))))
   refine Complete.trans stepRow ?_
   have eq2 : (((I ∗ₙ Q) ∗ₙ (A ∗ₙ (D ∗ₙ (G ∗ₙ (T ∗ₙ F))))) =
       ((Q ∗ₙ D) ∗ₙ (A ∗ₙ (T ∗ₙ ((I ∗ₙ G) ∗ₙ F))))) := by ac_rfl
-  refine Complete.trans (BI.entails_of_eq eq2) ?_
+  refine Complete.trans eq2.to_bi.mp ?_
   have hrowBuild : Q ∗ₙ D ⊢ₙ R0 :=
     BI.or_intro_r (P := I) (Q := Q ∗ₙ D)
   have stepBuild : (Q ∗ₙ D) ∗ₙ (A ∗ₙ (T ∗ₙ ((I ∗ₙ G) ∗ₙ F))) ⊢ₙ
       R0 ∗ₙ (A ∗ₙ (T ∗ₙ ((I ∗ₙ G) ∗ₙ F))) :=
-    BI.sep_left hrowBuild (R := A ∗ₙ (T ∗ₙ ((I ∗ₙ G) ∗ₙ F)))
+    BI.sep_mono_left hrowBuild (Q := A ∗ₙ (T ∗ₙ ((I ∗ₙ G) ∗ₙ F)))
   refine Complete.trans stepBuild ?_
   have hmask : (I ∗ₙ G) ∗ₙ F ⊢ₙ S.masks.en E := by
     have hEq : (((I ∗ₙ G) ∗ₙ F)) = (F ∗ₙ (I ∗ₙ G)) := by ac_rfl
-    exact Complete.trans (BI.entails_of_eq hEq) (S.en_merge3 hN hi)
+    exact Complete.trans hEq.to_bi.mp (S.en_merge3 hN hi)
   have stepMask : R0 ∗ₙ (A ∗ₙ (T ∗ₙ ((I ∗ₙ G) ∗ₙ F))) ⊢ₙ
       R0 ∗ₙ (A ∗ₙ (T ∗ₙ S.masks.en E)) :=
-    BI.sep_right (BI.sep_right (BI.sep_right hmask))
+    BI.sep_mono_right (BI.sep_mono_right (BI.sep_mono_right hmask))
   refine Complete.trans stepMask ?_
   have eq3 : (R0 ∗ₙ (A ∗ₙ (T ∗ₙ S.masks.en E))) =
       ((A ∗ₙ (R0 ∗ₙ T)) ∗ₙ S.masks.en E) := by ac_rfl
-  exact BI.entails_of_eq eq3
+  exact eq3.to_bi.mp
 
 private theorem close_pool (ok : S.Valid) {E : CoPset} {N : Namespace}
     (hN : nclose N ⊆ E) {i : Pos} (hi : i ∈ nclose N) (c : K) :
@@ -465,8 +425,8 @@ private theorem close_pool (ok : S.Valid) {E : CoPset} {N : Namespace}
       (someOf (wsatAt S) ∗ₙ
         ((S.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ∗ₙ
           (S.denote c ∗ₙ S.masks.en (E \ nclose N)))) := by ac_rfl
-  refine Complete.trans (BI.entails_of_eq hEqIn) ?_
-  apply BI.some_left_elim
+  refine Complete.trans hEqIn.to_bi.mp ?_
+  refine Complete.trans BI.sep_exists_right.mp (BI.exists_elim ?_)
   intro t'
   have hEqT : (wsatAt S t' ∗ₙ
         ((S.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ∗ₙ
@@ -485,11 +445,11 @@ private theorem close_pool (ok : S.Valid) {E : CoPset} {N : Namespace}
               (rows S t' ∗ₙ S.masks.en (E \ nclose N))))))) ⊢ₙ
       (Connectives.pure (t'.map Prod.fst).Nodup ∗ₙ
         ((S.authority t' ∗ₙ rows S t') ∗ₙ S.masks.en E)) :=
-    BI.sep_right (S.close_table ok hN hi c t')
+    BI.sep_mono_right (S.close_table ok hN hi c t')
   have hwsat : (Connectives.pure (t'.map Prod.fst).Nodup ∗ₙ
         (S.authority t' ∗ₙ rows S t')) ⊢ₙ S.wsat := by
     rw [wsat_eq S]
-    exact BI.some_intro (F := wsatAt S) t'
+    exact BI.exists_intro (Ψ := wsatAt S) t'
   have stepWsat : (Connectives.pure (t'.map Prod.fst).Nodup ∗ₙ
         ((S.authority t' ∗ₙ rows S t') ∗ₙ S.masks.en E)) ⊢ₙ
       (S.wsat ∗ₙ S.masks.en E) := by
@@ -497,14 +457,14 @@ private theorem close_pool (ok : S.Valid) {E : CoPset} {N : Namespace}
           ((S.authority t' ∗ₙ rows S t') ∗ₙ S.masks.en E)) =
         ((Connectives.pure (t'.map Prod.fst).Nodup ∗ₙ
           (S.authority t' ∗ₙ rows S t')) ∗ₙ S.masks.en E) := by ac_rfl
-    refine Complete.trans (BI.entails_of_eq hEq) ?_
-    exact BI.sep_left hwsat
+    refine Complete.trans hEq.to_bi.mp ?_
+    exact BI.sep_mono_left hwsat
   have hEqOut : (S.wsat ∗ₙ S.masks.en E) = S.pool E := by
     unfold pool
     rfl
-  exact Complete.trans (BI.entails_of_eq hEqT)
+  exact Complete.trans hEqT.to_bi.mp
     (Complete.trans stepClose
-      (Complete.trans stepWsat (BI.entails_of_eq hEqOut)))
+      (Complete.trans stepWsat hEqOut.to_bi.mp))
 
 private theorem close_wand (ok : S.Valid) {E : CoPset} {N : Namespace}
     (hN : nclose N ⊆ E) {i : Pos} (hi : i ∈ nclose N) (c : K) :
@@ -518,7 +478,7 @@ private theorem close_wand (ok : S.Valid) {E : CoPset} {N : Namespace}
       S.denote c) ∗ₙ S.pool (E \ nclose N)) =
       ((S.handle i c ∗ₙ (S.dis i ∗ₙ S.masks.en (nclose N \ {i}))) ∗ₙ
         (S.denote c ∗ₙ S.pool (E \ nclose N))) := by ac_rfl
-  refine Complete.trans (BI.entails_of_eq hEq) ?_
+  refine Complete.trans hEq.to_bi.mp ?_
   refine Complete.trans (S.close_pool ok hN hi c) ?_
   exact Complete.trans BI.sep_emp.mpr (BasicUpdate.intro (P := S.pool E ∗ₙ emp))
 
@@ -528,9 +488,9 @@ theorem access (ok : S.Valid) {E : CoPset} {N : Namespace}
       (S.denote c ∗ₙ
         (S.denote c -∗ₙ S.shift (E \ nclose N) E emp)) := by
   unfold token
-  apply BI.some_elim
+  apply BI.exists_elim
   intro i
-  refine pure_left_elim (P := S.handle i c) ?_
+  refine Complete.trans BI.sep_and (BI.pure_elim_left ?_)
   intro hi
   rw [shift_eq]
   apply BI.wand_intro
@@ -542,7 +502,7 @@ theorem access (ok : S.Valid) {E : CoPset} {N : Namespace}
       S.pool (E \ nclose N) ∗ₙ
         (S.denote c ∗ₙ
           (S.denote c -∗ₙ S.shift (E \ nclose N) E emp)) :=
-    BI.sep_right (BI.sep_right hclose)
+    BI.sep_mono_right (BI.sep_mono_right hclose)
   exact Complete.trans
     (Complete.trans hopen hcombine)
     (BasicUpdate.intro (P := S.pool (E \ nclose N) ∗ₙ
@@ -574,10 +534,10 @@ private theorem alloc_step {E : CoPset} {N : Namespace} {i : Pos}
       (Connectives.pure pnew ∗ₙ (Connectives.pure pold ∗ₙ rest)) := by
     dsimp only [pnew, pold, rest]
     ac_rfl
-  refine Complete.trans (BI.entails_of_eq hEq0) ?_
-  refine pure_left_elim (P := Connectives.pure (t.map Prod.fst).Nodup ∗ₙ rest) ?_
+  refine Complete.trans hEq0.to_bi.mp ?_
+  refine Complete.trans BI.sep_and (BI.pure_elim_left ?_)
   intro hpnew
-  refine pure_left_elim (P := rest) ?_
+  refine Complete.trans BI.sep_and (BI.pure_elim_left ?_)
   intro hpold
   have hNodupNew : ((((i, c) :: t).map Prod.fst).Nodup) := by
     change (i :: t.map Prod.fst).Nodup
@@ -585,8 +545,8 @@ private theorem alloc_step {E : CoPset} {N : Namespace} {i : Pos}
   have hTok : S.handle i c ⊢ₙ
       (someOf fun j : Pos =>
         Connectives.pure (j ∈ nclose N) ∗ₙ S.handle j c) := by
-    refine Complete.trans (pure_insert hpnew.1 (S.handle i c)) ?_
-    exact BI.some_intro (F := fun j : Pos =>
+    refine Complete.trans (Complete.trans BI.emp_sep.mpr (BI.sep_mono_left (BI.pure_intro hpnew.1))) ?_
+    exact BI.exists_intro (Ψ := fun j : Pos =>
       Connectives.pure (j ∈ nclose N) ∗ₙ S.handle j c) i
   have hRowEnt : S.dis i ∗ₙ S.denote c ⊢ₙ row S i c :=
     BI.or_intro_r (P := S.masks.en {i})
@@ -595,24 +555,25 @@ private theorem alloc_step {E : CoPset} {N : Namespace} {i : Pos}
       rows S ((i, c) :: t) := by
     have hEq : (S.dis i ∗ₙ (S.denote c ∗ₙ rows S t)) =
         ((S.dis i ∗ₙ S.denote c) ∗ₙ rows S t) := by ac_rfl
-    refine Complete.trans (BI.entails_of_eq hEq) ?_
+    refine Complete.trans hEq.to_bi.mp ?_
     change ((S.dis i ∗ₙ S.denote c) ∗ₙ rows S t) ⊢ₙ
       row S i c ∗ₙ rows S t
-    exact BI.sep_left hRowEnt (R := rows S t)
+    exact BI.sep_mono_left hRowEnt (Q := rows S t)
   have hWsatAt : S.authority ((i, c) :: t) ∗ₙ
       (S.dis i ∗ₙ (S.denote c ∗ₙ rows S t)) ⊢ₙ
       S.wsat := by
     have hAr : S.authority ((i, c) :: t) ∗ₙ
         (S.dis i ∗ₙ (S.denote c ∗ₙ rows S t)) ⊢ₙ
         S.authority ((i, c) :: t) ∗ₙ rows S ((i, c) :: t) :=
-      BI.sep_right hRowsTnew
-    have hPure := pure_insert hNodupNew
-      (S.authority ((i, c) :: t) ∗ₙ rows S ((i, c) :: t))
+      BI.sep_mono_right hRowsTnew
+    have hPure := Complete.trans
+      (BI.emp_sep (P := S.authority ((i, c) :: t) ∗ₙ rows S ((i, c) :: t))).mpr
+      (BI.sep_mono_left (BI.pure_intro hNodupNew))
     have hSome : (Connectives.pure (((i, c) :: t).map Prod.fst).Nodup ∗ₙ
           (S.authority ((i, c) :: t) ∗ₙ rows S ((i, c) :: t))) ⊢ₙ
         S.wsat := by
       rw [wsat_eq S]
-      exact BI.some_intro (F := wsatAt S) ((i, c) :: t)
+      exact BI.exists_intro (Ψ := wsatAt S) ((i, c) :: t)
     exact Complete.trans hAr (Complete.trans hPure hSome)
   have hEqRest : rest =
       ((S.authority ((i, c) :: t) ∗ₙ
@@ -620,7 +581,7 @@ private theorem alloc_step {E : CoPset} {N : Namespace} {i : Pos}
         (S.masks.en E ∗ₙ S.handle i c)) := by
     dsimp only [rest]
     ac_rfl
-  refine Complete.trans (BI.entails_of_eq hEqRest) ?_
+  refine Complete.trans hEqRest.to_bi.mp ?_
   have hCombined : ((S.authority ((i, c) :: t) ∗ₙ
           (S.dis i ∗ₙ (S.denote c ∗ₙ rows S t))) ∗ₙ
         (S.masks.en E ∗ₙ S.handle i c)) ⊢ₙ
@@ -628,7 +589,7 @@ private theorem alloc_step {E : CoPset} {N : Namespace} {i : Pos}
         (S.masks.en E ∗ₙ
           (someOf fun j : Pos =>
             Connectives.pure (j ∈ nclose N) ∗ₙ S.handle j c))) :=
-    BI.sep_mono hWsatAt (BI.sep_right hTok)
+    BI.sep_mono hWsatAt (BI.sep_mono_right hTok)
   refine Complete.trans hCombined ?_
   have hEqOut : (S.wsat ∗ₙ
         (S.masks.en E ∗ₙ
@@ -638,7 +599,7 @@ private theorem alloc_step {E : CoPset} {N : Namespace} {i : Pos}
         (someOf fun j : Pos =>
           Connectives.pure (j ∈ nclose N) ∗ₙ S.handle j c)) := by
     ac_rfl
-  exact BI.entails_of_eq hEqOut
+  exact hEqOut.to_bi.mp
 
 private theorem alloc_code (ok : S.Valid) (E : CoPset) (N : Namespace)
     (c : K) :
@@ -651,8 +612,8 @@ private theorem alloc_code (ok : S.Valid) (E : CoPset) (N : Namespace)
         ((someOf (wsatAt S)) ∗ₙ S.masks.en E)) =
       (someOf (wsatAt S) ∗ₙ
         (S.denote c ∗ₙ S.masks.en E)) := by ac_rfl
-  refine Complete.trans (BI.entails_of_eq hEqIn) ?_
-  apply BI.some_left_elim
+  refine Complete.trans hEqIn.to_bi.mp ?_
+  refine Complete.trans BI.sep_exists_right.mp (BI.exists_elim ?_)
   intro t
   let Ctx : Assertion R :=
     Connectives.pure (t.map Prod.fst).Nodup ∗ₙ
@@ -662,7 +623,7 @@ private theorem alloc_code (ok : S.Valid) (E : CoPset) (N : Namespace)
       (S.authority t ∗ₙ Ctx) := by
     unfold wsatAt Ctx
     ac_rfl
-  refine Complete.trans (BI.entails_of_eq hEqT) ?_
+  refine Complete.trans hEqT.to_bi.mp ?_
   let Pfun : Pos → Assertion R := fun i =>
     Connectives.pure (i ∈ nclose N ∧ i ∉ t.map Prod.fst) ∗ₙ
       S.authority ((i, c) :: t) ∗ₙ
@@ -671,12 +632,12 @@ private theorem alloc_code (ok : S.Valid) (E : CoPset) (N : Namespace)
     ok.extend t N c
   have hFramed : S.authority t ∗ₙ Ctx ⊢ₙ
       BasicUpdate.upd (someOf Pfun) ∗ₙ Ctx :=
-    BI.sep_left hExt (R := Ctx)
+    BI.sep_mono_left hExt (Q := Ctx)
   have hUpd : S.authority t ∗ₙ Ctx ⊢ₙ
       BasicUpdate.upd ((someOf Pfun) ∗ₙ Ctx) :=
     Complete.trans hFramed (BasicUpdate.frame_right (P := someOf Pfun) (R := Ctx))
   have hInner : (someOf Pfun) ∗ₙ Ctx ⊢ₙ S.pool E ∗ₙ S.token N c := by
-    apply BI.some_left_elim
+    refine Complete.trans BI.sep_exists_right.mp (BI.exists_elim ?_)
     intro i
     exact S.alloc_step (E := E) (N := N) (i := i) c t
   exact Complete.trans hUpd (BasicUpdate.mono hInner)
@@ -684,7 +645,7 @@ private theorem alloc_code (ok : S.Valid) (E : CoPset) (N : Namespace)
 theorem token_persistent (ok : S.Valid) (N : Namespace) (c : K) :
     S.token N c ⊢ₙ box (S.token N c) := by
   unfold token
-  apply BI.some_elim
+  apply BI.exists_elim
   intro i
   apply BI.and_intro
   · exact BIAffine.drop
@@ -694,16 +655,15 @@ theorem token_persistent (ok : S.Valid) (N : Namespace) (c : K) :
       intro hp
       exact Complete.trans (BIAffine.drop (P := Connectives.pure True))
         (Complete.trans Persistence.unit
-          (Persistence.mono (BI.pure_intro (p := i ∈ nclose N) hp)))
+          (Persistence.mono (BI.pure_intro (φ := i ∈ nclose N) hp)))
     have hHandle : S.handle i c ⊢ₙ
         Persistence.keep (S.handle i c) :=
       Complete.trans (ok.handle_copy i c) BI.and_elim_r
     refine Complete.trans
       (Complete.trans (BI.sep_mono hPure hHandle)
-        (BI.keep_sep (Connectives.pure (i ∈ nclose N) : Assertion R)
-          (S.handle i c))) ?_
+        BI.persistently_sep_mpr) ?_
     exact Persistence.mono
-      (BI.some_intro (F := fun j =>
+      (BI.exists_intro (Ψ := fun j =>
         (Connectives.pure (j ∈ nclose N) : Assertion R) ∗ₙ S.handle j c) i)
 
 /-- Install a body whose representation has already been chosen. -/
@@ -757,7 +717,7 @@ theorem start_pool (read : K → Assertion (Res U K)) {u : U} (hu : RA.valid u) 
   have hwsat_ent : Assertion.own (authorityRes (C := K) (U := U) []) ⊢ₙ
       (store read).wsat := by
     change Assertion.own (authorityRes (C := K) (U := U) []) ⊢ₙ someOf F
-    exact Complete.trans hmem (BI.some_intro (F := F) [])
+    exact Complete.trans hmem (BI.exists_intro (Ψ := F) [])
   have hwsat : ((store read).wsat).holds authG :=
     hwsat_ent authG (extends_refl (authorityRes (C := K) (U := U) []))
   let poolRes : Res U K := join (authorityRes (C := K) (U := U) []) (maskRes (C := K) U ⊤)

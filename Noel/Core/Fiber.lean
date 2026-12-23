@@ -63,9 +63,9 @@ scoped instance bi [BI A] : BI (Γ → A) where
   or_spec := ⟨fun h => ⟨fun x => (BI.or_spec.mp (h x)).1, fun x => (BI.or_spec.mp (h x)).2⟩,
     fun h x => BI.or_elim (h.1 x) (h.2 x)⟩
   imp_adj := ⟨fun h x => BI.imp_intro (h x), fun h x => BI.imp_elim (h x)⟩
-  unit_equiv := BI.equiv_iff.mp (funext fun _ => BI.unit)
-  comm_equiv := BI.equiv_iff.mp (funext fun _ => BI.comm)
-  assoc_equiv := BI.equiv_iff.mp (funext fun _ => BI.assoc)
+  unit_equiv := ⟨fun _ => BI.emp_sep.mp, fun _ => BI.emp_sep.mpr⟩
+  comm_equiv := ⟨fun _ => BI.sep_comm.mp, fun _ => BI.sep_comm.mpr⟩
+  assoc_equiv := ⟨fun _ => BI.sep_assoc.mp, fun _ => BI.sep_assoc.mpr⟩
   wand_adj := ⟨fun h x => BI.wand_intro (h x), fun h x => BI.wand_elim (h x)⟩
 
 theorem pull_mono [OrderOps A] (f : Δ → Γ) {P Q : Pred Γ A} (h : Below P Q) :
@@ -98,13 +98,13 @@ def extend (f : Δ → Γ) (x : Δ × B) := (f x.1,x.2)
 
 theorem exists_adj (P : Pred (Γ × B) A) (Q : Pred Γ A) :
     Below (existsF P) Q ↔ Below P (pull Prod.fst Q) :=
-  ⟨fun h z => Complete.trans (BI.some_intro (F := fun y => P (z.1,y)) z.2) (h z.1),
-    fun h x => BI.some_elim fun y => h (x,y)⟩
+  ⟨fun h z => Complete.trans (BI.exists_intro (Ψ := fun y => P (z.1,y)) z.2) (h z.1),
+    fun h x => BI.exists_elim fun y => h (x,y)⟩
 
 theorem forall_adj (P : Pred Γ A) (Q : Pred (Γ × B) A) :
     Below (pull Prod.fst P) Q ↔ Below P (forallF Q) :=
-  ⟨fun h x => BI.all_intro fun y => h (x,y),
-    fun h z => Complete.trans (h z.1) (BI.all_elim z.2)⟩
+  ⟨fun h x => BI.forall_intro fun y => h (x,y),
+    fun h z => Complete.trans (h z.1) (BI.forall_elim z.2)⟩
 
 theorem forall_mono {P Q : Pred (Γ × B) A} (h : P ⊢ₙ Q) : forallF P ⊢ₙ forallF Q :=
   (forall_adj _ _).mp (Complete.trans
@@ -116,9 +116,9 @@ theorem exists_mono {P Q : Pred (Γ × B) A} (h : P ⊢ₙ Q) : existsF P ⊢ₙ
 
 theorem equal_adj (P : Pred (Γ × B) A) (Q : Pred ((Γ × B) × B) A) :
     Below (equalF P) Q ↔ Below P (pull diagonal Q) := by
-  refine ⟨fun h x => Complete.trans (BI.some_intro (F := fun _ : x.2 = x.2 => P x) rfl) (h (diagonal x)), ?_⟩
+  refine ⟨fun h x => Complete.trans (BI.exists_intro (Ψ := fun _ : x.2 = x.2 => P x) rfl) (h (diagonal x)), ?_⟩
   rintro h ⟨⟨x,y⟩,z⟩
-  apply BI.some_elim
+  apply BI.exists_elim
   intro e
   change y = z at e
   subst z
@@ -144,9 +144,9 @@ theorem existsAlong_graph (f : Δ → Γ) (P : Pred Δ A) :
   apply Complete.antisymm
   · apply BI.sExists_elim
     rintro _ ⟨x,h,rfl⟩
-    exact Complete.trans (BI.some_intro (F := fun _ : f x = y => P x) h)
-      (BI.some_intro (F := fun t => someOf fun _ : f t = y => P t) x)
-  · exact BI.some_elim fun x => BI.some_elim fun h => BI.sExists_intro ⟨x,h,rfl⟩
+    exact Complete.trans (BI.exists_intro (Ψ := fun _ : f x = y => P x) h)
+      (BI.exists_intro (Ψ := fun t => someOf fun _ : f t = y => P t) x)
+  · exact BI.exists_elim fun x => BI.exists_elim fun h => BI.sExists_intro ⟨x,h,rfl⟩
 
 /-- The right adjoint uses a meet over all witnesses for the graph equation. -/
 def forallAlong (f : Δ → Γ) (P : Pred Δ A) : Pred Γ A :=
@@ -157,9 +157,9 @@ theorem existsAlong_adj (f : Δ → Γ) (P : Pred Δ A) (Q : Pred Γ A) :
   rw [existsAlong_graph, exists_adj]
   constructor
   · intro h x
-    exact Complete.trans (BI.some_intro (F := fun _ : f x = f x => P x) rfl) (h (f x,x))
+    exact Complete.trans (BI.exists_intro (Ψ := fun _ : f x = f x => P x) rfl) (h (f x,x))
   · rintro h ⟨y,x⟩
-    refine BI.some_elim fun e => ?_
+    refine BI.exists_elim fun e => ?_
     change f x = y at e
     subst y
     exact h x
@@ -170,12 +170,12 @@ theorem forallAlong_adj (f : Δ → Γ) (P : Pred Γ A) (Q : Pred Δ A) :
   rw [← forall_adj]
   constructor
   · rintro h ⟨y,x⟩
-    refine BI.all_intro fun e => ?_
+    refine BI.forall_intro fun e => ?_
     change f x = y at e
     subst y
     exact h x
   · intro h x
-    exact Complete.trans (h (f x,x)) (BI.all_elim (F := fun _ : f x = f x => Q x) rfl)
+    exact Complete.trans (h (f x,x)) (BI.forall_elim (Ψ := fun _ : f x = f x => Q x) rfl)
 
 end Quantification
 end Noel.Fiber

@@ -17,9 +17,9 @@ private theorem initial (ρ : Code) (h : State) (u : resources.User)
     ∃ r, ((Vault.model resources).pool ⊤ ∗ₙ (world ρ).state h ∗ₙ P).holds r := by
   refine ⟨⟨_, Vault.start_valid ok⟩, ?_⟩
   have state : Vault.userOwn (s := resources) (authority h) ⊢ₙ (world ρ).state h :=
-    BI.entails_of_eq (own_plain (s := resources) heapName (Heap.authority h)).symm
-  have parts := BI.entails_of_eq (ownUser_op (s := resources) (authority h) u).symm
-  exact BI.sep_right (Complete.trans parts (BI.sep_mono state proof))
+    (own_plain (s := resources) heapName (Heap.authority h)).to_bi.mpr
+  have parts := (ownUser_op (s := resources) (authority h) u).to_bi.mpr
+  exact BI.sep_mono_right (Complete.trans parts (BI.sep_mono state proof))
     _ (Vault.start_pool (Vault.denote (s := resources)) ok)
 
 theorem safeFrom (h : State) (u : resources.User) (ok : RA.valid (RA.op (authority h) u))

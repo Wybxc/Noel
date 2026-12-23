@@ -21,26 +21,26 @@ def core (W : Transformer B A) : Transformer B A :=
 
 theorem useFrame (W : Transformer B A) (P : B → A) (R : A) :
     core W P ∗ₙ R ⊢ₙ W (add P R) :=
-  BI.wand_elim (BI.all_elim R)
+  BI.wand_elim (BI.forall_elim R)
 
 theorem refines (W : Transformer B A) : Refines (core W) W := by
   intro P
   have h := useFrame W P emp
-  have e : add P emp = P := funext fun _ => BI.comm.trans BI.unit
+  have e : add P emp = P := funext fun _ => BI.sep_emp.to_eq
   rw [e] at h
   exact Complete.trans BI.sep_emp.mpr h
 
 theorem strong (W : Transformer B A) : Strong (core W) := by
   intro P R
-  refine BI.all_intro fun S => BI.wand_intro ?_
-  have e : add (add P R) S = add P (R ∗ₙ S) := funext fun _ => BI.assoc
-  rw [BI.assoc, e]
+  refine BI.forall_intro fun S => BI.wand_intro ?_
+  have e : add (add P R) S = add P (R ∗ₙ S) := funext fun _ => BI.sep_assoc.to_eq
+  rw [BI.sep_assoc.to_eq, e]
   exact useFrame W P (R ∗ₙ S)
 
 /-- The greatest frame-preserving refinement, in the pointwise entailment order. -/
 theorem universal {V W : Transformer B A} (h : Strong V) :
     Refines V W ↔ Refines V (core W) :=
-  ⟨fun le P => BI.all_intro fun R => BI.wand_intro (Complete.trans (h P R) (le _)),
+  ⟨fun le P => BI.forall_intro fun R => BI.wand_intro (Complete.trans (h P R) (le _)),
     fun le P => Complete.trans (le P) (refines W P)⟩
 
 theorem fixed_iff (W : Transformer B A) : core W = W ↔ Strong W := by

@@ -42,7 +42,7 @@ theorem model_valid (s : Ghost.Signature) : (model s).Valid := store_valid _
 /-- Both directions require a spatial argument. This persistent conversion
 can depend on information supplied at the time of publication. -/
 def codec (P : iProp s) (c : Formula s) : iProp s :=
-  box ((P -∗ₙ denote c) ∧ₙ (denote c -∗ₙ P))
+  box (BI.wandIff P (denote c))
 
 end Vault
 
@@ -58,12 +58,11 @@ namespace Storable
 
 theorem ofCode {P : iProp s} (c : Formula s) (hc : denote c = P) : Storable P where
   choose := by
-    apply BI.witness c
+    apply BI.exists_intro_trans c
     unfold codec
     rw [hc]
-    have id : emp ⊢ₙ P -∗ₙ P := BI.wand_intro BI.emp_sep.mp
-    exact BI.and_intro Complete.refl
-      (Complete.trans Persistence.unit (Persistence.mono (BI.and_intro id id)))
+    exact Complete.trans BI.intuitionistically_emp.mpr
+      (BI.intuitionistically_mono BI.wandIff_refl)
 
 /-- The empty support is precisely the case where a fixed code suffices. -/
 theorem exact_iff {P : iProp s} : Storable P ↔ ∃ c, denote c = P := by
@@ -74,11 +73,9 @@ theorem exact_iff {P : iProp s} : Storable P ↔ ∃ c, denote c = P := by
       intro r _
       exact (codec P c).grow (r := ⟨RA.unit,RA.unit_ok⟩)
         ⟨r.val, (RA.comm _ _).trans (RA.unit_r _)⟩ hc
-    have both : emp ⊢ₙ (P -∗ₙ denote c) ∧ₙ (denote c -∗ₙ P) :=
-      Complete.trans global (BI.box_elim _)
-    exact ⟨c, Complete.antisymm
-      (Complete.trans BI.emp_sep.mpr (BI.wand_elim (Complete.trans both BI.and_elim_r)))
-      (Complete.trans BI.emp_sep.mpr (BI.wand_elim (Complete.trans both BI.and_elim_l)))⟩
+    have both : emp ⊢ₙ BI.wandIff P (denote c) :=
+      Complete.trans global BI.intuitionistically_elim
+    exact ⟨c, (BI.wandIff_equiv both).to_eq.symm⟩
   · rintro ⟨c,h⟩
     exact ofCode c h
 
@@ -102,7 +99,7 @@ instance storePure (p : Prop) : Storable (s := s) (Connectives.pure p) :=
   .ofCode (.pure p) rfl
 
 instance storeEmp : Storable (s := s) emp :=
-  .ofCode (.pure True) (BI.pure_eq_emp trivial)
+  .ofCode (.pure True) ((BI.pure_emp trivial).to_eq)
 
 instance storeToken (N : Namespace) (c : Formula s) : Storable ((model s).token N c) :=
   .ofCode (.inv N c) rfl

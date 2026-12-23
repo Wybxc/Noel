@@ -255,7 +255,7 @@ instance storePointsTo (l : L) (q : Rat) (v : V) :
 theorem share_valid (l : L) (q : Rat) (v : V) :
     pointsTo (s := s) γ l q v ⊢ₙ Connectives.pure (0 < q ∧ q ≤ 1) := by
   refine Complete.trans (own_valid γ (fragment l q v)) ?_
-  exact BI.pure_spec.mpr fun h _ => BI.pure_intro (fragment_valid h)
+  exact BI.pure_mono fragment_valid
 
 theorem split (l : L) {p q : Rat} (hp : 0 < p) (hq : 0 < q) (v : V) :
     pointsTo (s := s) γ l (p + q) v = (pointsTo γ l p v ∗ₙ pointsTo γ l q v) := by
@@ -272,13 +272,13 @@ theorem agree (l : L) (p q : Rat) (v u : V) :
       Connectives.pure (v = u ∧ p + q ≤ 1) := by
   unfold pointsTo
   rw [own_op]
-  exact Complete.trans (own_valid _ _) (BI.pure_spec.mpr fun h _ => BI.pure_intro (fragment_agree h))
+  exact Complete.trans (own_valid _ _) (BI.pure_mono fragment_agree)
 
 theorem distinct (l k : L) (v u : V) :
     pointsTo (s := s) γ l 1 v ∗ₙ pointsTo γ k 1 u ⊢ₙ Connectives.pure (l ≠ k) := by
   by_cases eq : l = k
   · subst k
-    refine Complete.trans (agree γ l 1 1 v u) (BI.pure_spec.mpr fun h _ => ?_)
+    refine Complete.trans (agree γ l 1 1 v u) (BI.pure_mono fun h => ?_)
     have no := h.2
     exact False.elim ((show ¬ ((1 : Rat) + 1 ≤ 1) by grind) no)
   · exact BI.pure_intro eq
@@ -287,7 +287,7 @@ theorem lookup (h : Map L V) (l : L) (q : Rat) (v : V) :
     interp (s := s) γ h ∗ₙ pointsTo γ l q v ⊢ₙ Connectives.pure (h.lookup l = some v) := by
   unfold interp pointsTo
   rw [own_op]
-  exact Complete.trans (own_valid _ _) (BI.pure_spec.mpr fun ok _ => BI.pure_intro (fragment_lookup ok))
+  exact Complete.trans (own_valid _ _) (BI.pure_mono fragment_lookup)
 
 variable [DecidableEq L] {h : Map L V} {l : L} {v : V}
 

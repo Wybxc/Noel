@@ -66,13 +66,12 @@ private theorem children_append (X : Family L (Assertion R)) (l₁ l₂ : List L
   induction l₁ with
   | nil =>
       simp only [List.nil_append]
-      exact (BI.unit (P := children w X l₂)).symm
+      exact BI.emp_sep.to_eq.symm
   | cons e l ih =>
       change (X ⟨⊤, e, w.forkPost⟩ ∗ₙ children w X (l ++ l₂)) =
         ((X ⟨⊤, e, w.forkPost⟩ ∗ₙ children w X l) ∗ₙ children w X l₂)
       rw [ih]
-      exact (BI.assoc (P := X ⟨⊤, e, w.forkPost⟩)
-        (Q := children w X l) (T := children w X l₂)).symm
+      exact BI.sep_assoc.to_eq.symm
 
 private theorem children_split (X : Family L (Assertion R))
     (pre post : List L.Expr) (e : L.Expr) :
@@ -85,21 +84,21 @@ private theorem masked_open_update {E : CoPset}
     (S.pool E ∗ₙ A ∗ₙ Frame) ⊢ₙ
       BasicUpdate.upd (S.pool ∅ ∗ₙ (R' ∗ₙ Frame)) := by
   have hAF : A ∗ₙ Frame ⊢ₙ S.shift E ∅ R' ∗ₙ Frame :=
-    BI.sep_left hopen (R := Frame)
+    BI.sep_mono_left hopen (Q := Frame)
   have hPool : (S.pool E ∗ₙ (S.shift E ∅ R' ∗ₙ Frame)) ⊢ₙ
       BasicUpdate.upd (S.pool ∅ ∗ₙ (R' ∗ₙ Frame)) := by
     have hW : S.pool E ∗ₙ S.shift E ∅ R' ⊢ₙ
         BasicUpdate.upd (S.pool ∅ ∗ₙ R') := by
       change S.pool E ∗ₙ (S.pool E -∗ₙ BasicUpdate.upd (S.pool ∅ ∗ₙ R')) ⊢ₙ _
-      exact Complete.trans BI.sep_symm (BI.wand_elim Complete.refl)
+      exact BI.wand_elim_right
     have hFW : (S.pool E ∗ₙ (S.shift E ∅ R' ∗ₙ Frame)) =
         ((S.pool E ∗ₙ S.shift E ∅ R') ∗ₙ Frame) := by ac_rfl
-    refine Complete.trans (BI.entails_of_eq hFW) ?_
-    refine Complete.trans (BI.sep_mono hW Complete.refl) ?_
+    refine Complete.trans hFW.to_bi.mp ?_
+    refine Complete.trans (BI.sep_mono_left hW) ?_
     refine Complete.trans
       (BasicUpdate.frame_right (P := S.pool ∅ ∗ₙ R') (R := Frame)) ?_
-    exact BasicUpdate.mono (BI.entails_of_eq (BI.assoc))
-  exact Complete.trans (BI.sep_right hAF) hPool
+    exact BasicUpdate.mono BI.sep_assoc_l
+  exact Complete.trans (BI.sep_mono_right hAF) hPool
 
 private theorem masked_step_update {E : CoPset}
     {A R' T Frame : Assertion R}
@@ -113,23 +112,23 @@ private theorem masked_step_update {E : CoPset}
   have hStep : (S.pool ∅ ∗ₙ (R' ∗ₙ Frame)) ⊢ₙ
       BasicUpdate.upd (S.pool E ∗ₙ T ∗ₙ Frame) := by
     have hR : R' ∗ₙ Frame ⊢ₙ S.shift ∅ E T ∗ₙ Frame :=
-      BI.sep_left hstep (R := Frame)
+      BI.sep_mono_left hstep (Q := Frame)
     have h1 : (S.pool ∅ ∗ₙ (R' ∗ₙ Frame)) ⊢ₙ
         S.pool ∅ ∗ₙ (S.shift ∅ E T ∗ₙ Frame) :=
-      BI.sep_right hR
+      BI.sep_mono_right hR
     have hW : S.pool ∅ ∗ₙ S.shift ∅ E T ⊢ₙ
         BasicUpdate.upd (S.pool E ∗ₙ T) := by
       change S.pool ∅ ∗ₙ (S.pool ∅ -∗ₙ BasicUpdate.upd (S.pool E ∗ₙ T)) ⊢ₙ _
-      exact Complete.trans BI.sep_symm (BI.wand_elim Complete.refl)
+      exact BI.wand_elim_right
     have h2 : (S.pool ∅ ∗ₙ (S.shift ∅ E T ∗ₙ Frame)) ⊢ₙ
         BasicUpdate.upd (S.pool E ∗ₙ (T ∗ₙ Frame)) := by
       have hAEq : (S.pool ∅ ∗ₙ (S.shift ∅ E T ∗ₙ Frame)) =
           ((S.pool ∅ ∗ₙ S.shift ∅ E T) ∗ₙ Frame) := by ac_rfl
-      refine Complete.trans (BI.entails_of_eq hAEq) ?_
-      refine Complete.trans (BI.sep_mono hW Complete.refl) ?_
+      refine Complete.trans hAEq.to_bi.mp ?_
+      refine Complete.trans (BI.sep_mono_left hW) ?_
       refine Complete.trans
         (BasicUpdate.frame_right (P := S.pool E ∗ₙ T) (R := Frame)) ?_
-      exact BasicUpdate.mono (BI.entails_of_eq BI.assoc)
+      exact BasicUpdate.mono BI.sep_assoc_l
     exact Complete.trans h1 h2
   refine Complete.trans hOuter ?_
   refine Complete.trans (BasicUpdate.mono hStep) ?_
@@ -158,7 +157,7 @@ private theorem wp_consume_step [MU : MaskedUpdate (Assertion R)]
     have hXeq : X ⟨E, e, Post⟩ ⊢ₙ stepWP w X ⟨E, e, Post⟩ :=
       (FP.unfoldGreatest (step_mono w) ⟨E, e, Post⟩).mp
     have h1 : A0 ⊢ₙ w.state s ∗ₙ stepWP w X ⟨E, e, Post⟩ :=
-      BI.sep_mono Complete.refl hXeq
+      BI.sep_mono_right hXeq
     refine Complete.trans h1 ?_
     rw [stepWP]
     simp only [hn]
@@ -169,15 +168,14 @@ private theorem wp_consume_step [MU : MaskedUpdate (Assertion R)]
             shift ∅ E (w.state s''' ∗ₙ X ⟨E, e'', Post⟩ ∗ₙ children w X fs')))
       ⊢ₙ shift E ∅ Rbody
     exact Complete.trans BI.sep_symm
-      (Complete.trans (BI.sep_left (BI.all_elim s) (R := w.state s))
-        (BI.wand_elim Complete.refl))
+      (Complete.trans (BI.sep_mono_left (BI.forall_elim s) (Q := w.state s))
+        BI.wand_elim_left)
   have hstepR : Rbody ⊢ₙ S.shift ∅ E T := by
     refine Complete.trans BI.and_elim_r ?_
-    refine Complete.trans (BI.all_elim e') ?_
-    refine Complete.trans (BI.all_elim s') ?_
-    refine Complete.trans (BI.all_elim fs) ?_
-    exact Complete.trans (BI.and_intro Complete.refl (BI.pure_intro hstep))
-      (BI.imp_elim Complete.refl)
+    refine Complete.trans (BI.forall_elim e') ?_
+    refine Complete.trans (BI.forall_elim s') ?_
+    refine Complete.trans (BI.forall_elim fs) ?_
+    exact BI.pure_imp_elim hstep
   have hSrcEq : (S.pool E ∗ₙ w.state s ∗ₙ X ⟨E, e, Post⟩ ∗ₙ Frame) =
       (S.pool E ∗ₙ A0 ∗ₙ Frame) := by
     dsimp only [A0]
@@ -189,9 +187,9 @@ private theorem wp_consume_step [MU : MaskedUpdate (Assertion R)]
     ac_rfl
   have hMain := masked_step_update S (E := E) (A := A0) (R' := Rbody)
     (T := T) (Frame := Frame) hopen hstepR
-  refine Complete.trans (BI.entails_of_eq hSrcEq) ?_
+  refine Complete.trans hSrcEq.to_bi.mp ?_
   refine Complete.trans hMain ?_
-  exact BasicUpdate.mono (BI.entails_of_eq hTgtEq)
+  exact BasicUpdate.mono hTgtEq.to_bi.mp
 
 private theorem wp_progress_open [MU : MaskedUpdate (Assertion R)]
     (hMU : MU = S.updates) {E : CoPset} {e : L.Expr} {s : L.State}
@@ -211,7 +209,7 @@ private theorem wp_progress_open [MU : MaskedUpdate (Assertion R)]
     have hXeq : X ⟨E, e, Post⟩ ⊢ₙ stepWP w X ⟨E, e, Post⟩ :=
       (FP.unfoldGreatest (step_mono w) ⟨E, e, Post⟩).mp
     have h1 : A0 ⊢ₙ w.state s ∗ₙ stepWP w X ⟨E, e, Post⟩ :=
-      BI.sep_mono Complete.refl hXeq
+      BI.sep_mono_right hXeq
     refine Complete.trans h1 ?_
     rw [stepWP]
     simp only [hn]
@@ -222,8 +220,8 @@ private theorem wp_progress_open [MU : MaskedUpdate (Assertion R)]
             shift ∅ E (w.state s' ∗ₙ X ⟨E, e', Post⟩ ∗ₙ children w X fs)))
       ⊢ₙ shift E ∅ Rbody
     exact Complete.trans BI.sep_symm
-      (Complete.trans (BI.sep_left (BI.all_elim s) (R := w.state s))
-        (BI.wand_elim Complete.refl))
+      (Complete.trans (BI.sep_mono_left (BI.forall_elim s) (Q := w.state s))
+        BI.wand_elim_left)
   have hSrcEq : (S.pool E ∗ₙ w.state s ∗ₙ X ⟨E, e, Post⟩ ∗ₙ Frame) =
       (S.pool E ∗ₙ A0 ∗ₙ Frame) := by
     dsimp only [A0]
@@ -231,12 +229,12 @@ private theorem wp_progress_open [MU : MaskedUpdate (Assertion R)]
   have hUpd0 := masked_open_update S (E := E) (A := A0)
     (R' := Rbody) (Frame := Frame) hopen
   have hUpd : (BasicUpdate.upd (S.pool ∅ ∗ₙ (Rbody ∗ₙ Frame))).holds r :=
-    (Complete.trans (BI.entails_of_eq hSrcEq) hUpd0) r h
+    (Complete.trans hSrcEq.to_bi.mp hUpd0) r h
   obtain ⟨t, ht⟩ := upd_holds hUpd
   have hRF : (Rbody ∗ₙ Frame).holds t :=
-    (BI.sep_right_affine (P := S.pool ∅) (Q := Rbody ∗ₙ Frame)) t ht
+    (BI.sep_elim_right (P := S.pool ∅) (Q := Rbody ∗ₙ Frame)) t ht
   have hR : Rbody.holds t :=
-    (BI.sep_left_affine (P := Rbody) (Q := Frame)) t hRF
+    (BI.sep_elim_left (P := Rbody) (Q := Frame)) t hRF
   have hp : ((Connectives.pure (L.Reducible e s) : Assertion R)).holds t :=
     (BI.and_elim_l (P := (Connectives.pure (L.Reducible e s) : Assertion R))
       (Q := all fun e' => all fun s' => all fun fs =>
@@ -262,7 +260,7 @@ private theorem inv_initial {φ : L.Val → Prop} {e : L.Expr} {s : L.State}
     exact BI.sep_emp.mpr
   have hAdd : (S.pool ⊤ ∗ₙ w.state s ∗ₙ X ⟨⊤, e, Qmain⟩) ⊢ₙ
       (S.pool ⊤ ∗ₙ w.state s ∗ₙ X ⟨⊤, e, Qmain⟩ ∗ₙ children w X []) :=
-    BI.sep_right (BI.sep_right hLast)
+    BI.sep_mono_right (BI.sep_mono_right hLast)
   exact ⟨e, [], rfl, r, hAdd r hr⟩
 
 private theorem reach_inv {φ : L.Val → Prop} {e : L.Expr} {s : L.State}
@@ -299,7 +297,7 @@ private theorem reach_inv {φ : L.Val → Prop} {e : L.Expr} {s : L.State}
                 ac_rfl
               have hrT : (S.pool ⊤ ∗ₙ w.state v ∗ₙ X ⟨⊤, e', Qmain⟩ ∗ₙ
                     children w X (post ++ fs)).holds r' :=
-                (BI.entails_of_eq hEq.symm) r' hr'
+                hEq.to_bi.mpr r' hr'
               exact ⟨e', post ++ fs, rfl, r', hrT⟩
           | cons x pre' =>
               simp only [List.cons_append] at hus
@@ -317,7 +315,7 @@ private theorem reach_inv {φ : L.Val → Prop} {e : L.Expr} {s : L.State}
                 ac_rfl
               have hrConsume :
                   (S.pool ⊤ ∗ₙ w.state u ∗ₙ X ⟨⊤, e0, w.forkPost⟩ ∗ₙ Frame).holds r :=
-                (BI.entails_of_eq hEqSrc) r hr
+                hEqSrc.to_bi.mp r hr
               have hUpd : (BasicUpdate.upd
                   (S.pool ⊤ ∗ₙ w.state v ∗ₙ X ⟨⊤, e', w.forkPost⟩ ∗ₙ
                     children w X fs ∗ₙ Frame)).holds r :=
@@ -336,7 +334,7 @@ private theorem reach_inv {φ : L.Val → Prop} {e : L.Expr} {s : L.State}
                 ac_rfl
               have hrT :
                   (S.pool ⊤ ∗ₙ w.state v ∗ₙ X ⟨⊤, x, Qmain⟩ ∗ₙ children w X rest').holds r' :=
-                (BI.entails_of_eq hEqT.symm) r' hr'
+                hEqT.to_bi.mpr r' hr'
               refine ⟨x, rest', ?_, r', hrT⟩
               dsimp only [rest']
               simp [List.append_assoc]
@@ -389,7 +387,7 @@ private theorem adequacy_probe {e : L.Expr} {s : L.State} {φ : L.Val → Prop}
           ac_rfl
         have hrChild :
             (S.pool ⊤ ∗ₙ w.state t ∗ₙ X ⟨⊤, a, w.forkPost⟩ ∗ₙ Frame).holds r :=
-          (BI.entails_of_eq hEq) r hr
+          hEq.to_bi.mp r hr
         exact wp_progress_open S w (MU := S.updates) (hMU := rfl)
           (E := ⊤) (e := a) (s := t) (Post := w.forkPost)
           (Frame := Frame) hrChild hn
@@ -406,12 +404,12 @@ private theorem adequacy_probe {e : L.Expr} {s : L.State} {φ : L.Val → Prop}
       exact (wp_value w ⊤ v Qmain).mp
     have hFrame : S.pool ⊤ ∗ₙ X ⟨⊤, L.ofVal v, Qmain⟩ ⊢ₙ
         S.pool ⊤ ∗ₙ shift ⊤ ⊤ (Connectives.pure (φ v)) :=
-      BI.sep_mono Complete.refl hXval
+      BI.sep_mono_right hXval
     have hWand : S.pool ⊤ ∗ₙ shift ⊤ ⊤ (Connectives.pure (φ v)) ⊢ₙ
         BasicUpdate.upd (S.pool ⊤ ∗ₙ Connectives.pure (φ v)) := by
       change S.pool ⊤ ∗ₙ
         (S.pool ⊤ -∗ₙ BasicUpdate.upd (S.pool ⊤ ∗ₙ Connectives.pure (φ v))) ⊢ₙ _
-      exact Complete.trans BI.sep_symm (BI.wand_elim Complete.refl)
+      exact BI.wand_elim_right
     have hSmall : S.pool ⊤ ∗ₙ X ⟨⊤, L.ofVal v, Qmain⟩ ⊢ₙ
         BasicUpdate.upd (S.pool ⊤ ∗ₙ Connectives.pure (φ v)) :=
       Complete.trans hFrame hWand
@@ -421,15 +419,15 @@ private theorem adequacy_probe {e : L.Expr} {s : L.State} {φ : L.Val → Prop}
         ((S.pool ⊤ ∗ₙ X ⟨⊤, L.ofVal v, Qmain⟩) ∗ₙ
           (w.state t ∗ₙ children w X ts)) := by ac_rfl
     have hPoolX : (S.pool ⊤ ∗ₙ X ⟨⊤, L.ofVal v, Qmain⟩).holds r :=
-      (BI.sep_left_affine
+      (BI.sep_elim_left
         (P := S.pool ⊤ ∗ₙ X ⟨⊤, L.ofVal v, Qmain⟩)
         (Q := w.state t ∗ₙ children w X ts)) r
-        ((BI.entails_of_eq hResEq) r hr)
+        (hResEq.to_bi.mp r hr)
     have hUpd : (BasicUpdate.upd (S.pool ⊤ ∗ₙ Connectives.pure (φ v))).holds r :=
       hSmall r hPoolX
     obtain ⟨r', hr'⟩ := upd_holds hUpd
     have hp : ((Connectives.pure (φ v) : Assertion R)).holds r' :=
-      (BI.sep_right_affine (P := S.pool ⊤)
+      (BI.sep_elim_right (P := S.pool ⊤)
         (Q := Connectives.pure (φ v))) r' hr'
     exact hp
 
@@ -447,27 +445,7 @@ theorem forgetTotal {e : L.Expr} {s : L.State} {φ : L.Val → Prop}
     (init : TotalInitial S w e s φ) : Initial S w e s φ := by
   letI := S.updates
   obtain ⟨r,h⟩ := init
-  exact ⟨r,BI.sep_right (BI.sep_right (twp_implies_wp w ⊤ e _)) r h⟩
-
-private theorem pure_imp_apply {p : Prop} {P Q : Assertion R} (hp : p)
-    (h : P ⊢ₙ Connectives.pure p →ₙ Q) : P ⊢ₙ Q := by
-  refine Complete.trans (BI.and_intro h (BI.pure_intro hp)) ?_
-  exact BI.imp_elim Complete.refl
-
-private theorem pure_imp_self_apply {p : Prop} {Q : Assertion R} (hp : p) :
-    (Connectives.pure p →ₙ Q) ⊢ₙ Q :=
-  pure_imp_apply hp Complete.refl
-
-private theorem pure_true_imp_mp {P : Assertion R} :
-    (Connectives.pure True →ₙ P) ⊢ₙ P := by
-  have hEq : (Connectives.pure True : Assertion R) = emp := BI.pure_eq_emp trivial
-  rw [hEq]
-  have h := BI.imp_elim (P := Connectives.emp →ₙ P) (Q := emp) (T := P) Complete.refl
-  exact Complete.trans (BI.and_intro Complete.refl (BIAffine.drop (P := Connectives.emp →ₙ P))) h
-
-private theorem pure_true_imp_mpr {P : Assertion R} :
-    P ⊢ₙ (Connectives.pure True →ₙ P) :=
-  BI.pure_imp (fun _ => Complete.refl)
+  exact ⟨r,BI.sep_mono_right (BI.sep_mono_right (twp_implies_wp w ⊤ e _)) r h⟩
 
 private theorem perm_splice {α : Type} {l₁ l₂ : List α} (h : l₁.Perm l₂)
     (x y : α) (suffix : List α) {pre post : List α}
@@ -543,14 +521,14 @@ private theorem poolF_mono (S : Store U R) (w : World L (Assertion R)) :
   letI : MaskedUpdate (Assertion R) := S.updates
   intro X Y h ts
   unfold poolF
-  refine BI.all_mono fun s => ?_
-  refine BI.all_mono fun ts' => ?_
-  refine BI.all_mono fun s' => ?_
-  refine BI.imp_right ?_
-  refine BI.wand_right ?_
+  refine BI.forall_mono fun s => ?_
+  refine BI.forall_mono fun ts' => ?_
+  refine BI.forall_mono fun s' => ?_
+  refine BI.imp_mono_right ?_
+  refine BI.wand_mono_right ?_
   refine MaskedUpdate.mono ?_
   refine MaskedUpdate.mono ?_
-  exact BI.sep_right (h ts')
+  exact BI.sep_mono_right (h ts')
 
 private theorem poolT_roll (S : Store U R) (w : World L (Assertion R))
     (ts : List (L.Expr × (L.Val → Assertion R))) :
@@ -569,8 +547,8 @@ private theorem poolF_of_no_step (S : Store U R) (w : World L (Assertion R))
     poolF S w X ts ⊣⊢ₙ emp := by
   constructor
   · exact BIAffine.drop
-  · refine BI.all_intro fun s => BI.all_intro fun ts' => BI.all_intro fun s' => ?_
-    exact BI.pure_imp fun hstep => False.elim (hno s ts' s' hstep)
+  · refine BI.forall_intro fun s => BI.forall_intro fun ts' => BI.forall_intro fun s' => ?_
+    exact BI.pure_imp_intro fun hstep => False.elim (hno s ts' s' hstep)
 
 private theorem no_pool_step_of_values (w : World L (Assertion R))
     {ts : List (L.Expr × (L.Val → Assertion R))} (hv : PoolValues L ts) :
@@ -608,8 +586,8 @@ private theorem poolF_step (S : Store U R) (w : World L (Assertion R))
       (Connectives.pure (PoolStepT w ts s ts' s') →ₙ
         (w.state s -∗ₙ S.shift ⊤ ∅ (S.shift ∅ ⊤ (w.state s' ∗ₙ X ts')))) := by
   unfold poolF
-  exact Complete.trans (BI.all_elim s)
-    (Complete.trans (BI.all_elim ts') (BI.all_elim s'))
+  exact Complete.trans (BI.forall_elim s)
+    (Complete.trans (BI.forall_elim ts') (BI.forall_elim s'))
 
 private theorem poolF_step_apply (S : Store U R) (w : World L (Assertion R))
     {X : List (L.Expr × (L.Val → Assertion R)) → Assertion R} {ts : List (L.Expr × (L.Val → Assertion R))}
@@ -617,7 +595,7 @@ private theorem poolF_step_apply (S : Store U R) (w : World L (Assertion R))
     (hstep : PoolStepT w ts s ts' s') :
     poolF S w X ts ⊢ₙ
       (w.state s -∗ₙ S.shift ⊤ ∅ (S.shift ∅ ⊤ (w.state s' ∗ₙ X ts'))) :=
-  pure_imp_apply hstep (poolF_step S w s ts' s')
+  Complete.trans (poolF_step S w s ts' s') (BI.pure_imp_elim hstep)
 
 private theorem poolStepT_perm_source (w : World L (Assertion R))
     {ts₁ ts₂ : List (L.Expr × (L.Val → Assertion R))} (hperm : ts₁.Perm ts₂)
@@ -639,26 +617,26 @@ private theorem poolT_perm (S : Store U R) (w : World L (Assertion R))
     fun ts => all fun ts' => Connectives.pure (ts.Perm ts') →ₙ poolT S w ts'
   have hclosed : FP.Below (poolF S w Xperm) Xperm := by
     intro ts
-    refine BI.all_intro fun ts' => BI.pure_imp fun hp => ?_
+    refine BI.forall_intro fun ts' => BI.pure_imp_intro fun hp => ?_
     refine Complete.trans ?_ (poolT_roll S w ts')
     unfold poolF
-    refine BI.all_intro fun s => ?_
-    refine BI.all_intro fun ts'' => ?_
-    refine BI.all_intro fun s'' => ?_
-    refine BI.pure_imp fun hstep' => ?_
+    refine BI.forall_intro fun s => ?_
+    refine BI.forall_intro fun ts'' => ?_
+    refine BI.forall_intro fun s'' => ?_
+    refine BI.pure_imp_intro fun hstep' => ?_
     refine BI.wand_intro ?_
     obtain ⟨ts''', hstep, hperm''⟩ := poolStepT_perm_source w hp.symm hstep'
     have hX : Xperm ts''' ⊢ₙ poolT S w ts'' := by
-      refine pure_imp_apply hperm''.symm ?_
-      exact BI.all_elim ts''
+      refine Complete.trans ?_ (BI.pure_imp_elim hperm''.symm)
+      exact BI.forall_elim ts''
     refine Complete.trans (BI.wand_elim (poolF_step_apply S w hstep)) ?_
     refine MaskedUpdate.mono (MaskedUpdate.mono ?_)
-    exact BI.sep_right hX
+    exact BI.sep_mono_right hX
   have hInd : poolT S w ts₁ ⊢ₙ Xperm ts₁ :=
     FP.induct (F := poolF S w) (X := Xperm) hclosed ts₁
   have hAll : poolT S w ts₁ ⊢ₙ (Connectives.pure (ts₁.Perm ts₂) →ₙ poolT S w ts₂) :=
-    Complete.trans hInd (BI.all_elim ts₂)
-  exact pure_imp_apply hperm hAll
+    Complete.trans hInd (BI.forall_elim ts₂)
+  exact Complete.trans hAll (BI.pure_imp_elim hperm)
 
 private theorem poolStepT_append_inv (w : World L (Assertion R))
     (r₁ r₂ : List (L.Expr × (L.Val → Assertion R)))
@@ -733,20 +711,20 @@ private theorem poolT_append (S : Store U R) (w : World L (Assertion R))
     exact poolF_mono S w (fun _ => BI.and_elim_r) r
   have hinner_closed : FP.Below P2 Ψ2 := by
     intro r
-    refine BI.all_intro fun l => BI.wand_intro ?_
+    refine BI.forall_intro fun l => BI.wand_intro ?_
     refine Complete.trans ?_ (poolT_roll S w (l ++ r))
     unfold poolF
-    refine BI.all_intro fun s => ?_
-    refine BI.all_intro fun ts' => ?_
-    refine BI.all_intro fun s' => ?_
-    refine BI.pure_imp fun hstep => ?_
+    refine BI.forall_intro fun s => ?_
+    refine BI.forall_intro fun ts' => ?_
+    refine BI.forall_intro fun s' => ?_
+    refine BI.pure_imp_intro fun hstep => ?_
     refine BI.wand_intro ?_
     rcases poolStepT_append_inv w l r hstep with
       ⟨u1, hstep1, hperm1⟩ | ⟨u2, hstep2, hperm2⟩
     · have hP1step := poolF_step_apply S w (X := X1) hstep1
       have hMU : X1 u1 ∗ₙ μ r ⊢ₙ μ (u1 ++ r) := by
         have hwand : X1 u1 ⊢ₙ μ r -∗ₙ μ (u1 ++ r) :=
-          Complete.trans BI.and_elim_l (BI.all_elim r)
+          Complete.trans BI.and_elim_l (BI.forall_elim r)
         exact BI.wand_elim hwand
       have hPayload1 : X1 u1 ∗ₙ μ r ⊢ₙ μ ts' :=
         Complete.trans hMU (poolT_perm S w hperm1.symm)
@@ -756,16 +734,16 @@ private theorem poolT_append (S : Store U R) (w : World L (Assertion R))
           (E := ∅) (F := ⊤) (P := w.state s' ∗ₙ X1 u1) (R := μ r)) ?_
         refine MaskedUpdate.mono ?_
         refine Complete.trans
-          (BI.entails_of_eq (BI.assoc (P := w.state s') (Q := X1 u1) (T := μ r))) ?_
-        exact BI.sep_mono Complete.refl hPayload1
+          (BI.sep_assoc_l (P := w.state s') (Q := X1 u1) (R := μ r)) ?_
+        exact BI.sep_mono_right hPayload1
       refine Complete.trans
-        (BI.sep_mono (BI.sep_mono (hP2μ r) Complete.refl) Complete.refl) ?_
+        (BI.sep_mono_left (BI.sep_mono_left (hP2μ r))) ?_
       have hReorder : (μ r ∗ₙ P1 l) ∗ₙ w.state s ⊢ₙ
           (P1 l ∗ₙ w.state s) ∗ₙ μ r :=
-        BI.entails_of_eq (by ac_rfl)
+        .of_eq (by ac_rfl)
       refine Complete.trans hReorder ?_
       refine Complete.trans
-        (BI.sep_mono (BI.wand_elim hP1step) Complete.refl) ?_
+        (BI.sep_mono_left (BI.wand_elim hP1step)) ?_
       refine Complete.trans (MaskedUpdate.frame_right
         (E := ⊤) (F := ∅)
         (P := S.shift ∅ ⊤ (w.state s' ∗ₙ X1 u1)) (R := μ r)) ?_
@@ -773,7 +751,7 @@ private theorem poolT_append (S : Store U R) (w : World L (Assertion R))
     · have hP2step := poolF_step_apply S w (X := X2) hstep2
       have hMU : X2 u2 ∗ₙ P1 l ⊢ₙ μ (l ++ u2) := by
         have hwand : X2 u2 ⊢ₙ P1 l -∗ₙ μ (l ++ u2) :=
-          Complete.trans BI.and_elim_l (BI.all_elim l)
+          Complete.trans BI.and_elim_l (BI.forall_elim l)
         exact BI.wand_elim hwand
       have hPayload2 : X2 u2 ∗ₙ P1 l ⊢ₙ μ ts' :=
         Complete.trans hMU (poolT_perm S w hperm2.symm)
@@ -783,14 +761,14 @@ private theorem poolT_append (S : Store U R) (w : World L (Assertion R))
           (E := ∅) (F := ⊤) (P := w.state s' ∗ₙ X2 u2) (R := P1 l)) ?_
         refine MaskedUpdate.mono ?_
         refine Complete.trans
-          (BI.entails_of_eq (BI.assoc (P := w.state s') (Q := X2 u2) (T := P1 l))) ?_
-        exact BI.sep_mono Complete.refl hPayload2
+          (BI.sep_assoc_l (P := w.state s') (Q := X2 u2) (R := P1 l)) ?_
+        exact BI.sep_mono_right hPayload2
       have hReorder : (P2 r ∗ₙ P1 l) ∗ₙ w.state s ⊢ₙ
           (P2 r ∗ₙ w.state s) ∗ₙ P1 l :=
-        BI.entails_of_eq (by ac_rfl)
+        .of_eq (by ac_rfl)
       refine Complete.trans hReorder ?_
       refine Complete.trans
-        (BI.sep_mono (BI.wand_elim hP2step) Complete.refl) ?_
+        (BI.sep_mono_left (BI.wand_elim hP2step)) ?_
       refine Complete.trans (MaskedUpdate.frame_right
         (E := ⊤) (F := ∅)
         (P := S.shift ∅ ⊤ (w.state s' ∗ₙ X2 u2)) (R := P1 l)) ?_
@@ -799,13 +777,13 @@ private theorem poolT_append (S : Store U R) (w : World L (Assertion R))
     poolT_strong_induct S w Ψ2 hinner_closed
   have houter_closed : FP.Below P1 Ψ1 := by
     intro l
-    refine BI.all_intro fun r => BI.wand_intro ?_
+    refine BI.forall_intro fun r => BI.wand_intro ?_
     have hwand : μ r ⊢ₙ P1 l -∗ₙ μ (l ++ r) :=
-      Complete.trans (hΨ2 r) (BI.all_elim l)
+      Complete.trans (hΨ2 r) (BI.forall_elim l)
     exact Complete.trans BI.sep_symm (BI.wand_elim hwand)
   have hΨ1 : ∀ l, μ l ⊢ₙ Ψ1 l :=
     poolT_strong_induct S w Ψ1 houter_closed
-  exact BI.wand_elim (Complete.trans (hΨ1 l₁) (BI.all_elim l₂))
+  exact BI.wand_elim (Complete.trans (hΨ1 l₁) (BI.forall_elim l₂))
 
 private def ThreadPoolAssertion (S : Store U R) (w : World L (Assertion R))
     (q : Query L (Assertion R)) : Assertion R :=
@@ -840,7 +818,7 @@ private theorem children_threadPool (S : Store U R) (w : World L (Assertion R))
       change poolT S w [(c, w.forkPost)] ∗ₙ
           children w (ThreadPoolAssertion S w) cs ⊢ₙ
         poolT S w ([(c, w.forkPost)] ++ cs.map fun c => (c, w.forkPost))
-      refine Complete.trans (BI.sep_mono Complete.refl ih) ?_
+      refine Complete.trans (BI.sep_mono_right ih) ?_
       exact poolT_append S w [(c, w.forkPost)] (cs.map fun c => (c, w.forkPost))
 
 private theorem poolStep_singleton_inv (w : World L (Assertion R))
@@ -869,13 +847,13 @@ private theorem twp_to_poolT (S : Store U R) (w : World L (Assertion R))
   have hYtop : ∀ (e : L.Expr) (Q : L.Val → Assertion R),
       Y ⟨⊤, e, Q⟩ ⊢ₙ poolT S w [(e, Q)] := by
     intro e Q
-    exact pure_imp_apply rfl Complete.refl
+    exact BI.pure_imp_elim rfl
   have hclosed : FP.Below (stepWP w Y) Y := by
     intro q
     rcases q with ⟨E, e, Q⟩
     unfold Y
     dsimp only
-    refine BI.pure_imp fun hE => ?_
+    refine BI.pure_imp_intro fun hE => ?_
     change E = ⊤ at hE
     subst E
     cases hv : L.toVal e with
@@ -893,10 +871,10 @@ private theorem twp_to_poolT (S : Store U R) (w : World L (Assertion R))
         rw [stepWP, show L.toVal (⟨⊤, e, Q⟩ : Query L (Assertion R)).expr = none from hv]
         refine Complete.trans ?_ (poolT_roll S w [(e, Q)])
         unfold poolF
-        refine BI.all_intro fun s => ?_
-        refine BI.all_intro fun ts' => ?_
-        refine BI.all_intro fun s' => ?_
-        refine BI.pure_imp fun hstep => ?_
+        refine BI.forall_intro fun s => ?_
+        refine BI.forall_intro fun ts' => ?_
+        refine BI.forall_intro fun s' => ?_
+        refine BI.pure_imp_intro fun hstep => ?_
         refine BI.wand_intro ?_
         obtain ⟨e', fs, hphys, hts'⟩ := poolStep_singleton_inv w hstep
         have hChildren : children w Y fs ⊢ₙ
@@ -909,9 +887,9 @@ private theorem twp_to_poolT (S : Store U R) (w : World L (Assertion R))
           exact poolT_append S w [(e', Q)] (fs.map fun c => (c, w.forkPost))
         have hPayload : w.state s' ∗ₙ Y ⟨⊤, e', Q⟩ ∗ₙ children w Y fs ⊢ₙ
             w.state s' ∗ₙ poolT S w ts' := by
-          have h1 := BI.sep_mono (P := w.state s') Complete.refl hPayloadBase
+          have h1 := BI.sep_mono_right (P := w.state s') hPayloadBase
           simpa [hts'] using h1
-        refine Complete.trans (BI.wand_elim (BI.all_elim s)) ?_
+        refine Complete.trans (BI.wand_elim (BI.forall_elim s)) ?_
         refine MaskedUpdate.mono ?_
         refine Complete.trans
             (BI.and_elim_r (P := Connectives.pure (L.Reducible e s))
@@ -919,18 +897,18 @@ private theorem twp_to_poolT (S : Store U R) (w : World L (Assertion R))
                 Connectives.pure (L.step e s e₂ s₂ fs₂) →ₙ
                   S.shift ∅ ⊤ (w.state s₂ ∗ₙ Y ⟨⊤, e₂, Q⟩ ∗ₙ children w Y fs₂))) ?_
         refine Complete.trans
-            (BI.all_elim e' (F := fun e₂ => all fun s₂ => all fun fs₂ =>
+            (BI.forall_elim e' (Ψ := fun e₂ => all fun s₂ => all fun fs₂ =>
               Connectives.pure (L.step e s e₂ s₂ fs₂) →ₙ
                 S.shift ∅ ⊤ (w.state s₂ ∗ₙ Y ⟨⊤, e₂, Q⟩ ∗ₙ children w Y fs₂))) ?_
         refine Complete.trans
-            (BI.all_elim s' (F := fun s₂ => all fun fs₂ =>
+            (BI.forall_elim s' (Ψ := fun s₂ => all fun fs₂ =>
               Connectives.pure (L.step e s e' s₂ fs₂) →ₙ
                 S.shift ∅ ⊤ (w.state s₂ ∗ₙ Y ⟨⊤, e', Q⟩ ∗ₙ children w Y fs₂))) ?_
         refine Complete.trans
-            (BI.all_elim fs (F := fun fs₂ =>
+            (BI.forall_elim fs (Ψ := fun fs₂ =>
               Connectives.pure (L.step e s e' s' fs₂) →ₙ
                 S.shift ∅ ⊤ (w.state s' ∗ₙ Y ⟨⊤, e', Q⟩ ∗ₙ children w Y fs₂))) ?_
-        refine Complete.trans (pure_imp_self_apply hphys) ?_
+        refine Complete.trans (BI.pure_imp_elim hphys) ?_
         exact MaskedUpdate.mono hPayload
   exact Complete.trans
     (FP.induct (F := stepWP w) (X := Y) hclosed ⟨⊤, e, Q⟩) (hYtop e Q)
@@ -987,7 +965,7 @@ private theorem poolAcc_closed (S : Store U R) (w : World L (Assertion R))
     poolF S w (accCandidate S w) ts ⊢ₙ accCandidate S w ts := by
   letI : MaskedUpdate (Assertion R) := S.updates
   let P := accCandidate S w
-  refine BI.all_intro fun s => BI.wand_intro ?_
+  refine BI.forall_intro fun s => BI.wand_intro ?_
   intro r hr
   refine Acc.intro (ts.map Prod.fst, s) ?_
   intro next hnext
@@ -1008,12 +986,12 @@ private theorem poolAcc_closed (S : Store U R) (w : World L (Assertion R))
         (MaskedUpdate.trans (E := ⊤) (F := ∅) (G := ⊤) (P := R))
     have hWandUpd : w.state s ∗ₙ poolF S w P ts ⊢ₙ
         (S.pool ⊤ -∗ₙ BasicUpdate.upd (S.pool ⊤ ∗ₙ R)) :=
-      Complete.trans hTrans (BI.entails_of_eq (S.shift_eq ⊤ ⊤ R))
+      Complete.trans hTrans (S.shift_eq ⊤ ⊤ R).to_bi.mp
     have hUE : (w.state s ∗ₙ poolF S w P ts) ∗ₙ S.pool ⊤ ⊢ₙ
         BasicUpdate.upd (S.pool ⊤ ∗ₙ R) := BI.wand_elim hWandUpd
     have hReorder : (poolF S w P ts ∗ₙ (S.pool ⊤ ∗ₙ w.state s)) ⊢ₙ
         ((w.state s ∗ₙ poolF S w P ts) ∗ₙ S.pool ⊤) :=
-      BI.entails_of_eq (by ac_rfl)
+      .of_eq (by ac_rfl)
     refine Complete.trans hReorder ?_
     exact hUE
   have hUpdR : (BasicUpdate.upd (S.pool ⊤ ∗ₙ R)).holds r := hUpd r hr
@@ -1023,7 +1001,7 @@ private theorem poolAcc_closed (S : Store U R) (w : World L (Assertion R))
     have hP : P ts' ⊢ₙ
         (S.pool ⊤ ∗ₙ w.state s' -∗ₙ
           Connectives.pure (Acc L.Descends (ts'.map Prod.fst, s'))) :=
-      BI.all_elim s'
+      BI.forall_elim s'
     have hW : P ts' ∗ₙ (S.pool ⊤ ∗ₙ w.state s') ⊢ₙ
         Connectives.pure (Acc L.Descends (ts'.map Prod.fst, s')) :=
       BI.wand_elim hP
@@ -1032,7 +1010,7 @@ private theorem poolAcc_closed (S : Store U R) (w : World L (Assertion R))
       by
         change (S.pool ⊤ ∗ₙ (w.state s' ∗ₙ P ts')) ⊢ₙ
           (P ts' ∗ₙ (S.pool ⊤ ∗ₙ w.state s'))
-        exact BI.entails_of_eq (by ac_rfl)
+        exact .of_eq (by ac_rfl)
     exact Complete.trans hReorder hW
   have hAcc : Acc L.Descends (ts'.map Prod.fst, s') := hAccEnt t ht
   simpa [hmap] using hAcc
@@ -1044,7 +1022,7 @@ private theorem poolT_to_acc (S : Store U R) (w : World L (Assertion R))
         Connectives.pure (Acc L.Descends (ts.map Prod.fst, s))) := by
   have h := FP.induct (F := poolF S w) (X := accCandidate S w)
     (poolAcc_closed S w) ts
-  exact Complete.trans h (BI.all_elim s)
+  exact Complete.trans h (BI.forall_elim s)
 
 /-- The least fixed point on pools yields accessibility for every scheduler choice.
 The finite-prefix simulation supplies safety and the main result. -/
@@ -1058,10 +1036,10 @@ theorem total_adequacy {e : L.Expr} {s : L.State} {φ : L.Val → Prop}
     have hTwp : twp w ⊤ e Qmain ⊢ₙ poolT S w [(e, Qmain)] :=
       twp_to_poolT S w (MU := S.updates) rfl e Qmain
     have hRes2 : (S.pool ⊤ ∗ₙ (w.state s ∗ₙ poolT S w [(e, Qmain)])).holds r :=
-      (BI.sep_mono Complete.refl (BI.sep_mono Complete.refl hTwp)) r hr
+      (BI.sep_mono_right (BI.sep_mono_right hTwp)) r hr
     have hReorder : (S.pool ⊤ ∗ₙ (w.state s ∗ₙ poolT S w [(e, Qmain)])) ⊢ₙ
         (poolT S w [(e, Qmain)] ∗ₙ (S.pool ⊤ ∗ₙ w.state s)) :=
-      BI.entails_of_eq (by ac_rfl)
+      .of_eq (by ac_rfl)
     have hRes3 : (poolT S w [(e, Qmain)] ∗ₙ (S.pool ⊤ ∗ₙ w.state s)).holds r :=
       hReorder r hRes2
     have hAcc := (BI.wand_elim (poolT_to_acc S w [(e, Qmain)] s)) r hRes3

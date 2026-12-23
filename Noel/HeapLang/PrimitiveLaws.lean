@@ -44,8 +44,8 @@ theorem load (a : Val) (q : Rat) (v : Val) :
     | load observed =>
       obtain rfl := Option.some.inj (observed.symm.trans present)
       refine ⟨_, rfl, rfl, ?_⟩
-      rw [BI.pure_eq_emp rfl, BI.unit]
-      exact MaskedUpdate.intro
+      rw [(BI.pure_emp rfl).to_eq, BI.emp_sep.to_eq]
+      exact BI.fupd_intro
 
 theorem store (a v u : Val) :
     pointsTo a 1 v ⊢ₙ twp (world ρ) E (.store a u)
@@ -57,7 +57,7 @@ theorem store (a v u : Val) :
     cases hs with
     | store _ =>
       refine ⟨.unit, rfl, rfl, ?_⟩
-      rw [BI.pure_eq_emp rfl, BI.unit]
+      rw [(BI.pure_emp rfl).to_eq, BI.emp_sep.to_eq]
       exact Complete.trans (Heap.store heapName present u) basic_to_shift
 
 theorem free (a v : Val) :
@@ -70,7 +70,7 @@ theorem free (a v : Val) :
     cases hs with
     | free _ =>
       refine ⟨.unit, rfl, rfl, ?_⟩
-      rw [BI.pure_eq_emp rfl]
+      rw [(BI.pure_emp rfl).to_eq]
       exact Complete.trans (Heap.free heapName present)
         (Complete.trans basic_to_shift (MaskedUpdate.mono BI.sep_emp.mpr))
 
@@ -85,10 +85,10 @@ theorem cas (a v old new : Val) :
     | cas observed =>
       obtain rfl := Option.some.inj (observed.symm.trans present)
       refine ⟨_, rfl, rfl, ?_⟩
-      rw [BI.pure_eq_emp rfl, BI.unit]
+      rw [(BI.pure_emp rfl).to_eq, BI.emp_sep.to_eq]
       split
       · exact Complete.trans (Heap.store heapName present new) basic_to_shift
-      · exact MaskedUpdate.intro
+      · exact BI.fupd_intro
 
 /-- A known mismatch is read-only. -/
 theorem cas_fail (a : Val) (q : Rat) (v old new : Val) (ne : v ≠ old) :
@@ -102,8 +102,8 @@ theorem cas_fail (a : Val) (q : Rat) (v old new : Val) (ne : v ≠ old) :
     | cas observed =>
       have eq := Option.some.inj (observed.symm.trans present)
       refine ⟨_, rfl, rfl, ?_⟩
-      rw [eq, ite_eq_right ne, BI.pure_eq_emp rfl, BI.unit]
-      exact MaskedUpdate.intro
+      rw [eq, ite_eq_right ne, (BI.pure_emp rfl).to_eq, BI.emp_sep.to_eq]
+      exact BI.fupd_intro
 
 theorem spawn (child : Expr) :
     wp (world ρ) ⊤ child (fun _ => emp) ⊢ₙ

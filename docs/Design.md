@@ -295,13 +295,19 @@ This is an explicit loss relative to some Iris interfaces. Measure it by testing
 
 ### Reuse decision
 
-Use [Jingle](https://github.com/Wybxc/Jingle) for BI tactics. Jingle adapts the proof engine from [Iris-Lean](https://github.com/leanprover-community/iris-lean) under the Apache 2.0 license. Keep its Lean locals, intuitionistic hypotheses and spatial hypotheses, its selection and intro patterns, and its existing tactic names. The [Iris in Lean paper, §3.1](https://arxiv.org/pdf/2609.24252#page=4) describes the typed hypothesis tree and proof-producing implementation. [MoSeL](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) explains the separation of tactic behavior from modality laws.
+Use [Jingle](https://github.com/Wybxc/Jingle) for the BI laws and tactics. Jingle adapts the proof engine from [Iris-Lean](https://github.com/leanprover-community/iris-lean) under the Apache 2.0 license. Keep its Lean locals, intuitionistic hypotheses and spatial hypotheses, its selection and intro patterns, and its existing tactic names. The [Iris in Lean paper, §3.1](https://arxiv.org/pdf/2609.24252#page=4) describes the typed hypothesis tree and proof-producing implementation. [MoSeL](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) explains the separation of tactic behavior from modality laws.
 
 Rattle's `SepScript` is a useful operational specification for this UI. A step takes named inputs, returns named outputs and preserves everything else via a separation theorem. The Lean implementation uses `Hyps` and `IVarId` for that job. It never maintains a second string-indexed proof context.
 
 ### Shared BI and imports
 
 The [shared operations](https://github.com/Wybxc/Jingle/blob/main/Jingle/BI/Base.lean) give entailment, propositional connectives and both residuals. The separate `Jingle.Quantifiers` class supplies set-indexed bounds. The separating monoid laws hold up to mutual entailment. [Noel.BI](../Noel/Core/BI/Base.lean) combines these operations with bounds and antisymmetry so fixed point equations can be stated as Lean equalities. Its operations are Jingle declarations, including in indexed families. A separating conjunction in a semantic theorem and one in a proof goal have the same head. One rule covers both.
+
+The same sharing applies to the proofs. Noel uses Lean `export` to make the [basic laws](https://github.com/Wybxc/Jingle/blob/main/Jingle/BI/Laws.lean) and [derived laws](https://github.com/Wybxc/Jingle/blob/main/Jingle/BI/DerivedLaws.lean) available under `Noel.BI`. For example, `Noel.BI.sep_mono` resolves to `Jingle.BI.sep_mono`. Write `BI.sep_assoc.mp` for an entailment and `BI.sep_assoc.to_eq` for a rewrite that needs extensionality.
+
+* [Fiber](../Noel/Core/Fiber.lean) uses `forall_intro` and `exists_elim` with only entailment and indexed bounds. The fixed point definitions remain independent of spatial connectives.
+* [Vault](../Noel/Vault/Representation.lean) chooses a code and relates its interpretation to the original assertion using Jingle's boxed `wandIff`. The [storage rules](../Noel/Vault/Storage.lean) combine the two conversions using ordinary BI laws.
+* [Mask reservation](https://github.com/Wybxc/Jingle/blob/main/Jingle/BI/Updates.lean) supplies the right to restore a mask as a separate spatial resource. Noel uses it in step rules and implements the mask protocol for its own store.
 
 | Requirement | Provider | Use |
 | --- | --- | --- |
@@ -314,7 +320,7 @@ The [shared operations](https://github.com/Wybxc/Jingle/blob/main/Jingle/BI/Base
 | Tactics | `Jingle.ProofMode` | Named contexts, rule search, subgoals and proof terms |
 | Domain rules | [Carol](Carol.md) | Contracts, Vault instances, program steps and recursive specifications |
 
-Neither a distance structure nor a delay operation is part of this interface. [BI tests](../Tests/BI.lean) check linear reasoning and each update capability separately. They refute the unrestricted rule that would derive any assertion from its reflexivity, using false at the valid unit. A test imports the optional guarded tactic and checks it cannot run without its assumptions. [The dependency test](../Tests/Boundary.lean) allows only `Jingle.BI.Base`, `Jingle.BI.Mask` and `Jingle.Std` modules in the semantic stack. The proof engine enters through Carol.
+Neither a distance structure nor a delay operation is part of this interface. [BI tests](../Tests/BI.lean) check linear reasoning and each update capability separately. They refute the unrestricted rule that would derive any assertion from its reflexivity, using false at the valid unit. A test imports the optional guarded tactic and checks it cannot run without its assumptions. [The dependency test](../Tests/Boundary.lean) lists the BI modules needed by the semantic stack, including the notation used by the laws, and permits Jingle's standard utilities. It checks dependencies in proof bodies and rejects transitive imports of the proof mode, the temporal rules, example models and Carol. The proof engine enters through Carol.
 
 ### Contexts and framing
 
@@ -729,7 +735,7 @@ Each row links to the defining module. For a shorter route from a specification 
 | Module | Responsibility | Key results or operations |
 |---|---|---|
 | [Core/Resource](../Noel/Core/Resource.lean) | Resource algebra, validity and extension | Increasing assertions on valid resources |
-| [Core/BI/Base](../Noel/Core/BI/Base.lean) | Complete BI interface | Independent of the resource model |
+| [Core/BI/Base](../Noel/Core/BI/Base.lean) | Complete order and shared Jingle BI laws | Independent of the resource model |
 | [Core/BI](../Noel/Core/BI.lean) | Resource interpretation | Persistence and basic updates |
 | [Core/Fiber](../Noel/Core/Fiber.lean) | Context-indexed assertions | Pointwise BI, substitution and adjoints |
 | [Core/Update](../Noel/Core/Update.lean) | World updates | Pool change and substitution |

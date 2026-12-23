@@ -22,9 +22,9 @@ private def body (R : Unit → A) (_ : Unit) : A :=
 
 private theorem monotone : FP.Mono (body E F α β Φ) := by
   intro R S h _
-  refine MaskedUpdate.mono (BI.some_elim fun x => BI.witness x ?_)
-  refine BI.sep_right (BI.and_intro ?_ BI.and_elim_r)
-  exact Complete.trans BI.and_elim_l (BI.wand_right (MaskedUpdate.mono (h ())))
+  refine MaskedUpdate.mono (BI.exists_elim fun x => BI.exists_intro_trans x ?_)
+  refine BI.sep_mono_right (BI.and_intro ?_ BI.and_elim_r)
+  exact Complete.trans BI.and_elim_l (BI.wand_mono_right (MaskedUpdate.mono (h ())))
 
 /-- Aborting may return to the same update any finite number of times.
 The greatest fixed point is over assertions, independent of the program WP. -/
@@ -67,9 +67,9 @@ theorem Triple.sequential (spec : Triple w E F e α β result)
     (sub : F ⊆ E) (x : X) {Q : L.Val → A} (commit : ∀ y, β x y ⊢ₙ Q (result x y)) :
     α x ⊢ₙ wp w E e Q := by
   apply spec.apply
-  refine Complete.trans (reserve sub) (MaskedUpdate.mono ?_)
-  refine Complete.trans BI.sep_symm (BI.witness x (BI.sep_right ?_))
-  refine BI.and_intro (BI.wand_intro ?_) (BI.all_intro fun y => BI.wand_intro ?_)
+  refine Complete.trans (BI.fupd_reserve sub) (MaskedUpdate.mono ?_)
+  refine Complete.trans BI.sep_symm (BI.exists_intro_trans x (BI.sep_mono_right ?_))
+  refine BI.and_intro (BI.wand_intro ?_) (BI.forall_intro fun y => BI.wand_intro ?_)
   · exact Complete.trans frame_right (MaskedUpdate.mono BI.emp_sep.mp)
   · exact Complete.trans frame_right
       (MaskedUpdate.mono (Complete.trans BI.emp_sep.mp (commit y)))

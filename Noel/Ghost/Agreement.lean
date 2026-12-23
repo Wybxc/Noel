@@ -87,7 +87,7 @@ theorem saved_alloc (Role : Type) [InG s Role (Saved Unit)]
 theorem saved_agree (γ : Name Role) (P Q : iProp s) :
     saved γ P ∗ₙ saved γ Q ⊢ₙ Connectives.pure (P = Q) :=
   Complete.trans (savedPred_agree γ (fun _ : Unit => P) (fun _ => Q))
-    (BI.pure_spec.mpr fun h _ => BI.pure_intro (congrFun h ()))
+    (BI.pure_mono fun h => congrFun h ())
 
 /-- A receipt certifies that the argument has an exact representation.
 This supplies the evidence needed to install a received payload. -/

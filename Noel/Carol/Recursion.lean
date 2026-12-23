@@ -29,8 +29,8 @@ theorem loop_spec {L : Language} {A : Type} [Noel.BI A] [Persistence A]
   refine recursive_spec w E (fun _ : Unit => e) (fun _ => body)
     (fun _ => P) (fun _ => Q) (fun _ => progress) ?_ ()
   intro ctx _
-  refine Complete.trans (Noel.BI.sep_left ?_) (@check ctx)
+  refine Complete.trans (Noel.BI.sep_mono_left ?_) (@check ctx)
   exact Noel.BI.and_intro Noel.BI.and_elim_l
-    (Complete.trans Noel.BI.and_elim_r (Persistence.mono (Noel.BI.all_elim ())))
+    (Complete.trans Noel.BI.and_elim_r (Persistence.mono (Noel.BI.forall_elim ())))
 
 end Noel.Carol

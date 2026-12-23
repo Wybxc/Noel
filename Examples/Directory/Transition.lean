@@ -30,7 +30,6 @@ theorem agree (k : Name Key) (a b c d : iProp s) :
       cases i
       · exact congrArg Prod.fst e
       · exact congrArg Prod.snd e)
-  exact Complete.trans law (BI.pure_spec.mpr fun h _ =>
-    BI.pure_intro ⟨congrFun h false,congrFun h true⟩)
+  exact Complete.trans law (BI.pure_mono fun h => ⟨congrFun h false,congrFun h true⟩)
 
 end Noel.Registry.Transition

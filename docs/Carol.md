@@ -333,6 +333,6 @@ The [printer](../Noel/Carol/Display.lean) shows nested calls in program position
 | `imod` and `iinv` in program goals | [Updates](../Noel/Carol/Updates.lean) |
 | `InG`, `own` display and proof-mode instances for invariants | [Storage](../Noel/Carol/Storage.lean) |
 | `recursive_spec` and `loop_spec` | [Recursion](../Noel/Carol/Recursion.lean) |
-| Shared BI operations and extensionality | [BI](../Noel/Core/BI/Base.lean) and [Jingle](https://github.com/Wybxc/Jingle/tree/main/Jingle/ProofMode) |
+| BI operations, laws and extensionality | [Noel's exports and complete order](../Noel/Core/BI/Base.lean) and [Jingle's BI library](https://github.com/Wybxc/Jingle/tree/main/Jingle/BI) |
 
 [Scope tests](../Tests/Notation.lean) and [proof-state snapshots](../Tests/ExperimentDisplay.lean) run in the default build. The documentation check compiles each Lean block in this guide as a separate file.

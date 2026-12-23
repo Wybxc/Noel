@@ -19,7 +19,7 @@ variable {F K H : Operator I A}
 theorem Compatible.merge (x : Compatible F K) (y : Compatible F H) :
     Compatible F (eitherRule K H) where
   mono := fun _ _ h q =>
-    BI.or_elim (BI.or_left (x.mono h q)) (BI.or_right (y.mono h q))
+    BI.or_elim (BI.or_intro_left_trans (x.mono h q)) (BI.or_intro_right_trans (y.mono h q))
   advance := fun C h q =>
     BI.or_elim
       (x.advance C (fun t => Complete.trans BI.or_intro_l (h t)) q)

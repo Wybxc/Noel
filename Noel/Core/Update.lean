@@ -14,16 +14,16 @@ namespace worldShift
 variable (pool : M → A) {E F G : M} {P Q R : A}
 
 theorem mono (h : P ⊢ₙ Q) : worldShift pool E F P ⊢ₙ worldShift pool E F Q :=
-  BI.wand_right (BasicUpdate.mono (BI.sep_right h))
+  BI.wand_mono_right (BasicUpdate.mono (BI.sep_mono_right h))
 
 theorem trans : worldShift pool E F (worldShift pool F G P) ⊢ₙ worldShift pool E G P :=
-  BI.wand_right (Complete.trans (BasicUpdate.mono
-    (Complete.trans BI.sep_symm (BI.wand_elim Complete.refl))) BasicUpdate.trans)
+  BI.wand_mono_right (Complete.trans (BasicUpdate.mono
+    BI.wand_elim_right) BasicUpdate.trans)
 
 theorem frame_right : worldShift pool E F P ∗ₙ R ⊢ₙ worldShift pool E F (P ∗ₙ R) := by
   apply BI.wand_intro
-  rw [BI.assoc, BI.comm (P := R), ← BI.assoc]
-  exact Complete.trans (BI.sep_left (BI.wand_elim Complete.refl))
+  rw [BI.sep_assoc.to_eq, (BI.sep_comm (P := R)).to_eq, ← BI.sep_assoc.to_eq]
+  exact Complete.trans (BI.sep_mono_left BI.wand_elim_left)
     (Complete.trans BasicUpdate.frame_right (BasicUpdate.mono BI.sep_assoc_l))
 
 theorem basic : BasicUpdate.upd P ⊢ₙ worldShift pool E E P :=

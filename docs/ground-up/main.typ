@@ -16,6 +16,8 @@
 
 #include "05-base-logic.typ"
 
+#include "06-program-logic.typ"
+
 #counter(heading).update(8)
 #include "09-atomicity.typ"
 
@@ -23,4 +25,4 @@
 #include "notation.typ"
 
 #pagebreak(weak: true)
-#bibliography("references.bib", title: [References], style: "apa")
+#bibliography("references.bib", title: [References], style: "association-for-computing-machinery")

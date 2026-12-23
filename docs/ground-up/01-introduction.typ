@@ -1,10 +1,9 @@
 #import "layout.typ": *
 #import "symbols.typ": *
 
-#part[Part I  /  The logic]
 = Introduction <intro>
 
-A worker reads the address of a job and wins a compare-and-swap. What did it acquire? The machine gives it the old contents of a cell. The proof must give it permission to *run* those contents. An address by itself gives no such permission.
+A worker claims a closure by winning a compare-and-swap. What did it acquire? The machine gives it the old contents of a cell. The proof must give it permission to invoke the closure. Having a copy of the closure value alone gives no such permission.
 
 Suppose the job reads a private cell. A concurrent separation logic can put ownership of that cell behind a shared invariant. The worker changes the slot to empty, takes the permission and closes the invariant in its empty state. The provider can now hide which cell the job reads. We would like to hide more. Let the provider choose an assertion $P$ describing everything a call requires. Let the slot implementation know only that it must hand over one instance of the right $P$. Let the job itself call back into the slot. What has to be true of the logic for this argument to keep working?
 

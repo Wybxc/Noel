@@ -3,22 +3,23 @@
 
 // Compile this file on its own, or import guide in main.typ.
 #let guide-title(n, name, lead) = {
-  label-line([Notation #n / 3])
-  block(above: 0pt, below: 7pt, text(size: 22pt, weight: "bold", name))
+  let prefix = if n == [1] { "A.1" } else if n == [2] { "A.2" } else { "A.3" }
+  heading(level: 2, numbering: none)[#prefix #h(0.36em) #name]
   lead
 }
 #let rows(name, ..items) = {
-  block(above: 11pt, below: 4pt, sticky: true, text(size: 12pt, weight: "bold", fill: accent, name))
-  table(columns: (0.96fr, 2.36fr), inset: (x: 5pt, y: 5.3pt),
+  block(above: 7pt, below: 3pt, sticky: true, text(size: 9.8pt, weight: "bold", name))
+  table(columns: (0.96fr, 2.36fr), inset: (x: 2pt, y: 3.7pt),
     align: (left + horizon, left + horizon),
-    stroke: (x, y) => (top: 0.43pt + hair),
-    ..items.pos())
+    stroke: none,
+    table.hline(stroke: 0.37pt), ..items.pos(), table.hline(stroke: 0.37pt))
 }
 #let guide() = compact[
+  #heading(numbering: none)[Appendix A. Mathematical notation]
   #guide-title[1][Resources and assertions][
     Read the left column as mathematical notation. The right gives its meaning in Noel.
     The starting point is Jung et al., #link(iris-pdf)[_Iris from the Ground Up_] (JFP, 2018).
-    The figure references link to the corresponding pages. Use this sheet with #edition().
+    The references to figures link to the paper. The definitions follow #edition().
   ]
 
   #rows([Resources #h(1fr) #iris-fig(9)[Iris, Fig. 3] #h(0.6em) #iris-fig(19)[Fig. 6]],

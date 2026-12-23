@@ -8,27 +8,28 @@
 
 == A shared one-shot slot
 
-A producer fills cell $a$ with a closure $f$, where $f != unit$, and gives two workers the pair $(a,f)$. Each executes the following code with its own argument $x$. The machine returns the *old value* from a compare-and-swap.
-```text
+A producer fills cell $a$ with a closure $f$, where $f != unit$, and gives two workers the pair $(a,f)$. Each runs the code in Fig. 1 with its own argument $x$. The machine returns the *old value* from a compare-and-swap.
+#program(```text
 tryRun(a, f, x) =
     seen := CAS(a, f, unit)
     if seen = f then
         y := seen(x)
         return [y]
     else return unit
-```
+```, [Claiming a job from the shared slot.])
 The singleton $[y]$ is a tagged result. In particular, $[unit]$ records a successful invocation of a job that returned $unit$. A bare $unit$ reports that the worker failed to acquire the job. Neither the address nor the closure value is secret.
 
-For the moment let the job need full ownership of another cell $d$ containing $v$. Write $P$ for $d mapsto v$. The producer installs a shared invariant with body
+Suppose the job needs full ownership of another cell $d$ containing $v$. Write $P$ for $d mapsto v$. The producer installs a shared invariant with body
 $ I eqdef (a mapsto f sep P) or a mapsto unit. $
 Everyone may hold a copy of $inv(I,ns)$. If the handle could be freely exchanged for $I$, two workers could each obtain a full cell at $a$, which is impossible. Instead let $msk$ be the set of invariant names available to a worker and put $msf=rest$. When $ns^arrow.t subset.eq msk$ the access rule gives
 $ inv(I,ns) tack.r fupd(msk,msf) (I sep (I wand fupd(msf,msk) emp)). $
 
 Read the outside arrow as permission to change the mask and obtain what follows. On the right we have both the contents and an obligation to put them back. The smaller mask prevents this thread from taking the contents again. The rule for a physically atomic instruction lets us use the opening around the compare-and-swap, provided we restore the mask in its postcondition.
 
-#compact[
+#block(above: 0.85em, below: 0.85em, breakable: false)[
+  #set text(size: 9.8pt)
   #table(columns: (1.4fr,1fr,1.15fr,1fr), align: horizon, inset: 5pt,
-    stroke: (x,y) => (top: 0.5pt+hair), fill: (x,y) => if y == 0 { light },
+    stroke: (x,y) => (top: if y <= 1 {0.4pt}, bottom: if y == 2 {0.4pt}),
     [*Before the step*], [*Seen*], [*Put back*], [*Keep*],
     [$a mapsto f sep P$], [$f$], [$a mapsto unit$], [$P$],
     [$a mapsto unit$], [$unit$], [$a mapsto unit$], [$emp$])
@@ -36,7 +37,6 @@ Read the outside arrow as permission to change the mask and obtain what follows.
 
 The winner can now spend $P$ on the call. The loser has no call to justify. Closing took the right disjunct in *both* rows. In the first row this change of disjunct is exactly what released the resource. By the time control enters user code the slot is empty and the invariant is already closed.
 
-#pagebreak()
 == From a job to an unknown callback
 
 Suppose the slot is a library. One client might install a job reading a single cell, another a job that requires an entire data structure. Can the library invoke either one without inspecting the representation? For an input assertion $P$ and a result relation $Phi$, a provider offers
@@ -64,8 +64,6 @@ $ row(P) &eqdef (a mapsto f sep (gamma saved P) sep P) or a mapsto unit, \
 
 The shared row stores one input with a receipt. The supplier passes the callback specification through $offer(Phi)$. Only the former must fit the invariant store. A client can change its account of what the job computes without reinstalling the invariant. To issue a receipt it needs a representation of the input. We defer that condition to §5.
 
-#pagebreak()
-#label-line[Following the resources]
 A single successful invocation now has a short proof. First open the row, perform the compare-and-swap and close as in §2.1. Take both the receipt and its payload in the winning branch and hide them together as $grant$. The closed specification of the primitive is independent of the provider's account of the callback.
 
 Next unpack $offer(Phi) sep grant$. In addition to the boxed rule, we have
@@ -81,11 +79,11 @@ This derivation has two useful points of abstraction. A different slot represent
 == Reentrant callbacks
 
 Make the following two closures capture $a$ and $d$. The worker runs the slot with the job closure as $f$. On a positive natural number the job recurs on its predecessor. All other inputs use the second clause.
-```text
+#program(```text
 worker(x) = tryRun(a, job, x)
 job(n+1)  = 1 + job(n)
 job(x)    = load(d) ; worker(x) ; return x
-```
+```, [The two mutually recursive closures. The second clause of the job is the fallback.])
 Put $H eqdef always shared sep always(gamma saved P)$ and $Phi(x,y) eqdef pure(y=x)$. The two proposed contracts are
 $ &triple(H, worker(x),r. outcome(Phi,x,r)), \
   &triple(H sep P, job(x),y. pure(y=x) sep P). $
@@ -94,7 +92,6 @@ Assume the group temporarily while checking the bodies. The worker uses a copy o
 
 How can the assumptions be discharged? For each call the machine takes one actual step to enter the specified body. The recursive rule of §8 checks every entry against such a step. Copying a receipt, changing a mask or opening an invariant cannot supply that evidence.
 
-#pagebreak()
 == Through an independently verified library
 
 One might try to keep an ordinary collection of recursive hypotheses next to each program proof. A higher-order library exposes a difficulty. Imagine that a tree copier uses a traversal function that takes the copier itself as a callback. For $t=node(xs)$ the machine has an entry step

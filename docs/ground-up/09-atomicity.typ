@@ -16,7 +16,7 @@ What a client needs is the right to choose a condition on the *successful* trans
 
 == Abortable atomic updates
 
-We use the angle brackets of Mulder and Krebbers @linear, §3.2. An update is one assertion, written inside a single pair of brackets. We display both masks of the underlying accessor @ia.
+We use the angle brackets of #cite(<linear>, form: "prose", supplement: [§3.2]). An update is one assertion, written inside a single pair of brackets. We display both masks of the underlying accessor @ia.
 $ U eqdef au(x. alpha(x), y. beta(x,y), Phi(x,y), msk, f: msf). $
 
 The client chooses the abstract state $x$ when the update is opened. The implementation may return the very same $alpha(x)$ and recover $U$. Alternatively it chooses $y$, delivers $beta(x,y)$ and receives $Phi(x,y)$. The scope of $x$ extends across the bar. The scope of $y$ includes the continuation. In this notation $⇛$ separates the two parts of a commit. The mask changes are visible in the following definition.
@@ -36,10 +36,9 @@ For example, the update needed by the increment is
 $ au(n. a mapsto n, a mapsto (n+1), Q(n+1), msk, f: msf). $
 Here $y$ ranges over a singleton, so the binder disappears. Opening at $n=7$ gives $a mapsto 7$. If we immediately hand $a mapsto 7$ back, the next opening is free to yield $a mapsto 9$. Returning $a mapsto 10$ at that second opening gives $Q(10)$. The first opening left us no way to demand $Q(8)$.
 
-#pagebreak()
 == Logically atomic specifications
 
-A logically atomic triple puts the *program* between two pairs of brackets. For comparison, here is the single-mask convention of @linear, with a vector of inputs and the returned value as output.
+A logically atomic triple puts the *program* between two pairs of brackets. For comparison, here is the single-mask convention of the same paper @linear, with a vector of inputs and the returned value as output.
 $ atomic(arrow(x). alpha,e,v. beta,msk) eqdef
   forall Phi. au(arrow(x). alpha,v. beta,Phi(v),top without msk) wand wp e {Phi}. $
 
@@ -68,19 +67,18 @@ The representation requirement falls on $I$ when allocating the invariant. The p
 
 Consider a client with a single-use ghost ticket. During a failed attempt it is still owed the ticket, even if the invariant is already closed again. In the shared rule one places the ticket in $C$. Putting it in the postcondition alone would leave no argument for where it came from. Putting it in $I$ would give the other threads access to it.
 
-#pagebreak()
 == The generic compare-and-swap loop
 
 Let $a$ contain an encoded state. A pure function $op$ computes both the replacement and the result. For every abstract input $x$, assume
 $ op(enc(x)) = (enc(next(x)), out(x)). $
 The instruction $CAS$ returns the value it saw, even on failure. In the program below the recursive call captures the same address and operation.
-```text
+#program(```text
 modify(a, op) =
     old := load(a)
     (new, result) := op(old)
     seen := CAS(a, old, new)
     if seen = old then return result else modify(a, op)
-```
+```, [A read, a local computation and a conditional write.])
 #theorem[One abstract transition][
   Under the code equation above, the loop has the following specification, where the unique auxiliary output is suppressed.
   $ atomic(x. a mapsto enc(x),modify(a,op),a mapsto enc(next(x)) med bar.v med ret thin out(x),msk,inner: msf). $

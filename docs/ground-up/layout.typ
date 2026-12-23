@@ -83,9 +83,8 @@
 #let top-figure(target, caption, body) = place(top, float: true, clearance: 1.1em)[
   #figure(body, kind: image, caption: caption)#target
 ]
-#let program(target, code, caption) = top-figure(target, caption,
-  box(align(left, raw(code.text, block: false))),
-)
+#let listing(code) = box(align(left, raw(code.text, block: false)))
+#let program(target, code, caption) = top-figure(target, caption, listing(code))
 #let formal(target, caption, body) = top-figure(target, caption,
   block(width: 100%, breakable: false, above: 0pt, below: 0pt)[
     #set align(center)

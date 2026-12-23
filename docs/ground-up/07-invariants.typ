@@ -38,19 +38,25 @@ For a closed entry the table's share of $W$ contains $dis(iota)$ and $den(c)$. T
 
 == Mask-changing updates <masks>
 
-In @fig-world the fancy update of @adequacy takes the current world as an input and returns the world required by the next instruction along with its result. Boxing a wand into this update gives the reusable view shift @iris[§7.2]. When both masks are $msk$ we write $fupd(msk) P$. A basic update yields a same-mask update by framing $W_msk$. In particular, $P tack.r fupd(msk) P$. The following laws explain how the proof of an instruction can run a local protocol,
-$ fupd(msk,msf) (fupd(msf,msg) P) &tack.r fupd(msk,msg) P, \
-  (fupd(msk,msf) P) sep R &tack.r fupd(msk,msf) (P sep R). $
-For composition, give the output $W_msf$ of the first update to the wand of the second. Compose the two basic updates. Framing and monotonicity follow from the corresponding properties of the basic update.
+#formal(<fig-masks>)[Rules for changing masks. The last rule obtains disjointness at the output from the framed tokens.][
+  #named-rules(
+    ("fup-upd", $upd P tack.r fupd(msk) P$),
+    ("fup-mono", $P tack.r Q$, $fupd(msk,msf) P tack.r fupd(msk,msf) Q$),
+    ("fup-trans", $fupd(msk,msf) (fupd(msf,msg) P) tack.r fupd(msk,msg) P$),
+    ("fup-frame", $(fupd(msk,msf) P) sep R tack.r fupd(msk,msf) (P sep R)$),
+    ("fup-intro-mask", $msf subset.eq msk$, $emp tack.r fupd(msk,msf) (fupd(msf,msk) emp)$),
+    ("fup-mask-frame", $msk inter D=emptyset$,
+      $fupd(msk,msf) (pure(msf inter D=emptyset) => P) tack.r fupd(msk union D,msf union D) P$),
+  )
+]
 
-For $msf subset.eq msk$ there is a round trip
-$ emp tack.r fupd(msk,msf) fupd(msf,msk) emp. $
-Split off $en(msk without msf)$ and keep it in the restoring wand. The caller of that wand supplies $W_msf$, so the two pieces can be reassembled. In particular discarding the difference would lose the means of restoration.
+In @fig-world the fancy update of @adequacy takes the current world as an input and returns the next world along with its result. Boxing a wand into this update gives the reusable view shift @iris[§7.2]. When both masks are $msk$ we write $fupd(msk) P$. The first five rules in @fig-masks use the names from Iris @iris[Fig. 15].
 
-Here is the stronger mask law used by the implementation. If $msk inter D=emptyset$ then
-$ fupd(msk,msf) (pure(msf inter D=emptyset) => P)
-    tack.r fupd(msk union D,msf union D) P. $
-Split the input into $W_msk$ and $en(D)$. Frame the latter across the update. Its coexistence with the output $W_msf$ *proves* the missing disjointness and allows the implication to be applied. The tokens now combine to give $en(msf union D)$. Thus the output disjointness need not be an extra side condition on the caller.
+The first four rules follow from basic updates. To lift a basic update, frame $W_msk$ around it. In particular, $P tack.r fupd(msk) P$. For composition give the output $W_msf$ of the first update to the wand of the second. Compose the two basic updates. Framing and monotonicity follow from the corresponding properties of the basic update.
+
+The last two rules concern ownership of the mask itself. To make the round trip in #rule-name[fup-intro-mask], split off $en(msk without msf)$ and keep it in the restoring wand. The caller of that wand supplies $W_msf$, so the two pieces can be reassembled. Discarding the difference would lose the means of restoration.
+
+For #rule-name[fup-mask-frame] suppose $msk inter D=emptyset$. Split the input into $W_msk$ and $en(D)$. Frame the latter across the update. Its coexistence with the output $W_msf$ *proves* the missing disjointness and allows the implication to be applied. The tokens now combine to give $en(msf union D)$. Thus the output disjointness need not be an extra side condition on the caller.
 
 == From represented rows to semantic invariants <access>
 
@@ -62,16 +68,18 @@ Use $den(c)$ with the new disabled token to close the entry. The old rows and th
 $ den(c) tack.r fupd(msk) always den(rawinv(ns,c)). $
 Allocation requires no inclusion $ns^arrow.t subset.eq msk$. Access will require it.
 
-*Access.* Suppose $ns^arrow.t subset.eq msk$ and write $msf=rest$. Pick the hidden name $iota$. Split off the enabled tokens for the namespace, use lookup to find the row, and give it the enabled singleton. Keep its disabled token, a copy of the handle and the enabled tokens for the rest of the namespace in a closing wand. This establishes
-$ den(rawinv(ns,c)) tack.r fupd(msk,msf) (den(c) sep
+#block(breakable: false)[
+  *Access.* Suppose $ns^arrow.t subset.eq msk$ and write $msf=rest$. Pick the hidden name $iota$. Split off the enabled tokens for the namespace, use lookup to find the row, and give it the enabled singleton. Keep its disabled token, a copy of the handle and the enabled tokens for the rest of the namespace in a closing wand. This establishes
+  $ den(rawinv(ns,c)) tack.r fupd(msk,msf) (den(c) sep
     (den(c) wand fupd(msf,msk) emp)). $
+]
 On closing, the handle finds the same code in the current table. The disabled token forces the open alternative. Deposit the body together with that token and recover the enabled singleton. It combines with the reserved tokens and $en(msf)$ to restore $en(msk)$. The disabled token makes this closing argument single-use. Retaining a copy of the handle does not duplicate the token.
 
-#formal(<fig-inv-rules>)[Public invariant rules and physical atomicity. In #rule-name[inv-open], $msf = rest$. In #rule-name[wp-atomic], $J$ stands for either $wp$ or $twp$.][
+#formal(<fig-inv-rules>)[Public invariant rules and physical atomicity. In #rule-name[inv-access], $msf = rest$. In #rule-name[wp-atomic], $J$ stands for either $wp$ or $twp$.][
   #named-rules(
     ("inv-alloc", $store(P,H) quad quad H tack.r P$, $H tack.r fupd(msk) inv(P,ns)$),
     ("inv-persist", $inv(P,ns) tack.r always inv(P,ns)$),
-    ("inv-open", $ns^arrow.t subset.eq msk$, $inv(P,ns) tack.r fupd(msk,msf) (P sep (P wand fupd(msf,msk) emp))$),
+    ("inv-access", $ns^arrow.t subset.eq msk$, $inv(P,ns) tack.r fupd(msk,msf) (P sep (P wand fupd(msf,msk) emp))$),
     ("wp-atomic", $e " is physically atomic"$, $fupd(msk,msf) (J_msf thin e post(v. med fupd(msf,msk) Phi(v))) tack.r J_msk thin e post(Phi)$),
   )
 ]
@@ -79,7 +87,7 @@ On closing, the handle finds the same code in the current table. The disabled to
 *Hiding the representation.* The last line of @fig-world packages the token with a persistent conversion. A client can now state the opening and closing obligations using the same $P$ that appeared in the allocation proof.
 
 #theorem[Invariant rules][
-  The assertion $inv(P,ns)$ satisfies #rule-name[inv-alloc], #rule-name[inv-persist] and #rule-name[inv-open] in @fig-inv-rules.
+  The assertion $inv(P,ns)$ satisfies #rule-name[inv-alloc], #rule-name[inv-persist] and #rule-name[inv-access] in @fig-inv-rules.
 ]
 #proof Pack the initial value as in @storage. Install $den(c)$, keeping the conversion as a frame. The two persistent assertions give the boxed existential. Persistence follows by idempotence. For access unpack $c$ and use the access rule for $den(rawinv(ns,c))$. One copy of the conversion changes the exposed $den(c)$ into $P$. In the closing wand a second copy changes $P$ back into $den(c)$. The code has stayed fixed throughout. #qed
 
@@ -89,6 +97,6 @@ For the one-shot slot the initial resource proves the occupied branch of a disju
 
 Call $e$ physically atomic if it is a non-value and every step of $e$ returns a value in the main thread. This property alone says nothing about the existence of a step. The program judgment must establish progress. To prove #rule-name[wp-atomic] in @fig-inv-rules, start from the judgment at $msf$ under the opening update. Unfold at the non-value. The opening update composes with the transition from $msf$ to $emptyset$ in the step clause. After any step, the main residual is a value. Its equation exposes the closing update, so we can compose the return from $emptyset$ to $msf$ with the restoration of $msk$. Frame the new state and the children across that restoration. With a non-value residual the postcondition might still be many steps away.
 
-For a load this permits borrowing a cell and restoring it unchanged. For a store one must justify the new contents. For the slot's compare-and-swap, $a mapsto f$ becomes $a mapsto unit$ on success. That assertion alone suffices for the empty branch, leaving the winner the private permission. If the instruction observed $unit$, it changes nothing and the caller obtains no such permission. The closing update precedes the call through the returned closure. This accounts for the two rows in @slot.
+For a load this permits borrowing a cell and restoring it unchanged. For a store one must justify the new contents. For the slot's compare-and-swap, $a mapsto f$ becomes $a mapsto unit$ on success. That assertion alone suffices for the empty branch, leaving the winner the private permission. If the instruction observed $unit$, it changes nothing and the caller obtains no such permission. The closing update precedes the call through the returned closure. This accounts for the two Hoare triples in @slot.
 
 Finally, start with an empty authoritative table, no handles, all enabled tokens, no disabled tokens and a valid user element $u$. This is a valid resource witnessing $W_top sep Own(j(u))$. Here $j$ embeds the user component. In the heap instance split $u$ into the heap authority and compatible client resources. The former supplies $S(sigma)$, the latter the precondition of a program proof. We have exactly the initialization premise of @adequacy. The table laws used in proving access and the initial resource used for adequacy are separate obligations. Both have now been discharged for this model.

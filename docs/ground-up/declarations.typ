@@ -47,6 +47,8 @@ The tables locate the definitions and proofs in Noel at revision `bd186f9` @noel
   ([@atomic-access], "Program.Rules", "wp_atomic, twp_atomic"),
 )
 
+The Lean expressions `codec P c` and `Storable P H` stand for $codec(P,c)$ and $store(P,H)$, respectively.
+
 Start the safety proof at `adequacy`. The proof of strong termination in `total_adequacy` first passes from a single thread to a pool assertion. The append lemma is the key to the fork case. The last implication turns that assertion into accessibility of configurations.
 
 #pagebreak(weak: true)
@@ -79,5 +81,7 @@ Start the safety proof at `adequacy`. The proof of strong termination in `total_
 )
 
 The worker rule in @fig-lean takes its slot interface as a parameter. The proofs of `slot_safe` and `combined_safe` supply a concrete table and heap. The finite execution tests are in `Tests/Execution/Programs.lean`.
+
+In @closure, `sat w B` denotes $G^* (B)$. The file `docs/ground-up/Correspondence.lean` checks the two triples in @slot and their closing argument, the storage formulas, $F$, the interpretation of $wp^hyps$ and its empty case, and the introduction and opening rules for atomic updates.
 
 The comparison with weak respectfulness in @soundness is a separate verification note supplied with this article. The theorem `compatible_iff_weakRespect` in `docs/ground-up/Respect.lean` checks both implications for the stated translation into the order on assertions. This comparison uses the mathematical definition given in the text. It does not import Paco into Lean.

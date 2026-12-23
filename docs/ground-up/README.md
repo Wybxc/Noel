@@ -27,11 +27,12 @@ The source uses only bundled fonts and local files. The fixed timestamp makes th
 
 The paper refers to [Noel at bd186f9](https://github.com/Wybxc/Noel/tree/bd186f9d5c9b8dbdfbcaf2fe842316b2a069330e) and its pinned [Jingle dependency](https://github.com/Wybxc/Jingle/tree/64ea80e432f74b6391e36314734701c5d4f8b1d8). The Lean library, examples and tests are covered by the [project checks](../ProofStatus.md). The declarations in the appendix are starting points for reading the proofs. Read each statement for its assumptions.
 
-[Respect.lean](Respect.lean) is a supplemental note in the article directory. It proves the equivalence with the stated order-theoretic translation of weak respectfulness. To check that file separately, run the following from the repository root on a revision containing the article.
+Two Lean notes accompany the article. [Correspondence.lean](Correspondence.lean) derives both slot triples in Carol and checks the closing argument, the storage formulas, the step operator, the program judgment under hypotheses and the atomic update rules. [Respect.lean](Respect.lean) proves the equivalence with the stated order-theoretic translation of weak respectfulness. To check both files, run the following from the repository root on a revision containing the article.
 
 ```sh
 lake build --wfail
+lake env lean docs/ground-up/Correspondence.lean
 lake env lean docs/ground-up/Respect.lean
 ```
 
-The note prints its axiom dependencies. It is outside the three library roots audited by the project workflow. For the bounded execution counts, see [Tests/Execution/Programs.lean](../../Tests/Execution/Programs.lean).
+Both notes print their axiom dependencies. They are outside the three library roots audited by the project workflow. For the bounded execution counts, see [Tests/Execution/Programs.lean](../../Tests/Execution/Programs.lean).

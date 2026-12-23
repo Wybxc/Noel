@@ -34,7 +34,7 @@ For the forward direction, an extension covering a resource for $P$ and one for 
 The last clause in @fig-bi quantifies over the same frames as the update in @fig-ra. It is upward closed. If $r incl s$ and $s dot f$ is valid then $r dot f$ is valid too. The update at $r$ supplies the required result. This observation explains why taking an explicit upward closure in the implementation leaves the displayed semantics unchanged.
 
 #lemma[Basic updates][
-  We have $P tack.r upd P$, $upd upd P tack.r upd P$, and $upd P sep Q tack.r upd (P sep Q)$. Further, $a leadsto B$ implies
+  We have $P tack.r upd P$, $upd (upd P) tack.r upd P$, and $upd P sep Q tack.r upd (P sep Q)$. Further, $a leadsto B$ implies
   $ Own(a) tack.r upd exists b in B. med Own(b). $
 ]
 #proof Keep the input for introduction. For composition, present the very same frame to the second update. For framing, add the component satisfying $Q$ to the external frame before running the update and return it with the new component. For ownership, $a incl r$ ensures that every external frame compatible with $r$ is compatible with $a$. Choose the witness promised by the algebraic update. #qed

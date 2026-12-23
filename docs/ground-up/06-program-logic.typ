@@ -128,7 +128,7 @@ A proof of full termination must allow the scheduler to select *any* thread afte
 ]
 #proof Safety follows from $mu F <= nu F$. For termination annotate each thread by its postcondition, retaining the annotation at a step and assigning $forkpost$ to each child. Write $L$ for such a list. On these lists take the auxiliary least fixed point $termpool=mu H$, where
 $ H(X)(L) eqdef &forall sigma,L',sigma'. med pure((L,sigma) poolstep (L',sigma')) => \
-    &quad S(sigma) wand fupd(top,emptyset) fupd(emptyset,top) (S(sigma') sep X(L')). $
+    &quad S(sigma) wand fupd(top,emptyset) (fupd(emptyset,top) (S(sigma') sep X(L'))). $
 This clause takes the step as a premise. It omits progress and postcondition checks. For example, a stuck pool satisfies this clause vacuously. Those checks were supplied by the first theorem.
 
 The main part of the argument is the append law

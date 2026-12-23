@@ -25,16 +25,13 @@ $ inv(I,ns) tack.r fupd(msk,msf) (I sep (I wand fupd(msf,msk) emp)). $
 
 Read the outside arrow as permission to change the mask and obtain what follows. On the right we have both the contents and an obligation to put them back. The smaller mask prevents this thread from taking the contents again. The rule for a physically atomic instruction lets us use the opening around the compare-and-swap, provided we restore the mask in its postcondition.
 
-#block(above: 0.85em, below: 0.85em, breakable: false)[
-  #set text(size: 9.8pt)
-  #table(columns: (1.4fr,1fr,1.15fr,1fr), align: horizon, inset: 5pt,
-    stroke: (x,y) => (top: if y <= 1 {0.4pt}, bottom: if y == 2 {0.4pt}),
-    [*Before the step*], [*Seen*], [*Put back*], [*Keep*],
-    [$a mapsto f sep P$], [$f$], [$a mapsto unit$], [$P$],
-    [$a mapsto unit$], [$unit$], [$a mapsto unit$], [$emp$])
-]
+The two disjuncts of $I$ give two Hoare triples at mask $msf$. In each postcondition $r$ is the old value read by the instruction.
+$ &triple(a mapsto f sep P,CAS(a,f,unit),r. med pure(r=f) sep a mapsto unit sep P,msf) \
+  &triple(a mapsto unit,CAS(a,f,unit),r. med pure(r=unit) sep a mapsto unit,msf) $
 
-The winner can now spend $P$ on the call. The loser has no call to justify. Closing took the right disjunct in *both* rows. In the first row this change of disjunct is exactly what released the resource. By the time control enters user code the slot is empty and the invariant is already closed.
+In both cases the worker can close the invariant by choosing its right disjunct.
+$ a mapsto unit sep P tack.r I sep P, quad quad a mapsto unit tack.r I sep emp. $
+The winner has changed disjuncts. It can spend the remaining $P$ on the call. The loser keeps only $emp$ and makes no call. By the time control enters user code the slot is empty and the invariant is already closed.
 
 == From a job to an unknown callback <callback>
 
@@ -50,7 +47,7 @@ After the call $P$ is available because the postcondition returned it. The box o
 
 There is a gap in this argument if the proof of the shared slot hides its input behind $exists P$ and the supplier of the rule independently hides its input behind $exists Q$. These binders need not choose the same witness. Even two proofs about the same physical closure can describe different preconditions.
 
-To match the witnesses the producer allocates a name $gamma$ and obtains a receipt $gamma saved P$. Saved propositions in iCAP track how their names are shared using fractions @saved. We follow Iris 2.0 @iris2[§4.3] in writing a double arrow and giving the client a persistent receipt. The most useful rule for it is
+To match the witnesses the producer allocates a name $gamma$ and obtains a receipt #box[$gamma saved P$]. Saved propositions in iCAP track how their names are shared using fractions @saved. We follow Iris 2.0 @iris2[§4.3] in writing a double arrow and giving the client a persistent receipt. The most useful rule for it is
 $ (gamma saved P) sep (gamma saved Q) tack.r pure(P=Q). $
 This is an equality of assertions. It does not reveal whether either one holds. For instance, a receipt naming $fls$ would be harmless. A rule extracting its contents would be disastrous.
 
@@ -70,7 +67,7 @@ In @fig-worker the two occurrences of $exists P$ have independent scopes. Try re
 
 The invariant stores one input with a receipt. The supplier passes the callback specification through $offer(Phi)$. Only the former must fit the invariant store. A client can change its account of what the job computes without reinstalling the invariant. To issue a receipt it needs a representation of the input. We defer that condition to @base.
 
-A single successful invocation now has a short proof. First open the row, perform the compare-and-swap and close as in @slot. In the winning branch take the receipt with its payload. The worker now holds $exists Q. med (gamma saved Q) sep Q$. We call the pair a grant. The closed specification of the primitive is independent of the provider's account of the callback.
+A single successful invocation now has a short proof. First open the invariant, perform the compare-and-swap and close as in @slot. In the winning branch take the receipt with its payload. The worker now holds $exists Q. med (gamma saved Q) sep Q$. We call the pair a grant. The closed specification of the primitive is independent of the provider's account of the callback.
 
 Next unpack $offer(Phi)$ and the grant. In addition to the boxed rule, we have
 $ always (gamma saved P) sep (gamma saved Q) sep Q. $
@@ -80,15 +77,18 @@ This derivation has two useful points of abstraction. A different slot represent
 
 == Reentrant callbacks <reentry>
 
-Make the following two closures capture $a$ and $d$. The worker runs the slot with the job closure as $f$. On a positive natural number the job recurs on its predecessor. All other inputs use the second clause.
-#program(<fig-jobs>, ```text
+Both closures in @fig-jobs capture $a$ and $d$. The worker runs the slot with the job closure as $f$. On a positive natural number the job recurs on its predecessor. All other inputs use the second clause.
+
+#formal(<fig-jobs>)[The two mutually recursive closures and their proposed contracts.][
+  #listing(```text
 worker(x) = tryRun(a, job, x)
 job(n+1)  = 1 + job(n)
 job(x)    = load(d) ; worker(x) ; return x
-```, [The two mutually recursive closures. The second clause of the job is the fallback.])
-Put $H eqdef always shared sep always(gamma saved P)$ and $Phi(x,y) eqdef pure(y=x)$. The two proposed contracts for @fig-jobs are
-$ &triple(H, worker(x),r. med outcome(Phi,x,r)), \
-  &triple(H sep P, job(x),y. med pure(y=x) sep P). $
+```)
+  $ H eqdef always shared sep always(gamma saved P) quad quad Phi(x,y) eqdef pure(y=x) $
+  $ &triple(H, worker(x),r. med outcome(Phi,x,r)) \
+    &triple(H sep P, job(x),y. med pure(y=x) sep P) $
+]
 
 Assume the group temporarily while checking the bodies. The worker uses a copy of $H$ to convert the job hypothesis into the required offer. The recursive arithmetic clause threads $P$ through the smaller call. In the base clause the load preserves $P$. Frame it around the nested worker, which requires only $H$, ignore the worker's result, and return $x$. Operationally this worker sees the cleared slot. Its public contract is already strong enough for the proof even without predicting failure.
 

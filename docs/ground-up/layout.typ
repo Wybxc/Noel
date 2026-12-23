@@ -1,4 +1,4 @@
-// No external packages or system fonts are needed.
+// Compile with --font-path fonts. The serif and math faces ship with Typst.
 #let title = "Noel from the Ground Up"
 #let format(body) = {
   set document(title: title,
@@ -27,7 +27,13 @@
   show heading.where(level: 2): set align(center)
   show heading.where(level: 2): set block(above: 1.24em, below: 0.7em)
   show heading.where(level: 3): set text(size: 10.5pt, style: "italic")
-  show raw: set text(font: "DejaVu Sans Mono", size: 8.2pt)
+  // CMU lacks the turnstile and angle brackets in the Lean listing.
+  show raw: set text(font: ("CMU Typewriter Text", "New Computer Modern Math"), size: 9.4pt)
+  show raw: it => {
+    // Keep symbols borrowed from the math face on the 525-unit typewriter grid.
+    show regex("[⊢⟨⟩]"): glyph => box(width: 0.525em, align(center, glyph))
+    it
+  }
   show raw.where(block: true): it => block(above: 0.92em, below: 0.92em, inset: (left: 2.2em), it)
   show math.equation: set text(font: "New Computer Modern Math", size: 0.96em)
   show math.equation.where(block: true): set block(above: 0.78em, below: 0.78em)

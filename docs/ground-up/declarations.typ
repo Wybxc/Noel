@@ -47,7 +47,7 @@ The tables locate the definitions and proofs in Noel at revision `bd186f9` @noel
   ([@atomic-access], "Program.Rules", "wp_atomic, twp_atomic"),
 )
 
-The Lean expressions `codec P c` and `Storable P H` stand for $codec(P,c)$ and $store(P,H)$, respectively.
+The Lean expressions `codec P c` and `Storable P H` stand for #box[$codec(P,c)$] and #box[$store(P,H)$], respectively.
 
 Start the safety proof at `adequacy`. The proof of strong termination in `total_adequacy` first passes from a single thread to a pool assertion. The append lemma is the key to the fork case. The last implication turns that assertion into accessibility of configurations.
 

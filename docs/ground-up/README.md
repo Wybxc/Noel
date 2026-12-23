@@ -16,10 +16,10 @@ A worker wins a compare-and-swap and takes a closure out of a shared slot. What 
 From this directory, using Typst 0.15.1, run
 
 ```sh
-typst compile --ignore-system-fonts --creation-timestamp 1797984000 main.typ noel-from-the-ground-up.pdf
+typst compile --font-path fonts --ignore-system-fonts --creation-timestamp 1797984000 main.typ noel-from-the-ground-up.pdf
 ```
 
-The source uses only bundled fonts and local files. The fixed timestamp makes the build reproducible with the same compiler. Compile `main.typ` for the cross-references and bibliography. The notation appendix belongs to that document. A local extract named `notation.pdf` is ignored by Git.
+The source uses the serif and math fonts built into Typst. For code and declaration names, the local [CMU Typewriter Text Regular](fonts/cmuntt.otf) comes from [Computer Modern Unicode 0.7.0](https://ctan.org/pkg/cm-unicode) under the [SIL Open Font License 1.1](fonts/OFL.txt). The build needs no system font installation. The fixed timestamp makes the build reproducible with the same compiler. Compile `main.typ` for the cross-references and bibliography. The notation appendix belongs to that document. A local extract named `notation.pdf` is ignored by Git.
 
 [Layout](layout.typ) controls page geometry, floats and the spacing of inference rules. [Symbols](symbols.typ) defines the mathematical alphabet and shared notation. Each figure lives beside the text that introduces it.
 

@@ -9,6 +9,11 @@ open Lean in
 run_cmd do
   let env ← getEnv
   let checkpoints := #[
+    ``Noel.Ghost.Heap.Map.fresh, ``Noel.Ghost.Heap.resource, ``Noel.Ghost.Heap.full_valid,
+    ``Noel.Ghost.Heap.share_valid, ``Noel.Ghost.Heap.split, ``Noel.Ghost.Heap.halves,
+    ``Noel.Ghost.Heap.agree, ``Noel.Ghost.Heap.distinct, ``Noel.Ghost.Heap.lookup,
+    ``Noel.Ghost.Heap.alloc, ``Noel.Ghost.Heap.store, ``Noel.Ghost.Heap.free,
+    ``Noel.Tests.Heap.noHalfWrite, ``Noel.Tests.Heap.reuse,
     ``Noel.Ghost.storeOwn, ``Noel.Ghost.saved_storable, ``Noel.Once.winner,
     ``Noel.Once.dispatch, ``Noel.Once.tryRun_spec, ``Noel.Once.enter,
     ``Noel.Once.checkBody, ``Noel.Once.worker, ``Noel.Ghost.own_alloc_with,

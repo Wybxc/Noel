@@ -14,6 +14,7 @@ import Tests.Indirection
 import Tests.Hypotheses
 import Tests.Storage
 import Tests.Ownership
+import Tests.Heap
 import Tests.Modularity
 import Tests.Modularity.Reorder
 import Tests.Modularity.Uniform

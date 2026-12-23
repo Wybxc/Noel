@@ -375,7 +375,9 @@ The library needs the following concrete constructions. Implement them over equa
 | Enabled masks | Sum of indicator functions, pointwise bound of one | Unit |
 | Disabled names | Finite-support counts on positive names, pointwise bound of one | Unit |
 
-For fractional cells use a conflict element absorbing further composition. Give zero fraction one canonical representation without a value. Finite support matters for fresh allocation. The authority-free half of an authoritative element imposes only the fragment's local validity conditions. Keep invalidity absorbing where normal forms require overflow or conflict. Prove the core laws also on invalid elements because the interface quantifies over the whole carrier.
+The [generic heap](../Noel/Ghost/Heap.lean) stores a nonnegative rational weight for each location and value. Composition adds weights. A valid resource has a finite map witnessing every positive weight, with weight at most one. When present, the exclusive authority fixes that witness. This enforces agreement and finite support even when several fragments are combined before meeting the authority. The unit carries zero weight everywhere. A client request for a nonpositive share is invalid.
+
+A vacant location and an occupied location with a full share impose exactly the same condition on an external frame. The frame must own no shares at that address. At all other addresses it need only agree with the old map. `cell_frame` proves this characterization and `change_cell` uses it for insertion, replacement and deletion. The [negative test](../Tests/Heap.lean) supplies a second half as a frame and refutes a nontrivial write through a half share. The heap module imports no program semantics. Only the logical ownership model uses classical equality on values.
 
 [Resource.lean](../Noel/Vault/Resource.lean) implements the following fixed product. Valid finite maps are represented by single-valued graphs with finite key support. Graph union implements agreement and can produce an invalid graph. The exclusive table contains a graph, so different list enumerations of the same table agree. Enabled and disabled ownership use pointwise natural-number counts with pointwise addition. Counts greater than one are invalid. Only disabled support must be finite. The mask passed to `en` is embedded by its indicator function. These choices keep composition total without requiring decidable equality of codes.
 
@@ -408,7 +410,7 @@ The logic is affine. `P ⊢ emp` is always valid. A resource may be discarded bu
 
 ### Proof obligations at this boundary
 
-[BI.lean](../Noel/Core/BI.lean) proves the complete BI instance and the basic update laws. Composition uses the same external frame twice. Framing adds the held-out resource to the frame passed to the update and splits it back out. Before working on concrete invariants, test full-cell conflict, compatible read fractions, agreement duplication, agreement disagreement, failure of a write with an outstanding reader, and allocation against an arbitrary finite frame.
+[BI.lean](../Noel/Core/BI.lean) proves the complete BI instance and the basic update laws. Composition uses the same external frame twice. Framing adds the held-out resource to the frame passed to the update and splits it back out. The [heap tests](../Tests/Heap.lean) exercise the external frame directly for fractional permissions and address reuse.
 
 
 ## 8. Invariants
@@ -723,6 +725,7 @@ Each row links to the defining module. For a shorter route from a specification 
 | [Ghost/Naming](../Noel/Ghost/Naming.lean) | Abstract client view of names | Agreement on semantic assertions |
 | [Ghost/Transport](../Noel/Ghost/Transport.lean) | Change of resource carrier | Adjunction, separation and [one-way update](FiberAndLibraries.md#one-change-of-carrier-that-works) |
 | [Ghost/Ownership](../Noel/Ghost/Ownership.lean) | Named ownership for every arity | Splitting, allocation, agreement and local updates |
+| [Ghost/Heap](../Noel/Ghost/Heap.lean) | Finite maps and fractional ownership | Agreement and frame-preserving allocation, replacement and release |
 | [Ghost/Agreement](../Noel/Ghost/Agreement.lean) | Publishing a value under a fresh name | Uniqueness of a published value |
 | [Vault/Formula](../Noel/Vault/Formula.lean) | Stored formula grammar | No semantic carrier parameter |
 | [Vault/Representation](../Noel/Vault/Representation.lean) | Denotation and representation evidence | Exact representation is storage at empty support |

@@ -17,6 +17,7 @@ import Noel.Vault.Invariant
 import Noel.Ghost.Transport
 import Noel.Ghost.Ownership
 import Noel.Ghost.Agreement
+import Noel.Ghost.Heap
 import Noel.Program.Language
 import Noel.Program.Context
 import Noel.Program.Step

@@ -1,13 +1,13 @@
 #import "layout.typ": *
 #import "symbols.typ": *
 
-= Discharging recursive contracts <soundness>
+= Recursion via coinduction up to proof closure <soundness>
 #let bind = logic("bind")
 #let xs = $arrow(x)$
 
 One step into the traversal may lead to any number of recursive calls to $copy$. To justify the assumption we made about all these calls, we would like to use the coinduction principle for $wp$. We begin with a simpler program for which the principle applies directly.
 
-== From tail calls to calls in context <tail>
+== Limits of direct coinduction for recursive calls <tail>
 
 Suppose each call $f(x)$ takes a unique step to another call $f(x')$, leaving the state unchanged and spawning no children. Give every call the same precondition and postcondition, and let $B$ be the family consisting of these contracts. The residual expression after each step is another call whose required specification is already present in $B$. Regarding $B$ as a family of preconditions, we can establish the premise of coinduction directly and obtain
 $ B <= F(B) quad ==> quad B <= nu F. $
@@ -19,23 +19,25 @@ On input $n+1$, the first step leaves the machine executing the expression $1+f(
 
 We could enlarge $B$ to include these intermediate expressions. For $copy$ this would entail describing the intermediate states of a library whose implementation the client never sees. What we already have for the traversal is a *proof* from $B$ (@fig-map). We would like to use that proof in our coinductive argument.
 
-== Building the open judgment <closure>
+== Proof closure and open judgments <closure>
 
 Let $G$ collect the proof rules available under recursive assumptions. Write $G^* (B)$ for the least family of assertions containing $B$ and closed under these rules. We seek a principle of *coinduction up to proof closure* of the form
 $ B <= F(G^* (B)) quad ==> quad G^* (B) <= nu F. $
 As with ordinary coinduction, the premise requires every proposed contract to meet the current one-step obligation. The difference is that a residual computation can now be justified by any consequence of the proposed contracts under $G$.
 
-#formal(<fig-closure>)[Closing a family of hypotheses under the rules for partial correctness. Here $q=(msk,e,Phi)$ and $K$ ranges over evaluation contexts. The last rule assumes compatibility.][
-  *Hypotheses and sequencing*
+#formal(<fig-closure>)[Proof closure for partial correctness. Each proposed contract gives a precondition $P_i$ at $q_i=(msk_i,e_i,Phi_i)$. We write $q=(msk,e,Phi)$ and let $K$ range over evaluation contexts. The one-step transformer $F$ is defined in @fig-step.][
+  *Proposed contracts* $B$ *and sequencing under* $X$
   $ B(q) eqdef ⋁_(q_i=q) P_i quad quad (B <= X quad <==> quad forall i. med P_i tack.r X(q_i)) $
   $ bind(X)(q) eqdef &exists K,a,Psi. med pure(e=K[a]) and (X(msk,a,Psi) sep \
     &quad (forall v. med Psi(v) wand X(msk,K[v],Phi))) $
-  *Closure of the rules*
+  *The proof rules* $G$ *and their closure* $G^*$
   $ G(X)(q) &eqdef (nu F)(q) or fupd(msk) X(q) or bind(X)(q) or F(X)(q), \
     G^* (B) &eqdef mu X. med B or G(X) $
+  *Open weakest precondition under* $hyps$
   $ wp_msk^hyps e post(Phi) eqdef G^* (hyps)(msk,e,Phi) $
-  *Compatibility and discharge*
+  *Compatibility condition on the rules* $G$
   $ forall Y. quad G(Y) <= Y quad ==> quad G(Y and F(Y)) <= F(Y) $
+  *Discharging the contracts* $B$ *under this condition*
   #infer($B <= F(G^* (B))$, $G^* (B) = nu F$)
 ]
 
@@ -56,7 +58,7 @@ The first disjunct of $G$ also embeds any closed weakest precondition in the ope
 
 An open judgment cannot in general be unfolded in the way a closed weakest precondition can. The closure $C=G^* (B)$ satisfies $F(C) <= C$, since application of $F$ is one of its rules. The converse would require every judgment in $C$ to meet the one-step operational condition. Suppose, on the machine of @pure-programs, that $B$ assigns the precondition $tru$ to a stuck instruction. The corresponding open judgment is then $tru$, even though its one-step condition requires $fls$. To justify the proposed contracts, we must establish the missing inclusion $C <= F(C)$.
 
-== Why the proof rules are sound <compatibility>
+== A compatibility criterion for proof rules <compatibility>
 
 A client using the traversal theorem of @fig-map should not have to inspect its derivation to establish the one-step obligation of the recursive group. We can do this work once for the proof rules themselves. The property is a form of *weak respectfulness* from the literature on coinduction @sang @gpaco @gpacode. We defer the precise comparison to @respectfulness. The interesting case here is sequencing when the continuation owns resources.
 
@@ -79,9 +81,9 @@ Put $D=C and F(C)$. Since $C$ contains $B$, the premise $B <= F(C)$ gives $B <= 
 The minimality of $C$ forces $C <= D$, and consequently $C <= F(C)$. Coinduction gives $C <= nu F$. In the particular closure of @fig-closure, closed proofs are included by the first disjunct of $G$, so we also have $nu F <= G(C) <= C$ and hence equality.
 #qed
 
-*Closed proofs, steps, and updates.* For the rule admitting closed proofs, closure of $Y$ gives $nu F <= Y$. It follows from monotonicity of $F$ that $nu F=F(nu F) <= F(Y)$. The step rule similarly follows from $Y and F(Y) <= Y$ and monotonicity of $F$. For the update rule, project the one-step condition $F(Y)$ under the update. At a value, compose this update with the one establishing the postcondition. At a non-value, frame the state interpretation into the update and compose it with the initial update in the step clause. In both cases, the additional same-mask update is absorbed into the one-step condition.
+*Closed judgments, steps and updates.* For the rule admitting closed proofs, closure of $Y$ gives $nu F <= Y$. It follows from monotonicity of $F$ that $nu F=F(nu F) <= F(Y)$. The step rule similarly follows from $Y and F(Y) <= Y$ and monotonicity of $F$. For the update rule, project the one-step condition $F(Y)$ under the update. At a value, compose this update with the one establishing the postcondition. At a non-value, frame the state interpretation into the update and compose it with the initial update in the step clause. In both cases, the additional same-mask update is absorbed into the one-step condition.
 
-*The sequencing rule.* Assume $bind(Y) <= Y$ and write $D=Y and F(Y)$. Choosing the witnesses of $bind(D)$ for the expression $K[a]$ gives the separated resources
+*Sequencing.* Assume $bind(Y) <= Y$ and write $D=Y and F(Y)$. Choosing the witnesses of $bind(D)$ for the expression $K[a]$ gives the separated resources
 $ D(msk,a,Psi) sep L, quad
   L eqdef forall v. med Psi(v) wand D(msk,K[v],Phi). $
 We must establish $F(Y)(msk,K[a],Phi)$ from these resources.
@@ -94,7 +96,7 @@ After the return update, the obligation for the hole supplies $Y(msk,a',Psi)$. W
 $ Y(msk,a',Psi) sep (forall v. med Psi(v) wand Y(msk,K[v],Phi)). $
 These resources constitute an instance of $bind(Y)$ for $K[a']$. The closure premise $bind(Y) <= Y$ therefore places the entire residual computation in $Y$, as required by the definition of $F(Y)$. The new state interpretation and the judgments for the children are returned unchanged. Since only the main residual receives the continuation, the argument works even when the continuation holds linear resources.
 
-== Discharging mutually recursive specifications <groups>
+== Discharge of mutually recursive specifications <groups>
 
 We can now complete the verification of the tree copier from @recursion. Each call to $copy$ takes a unique step into the traversal, leaves the physical state unchanged and spawns no children. The open judgment for the residual program was established in @fig-map. Thus $B <= F(G^* (B))$. Discharge establishes the entire family of contracts in $nu F$. In particular, for every tree $t$, we have
 $ R tack.r wp copy(t) post(y. med pure(y=t) sep R). $
@@ -122,14 +124,14 @@ The theorem of @compatibility now gives the required equality.
 
 Already verified procedures therefore add no new judgments. We can verify successive strongly connected components of a call graph, provided that the higher-order libraries they invoke accept callbacks in the relevant hypothesis environment. As the endlessly repeating tail call from @tail illustrates, discharge establishes partial correctness. A corresponding rule for total correctness would require an additional argument establishing termination.
 
-== The rule condition and weak respectfulness <respectfulness>
+== Compatibility and weak respectfulness <respectfulness>
 
 The condition used in @compatibility belongs to a family of coinduction principles originating in work on bisimulation @sang. Ordinary compatibility @up and the hypothesis of Moore and colleagues @byco[Thm. 1], translated from powersets into our order, require respectively
 $ G(F(X)) <= F(G(X)) quad "and" quad G(F(X)) <= F(G^* (X)). $
 Either condition implies ours. For every $G$-closed family $Y$, we have $G(Y) <= Y$ and $G^* (Y)=Y$. Thus either bound yields
 $ G(Y and F(Y)) <= G(F(Y)) <= F(Y). $
 
-*One layer of rules is too little.* Ordinary compatibility does not hold for the four rules in @fig-closure. Consider a machine with Boolean values, one state interpreted as $emp$, and a single transition $(e,sigma) step (s,sigma,[])$ to a stuck expression $s$. Let $Psi$ accept only true and $Phi$ accept both Boolean values. Define the family $X$ to be $tru$ at every triple $(msk,s,Psi)$ and $fls$ everywhere else. Although $X$ does not itself describe a sound program logic, ordinary compatibility quantifies over all such families.
+*Counterexample to ordinary compatibility.* Ordinary compatibility does not hold for the four rules in @fig-closure. Consider a machine with Boolean values, one state interpreted as $emp$, and a single transition $(e,sigma) step (s,sigma,[])$ to a stuck expression $s$. Let $Psi$ accept only true and $Phi$ accept both Boolean values. Define the family $X$ to be $tru$ at every triple $(msk,s,Psi)$ and $fls$ everywhere else. Although $X$ does not itself describe a sound program logic, ordinary compatibility quantifies over all such families.
 
 At the full mask, the transition to $s$ establishes $F(X)(top,e,Psi)$ from $emp$. Every value $v$ also satisfies $F(X)(top,v,Phi)$ from $emp$. Using sequencing with the identity context to weaken the postcondition gives
 $ emp tack.r bind(F(X))(top,e,Phi) tack.r G(F(X))(top,e,Phi). $
@@ -137,7 +139,7 @@ For the ordinary compatibility bound to hold, we would need to establish $F(G(X)
 
 None of the four rules can therefore justify the required residual at $Phi$, and $F(G(X))(top,e,Phi)$ entails $fupd(top) fls$. In the initialized model, adequacy excludes obtaining this update from $emp$, since it would allow us to certify a false postcondition for a returning value.
 
-*Closing one rule at a time.* Replacing one application of $G$ on the right-hand side by its entire closure does suffice for the four rules taken together. Put $C=G^* (X)$. Since application of $F$ is one of the rules in $G$,
+*Closure bounds and weak respectfulness.* Replacing one application of $G$ on the right-hand side by its entire closure does suffice for the four rules taken together. Put $C=G^* (X)$. Since application of $F$ is one of the rules in $G$,
 $ F(X) <= F(C) <= G(C) <= C. $
 Consequently, $F(X) <= C and F(C)$, and the condition established in @compatibility yields
 $ G(F(X)) <= G(C and F(C)) <= F(C) = F(G^* (X)). $

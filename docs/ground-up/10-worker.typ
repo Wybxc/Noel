@@ -14,7 +14,7 @@ Two workers compete for a job. Whichever worker claims it must also acquire the 
 
 We use HeapLang, the small concurrent language of our Lean development. Locations are natural numbers, and values include $unit$, numbers, locations, closures and finite trees of values. A closure consists of a code label and a captured value. A call looks up the label, capture and argument in a code table. A successful lookup takes the machine into the body. A missing entry gets stuck. The language also provides sequencing, allocation at any absent address, load, store, free, compare-and-swap and fork. Compare-and-swap tests structural equality and returns the old value.
 
-== Claiming a job <slot>
+== Job acquisition and resource transfer <slot>
 
 A producer stores a closure $f$ at address $a$ and gives each worker the pair $(a,f)$. Each worker executes the procedure in @fig-slot with its own argument $x$. We require $f != unit$, since $unit$ represents an empty slot.
 
@@ -31,7 +31,7 @@ tryRun(a, f, x) =
         y := seen(x)
         return [y]
     else return unit
-```, [Claiming and running a job from the shared slot.])
+```, [Claiming the job $f != unit$ in slot $a$. The comparison returns the old contents. Only the worker that removes $f$ calls it.])
 
 A worker opens the invariant for the compare-and-swap. In the occupied branch, the instruction succeeds, replacing $a mapsto f$ with $a mapsto unit$ while leaving $P$ untouched. The worker can restore the invariant through the empty branch and retain $P$ for its own use. In the empty branch, the comparison fails and the worker returns the slot unchanged.
 $ a mapsto unit sep P tack.r I sep P, quad quad a mapsto unit tack.r I sep emp. $
@@ -51,27 +51,27 @@ $ (always forall z. med triple(P,f(z),y. med Phi(z,y) sep P)) sep P
    tack.r wp f(x) post(y. med Phi(x,y) sep P). $
 Both workers can hold the boxed contract, even when $P$ describes exclusive ownership. Only the winner gets $P$ from the slot.
 
-== A contract for an unknown job <naming>
+== Independently hidden callback preconditions <naming>
 
 So far the worker has known that the slot supplies exactly the precondition required by the callback. We could hide this precondition from the worker and retain the connection. Writing $S(P)$ for the slot handle and $T(P,Phi)$ for the reusable contract, the producer could supply
 $ exists P. med S(P) sep T(P,Phi). $
 This interface suffices for the worker. After unpacking the existential, it can reason about the two components independently, as long as it retains their common witness. At no point does it need to know the definition of $P$.
 
-We would also like to distribute the slot handle before establishing the callback contract, or to offer different clients different guarantees $Phi$ for the same job without changing the slot. If the slot and the offer hide their assertions independently, the worker obtains resources satisfying some $Q$ while its callback contract expects some $P$. Knowing that both interfaces concern the closure $f$ does not establish equality of these assertions. One specification of $f$ might require a single cell and another might require an entire data structure.
-
-Here we use the saved propositions of @receipts. For an exactly representable $P$, the producer allocates a fresh ghost name $gamma$. It places one copy of $gamma saved P$ alongside the resources in the occupied branch and another in the callback offer.
-
-#formal(<fig-worker>)[The worker's specification, with slot $a$, closure $f$, and ghost name $gamma$ fixed. The rule holds for every $hyps$. Here $wp$, including the one in the callback triple, stands for $wp^hyps$.][
+#formal(<fig-worker>)[The name $gamma$ identifies the precondition hidden separately by the slot and the offer. The worker and its callback share an arbitrary set of hypotheses $hyps$. We write $wp$ for $wp^hyps$ throughout.][
   *Shared state and callback*
   $ shared eqdef pure(f != unit) sep exists P. med inv((a mapsto f sep (gamma saved P) sep P) or a mapsto unit,ns) $
   $ offer(Phi) eqdef &exists P. med always (gamma saved P) sep \
       &always forall x. med triple(P,f(x),y. med Phi(x,y) sep P) $
-  *The two possible results*
+  *Failure returns* $unit$ *and success returns* $[y]$
   $ outcome(Phi,x,r) eqdef &pure(r = unit) or \
     &(exists y. med pure(r=[y]) sep Phi(x,y) sep (exists Q. med (gamma saved Q) sep Q)) $
   *Worker rule*
   $ shared sep offer(Phi) tack.r wp run(a,f,x) post(r. med outcome(Phi,x,r)) $
 ]
+
+We would also like to distribute the slot handle before establishing the callback contract, or to offer different clients different guarantees $Phi$ for the same job without changing the slot. If the slot and the offer hide their assertions independently, the worker obtains resources satisfying some $Q$ while its callback contract expects some $P$. Knowing that both interfaces concern the closure $f$ does not establish equality of these assertions. One specification of $f$ might require a single cell and another might require an entire data structure.
+
+Here we use the saved propositions of @receipts. For an exactly representable $P$, the producer allocates a fresh ghost name $gamma$. It places one copy of $gamma saved P$ alongside the resources in the occupied branch and another in the callback offer.
 
 In @fig-worker, the producer chooses $P$ when allocating the invariant and hides this choice through an existential *outside* the invariant. The offer contains a separate existential. Establishing a stronger result guarantee $Phi$ requires proving a new offer, without having to modify the existing slot.
 
@@ -81,19 +81,19 @@ Immediate agreement gives $P=Q$. The comparison supplied the resources. The equa
 
 After the invocation, the worker combines the returned $P$ with its saved proposition to rebuild the resource package in the successful outcome. On failure, it simply returns $unit$. The proof uses only the resource-transfer property of the slot and the agreement law for the common name. @mechanization reuses the proof for any slot providing this interface.
 
-== Mutual recursion between a worker and its job <reentry>
+== Mutual recursion between worker and callback <reentry>
 
 It remains to prove the callback contract. In @fig-jobs the two closures capture the same pair $[a,d]$ of addresses. The worker reconstructs the job closure $f$ expected at $a$. On a positive natural input $n+1$, the job invokes itself on $n$ and adds $1$ to the result. On any other input $x$, including zero, it reads the private cell, invokes the worker and returns $x$.
 
 For this recursive group, we assume that the code table contains entries for both procedures with the captured pair $[a,d]$. Each corresponding application takes a unique, state-preserving step into the indicated body without creating any child threads. These are the operational premises of the derived rule in @groups.
 
-#formal(<fig-jobs>)[Mutually recursive closures and their contracts. The first matching clause applies.][
+#formal(<fig-jobs>)[The worker and its job are mutually recursive. Here $f=job$ in @fig-worker. The first matching clause applies.][
   #listing(```text
 worker(x) = tryRun(a, job, x)
 job(n+1)  = 1 + job(n)
 job(x)    = load(d) ; worker(x) ; return x
 ```)
-  $ H eqdef always shared sep always(gamma saved P) quad quad Phi(x,y) eqdef pure(y=x) $
+  $ P eqdef d mapsto v quad quad H eqdef always shared sep always(gamma saved P) quad quad Phi(x,y) eqdef pure(y=x) $
   $ &triple(H, worker(x),r. med outcome(Phi,x,r)) \
     &triple(H sep P, job(x),y. med pure(y=x) sep P) $
 ]
@@ -104,19 +104,19 @@ In this particular program the nested call is predictable. Since the successful 
 
 We verify both bodies under an arbitrary hypothesis environment, indexing the recursive specifications of @groups by worker and job calls. We need only two closed laws for the memory operations. Reading the private cell preserves $P$, and the comparison on the slot either transfers the protected resources or leaves the worker without a job.
 
-*The worker.* Like the traversal in @traversal, the worker of @fig-worker accepts callbacks in the caller's hypothesis environment. To apply it, we must supply an offer describing the job in the current environment. We choose $P$ as the hidden precondition and obtain its saved proposition from $H$. The recursive job contract requires $H sep P$, whereas the requested offer has precondition $P$. Since $H$ is persistent, it can be retained within the boxed offer to supply the missing part of the job's precondition.
+*Worker verification.* Like the traversal in @traversal, the worker of @fig-worker accepts callbacks in the caller's hypothesis environment. To apply it, we must supply an offer describing the job in the current environment. We choose $P$ as the hidden precondition and obtain its saved proposition from $H$. The recursive job contract requires $H sep P$, whereas the requested offer has precondition $P$. Since $H$ is persistent, it can be retained within the boxed offer to supply the missing part of the job's precondition.
 
 The closed comparison rule is available in the open judgment. The job specification we use to construct the offer is still a hypothesis. Requiring a closed specification here would force us to finish the recursive proof before we could use the worker rule in that very proof.
 
-*The job.* For a positive natural input, the recursive hypothesis and the sequencing argument of @closure justify the expression $1+job(n)$. In the other case, the load preserves $P$. The worker contract requires only $H$, so the job can retain $P$ as a frame around the nested call, discard the result of that call and return $x$.
+*Callback verification.* For a positive natural input, the recursive hypothesis and the sequencing argument of @closure justify the expression $1+job(n)$. In the other case, the load preserves $P$. The worker contract requires only $H$, so the job can retain $P$ as a frame around the nested call, discard the result of that call and return $x$.
 
-*Discharge.* The code-table lookup for each call with captured pair $[a,d]$ supplies the physical step into its body. Combining these steps with the two open body proofs establishes the premise of the recursive group rule from @groups, yielding both proposed contracts as closed theorems. As soon as the producer can supply the resources the job requires, it can install the invariant, even while both proofs are still in progress.
+*Discharge of assumptions.* The code-table lookup for each call with captured pair $[a,d]$ supplies the physical step into its body. Combining these steps with the two open body proofs establishes the premise of the recursive group rule from @groups, yielding both proposed contracts as closed theorems. As soon as the producer can supply the resources the job requires, it can install the invariant, even while both proofs are still in progress.
 
-== From fractional ownership to HeapLang rules <heap>
+== Fractional heap ownership and memory rules <heap>
 
 The two memory rules used in @reentry follow from a resource algebra representing heap ownership and the physical transition rules of HeapLang. As in the generic heap library of Iris @genheap and its state interpretation @iris[§7.3], the algebra accounts for the agreement between the physical heap and the fragments held by individual threads.
 
-#formal(<fig-heap>)[HeapLang primitive rules. In #rule-name[twp-cas], $v'=u$ when $v=w$ and $v'=v$ otherwise. The comparison returns the value read.][
+#formal(<fig-heap>)[HeapLang rules for $0 < q <= 1$. The comparison returns the old value $v$. In #rule-name[twp-cas], $v'=u$ if $v=w$ and $v'=v$ otherwise.][
   #named-rules(
     ("twp-alloc", $emp tack.r twp_msk alloc(v) post(a. med a mapsto v)$),
     ("twp-load", $ell mapsto_q v tack.r twp_msk load(ell) post(r. med pure(r=v) sep ell mapsto_q v)$),
@@ -127,7 +127,7 @@ The two memory rules used in @reentry follow from a resource algebra representin
   )
 ]
 
-*The heap resource.* Fix location and value types $L$ and $V$. A heap resource assigns a nonnegative rational share $s(ell,v)$ to each location-value pair and may also carry an exclusive authority over a finite map $h : L fmap V$. Composition adds shares pointwise, two authorities conflict, and every core is the unit. Validity requires the existence of a finite map $h$ that agrees with any present authority and satisfies
+*The heap algebra.* Fix location and value types $L$ and $V$. A heap resource assigns a nonnegative rational share $s(ell,v)$ to each location-value pair and may also carry an exclusive authority over a finite map $h : L fmap V$. Composition adds shares pointwise, two authorities conflict, and every core is the unit. Validity requires the existence of a finite map $h$ that agrees with any present authority and satisfies
 $ forall ell,v. quad s(ell,v) <= 1 quad "and" quad
   (s(ell,v)>0 ==> h(ell)=v). $
 Even in the absence of an authority, all positive shares must be compatible with a single finite map. This ensures finite support in the locations and agreement on the value associated with each location.
@@ -141,7 +141,7 @@ Let $S(h)$ own the heap authority and set $forkpost(v)=emp$. For a non-location 
 
 A comparison known to fail requires only a read share, as it cannot change the cell. The general compare-and-swap rule requires full ownership to account for the possibility of a successful write. Both branches of the slot invariant provide this ownership, justifying the two comparison specifications used in @slot.
 
-== Safety of the two-worker race <race>
+== Safety of both workers and the main thread's result <race>
 
 To run the two workers from an arbitrary initial heap, the producer first allocates the slot and the private cell. It then constructs the closures using their shared captured pair of addresses, places the job in the slot and starts a worker in each thread, as shown in @fig-race.
 
@@ -152,7 +152,7 @@ race(x, v) =
     store(a, closure(job, [a,d]))
     fork(call(closure(worker, [a,d]), x))
     return call(closure(worker, [a,d]), x)
-```, [The main thread and its child compete for the same job.])
+```, [Two workers compete for the job in slot $a$ with private cell $d$.])
 
 #theorem[Safety of the race][
   For every finite initial heap $h$ and all values $x,v$, all threads of $race(x,v)$ are safe. Whenever the main thread returns $r$, either $r=unit$ or $r=[x]$.
@@ -168,14 +168,14 @@ The generic installer `Store.install` obtains exact representability of $P$ from
 Installation gives the producer $H$, which it shares between the main thread and its child. The child satisfies the fork postcondition $emp$ by weakening its worker postcondition. In the parent, the worker contract establishes $outcome(Phi,x,r)$. A failed attempt returns $r=unit$. A successful one returns $r=[y]$ with $y=x$, and we may discard the ownership returned by the job. Initialization as described in @invariants supplies the empty invariant table and the heap authority for $h$. The safety theorem of @adequacy now gives the stated result.
 #qed
 
-*Simultaneous outcomes.* Suppose we retained both outcomes along with the producer's saved proposition. We could then prove
+*Incompatibility of two success postconditions.* Suppose we retained both outcomes along with the producer's saved proposition. We could then prove
 $ &always(gamma saved (d mapsto v)) sep outcome(Phi,x,r) sep outcome(Psi,x,s) \
    &quad tack.r pure(r=unit or s=unit). $
 If both workers reported success, their outcomes would each contain a resource package with a saved proposition. Agreement at $gamma$ would identify both hidden assertions as $d mapsto v$. This would require two simultaneous full shares of the same cell, contradicting heap validity.
 
 This implication requires both outcomes *at once*. In proving the safety theorem we discarded the child's outcome by affineness (@assertions) to meet the fork postcondition $emp$. Adequacy guarantees safety for every thread but observes only the main thread's return value. The bounded tests in @checking can inspect both results in a particular execution.
 
-== Hiding the precondition inside the invariant <hidden>
+== Existential quantification inside the slot invariant <hidden>
 
 The producer in @race installs a row for one fixed $P$, then hides that choice. Saved propositions certify exactness of $P$. Neither the installer nor the client needs a formula for the callback contract itself.
 
@@ -191,7 +191,7 @@ The producer's saved proposition additionally certifies an exact representation 
 
 The shared name lets us represent this particular existential without extending the grammar. We used no general law for moving a quantifier through an invariant. @checking gives the Lean proof.
 
-== The worker proof in Lean <mechanization>
+== Worker verification in Lean <mechanization>
 
 The Lean implementation separates the verification of the worker from the concrete representation of the slot. The theorem in @fig-lean establishes the worker rule of @fig-worker for any slot `b` and key `k` that supply the required interface.
 
@@ -247,9 +247,11 @@ In the third excerpt, we construct the callback offer itself while proving the w
 
 The parameter `[LogicFor w]` in `tryRun_spec` determines the hypothesis environment of @hypotheses both in the contract inside `offer` and in the concluding `WP`. Consequently, the worker proof does not need to know whether the supplied job contract has already been established or is pending discharge. Its caller selects a common environment for both judgments, with no instance defaulting silently to a closed judgment (@checking).
 
-== Linking the slot with a lock and a recursive reference <linked>
+== Safety of the linked HeapLang program <linked>
 
-Finally, we verify a linked program with a common code table for the recursive copier, a procedure invoked through a reference, a spin lock and the reentrant worker. All four libraries can be instantiated in a model containing only the two user-resource banks of @race.
+#block(breakable: false)[
+  Finally, we verify a linked program with a common code table for the recursive copier, a procedure invoked through a reference, a spin lock and the reentrant worker. All four libraries can be instantiated in a model containing only the two user-resource banks of @race.
+]
 
 *The critical section.* The parent allocates a lock and a data cell, then forks a competitor. Within the critical section, each thread reads the cell, copies its contents and writes the copy back. For cell ownership $P$ and critical section $e$, the lock protects the assertion
 $ P sep always triple(P,e,P). $

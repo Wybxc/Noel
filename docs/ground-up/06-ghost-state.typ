@@ -9,7 +9,7 @@ We can hide the resource together with its use under a single existential, obtai
 
 Now suppose that the first module distributes access to its resource before the second module establishes how to use it, or that several independently verified modules supply different guarantees for the same hidden resource. If the first interface is $exists P. med P$ and the second is $exists Q. med Q wand R$, each hides its witness independently. On receiving the two packages, the client has no guarantee that the resource supplied by one is the resource required by the other. The first might have supplied $emp$ while the second expects $fls$. Hiding the assertion was harmless. What we lost in separating the packages was the connection between their witnesses.
 
-== Sharing the identity of an assertion
+== Saved propositions and immediate agreement
 
 We can retain this connection by associating $P$ with a fresh *ghost name* $gamma$. We give both modules a copy of the persistent assertion $gamma saved P$, read “$P$ is saved at $gamma$”. The modules can independently hide their choice of assertion while exposing the common name. A client receiving both packages then holds
 $ &(exists P. med (gamma saved P) sep P) sep
@@ -24,7 +24,7 @@ We adopt the notation for saved propositions from Iris 2.0 @iris2[§4.3], where 
 
 Two different contracts $always Q_1$ and $always Q_2$ can each be represented by the formula for truth under their respective supports. The invariant handles let us recover the respective contracts, yet comparing the stored formulas tells us nothing about their equality. We therefore require assertions to be exactly representable when they are saved, so that agreement on the stored formula determines agreement on its denotation.
 
-== Allocating a fresh name <banks>
+== Ghost name allocation <banks>
 
 A resource algebra $M$ lets us maintain many independent instances of the same kind of resource by using a finite map $NN fmap M$ @iris[§3.2]. At a key common to two maps we combine the payloads using the operation of $M$. An absent key contributes nothing. The core keeps every key and takes the core of its payload, so even a key containing the unit differs from an absent key. Write $ghost(a,gamma)$ for ownership of the singleton map with $a$ at $gamma$, with units in the remaining components of the resource algebra.
 
@@ -36,7 +36,7 @@ A resource algebra $M$ lets us maintain many independent instances of the same k
 
 The basic update law of @assertions gives $tack.r upd exists gamma. med ghost(g(gamma),gamma)$. The selected name may depend on the frame, and the newly allocated payload may itself depend on the name. This is useful when allocating ordinary resources, such as a record that is initialized with its own identifier. Extending the same freedom to arbitrary saved propositions, however, would allow the assertion being saved to refer to its own identity.
 
-== A restriction on what we may save <diagonal>
+== Limits of name-dependent allocation with immediate agreement <diagonal>
 
 Suppose we could allocate a fresh ghost name and save an arbitrary assertion depending on the name we had just chosen. Following the argument of Jung et al. @iris[§3.3], let $L(gamma)$ say that $gamma$ names a proposition we can refute.
 $ L(gamma) &eqdef exists P. med (gamma saved P) sep always(P => fls), \
@@ -51,7 +51,7 @@ This obstacle differs from the cardinality argument of @paradox. That argument r
 
 Our construction fixes the assertion $P$ before allocating the fresh name $gamma$ and requires an exact formula for $P$. In particular, the allocation interface does not permit the diagonal choice $L(gamma)$ above. The general allocation lemma for ordinary algebra elements remains available, including its ability to choose payloads that depend on the allocated name.
 
-== Constructing saved propositions <receipts>
+== Saved propositions from exact representations <receipts>
 
 We can build the model of @base again with one addition to the grammar. For a name $gamma$ and a subtree $c$, allow an atom describing ownership of the singleton agreement fragment $ghost(ag(c),gamma)$. The atom needs just the name and the tree. Once this enlarged type of formulas $C$ is fixed, add a component $NN fmap Agree(C)$ alongside the heap and interpret the new atom as the indicated ownership assertion. This is a choice made when constructing a model. We have no need to change the meaning of a code in an existing invariant table.
 
@@ -71,7 +71,7 @@ For agreement, the two singleton fragments at $gamma$ can coexist only if $c_P=c
 
 The client of the two packages can now use agreement to eliminate the wand. The producer needs to find one exact representation when allocating the name. Neither client needs to see that representation.
 
-== From one assertion to a family <arities>
+== Saved families of assertions <arities>
 
 A library may want to associate a name with a whole family $P : I -> A$. For example, each index could specify a precondition for one possible input of a procedure. If all the members have exact formulas, take $k_P (i)=c_(P(i))$. We put a single $ag(k_P)$ at $gamma$ in the algebra $Agree(I -> C)$ and define
 $ (gamma saved P) eqdef pure(forall i in I. med den(k_P (i)) = P(i)) and ghost(ag(k_P),gamma). $
@@ -83,19 +83,19 @@ If we allowed such a predicate to appear in a constructor of $C$, we would place
 
 A formula for a saved family only needs to describe the singleton $ag(k)$. We can therefore represent the entire payload by its *one member* $k : I -> C$. We introduce a node with one child $k(i)$ at every position $i$ in $I$. The interpreter then constructs the singleton set $ag(k)$ from those child trees. The occurrences of $C$ are now strictly positive, even for infinite families as in @fig-bit. The resource algebra itself may still depend negatively on $C$, since its carrier is only constructed after the grammar has been defined.
 
-== Extending the language of formulas <signature>
+== Extensible formula signatures <signature>
 
 It would be inconvenient to change the definition of formulas with every new library. The example of $ag(k)$ suggests what a library must contribute. On the syntactic side, the library determines which kinds of nodes it needs and the positions of their children, independently of the eventual type of formulas. On the semantic side, it supplies a resource algebra parameterized by the type of codes and an interpretation that constructs a resource from a node and its children. We collect these choices in a *signature* $Sigma$.
 
-#formal(<fig-codes>)[From a signature to an assertion space. The middle group defines the inductive type of formula codes $C_Sigma$.][
-  *Operations, positions and interpretation*
+#formal(<fig-codes>)[A signature $Sigma$ supplies a resource algebra $M_Sigma(D)$ for each code type $D$. The interpreter $emit_D$ takes an operation $o$ and one code $k(i)$ for each child position $i$.][
+  *Operations, child positions and interpretation*
   $ o in Op quad quad i in Arg(o) quad quad k : Arg(o) -> D $
   $ emit_D : product_(o in Op) ((Arg(o) -> D) -> M_Sigma (D)) $
-  *Formulas*
-  $ c,d ::= &pure(phi) med bar.v med atom(o,k) med bar.v med c and d med bar.v med c or d med bar.v med c sep d med bar.v med c wand d med bar.v med always c \
+  *Formulas* $c in C_Sigma$
+  $ c,c' ::= &pure(phi) med bar.v med atom(o,k) med bar.v med c and c' med bar.v med c or c' med bar.v med c sep c' med bar.v med c wand c' med bar.v med always c \
              &bar.v med (forall n. med b(n)) med bar.v med (exists n. med b(n)) med bar.v med rawinv(ns,c), \
     k : &Arg(o) -> C_Sigma, quad b : NN -> C_Sigma $
-  *Resources and assertions*
+  *User resources, full resources and assertions*
   $ U_Sigma = M_Sigma (C_Sigma) quad quad R_Sigma=Res(U_Sigma,C_Sigma) $
   $ iProp_Sigma=asrt(R_Sigma) $
 ]
@@ -109,7 +109,7 @@ Both read their children as data. The remaining clauses interpret the children r
 
 Since we use $M_Sigma$ at one code type at a time, we impose no functoriality requirement on it. A library need not lift an arbitrary function $D -> D'$ to a mapping between the corresponding resource algebras, prove functor laws, or show that $emit_D$ commutes with such a mapping. Agreement provides a reason to avoid requiring mappings of this generality. A function that identifies distinct codes may send two incompatible agreement singletons to compatible ones, altering the distinctions on which the algebra relies.
 
-== Combining libraries in one model <embeddings>
+== Signature composition and resource embeddings <embeddings>
 
 A program that uses both ordinary heap ownership and saved propositions needs a single assertion space in which the resources of these libraries coexist. The libraries must nevertheless be able to define their operations and prove their resource laws without knowing every other component of the model.
 

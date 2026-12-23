@@ -10,7 +10,7 @@
 
 A loop $ell$ steps back to itself. A load from an unallocated cell gets stuck. Neither returns a value, yet only the first is safe. Total correctness must rule out both.
 
-== Two fixed points on a deterministic machine <pure-programs>
+== Two fixed points for a deterministic single-state machine <pure-programs>
 
 Consider a deterministic machine with one state, no forks and no ghost updates. Every expression is a value, has a unique successor, or is stuck. Given a postcondition $Phi$, we would like the precondition $J(e,Phi)$ to satisfy the corresponding equation, writing $e'$ for the successor when it exists.
 $ J(v,Phi)=Phi(v), quad J(e,Phi)=J(e',Phi), quad J(e_"stuck",Phi)=fls. $
@@ -29,13 +29,13 @@ Neither principle requires continuity or a bound on the number of iterations.
 
 Following Matsushita @matsushita[ch. 1, Eq. (1.10)], we obtain partial and total correctness by taking both fixed points of the same transformer $F$. To extend the preceding equations to a concurrent machine, we must account for changes to the shared state between steps, access to invariants, and the creation of new threads.
 
-== What survives interference <state>
+== Operational semantics and state interpretation <state>
 
 Fix types $Expr$, $Val$, and $State$. Values embed into expressions, admit a partial inverse defined exactly on the image, and take no steps. Write $red(e,sigma)$ when $e$ can step in state $sigma$. A thread about to load from a cell may own just that cell, whereas the transition relation takes the entire physical state $sigma$ as input. We connect the resources used in a proof to the physical state through a *state interpretation* $S(sigma)$, maintained jointly across the execution of all threads. In the heap model of @heap, for example, the state interpretation owns the authoritative heap. Together with a fragment for a cell, it determines the value that a load from that cell will return.
 
 The physical state may change between two successive steps of the same thread. A precondition that committed to a particular shared state could therefore cease to be useful while the thread waited to run. For each step we ask the proof to accept $S(sigma)$ under a wand for an arbitrary $sigma$ and return $S(sigma')$ for the state reached after the step. When other threads execute, our thread's private resources remain in the frame. The next time it runs, it combines these resources with the state interpretation of the machine's current state.
 
-== Forking threads <fork>
+== Obligations for forked threads <fork>
 
 A thread step $(e,sigma) step (e',sigma',fs)$ yields the residual expression $e'$, the new state $sigma'$, and a finite list $fs$ of newly created threads, empty for ordinary steps. The thread-pool transition relation advances one existing thread in place and appends its children to the pool.
 
@@ -53,7 +53,7 @@ Each child starts with the full mask, independently of the mask at which its par
 
 Fix $S$, $forkpost$ and a complete BI $A$ equipped with same-mask introduction and the update laws in @fig-masks. At each triple $q=(msk,e,Phi)$ of a mask, an expression and a postcondition, $F(X)(q)$ specifies what must be established about the present computation if its residuals and newly created threads may subsequently be justified by $X$. The state, mask and fork clauses follow Iris @iris[Fig. 14 and §7.3]. We need only the laws of fancy updates here. Their concrete interpretation will matter for adequacy.
 
-#formal(<fig-step>)[The one-step transformer and its least and greatest fixed points. Only the non-value clause uses the transition relation. Products over $fs$ count occurrences.][
+#formal(<fig-step>)[The one-step transformer $F$. Here $S$ interprets the state and $red(e,sigma)$ means that a step is possible. $X$ supplies the obligations for the residual thread and for each child in $fs$, counting repeated occurrences. Each child has postcondition $forkpost$.][
   $ X, F(X) : mask times Expr times (Val -> A) -> A $
   *Values* $(v in Val)$
   $ F(X)(msk,v,Phi) eqdef fupd(msk) Phi(v) $
@@ -61,7 +61,7 @@ Fix $S$, $forkpost$ and a complete BI $A$ equipped with same-mask introduction a
   $ &F(X)(msk,e,Phi) eqdef forall sigma. med S(sigma) wand fupd(msk,emptyset) paren.l pure(red(e,sigma)) and \
     &quad forall e',sigma',fs. med pure((e,sigma) step (e',sigma',fs)) => \
     &quad fupd(emptyset,msk) paren.l S(sigma') sep X(msk,e',Phi) sep bigast_(a in fs) X(top,a,forkpost) paren.r paren.r $
-  *Weakest preconditions*
+  *Partial and total weakest preconditions*
   $ wp_msk e post(Phi) eqdef (nu F)(msk,e,Phi) quad quad twp_msk e post(Phi) eqdef (mu F)(msk,e,Phi) $
   $ twp_msk e post(Phi) tack.r wp_msk e post(Phi) $
 ]
@@ -78,11 +78,11 @@ We omit the mask when it is $top$, and in a postcondition such as $post(v. med Q
 
 To make a procedure specification reusable, we write $always triple(P,e,Phi)$, explicitly boxing the triple. Iris @iris[Fig. 14] includes the box in its triple notation. A boxed triple can be retained across arbitrarily many calls, but each application of its wand still requires the resources satisfying $P$.
 
-== Rules for closed programs <rules>
+== Common rules for partial and total weakest preconditions <rules>
 
 Both extremal fixed points satisfy the program rules in @fig-wp-rules, provided that we use the same judgment throughout each rule. Their derivations are given in @ordinary. Framing illustrates how an argument about a single step can yield a rule for both judgments.
 
-#formal(<fig-wp-rules>)[Program rules for $J=wp$ and $J=twp$. In #rule-name[wp-pure] and #rule-name[wp-fork], $e$ is a non-value and the indicated transition must be unique. In #rule-name[wp-bind], $K$ is an evaluation context.][
+#formal(<fig-wp-rules>)[Use either $J=wp$ or $J=twp$ throughout each rule. In #rule-name[wp-pure] and #rule-name[wp-fork], the non-value $e$ has exactly the indicated transition in each state. In #rule-name[wp-bind], $K$ is an evaluation context. In #rule-name[wp-atomic], every step of the non-value $e$ returns a value in its own thread.][
   #named-rules(
     ("wp-val", $J_msk thin v post(Phi) both fupd(msk) Phi(v)$),
     ("wp-pure", $forall sigma. med (e,sigma) step (e',sigma,[])$, $J_msk thin e' post(Phi) tack.r J_msk thin e post(Phi)$),
@@ -108,7 +108,7 @@ In both cases we could unfold the judgment for the expression in the hole. A rec
 $ S(sigma) sep R tack.r fupd(msk) (S(sigma') sep Phi(v)), $
 then $R tack.r twp_msk e post(Phi)$. We reserve the permissions needed to restore the mask, use the guard to establish reducibility, and justify each possible outcome through the supplied update. Since the residual is a value and there are no child obligations, no further program steps need to be justified. Weakening gives the corresponding partial specification.
 
-== Opening an invariant for one physical step <atomic-access>
+== Invariant access at physically atomic steps <atomic-access>
 
 For the shared bit in @resources, the proof of a store obtains ownership by opening the invariant and must restore the invariant before execution can proceed to another step. We call an expression $e$ *physically atomic* if it is a non-value and every transition leaves a value in the selected thread, possibly spawning children. This definition also includes stuck expressions, since they have no transitions. Safety of an atomic instruction is still a separate obligation established by its weakest precondition.
 
@@ -116,7 +116,7 @@ To derive #rule-name[wp-atomic] in @fig-wp-rules, we compose the opening update 
 
 From $inv(I,ns)$ at the full mask, we open the invariant using #rule-name[inv-access]. Either disjunct of $I$ supplies the ownership required to store $1$. By the store rule of @fig-heap at the smaller mask, the thread receives $d mapsto 1$. This establishes $I$ again, allowing the closing wand to restore the missing permissions. By #rule-name[wp-atomic], the entire store is justified at the full mask. A subsequent read must open the invariant afresh, since the thread has returned the ownership $d mapsto 1$ and another thread may have changed the contents of the cell before the next opening.
 
-== Adequacy for thread pools <adequacy>
+== Adequacy for thread-pool safety and strong termination <adequacy>
 
 The abstract laws of updates alone give us no witness of a valid resource. We work in $A=asrt(M)$ for adequacy and assume the concrete interpretation of fancy updates from @fig-world.
 $ fupd(msk,msf) P = W_msk wand upd (W_msf sep P). $

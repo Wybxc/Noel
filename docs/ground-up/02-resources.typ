@@ -1,34 +1,36 @@
 #import "layout.typ": *
 #import "symbols.typ": *
 
-= What an invariant must remember <resources>
+= Invariant registries and assertion storage <resources>
 
-A thread writes $1$ to a shared memory cell $d$ and immediately reads it back. Even if both instructions are atomic, another thread may write $0$ between the two, so we cannot expect the read to return $1$. Suppose, however, that every writer stores either $0$ or $1$. We can then count on reading a bit, regardless of how many threads have access to the cell or how their executions are interleaved.
+Return to the shared bit of @intro. Suppose a thread writes $1$ to $d$ just before reading it. Even if both instructions are atomic, another thread may write $0$ between them. We can still count on reading a bit, provided every writer stores either $0$ or $1$.
 
-Concurrent separation logic expresses this common restriction on the writers through an *invariant*, whose body in this case is
+The invariant that enforces this restriction has body
 $ I eqdef (d mapsto 0) or (d mapsto 1). $
-Here $d mapsto v$ asserts full ownership of the cell at address $d$ with contents $v$. To verify an atomic store, a thread *opens* the invariant and obtains $I$. Both disjuncts give it the ownership necessary to perform the store. After writing $1$, the thread holds $d mapsto 1$ and can *close* the invariant by establishing the right disjunct of $I$. This is where it gives up ownership of the cell. Its subsequent read requires opening the invariant again, by which time either disjunct may hold.
+To verify the store, the thread opens the invariant and obtains $I$. Both disjuncts give it ownership of the cell. After writing $1$, the thread holds $d mapsto 1$ and can close the invariant by establishing the right disjunct of $I$. In doing so it gives up ownership. The read requires opening the invariant again, by which time either disjunct may hold.
 
-Both threads need evidence that the invariant has been established and will be available to open. We call this evidence a *handle*. Giving each thread a handle is harmless. Giving each a copy of $I$ would give them both full ownership of the same cell. A model of invariants must explain how each thread can retain its handle throughout the computation while the ownership needed to establish the body passes from one thread to another.
+Each thread can keep its own copy of the invariant handle. Giving each a copy of $I$ would give them both full ownership of the same cell. A model of invariants must explain how each thread can retain its handle throughout the computation while the ownership needed to establish the body passes from one thread to another.
 
-== Recording an invariant
+== Invariant handles and registry entries
 
 We can organize the invariants established during a proof into a finite table. Each invariant receives a fresh name $iota$, and the corresponding row records the assertion that must be restored whenever the invariant is closed. A handle for our shared bit records the fact that row $iota$ specifies $I$. This fact remains true when the contents of $d$ change and when new invariants are added to the table. The table and the claims about its rows are *ghost state*. They exist only in the proof and take up no space in the running program.
 
 For a library of shared bits, the table need not record much information. It would suffice to store the address $d$ and reconstruct $I$ from it. A general invariant library must accommodate assertions chosen by its clients, for which it has no such predetermined recipe. In particular, a client might include the handle of one invariant in the body of another. Recording assertions directly in the table would then make the resources that constitute the ghost state depend on predicates over those same resources. We can see the difficulty most clearly by looking at the resources a handle would have to contain.
 
-== Ownership and agreement <algebras>
+== Resource algebras for ownership and agreement <algebras>
 
 Separation logic combines the resources of two threads only when their claims are compatible. A separation algebra @la can express this restriction by leaving some products undefined. Following Iris @iris[§3], we use a discrete unital *resource algebra*. It consists of a commutative monoid $(M,dot,eps)$, a predicate $Valid$ selecting the valid products, and a *core* $abs(a)$ specifying the part of $a$ that can be shared. The extension relation $a incl b$ says that $b$ contains $a$ and possibly more. @fig-ra gives the laws. In particular, $abs(a) dot a=a$, so a thread can hand out the core and retain the whole of $a$.
 
-#formal(<fig-ra>)[A discrete unital resource algebra $M$ and updates to a set $B subset.eq M$.][
-  *Extension and validity*
-  $ a incl b quad "iff" quad exists c. med b=a dot c $
+#formal(<fig-ra>)[A discrete unital resource algebra. In an update to $B subset.eq M$, the choice of $b in B$ may depend on the frame $f$.][
+  *Structure and extension*
+  $ (M,dot,eps) med "is a commutative monoid" $
+  $ Valid : M -> "Prop" med "(validity)" quad quad abs(dot) : M -> M med "(core)" $
+  $ b med "extends" med a quad (a incl b) quad "iff" quad exists c. med b=a dot c $
+  *Validity and core laws*
   $ Valid(eps) quad quad Valid(a dot b) ==> Valid(a) $
-  *Core*
   $ abs(a) dot a = a quad quad abs(abs(a))=abs(a) quad quad a incl b ==> abs(a) incl abs(b) $
   *Frame-preserving update*
-  $ a leadsto B quad "iff" quad
+  $ a med "can be updated to an element of" med B med (a leadsto B) quad "iff" quad
     forall f. med Valid(a dot f) ==> exists b in B. med Valid(b dot f) $
 ]
 
@@ -37,7 +39,7 @@ $ ag(x) dot ag(x)=ag(x), quad Valid(ag(x) dot ag(y)) ==> x=y. $
 
 Now consider what each owner can change. A *frame-preserving update* $a leadsto B$ permits the owner of $a$ to replace it with some element of $B$, provided that the replacement remains compatible with any *frame* $f$ that could coexist with $a$. The replacement can depend on $f$. For a singleton target we write $a leadsto b$. Exclusivity gives $ex(x) leadsto ex(y)$ for any $y$, since there is no compatible non-unit frame to consider. For an agreement element, however, $ag(x) leadsto ag(y)$ fails for $y != x$. Even if no copy has actually been distributed, the frame $ag(x)$ is compatible with the original resource and would become incompatible with the replacement.
 
-== The size of the assertion space <paradox>
+== A cardinality obstruction to direct storage <paradox>
 
 This suggests a straightforward design. Take the payload of the agreement algebra to be the assertion recorded under a given name. Before we consider how to open an invariant, we run into a problem defining the resources themselves.
 

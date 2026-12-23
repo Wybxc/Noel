@@ -1,14 +1,14 @@
 #import "layout.typ": *
 #import "symbols.typ": *
 
-= Logical atomicity <atomicity>
+= Logical atomicity of compare-and-swap loops <atomicity>
 #let enc = math.upright("enc")
 #let next = math.upright("next")
 #let out = math.upright("out")
 #let modify = instr("modify")
 #let op = math.upright("op")
 
-== Retrying on a failed comparison <atomic-vs-physical>
+== Failed comparisons and retry obligations <atomic-vs-physical>
 
 The worker of @linking returns when its comparison fails. Now consider an increment that keeps trying. Suppose a thread incrementing the counter reads $7$ and computes $8$. Before it can swap $7$ for $8$, two other threads increment the counter, raising its value to $9$. The comparison fails, leaving $9$ in memory. On its next attempt the thread reads $9$, swaps $9$ for $10$ and returns $10$.
 
@@ -24,12 +24,13 @@ Opening $U$ changes the available mask from $msk$ to $msf$ and gives the impleme
 
 In the execution described above, the first load opens the update at $7$ and aborts after reading the cell. The failed comparison opens it again, this time at $9$, and also aborts. The next load opens at $9$ and restores the update once more. Only the successful comparison supplies $a mapsto 10$ and commits, establishing $Q(10)$. Between openings the witness can change. Within a single opening, however, an abort must restore the resources associated with the very same witness. Otherwise the implementation could change the counter without accounting for the change as a successful increment.
 
-#formal(<fig-au>)[Abortable atomic updates. In #rule-name[au-intro], an abort restores $R$. In #rule-name[au-open], a new opening may supply a fresh witness $x'$.][
-  *Atomic update*
+#formal(<fig-au>)[Return $alpha(x)$ to abort and recover the update, or supply $beta(x,y)$ to commit and obtain $Phi(x,y)$. Reopening may give a different witness $x'$.][
+  *Atomic update and its two closing wands*
   $ &au(x. med alpha(x),y. med beta(x,y),Phi(x,y),msk,f: msf) eqdef \
     &quad nu R. med fupd(msk,msf) exists x. med alpha(x) sep \
     &quad quad ((alpha(x) wand fupd(msf,msk) R) and \
     &quad quad (forall y. med beta(x,y) wand fupd(msf,msk) Phi(x,y))) $
+  *Introduction by coinduction and opening by unfolding*
   #named-rules(
     ("au-intro",
       $ &R tack.r fupd(msk,msf) exists x. med alpha(x) sep \
@@ -59,15 +60,15 @@ The abort wand is monotone in its consequent, and all the enclosing operations p
 
 We can therefore recover $U$ on abort without a physical step. It remains to justify the program that will use it.
 
-== Logically atomic triples and client proofs <triples>
+== Logically atomic triples and client reasoning <triples>
 
 Different clients of the increment may seek different guarantees from its successful transition. One may want only a fact about the returned number, while another may use the transition to record its contribution to the counter in ghost state. By quantifying over the final postcondition, we can give the implementation one specification that accommodates both clients.
 
-#formal(<fig-triples>)[Logically atomic triples. The one-mask form follows Iris @linear[§3.2], while the two-mask form gives the judgment used in Noel.][
-  *Iris*
+#formal(<fig-triples>)[Logically atomic triples. Iris @linear[§3.2] uses masks $top without msk$ and $emptyset$ for the update. In Noel, $y$ is the logical output and $r(x,y)$ is the return value.][
+  *Iris* (an assertion with a separating implication)
   $ atomic(arrow(x). med alpha,e,v. med beta,msk) eqdef
   forall Phi. med au(arrow(x). med alpha,v. med beta,Phi(v),top without msk) wand wp e post(Phi) $
-  *Noel*
+  *Noel* (a family of entailments indexed by the postcondition $Q$)
   $ &atomic(x. med alpha(x),e,y. med beta(x,y) med bar.v med ret thin r(x,y),msk,inner: msf) \
     &quad "iff" quad forall Q. med au(x. med alpha(x),y. med beta(x,y),Q(r(x,y)),msk,f: msf)
        tack.r wp_msk e post(Q) $
@@ -103,7 +104,7 @@ On commit, the premise supplies $I$, possibly with a different witness, together
 
 Allocating the invariant requires a representation of $I$ as in @storage. The client needs no formula for $C$ or $Q$, and #rule-name[au-intro] puts no such requirement on $R$. The greatest fixed point defining the update lives in the full space of semantic assertions.
 
-== Verifying a compare-and-swap loop <cas-loop>
+== Verification of a compare-and-swap loop <cas-loop>
 
 We now generalize the counter increment to an operation that computes a new abstract state together with a result. The loop in @fig-cas reads a cell, computes the replacement and result locally, and attempts to install the replacement through a compare-and-swap. On failure it tries again.
 
@@ -117,7 +118,7 @@ modify(a, op) =
     (new, result) := op(old)
     seen := CAS(a, old, new)
     if seen = old then return result else modify(a, op)
-```, [A compare-and-swap loop retries after a failed comparison.])
+```, [On a failed comparison, the loop discards both outputs of `op` and retries.])
 
 #theorem[One abstract transition][
   Suppose the call in @fig-cas takes a unique state-preserving step to the indicated body without spawning children and $op$ satisfies the equation above. Then the loop satisfies the following triple, with the singleton output binder omitted.
@@ -126,9 +127,9 @@ modify(a, op) =
 #proof
 Fix $Q$ and write $U$ for the client's atomic update with continuation $Q(out(x))$. We propose a recursive specification with precondition $U$ and postcondition $Q$. The assumed call transition supplies the physical step into the body required by @groups, so we must verify the body under this proposed contract.
 
-*The read.* Opening $U$ around the load yields $a mapsto enc(x_0)$ for some abstract state $x_0$. After reading the encoded value, we return the cell unchanged and abort, recovering $U$. The program retains the sampled machine value $o$ and uses it to compute both the replacement and its result. The proof need not retain the witness $x_0$. In fact, the Lean specification used for the load promises only to return $U$.
+*The load.* Opening $U$ around the load yields $a mapsto enc(x_0)$ for some abstract state $x_0$. After reading the encoded value, we return the cell unchanged and abort, recovering $U$. The program retains the sampled machine value $o$ and uses it to compute both the replacement and its result. The proof need not retain the witness $x_0$. In fact, the Lean specification used for the load promises only to return $U$.
 
-*The comparison.* Opening $U$ afresh around the $CAS$ yields $a mapsto enc(x)$ for the state at the time of the comparison. If $enc(x) != o$, the comparison leaves the cell unchanged. We abort and recover $U$, which is precisely the precondition required by the recursive specification available in the open proof.
+*The compare-and-swap.* Opening $U$ afresh around the $CAS$ yields $a mapsto enc(x)$ for the state at the time of the comparison. If $enc(x) != o$, the comparison leaves the cell unchanged. We abort and recover $U$, which is precisely the precondition required by the recursive specification available in the open proof.
 
 If $enc(x) = o$, the instruction writes the first projection of $op(o)$. By the assumed equation at the current witness $x$, this value is $enc(next(x))$. We can therefore commit the atomic update with the modified cell and obtain $Q(out(x))$. The same equation identifies the second projection of $op(o)$ with $out(x)$, establishing the required postcondition for the return.
 
@@ -139,7 +140,7 @@ The proof never infers $x=x_0$. Other threads may have changed the cell and rest
 
 At the failed comparison we used both coinduction arguments. The abort wand gave us $U$ back. The recursive hypothesis let us spend $U$ on another call, and the call step allowed us to discharge the hypothesis. Even though the load and the comparison have total specifications, the loop has a partial one. Other threads could win every comparison.
 
-== Client guarantees for a counter and a stack <clients>
+== Client guarantees for a counter and a single-cell stack <clients>
 
 The next two clients start from arbitrary finite heaps. In each, the parent runs concurrently with a child and never joins it. What matters to the parent's result is the order in which their operations commit.
 

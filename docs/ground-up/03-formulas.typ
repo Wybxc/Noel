@@ -1,11 +1,11 @@
 #import "layout.typ": *
 #import "symbols.typ": *
 
-= Formulas and their meanings <base>
+= Formulas and semantic assertions <base>
 
 We can store the syntax of a program long before we have defined a semantics for it. Following Matsushita's construction of invariants @matsushita and the treatment of higher-order ghost state in Nola @nola[§§2.2 and 3], we apply this idea to the assertions recorded in our invariant table. We use the term *formula* for a syntactic tree and reserve *assertion* for a predicate on resources. The *code* stored in a table entry is the formula itself.
 
-== A language for the shared bit <codes>
+== Formula syntax for a fixed heap algebra <codes>
 
 For now, let $U$ be a fixed algebra of heap resources, and let $a_v in U$ be the fragment for full ownership of $d$ with contents $v$. The formula for the shared bit is a tree with a disjunction at its root and two leaves carrying $a_0$ and $a_1$, respectively. Both leaves refer to elements of an algebra we already have. The tree itself remains unchanged when a thread writes $1$ to a cell containing $0$. Only the alternative that describes the current contents changes.
 
@@ -13,19 +13,19 @@ The grammar in @fig-bit extends this description language to the connectives of 
 
 Having fixed the type $C$ of formulas, we extend the heap algebra $U$ to a full resource algebra $R=Res(U,C)$. Its additional components account for a finite table of formulas, claims about the entries in that table, and permissions for opening and closing invariants. We will see how these components work in @invariants. What matters here is that we need only the type $C$ to construct $R$. Once $R$ exists, we can take *all* upward-closed predicates on its valid elements as our assertion space. Only now do we give the formulas their meanings.
 
-#formal(<fig-bit>)[A fixed language of formulas over the heap algebra $U$. Here $a in U$ and $b : NN -> C$. The right column in the last group gives the meaning of each tree.][
-  *Formulas*
-  $ c,d ::= &pure(phi) med bar.v med atom(a) med bar.v med c and d med bar.v med c or d med bar.v med c sep d med bar.v med c wand d med bar.v med always c \
+#formal(<fig-bit>)[Formulas over a fixed heap algebra $U$. Each $a_v$ represents full ownership of the cell at $d$ with value $v$.][
+  *Formulas* $c in C$ *with* $a in U$ *and* $b : NN -> C$
+  $ c,c' ::= &pure(phi) med bar.v med atom(a) med bar.v med c and c' med bar.v med c or c' med bar.v med c sep c' med bar.v med c wand c' med bar.v med always c \
              &bar.v med (forall n. med b(n)) med bar.v med (exists n. med b(n)) med bar.v med rawinv(ns,c) $
-  *Order of construction*
+  *From formulas to resources, assertions and denotation*
   $ C, quad R=Res(U,C), quad A=asrt(R), quad den(dot) : C -> A $
-  *A shared bit*
+  *Formulas for a shared bit and their meanings*
   $ c_0 &= atom(a_0) quad quad &den(c_0) &= d mapsto 0 \
     c_1 &= atom(a_1) quad quad &den(c_1) &= d mapsto 1 \
     c_"bit" &= c_0 or c_1 quad quad &den(c_"bit") &= (d mapsto 0) or (d mapsto 1) $
 ]
 
-== Assertions as predicates on resources <assertions>
+== Assertions over resources <assertions>
 
 Write $r ⊨ P$ when an assertion $P$ holds at a valid resource $r$. Ownership of a resource $a$, written $Own(a)$, holds whenever $a incl r$. To interpret ownership of the shared cell, we embed the heap fragment $a_v$ in $R$ by placing units in all other components. Writing $j$ for this embedding, we obtain
 $ d mapsto v eqdef Own(j(a_v)). $
@@ -37,16 +37,16 @@ The logic of bunched implications (BI) @bi gives us two ways to combine assertio
 $ P sep Q tack.r S quad "iff" quad P tack.r Q wand S. $
 In particular, separating conjunction preserves arbitrary joins in either argument.
 
-#formal(<fig-bi>)[Satisfaction in the affine model. The variables $r,s,t$ range over valid resources, while the frame $f$ ranges over all of $M$.][
-  *Entailment and ownership*
+#formal(<fig-bi>)[Satisfaction in the affine model. We write $r ⊨ P$ when $P$ holds at $r$. The resources $r,s,t$ are valid. A frame $f$ ranges over all of $M$.][
+  *Entailment and basic assertions*
   $ P tack.r Q &quad "iff" quad forall r. med r ⊨ P ==> r ⊨ Q \
     r ⊨ emp &quad "always" \
     r ⊨ pure(phi) &quad "iff" quad phi \
     r ⊨ Own(a) &quad "iff" quad a incl r $
   *Implication, separation and persistence*
-  $ r ⊨ P => Q &quad "iff" quad forall s. med r incl s ==> (s ⊨ P ==> s ⊨ Q) \
-    r ⊨ P sep Q &quad "iff" quad exists s,t. med s dot t incl r and s ⊨ P and t ⊨ Q \
-    r ⊨ P wand Q &quad "iff" quad forall s,t. med r dot s incl t and s ⊨ P ==> t ⊨ Q \
+  $ r ⊨ (P => Q) &quad "iff" quad forall s. med r incl s ==> (s ⊨ P ==> s ⊨ Q) \
+    r ⊨ (P sep Q) &quad "iff" quad exists s,t. med s dot t incl r and s ⊨ P and t ⊨ Q \
+    r ⊨ (P wand Q) &quad "iff" quad forall s,t. med r dot s incl t and s ⊨ P ==> t ⊨ Q \
     r ⊨ always P &quad "iff" quad abs(r) ⊨ P $
   *Basic update*
   $ r ⊨ upd P quad "iff" quad
@@ -66,7 +66,7 @@ The *basic update* $upd P$ takes the frame condition of @fig-ra into the logic. 
 
 #proof For the frame law, add the retained resource to the external frame before invoking the update. This forces the result to remain compatible with it. @ordinary gives the details and the other standard calculations. #qed
 
-== Interpreting a formula <representable>
+== Formula interpretation <representable>
 
 With the full resource algebra and its assertion space in place, we can assign each formula $c$ a denotation $den(c)$ in $A=asrt(R)$. Pure propositions and the logical connectives are interpreted using the corresponding operations of the assertion logic. In particular,
 $ den(c wand d) = den(c) wand den(d), quad

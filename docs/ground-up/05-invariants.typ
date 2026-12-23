@@ -1,13 +1,13 @@
 #import "layout.typ": *
 #import "symbols.typ": *
 
-= Building invariants <invariants>
+= Invariant construction and access <invariants>
 
 Let us return to the two threads sharing a bit in @resources. The invariant table records the tree $c_"bit"$ of @fig-bit, and each thread holds a persistent claim identifying this entry. Since the tree denotes $I$ exactly, converting between its denotation and the invariant body requires no additional evidence.
 
 Suppose a thread opens the bit invariant and obtains ownership of the cell. If its persistent handle alone were sufficient to justify another opening, the thread could obtain a second full share simply by using another copy. We associate each invariant with a permission that the thread gives up on opening the invariant and recovers on closing it. The set of names for which these permissions are available is called a *mask*.
 
-== Opening and closing one row <satisfaction>
+== World satisfaction and invariant access tokens <satisfaction>
 
 Each row has a name $iota$, a positive integer. Following Iris @iris[§7.1], we group names in namespaces. A namespace $ns$ reserves an infinite set $ns^arrow.t$ of possible names, so a client can designate a namespace before the individual name is chosen. We write $msk$ and $msf$ for masks, $top$ for all names and $emptyset$ for none. For the moment, concentrate on a single name $iota$ in $msk$.
 
@@ -16,8 +16,8 @@ $ handle(iota,c) tack.r always handle(iota,c), quad
   tableauth(t) sep handle(iota,c) tack.r pure(t(iota)=c). $
 The table describes what to put back. We need a way to tell whether it has already been put back, without having to change the table or any of its outstanding fragments.
 
-#formal(<fig-world>)[Opening and closing one entry $(iota,c)$ in a finite table $t$. The table and the persistent handle stay in place throughout the exchange.][
-  *World satisfaction*
+#formal(<fig-world>)[Opening row $(iota,c)$ exchanges an enabled token for the body $den(c)$ and a closing wand. The table $t$ and the handle stay fixed.][
+  *World satisfaction and the tokens for mask* $msk$
   $ W eqdef exists t. med tableauth(t) sep
     bigast_((iota,c) in t) (en(\{iota\}) or (dis(iota) sep den(c))) $
   $ W_msk eqdef pool(msk) $
@@ -38,10 +38,10 @@ The table describes what to put back. We need a way to tell whether it has alrea
       [$den(c)$ with the caller]),
   )
   #v(0.45em)
-  *Fancy update and view shift*
+  *Fancy update and reusable view shift*
   $ fupd(msk,msf) P &eqdef W_msk wand upd (W_msf sep P) \
     P shift(msk,msf) Q &eqdef always(P wand fupd(msk,msf) Q) $
-  *Stored formula and public invariant*
+  *Handle for a formula* $c$ *and invariant protecting* $P$
   $ den(rawinv(ns,c)) &eqdef exists iota in ns^arrow.t. med handle(iota,c) \
     inv(P,ns) &eqdef always exists c. med codec(P,c) sep den(rawinv(ns,c)) $
 ]
@@ -54,11 +54,11 @@ Suppose the invariant for the shared bit is recorded as $(iota,c)$ and the avail
 
 When the caller restores the invariant, the disabled token in the closing wand rules out the closed alternative of $W$. The persistent handle still identifies the row, even if additional entries have been allocated in the meantime. Supplying the resources satisfying $den(c)$ and returning the disabled token to $W$ reestablishes the closed alternative. The enabled token is released, and the original permission to open the invariant becomes available again.
 
-== Changing and restoring a mask <masks>
+== Fancy updates and mask changes <masks>
 
 Opening and closing an invariant are logical operations. They redistribute resources without changing the physical state of the program. We express this redistribution through a *fancy update* $fupd(msk,msf) P$. Given world satisfaction together with the permissions for $msk$, the update establishes $P$ and returns world satisfaction with the permissions for $msf$. @fig-world defines it using the basic update of @assertions. When the initial and final masks coincide, we abbreviate the update as $fupd(msk) P$. A boxed wand from a precondition into a fancy update gives a reusable *view shift* @iris[§7.2].
 
-#formal(<fig-masks>)[Changing masks. In the last rule the framed tokens ensure disjointness.][
+#formal(<fig-masks>)[Fancy updates change the mask from $msk$ to $msf$. We write $fupd(msk) P$ for $fupd(msk,msk) P$. In #rule-name[fup-mask-frame], the framed tokens ensure that $D$ remains disjoint from $msf$.][
   #named-rules(
     ("fup-upd", $upd P tack.r fupd(msk) P$),
     ("fup-mono", $P tack.r Q$, $fupd(msk,msf) P tack.r fupd(msk,msf) Q$),
@@ -78,7 +78,7 @@ In #rule-name[fup-intro-mask], the inclusion $msf subset.eq msk$ allows us to se
 
 The framing rule #rule-name[fup-mask-frame] allows a caller to retain access to a disjoint set $D$ of names while performing an update. At the start, the disjointness premise ensures that the tokens for $D$ can be separated from those for $msk$. Carrying $en(D)$ through the inner update also guarantees that $msf inter D=emptyset$ at its conclusion. Otherwise the returned resource would contain two enabled tokens for some name. This explains why the premise can use a fact about the *final* mask even though the caller proves disjointness only at the start. The first five rules in @fig-masks follow Iris @iris[Fig. 15]. The derivations of all six rules are given in @registry-proof.
 
-== From a formula to the client's assertion <access>
+== Invariant allocation and access rules <access>
 
 Before either thread can open the shared-bit invariant, its creator has to allocate a row. A name absent from the table might still be in use. For example, a frame could contain the disabled token for that name.
 
@@ -92,7 +92,7 @@ The client can thus recover the entire mask without learning which name the thre
 
 It remains to hide the formula. A client of $inv(P,ns)$ may have no way of knowing which formula the installer chose. We package the claim about the row together with a persistent conversion, as in @fig-world. On every opening the client receives $P$ and promises to return $P$. On both occasions the table deals only in $den(c)$.
 
-#formal(<fig-inv-rules>)[Public invariant rules. In #rule-name[inv-access], $msf = rest$.][
+#formal(<fig-inv-rules>)[Invariant rules. In #rule-name[inv-alloc], $H$ supports a representation of $P$ (@fig-storage) and supplies the initial body. In #rule-name[inv-access], the closing wand restores $msk$ from $msf=rest$.][
   #named-rules(
     ("inv-alloc", $store(P,H) quad quad H tack.r P$, $H tack.r fupd(msk) inv(P,ns)$),
     ("inv-persist", $inv(P,ns) tack.r always inv(P,ns)$),
@@ -111,9 +111,11 @@ For #rule-name[inv-access], unpack the handle to obtain $c$ and its conversion, 
 
 Suppose the cell initially contains $0$ and a thread has the full mask $top$. Opening the invariant in namespace $ns$ transfers ownership of the cell to the caller and removes $ns^arrow.t$ from the mask. In the case where the caller receives $d mapsto 0$, it can use that ownership to write $1$ and return the *other* disjunct of $I$. Returning this assertion to the closing wand restores the full mask. A subsequent read may open the invariant afresh, as may another thread using a copy of its handle. @atomic-access will show how to justify the store itself.
 
-In the example of @storage the conversion supplies the procedure specification even though the formula describes only the protected cell. To restore the invariant, the conversion accepts the protected assertion and extracts the resources described by the recorded formula. In both examples the formula stays fixed. The resources satisfying it may change.
+The nested invariants in @intro use disjoint namespaces $ns_1$ and $ns_2$. The inner invariant has handle $H=inv(I,ns_1)$ and uses the exact formula $c_"bit"$ for $I$. To install $K=inv(H,ns_2)$ we can use #rule-name[support] of @fig-storage, since $H$ is persistent. We record the formula for truth and retain $H$ in the conversion. Opening $K$ now gives us $H$ and leaves $ns_1$ available. A second application of #rule-name[inv-access] gives us $I$. After the read we return $I$ to the inner closing wand and $H$ to the outer one, restoring the original mask.
 
-== The cost of immediate access
+In the example of @storage the conversion supplies the procedure specification even though the formula describes only the protected cell. To restore the invariant, the conversion accepts the protected assertion and extracts the resources described by the recorded formula. In each case the formula stays fixed even as the resources satisfying it change.
+
+== Representation requirements for immediate access
 
 The opening rule #rule-name[inv-access] gives the caller $P$ immediately, with no later modality. Such an access rule cannot in general be combined with unrestricted invariant allocation. Jung et al. @iris[§8.2, Thms. 8–9] show that removing the later from invariant access in Iris leads to a contradiction, even without general higher-order ghost state. Their abstract argument requires, among other premises, the ability to allocate an invariant with arbitrary body $P$ from $P$ alone.
 
@@ -121,4 +123,4 @@ This is the premise we give up. Taking $H=P$ in #rule-name[inv-alloc] still leav
 
 This restriction leaves room for more than the assertions a formula can express exactly. The table can distinguish two formulas even when they have the same meaning. In @separation we use that observation to build an assertion which disagrees with each candidate formula on a resource chosen for that formula. The assertion is persistent, and an ordinary allocation supplies the evidence we need to install it. Thus even starting from $emp$ we can allocate an invariant whose body has no exact formula.
 
-*Initialization.* With the empty table, no handles, all enabled tokens and no disabled tokens, any valid user resource $u$ gives a valid resource satisfying $W_top sep Own(j(u))$. In particular the registry can start empty, before any client has chosen the assertions it wants to protect.
+*Registry initialization.* With the empty table, no handles, all enabled tokens and no disabled tokens, any valid user resource $u$ gives a valid resource satisfying $W_top sep Own(j(u))$. In particular the registry can start empty, before any client has chosen the assertions it wants to protect.

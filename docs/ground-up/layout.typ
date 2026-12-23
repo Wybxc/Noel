@@ -1,8 +1,9 @@
 // Compile with --font-path fonts. The serif and math faces ship with Typst.
 #let title = "Noel from the Ground Up"
+#let subtitle = "A later-free concurrent separation logic for higher-order state and recursion"
 #let format(body) = {
   set document(title: title,
-    description: "Representations for higher-order state and fixed points for recursion in a later-free concurrent separation logic.",
+    description: subtitle + ".",
     keywords: ("separation logic", "higher-order ghost state", "fixed points", "Lean", "Noel"))
   set page(paper: "iso-b5", margin: (x: 67pt, top: 61pt, bottom: 59pt),
     header-ascent: 15pt, header: context {
@@ -56,7 +57,7 @@
   align(center)[
     #text(size: 20pt,style: "italic")[#title]
     #v(8pt)
-    #text(size: 12.2pt,style: "italic")[Representations for higher-order state and fixed points for recursion]
+    #text(size: 12.2pt,style: "italic")[#subtitle]
     #if draft {
       v(8pt)
       text(size: 9.7pt)[Working draft]

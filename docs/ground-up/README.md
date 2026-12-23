@@ -1,17 +1,19 @@
 # Noel from the Ground Up
 
+*A later-free concurrent separation logic for higher-order state and recursion*
+
 [Read the article (PDF)](noel-from-the-ground-up.pdf) · [Typst source](main.typ) · [References](references.bib)
 
 Iris uses step-indexing to model resources that refer to logical assertions and to reason about recursive programs. Noel treats these problems independently. The article develops both constructions in Lean, starting from the basic connectives of separation logic and a small-step account of program execution.
 
 ## Reading the article
 
-The [introduction](01-introduction.typ) explains how the later modality in Iris connects the two problems. The rest of the article follows the questions that arise in constructing a logic without it.
+The [introduction](01-introduction.typ) follows two Iris proofs of the same atomic read. Both establish that the result is a bit. Comparing them shows where a later credit enters the proof and how Noel handles the same read by requiring evidence when the invariants are installed.
 
-* **What an invariant must remember.** Two threads can share a handle to [a single bit](02-resources.typ) even though only one can own the cell. The section on [formulas and their meanings](03-formulas.typ) explains how to describe the bit before constructing the space of assertions.
-* **What the handle can supply.** A [lock](04-representation.typ) separates the ownership it must transfer from a contract that all its clients can share. [Invariant access](05-invariants.typ) puts the two back together. [Saved propositions](06-ghost-state.typ) show why recognizing the same assertion across two independent interfaces requires a more precise representation.
-* **What a recursive proof can assume.** [Weakest preconditions](07-program-logic.typ) distinguish safety from termination. A [tree copier](08-callbacks.typ) passes its own specification to a library before it has finished proving it. [Coinduction up to proof closure](09-recursion.typ) explains how to discharge the assumption.
-* **How these arguments interact.** A [reentrant worker](10-worker.typ) has to claim the resources its job needs and justify a call back into the worker. [Logical atomicity](11-atomicity.typ) distinguishes recovering a resource after an aborted attempt from justifying a recursive retry. The [discussion](12-discussion.typ) describes the costs and limits of both constructions.
+* **Invariant registries and assertion storage.** Two threads can share a handle to [a single bit](02-resources.typ) even though only one can own the cell. The section on [formulas and semantic assertions](03-formulas.typ) explains how to describe the bit before constructing the space of assertions.
+* **Supported and exact representations.** A [lock](04-representation.typ) separates the ownership it must transfer from a contract that all its clients can share. [Invariant access](05-invariants.typ) puts the two back together. [Saved propositions](06-ghost-state.typ) show why recognizing the same assertion across two independent interfaces requires a more precise representation.
+* **Open weakest preconditions and recursion.** [Weakest preconditions](07-program-logic.typ) distinguish safety from termination. A [tree copier](08-callbacks.typ) passes its own specification to a library before it has finished proving it. [Coinduction up to proof closure](09-recursion.typ) explains how to discharge the assumption.
+* **Reentrant callbacks and logical atomicity.** A [reentrant worker](10-worker.typ) has to claim the resources its job needs and justify a call back into the worker. [Logical atomicity](11-atomicity.typ) distinguishes recovering a resource after an aborted attempt from justifying a recursive retry. The [discussion](12-discussion.typ) describes the costs and limits of both constructions.
 
 The appendices collect the [notation](notation.typ), a [guide to the formalization](declarations.typ) with bounded execution results, and [supporting proofs](supporting-proofs.typ). Appendix C starts with a concrete separation result. An invariant can be allocated from the empty resource even though no formula denotes its body exactly.
 
@@ -29,7 +31,7 @@ The source uses the serif and math fonts built into Typst. For code and declarat
 
 ## Check the formalization
 
-The paper refers to [Noel at bd186f9](https://github.com/Wybxc/Noel/tree/bd186f9d5c9b8dbdfbcaf2fe842316b2a069330e) and its pinned [Jingle dependency](https://github.com/Wybxc/Jingle/tree/64ea80e432f74b6391e36314734701c5d4f8b1d8). The Lean library, examples and tests are covered by the [project checks](../ProofStatus.md). The declarations in the appendix are starting points for reading the proofs. Read each statement for its assumptions.
+The paper refers to [Noel at 3558109](https://github.com/Wybxc/Noel/tree/3558109fd9fd061d586edbe61f4d14a1f9281112) and its pinned dependency [Jingle at efa9217](https://github.com/Wybxc/Jingle/tree/efa9217abc0a561fed817b10137371bc76dccb14). The Lean library, examples and tests are covered by the [project checks](../ProofStatus.md). The declarations in the appendix are starting points for reading the proofs. Read each statement for its assumptions.
 
 Five Lean files accompany the article.
 

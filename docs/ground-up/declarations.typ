@@ -4,7 +4,7 @@
 #show: appendix
 = Guide to the formalization <declarations>
 
-These tables locate the main declarations in the library and examples at revision `bd186f9` of Noel @noel. For example, `Program.Step` under Noel refers to #box[`Noel/Program/Step.lean`]. The last column gives names to look up in the file, which may contain several namespaces.
+These tables locate the main declarations in the library and examples at revision `3558109` of Noel @noel. For example, `Program.Step` under Noel refers to #box[`Noel/Program/Step.lean`]. The last column gives names to look up in the file, which may contain several namespaces.
 
 #let index(root, ..rows) = {
   set ref(supplement: none)
@@ -88,7 +88,7 @@ The theorem in @fig-lean takes the slot interface as a parameter. The proofs of 
 
 #pagebreak(weak: true)
 
-== Checking the examples <checking>
+== Lean implementation, examples and validation <checking>
 
 *Proof environments.* The typeclass #box[`[LogicFor w]`] supplies the hypothesis environment of @hypotheses for fixed semantic parameters `w`. In @fig-lean the same instance governs the callback contract in `offer` and the conclusion. This lets the worker theorem accept a verified callback or one of the recursive procedures in @reentry. Libraries that also abstract over the language and model use `[c : Local.Logic]`.
 
@@ -96,7 +96,7 @@ To apply adequacy we select the closed judgment explicitly with #box[`closed w =
 
 The proof mode Carol builds on Jingle @jingle and follows the Iris Proof Mode @ipm, MoSeL @mosel and Iris in Lean @irislean. The model and its soundness theorems are independent of this tactic layer.
 
-*Linking.* In @linked, labels $0$, $1$ and $2$ identify the recursive copier, the recursive reference and lock acquisition. The slot uses $3$ for the job and $4$ for the worker. In @clients, labels $5$, $6$ and $7$ identify increment, push and pop. An arbitrary table supplies the remaining labels. The stack needs only the heap bank. The counter also uses a ghost map to record contributions.
+*Code tables and linking.* In @linked, labels $0$, $1$ and $2$ identify the recursive copier, the recursive reference and lock acquisition. The slot uses $3$ for the job and $4$ for the worker. In @clients, labels $5$, $6$ and $7$ identify increment, push and pop. An arbitrary table supplies the remaining labels. The stack needs only the heap bank. The counter also uses a ghost map to record contributions.
 
 *Bounded execution tests.* Adequacy in @race observes the main thread's return value. To inspect both results, `Tests/Execution/Programs.lean` explores all scheduling choices up to a step bound, starting from an empty heap and allocating fresh addresses in order. For the slot race we take $n in \{0,1,2,4\}$, initial data $42$ and bounds of $32+2n$ steps.
 

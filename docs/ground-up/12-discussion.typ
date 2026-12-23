@@ -5,7 +5,7 @@
 
 In Iris a proof that compares two saved propositions and one that uses Löb induction to verify a procedure may both encounter a later. In Noel the first proof needs a representation precise enough to identify an assertion. The second needs a reason to rely on a specification whose proof is still in progress. The examples in @linking and @atomicity let us see what each solution demands of a library and its clients.
 
-== What must be representable <limits-storage>
+== Representability of assertions <limits-storage>
 
 Iris developed from a logic of invariants and user-defined monoids @baseiris into the higher-order logic presented in _Iris from the Ground Up_ @iris. Its solution to the recursive dependence between resources and assertions draws on step-indexing, modal recursion @modal and guarded models @guarded. Changing the construction of the model need not remove the delay from proofs. Drawing on indirection via approximation @ind, _Iris on Indirection Theory_ constructs a logic using hereditary predicates while retaining Löb induction and guarded weakest preconditions @indirection[§3.5].
 
@@ -19,7 +19,7 @@ Noel allows independently written libraries to contribute algebra components and
 
 *Existential witnesses.* Finding a witness and representing it are separate tasks. Transfinite Iris investigates the existential property of step-indexed logics and its role in proofs of liveness @tfi. In the model of @assertions, evaluating $tack.r exists x. med P(x)$ at the valid unit gives a witness that works at every valid resource by upward closure. When the entailment instead has a premise $H$, different resources satisfying $H$ may justify different witnesses. Even when a semantic assertion can be chosen uniformly, there is no guarantee that the assertion has an exact formula. In @hidden a saved proposition does both jobs for a particular existential over assertions. Agreement fixes its witness, and the pure check in the saved proposition certifies its exact representation.
 
-== What justifies a recursive call <limits-recursion>
+== Recursive specifications and fixed-point reasoning <limits-recursion>
 
 Rattle @rattle distinguishes reasoning at call sites from establishing that procedure bodies satisfy their contracts. Its borrows and invariants can store formulas referring to types and specifications, while proofs of termination use a decreasing measure. In Noel, the separation between using a specification and establishing it is reflected directly in the interfaces of higher-order libraries. The library in @traversal can accept a recursive callback because its theorem is quantified over the hypothesis environment shared by the callback contract and the resulting judgment. A library theorem proved only for closed callbacks cannot in general acquire this capability by weakening.
 
@@ -37,7 +37,7 @@ The choice of fixed point matters for recursion. Checking the proposed contracts
 
 *Observable behavior.* Our logically atomic examples identify the abstract transition associated with a successful comparison. Obtaining a theorem about complete concurrent histories would require relating these transitions to invocations and responses, including calls that are still pending. For a pointer-based stack, such a theorem would also have to account for allocation, pointer reuse and safe reclamation. Extending the logic to weak memory would require a choice of observable events and a state interpretation appropriate to the underlying memory semantics.
 
-*Progress.* On an infinite weakly fair run, a thread that remains enabled from some point onward is scheduled infinitely often. A separate theorem in Noel @noel gives a conditional response guarantee for such runs. Suppose a worker remains enabled whenever its request is pending. Assume that a natural-valued rank never increases across steps that leave the request pending and strictly decreases whenever the worker itself takes such a step. If the request remained pending indefinitely, weak fairness would imply infinitely many strict decreases of the rank, which is impossible. Hence the request is eventually answered.
+*Progress guarantees.* On an infinite weakly fair run, a thread that remains enabled from some point onward is scheduled infinitely often. A separate theorem in Noel @noel gives a conditional response guarantee for such runs. Suppose a worker remains enabled whenever its request is pending. Assume that a natural-valued rank never increases across steps that leave the request pending and strictly decreases whenever the worker itself takes such a step. If the request remained pending indefinitely, weak fairness would imply infinitely many strict decreases of the rank, which is impossible. Hence the request is eventually answered.
 
 A thread spinning on a lock may, for example, be scheduled infinitely often while losing every comparison. Weak fairness alone provides no rank satisfying the required conditions, and stronger assumptions about the competing threads may be necessary. By comparison, adequacy for $twp$ guarantees termination of the entire pool under every schedule.
 

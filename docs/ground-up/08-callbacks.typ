@@ -1,7 +1,7 @@
 #import "layout.typ": *
 #import "symbols.typ": *
 
-= Passing a recursive procedure to a library <recursion>
+= Open weakest preconditions for recursive callbacks <recursion>
 #let xs = $arrow(x)$
 
 To copy a tree we can copy each of its children and collect the results into a new node. Suppose a library already implements the traversal of the children, taking as its argument a procedure to apply to each of them. We can implement the tree copier by passing the copy procedure itself as that argument. The machine takes just one step to enter the body,
@@ -10,7 +10,7 @@ where $xs$ is a finite list of trees. On a nonempty list the traversal invokes $
 
 The program is a familiar example of structural recursion. The interesting part of the proof is the division of labor between the library and its client. The library author knows when the traversal invokes its callback and can reason about the callback solely through its contract. The client knows what the callback computes and sees only the specification of the traversal.
 
-== What the traversal promises <traversal>
+== The traversal library and its callback contract <traversal>
 
 Suppose the callback $f$ computes a mathematical function $g$ on trees. We allow the callback to use a resource $R$ as long as it returns that resource to its caller. A natural specification of the traversal is
 $ &(always forall x. med R wand wp f(x) post(y. med pure(y=g(x)) sep R)) sep R \
@@ -40,9 +40,9 @@ where $bot$ denotes the empty family of hypotheses. We will construct this judgm
 
 Now try to apply the first entailment to the traversal theorem. We can take a proof of the library's *conclusion* and use it under $B$. What we have in hand is an open proof of the *premise*. To supply that premise we would need the opposite implication, from $wp^B$ to $wp$. In logical terms the callback specification occurs negatively. Allowing this reversal would let us add a specification to the hypotheses and immediately conclude that it holds.
 
-== One environment for the whole specification
+== Specifications with a shared hypothesis environment
 
-#formal(<fig-map>)[The traversal and its client under recursive assumptions. The two weakest preconditions in the library theorem share a single parameter $hyps$.][
+#formal(<fig-map>)[The callback and the traversal share the hypotheses $hyps$. Under the proposed contracts $B$, each call to $copy$ that returns yields its input tree and restores $R$.][
   *Library theorem for arbitrary $hyps,f,g,R,xs$*
   $ &(always forall x. med R wand wp^hyps f(x) post(y. med pure(y=g(x)) sep R)) sep R \
     &quad tack.r wp^hyps mapop(f,xs) post(t. med pure(t=node(upright("map")(g,xs))) sep R) $

@@ -8,7 +8,7 @@
 #let termpool = $cal(T)$
 #let forkpost = $Phi_"f"$
 
-== An invariant with no exact formula <separation>
+== Strict separation of supported and exact representations <separation>
 
 The lock example in @storage shows how to install an invariant without knowing whether its body has an exact formula. For all we have seen so far, a sufficiently ingenious choice of formula might always suffice. We now use the invariant registry itself to construct an assertion for which no such choice is possible.
 
@@ -32,7 +32,7 @@ Finally, take $c$ to be the formula for false. Its test certainly fails. Install
 
 The label $m(c)$ makes the test for each formula observable on a valid resource. The argument leaves open which particular procedure contracts have exact formulas. The lock proof in @storage works independently of the answer.
 
-== Transport along a resource embedding <transport>
+== Transport along resource embeddings <transport>
 
 The embeddings of @embeddings let a library prove its resource laws before it knows which other libraries will share the model. A local update in $X$ accounts for every compatible frame in $X$. After embedding $X$ into $Y$ we have to account for arbitrary global frames. Projecting such a frame back into $X$ recovers the part to which the library's proof applies. We show how to carry out the update while preserving the entire frame.
 
@@ -63,7 +63,7 @@ For separating conjunction, let $a$ witness $j_!(P sep P')$ at $r$. Choose $x,y$
 
 Finally, let $a$ witness $j_!(upd P)$ at $r$, and let $f$ be any frame compatible with $r$ in $Y$. Since $j(a) incl r$, we have $Valid_Y (j(a) dot f)$. The frame condition extracts both $Valid_Y (f)$ and $Valid_X (a dot p(f))$. Running the update in $X$ at $a$ against the projected frame $p(f)$ produces a witness $b$ for $P$ with $Valid_X (b dot p(f))$. Applying the frame condition in the opposite direction combines $Valid_Y (f)$ and $Valid_X (b dot p(f))$ into $Valid_Y (j(b) dot f)$. The image $j(b)$ satisfies $j_! P$ and supplies the required result. #qed
 
-== Pushing substitution through fixed points <indexed>
+== Commutation of substitution with fixed points <indexed>
 
 Many program specifications are families of assertions indexed by inputs and logical parameters. For example, a postcondition in context $Gamma$ belongs to $A^(Gamma times Val)$. Specializing it at $g$ amounts to precomposition with $v mapsto (g,v)$. When a family is defined by a fixed point, we would like to obtain the same result whether we specialize the equation before solving it or substitute into the solution afterwards.
 
@@ -96,7 +96,7 @@ Transposing across the right adjunction gives $F(forall_f Y) <= forall_f Y$. Ind
 
 The equation $f^* F(X)=G(f^* X)$ must hold for the *entire* transformer, including every recursive occurrence. For example, @fig-step assigns a forked child its own mask and postcondition. Specializing the parent's parameters must also respect the recursive judgment for the child. Monotonicity of $F$ and $G$ alone cannot guarantee this.
 
-== Lifting a frame through both fixed points <frames>
+== Frame preservation for fixed points and predicate transformers <frames>
 
 In proving #rule-name[wp-post-frame] in @rules we showed that the operational transformer preserves a relation between two families of assertions. Induction and coinduction each require a bound on a single family. Two adjoint descriptions of the relation let us derive both bounds from the same one-step argument.
 
@@ -132,11 +132,11 @@ Finally, if a transformer $U <= V$ satisfies the frame law, then $U(Phi) sep R t
 
 Since @rules establishes the frame law for both $wp$ and $twp$, each is unchanged by taking its frame-preserving core. The construction here specializes to predicate transformers ordered by pointwise entailment. The more general universal property of @fsl[Cor. 6.12] concerns liftings of monads.
 
-== Termination under arbitrary interleavings <termination>
+== Thread-pool termination under arbitrary interleavings <termination>
 
 Strong termination in @adequacy covers the entire thread pool, including threads yet to be spawned. Induction on a total weakest precondition gives separate hypotheses for the residual expression and each new child. We need to combine them into a statement about executions in which the threads may interleave arbitrarily. To this end we introduce a least fixed point on whole thread pools and prove that we can combine the obligations for two pools by concatenating them.
 
-*The pool assertion.* Annotate each thread with its postcondition. A step preserves the annotation of the scheduled thread and appends any forked children with annotation $forkpost$. Write $L$ for an annotated list and $poolstep$ for the lifted scheduling relation. Let $termpool=mu H$, where
+*The pool termination assertion.* Annotate each thread with its postcondition. A step preserves the annotation of the scheduled thread and appends any forked children with annotation $forkpost$. Write $L$ for an annotated list and $poolstep$ for the lifted scheduling relation. Let $termpool=mu H$, where
 $ H(X)(L) eqdef &forall sigma,L',sigma'. med pure((L,sigma) poolstep (L',sigma')) => \
     &quad S(sigma) wand fupd(top,emptyset) (fupd(emptyset,top) (S(sigma') sep X(L'))). $
 The operator $H$ is monotone in $X$. A pool with no outgoing transitions satisfies $H(X)$ vacuously, even if a thread is stuck. The separate safety argument in @adequacy accounts for stuck threads and return values.
@@ -169,11 +169,11 @@ If instead a thread in $R$ steps, apply $H(Y and termpool)(R)$ to its transition
 
 Thus the inner induction gives $termpool(R) tack.r Y(R)$. Transposing the wand yields $D(L) tack.r X(L)$, as required by the outer induction. #qed
 
-*From a thread to a pool.* We connect per-thread total judgments to singleton pools by inducting on $twp$ to establish
+*Total correctness of singleton pools.* We connect per-thread total judgments to singleton pools by inducting on $twp$ to establish
 $ twp_top e post(Phi) tack.r termpool([(e,Phi)]). $
 The induction predicate demands the singleton assertion $termpool([(e,Phi)])$ at the full mask $top$ and holds trivially at every other mask. A singleton value has no step, so the assertion holds vacuously. For a non-value, every step of the singleton pool comes from a step of $e$. Applying the universal clause of @fig-step to that transition gives induction hypotheses for the residual expression and for every forked child, all at the full mask $top$, which supply their singleton pool assertions. Starting from the empty pool, which satisfies $termpool$ vacuously, repeated concatenation builds $termpool$ for the entire successor pool. The two updates and the restored state interpretation match $H$ exactly.
 
-*From a pool to accessibility.* To erase the annotations, let $upright("map")(pi_1,L)$ project each expression out of its pair and write $upright("Acc")(T,sigma)$ for accessibility of the configuration $(T,sigma)$ under unannotated pool steps. We induct on $termpool$ with the following assertion at $L$.
+*Accessibility of configurations.* To erase the annotations, let $upright("map")(pi_1,L)$ project each expression out of its pair and write $upright("Acc")(T,sigma)$ for accessibility of the configuration $(T,sigma)$ under unannotated pool steps. We induct on $termpool$ with the following assertion at $L$.
 $ forall sigma. med (W_top sep S(sigma)) wand pure(upright("Acc")(upright("map")(pi_1,L),sigma)). $
 Quantifying over $sigma$ lets us apply the induction hypothesis in the state reached after a step, even when earlier threads have modified that state.
 
@@ -181,7 +181,7 @@ For the induction step, fix a state $sigma$ and supply $W_top sep S(sigma)$ to t
 
 Applying the $H$ premise to this lifted step and $S(sigma)$ yields two successive updates. Composing them and supplying $W_top$ produces a basic update, as in @adequacy. Realizing that update yields a valid resource satisfying $W_top sep S(sigma')$ alongside the induction hypothesis for $L'$. Instantiate this hypothesis at $sigma'$ and supply $W_top sep S(sigma')$ to its wand. We obtain accessibility of the unannotated successor $(upright("map")(pi_1,L'),sigma')$. Since every immediate successor is accessible, $(upright("map")(pi_1,L),sigma)$ is accessible as required.
 
-== Resource laws and the rules for closed programs <ordinary>
+== Resource algebras, BI, fixed points and program rules <ordinary>
 
 *Core duplicability and standard algebras.* The resource algebra laws of @fig-ra imply that the core used in @assertions is duplicable. Applying the first core equation to $abs(a)$ and using the second gives $abs(a) dot abs(a) = abs(a)$.
 
@@ -200,7 +200,7 @@ Forward, suppose $r ⊨ P$, $s ⊨ Q$, and $r dot s incl t$. Then $t$ witnesses 
 *Fixed points and induction.* For completeness we justify the Knaster–Tarski construction @tarski in @pure-programs. Let $m$ be the meet of all $X$ such that $F(X) <= X$. For each such $X$, monotonicity gives $F(m) <= F(X) <= X$, whence $F(m) <= m$. Applying monotonicity again yields $F(F(m)) <= F(m)$. Thus $F(m)$ itself belongs to the defining set, so $m <= F(m)$. This proves that $m=mu F$. The dual argument identifies the join of all $X$ satisfying $X <= F(X)$ with $nu F$. The two bounds we use below follow directly from the meet and join.
 $ F(X) <= X ==> mu F <= X, quad X <= F(X) ==> X <= nu F. $
 
-*Program rules.* The following derivations apply to both $J=wp$ and $J=twp$, using the same judgment throughout each rule of @fig-wp-rules. At a value, unfolding either fixed point exposes a same-mask update of the postcondition. Introducing this update proves the return rule.
+*Weakest precondition rules.* The following derivations apply to both $J=wp$ and $J=twp$, using the same judgment throughout each rule of @fig-wp-rules. At a value, unfolding either fixed point exposes a same-mask update of the postcondition. Introducing this update proves the return rule.
 
 Pure steps and forks follow by unfolding once. A pure step has the unique physical outcome $(e',sigma,[])$ from $(e,sigma)$ in every state $sigma$. Lowering the mask from $msk$ to $emptyset$ leaves permission to restore $msk$. Existence of the transition gives reducibility, uniqueness leaves one outcome, and we return the unchanged state interpretation with the residual judgment. For a fork with unique physical outcome $(v,sigma,[a])$, the same argument hands the given judgment to the child and discharges the parent by the value rule.
 
@@ -210,16 +210,16 @@ For #rule-name[wp-bind], take an evaluation context $K$ as in @rules. In the par
 
 For total correctness, use induction. Define $Psi$ using $twp$ and strengthen the family at $(msk,a,Psi)$ by conjoining $twp_msk K[a] post(Phi)$. A one-step proof for the strengthened family entails the original conjunct by monotonicity. For the added conjunct, we compose updates at a value. At a non-value, lifting gives progress and reflection reduces each step to the hole, where the strengthened conjunct covers the main residual and original judgments cover spawned children. The strengthened family is pre-fixed, so induction proves the total rule.
 
-== Fresh names and changes of mask <registry-proof>
+== Registry allocation and mask update laws <registry-proof>
 
-*Graph representation and tokens.* In Lean we represent the invariant table of @satisfaction by a relation. Validity ensures functionality and finite support, so we can use the relation as a finite table without assuming decidable equality of formulas.
+*Registry representation and tokens.* In Lean we represent the invariant table of @satisfaction by a relation. Validity ensures functionality and finite support, so we can use the relation as a finite table without assuming decidable equality of formulas.
 
 Enabled tokens may cover infinite sets of names, including $top$, so we can initialize the full mask. Disabled tokens have finite support. Even in the presence of an arbitrary compatible frame, we can therefore choose a name outside both the existing table and the disabled support of the frame.
 
-*Fresh allocation.* Given $tableauth(t)$, we can extend $t$ at a fresh name $iota in ns^arrow.t$ with code $c$, obtaining $handle(iota,c)$ and $dis(iota)$. Fix any compatible frame. It contains no second table authority, and all of its handles agree with $t$. Both the domain of $t$ and the disabled support of the frame are finite, whereas $ns^arrow.t$ is infinite. Choosing $iota$ outside their union preserves handle agreement and sets the disabled count at $iota$ to one without touching any enabled token. The new $dis(iota)$ and supplied $den(c)$ form the closed branch of the new row in $W$, leaving the mask and existing rows untouched, so
+*Fresh name allocation.* Given $tableauth(t)$, we can extend $t$ at a fresh name $iota in ns^arrow.t$ with code $c$, obtaining $handle(iota,c)$ and $dis(iota)$. Fix any compatible frame. It contains no second table authority, and all of its handles agree with $t$. Both the domain of $t$ and the disabled support of the frame are finite, whereas $ns^arrow.t$ is infinite. Choosing $iota$ outside their union preserves handle agreement and sets the disabled count at $iota$ to one without touching any enabled token. The new $dis(iota)$ and supplied $den(c)$ form the closed branch of the new row in $W$, leaving the mask and existing rows untouched, so
 $ den(c) tack.r fupd(msk) always den(rawinv(ns,c)). $
 An invariant can therefore be allocated even when the mask forbids opening it.
 
-*Deriving the mask laws.* Framing $W_msk$ around a basic update proves #rule-name[fup-upd], which yields $P tack.r fupd(msk) P$. For #rule-name[fup-trans], feed the output $W_msf$ of the first fancy update into the wand of the second and compose the underlying basic updates. Rules #rule-name[fup-mono] and #rule-name[fup-frame] follow directly from monotonicity and framing for basic updates.
+*Derivation of mask laws.* Framing $W_msk$ around a basic update proves #rule-name[fup-upd], which yields $P tack.r fupd(msk) P$. For #rule-name[fup-trans], feed the output $W_msf$ of the first fancy update into the wand of the second and compose the underlying basic updates. Rules #rule-name[fup-mono] and #rule-name[fup-frame] follow directly from monotonicity and framing for basic updates.
 
 For #rule-name[fup-intro-mask], split off $en(msk without msf)$ and keep it in the restoring wand. Applying the wand to $W_msf$ recombines the disjoint tokens into $en(msk)$. For #rule-name[fup-mask-frame], assume $msk inter D=emptyset$. Split the input into $W_msk$ and $en(D)$ and frame $en(D)$ across the inner update. When it finishes, $W_msf$ coexists with $en(D)$, so the enabled-token law proves $msf inter D=emptyset$, discharging the implication's hypothesis. Recombine the tokens into $en(msf union D)$.

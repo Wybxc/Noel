@@ -73,7 +73,7 @@
   ([$msk, msf, top, emptyset$], [Masks, full mask and empty mask], "7.1"),
   ([$en(msk), dis(iota)$], [Enabled and disabled tokens], "7.1"),
   ([$tableauth(t), handle(iota,c)$], [Table authority and receipt for an entry], "7.1"),
-  ([$W, pool(msk)$], [World satisfaction alone and with the tokens for $msk$], "7.1"),
+  ([$W, W_msk=pool(msk)$], [World satisfaction alone and with the tokens for $msk$], "7.1"),
   ([$fupd(msk,msf) P, fupd(msk) P$], [Fancy update from $msk$ to $msf$, or from $msk$ to itself], "7.2"),
   ([$P shift(msk,msf) Q$], [Reusable view shift $always(P wand fupd(msk,msf) Q)$], "7.2"),
   ([$inv(P,ns)$], [Invariant with body $P$ in namespace $ns$], "7.3"),

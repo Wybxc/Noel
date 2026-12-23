@@ -35,6 +35,7 @@
   set figure(supplement: [Fig.], gap: 0.83em)
   show figure: set block(above: 1.1em, below: 1.1em)
   set figure.caption(separator: [. ])
+  show bibliography: set text(size: 10pt)
   body
 }
 #let front(abstract, draft: false) = {

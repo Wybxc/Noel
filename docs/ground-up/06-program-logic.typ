@@ -104,18 +104,18 @@ Then $R tack.r twp_msk e {Phi}$. Indeed, reserve the mask round trip, use the gu
 
 == Adequacy
 
-What justifies reading a logical judgment as a prediction about an actual machine? This step uses a model. Take $A=asrt(M)$ and suppose there is an assertion $B(msk)$ for the shared resources available at mask $msk$. The masked update must be interpreted by
-$ fupd(msk,msf) P = B(msk) wand upd (B(msf) sep P). $
-Section 7 constructs such a $B$ and proves the laws needed for the rules. For adequacy itself the crucial fact is that supplying $B(msk)$ to the wand exposes a basic update. A basic update at a valid resource can be realized by a valid resource, and we can keep any compatible frame throughout. An arbitrary abstract operation satisfying introduction and composition alone would give no such observation principle.
+What justifies reading a logical judgment as a prediction about an actual machine? This step uses a model. Take $A=asrt(M)$ and suppose there is an assertion $W_msk$ for the shared resources available at mask $msk$. The masked update must be interpreted by
+$ fupd(msk,msf) P = W_msk wand upd (W_msf sep P). $
+Section 7 constructs this family and proves the laws needed for the rules. For adequacy itself the crucial fact is that supplying $W_msk$ to the wand exposes a basic update. A basic update at a valid resource can be realized by a valid resource, and we can keep any compatible frame throughout. An arbitrary abstract operation satisfying introduction and composition alone would give no such observation principle.
 
 For $J$ either program judgment let $init(J,e,sigma,phi)$ mean that there exists a valid resource satisfying
-$ B(top) sep S(sigma) sep J_top e {v. pure(phi(v))}. $
+$ W_top sep S(sigma) sep J_top e {v. pure(phi(v))}. $
 The formula $phi(v)$ here is an ordinary proposition. In particular a client must *initialize* both the model and the judgment.
 
 #theorem[Safety of the pool][
   If $init(wp,e,sigma,phi)$, every thread at every configuration reachable from $([e],sigma)$ in finitely many pool steps is a value or is reducible in the current state. If the head is a value $v$, then $phi(v)$.
 ]
-#proof Maintain a valid resource satisfying $B(top)$, one state interpretation and a separating product of judgments at $top$, one per thread. The head keeps the original postcondition. The others carry $forkpost$. This holds initially. To simulate a scheduled step, split the product at the selected position. Supply the shared state to that thread and realize the first update with all other threads framed. Specialize the universal clause at the selected transition and realize the second update. We recover the new shared state, a replacement judgment at the same position and a product for exactly the appended threads. This proves preservation by induction on reachability.
+#proof Maintain a valid resource satisfying $W_top$, one state interpretation and a separating product of judgments at $top$, one per thread. The head keeps the original postcondition. The others carry $forkpost$. This holds initially. To simulate a scheduled step, split the product at the selected position. Supply the shared state to that thread and realize the first update with all other threads framed. Specialize the universal clause at the selected transition and realize the second update. We recover the new shared state, a replacement judgment at the same position and a product for exactly the appended threads. This proves preservation by induction on reachability.
 
 At the resulting configuration choose any non-value and perform just the first observation to obtain progress. This proof uses a witness of the maintained assertion and need not produce a successor configuration. If the head is a value, its same-mask update yields the pure result. #qed
 
@@ -133,6 +133,6 @@ The main part of the argument is the append law
 $ termpool(L) sep termpool(R) tack.r termpool(L cat R). $
 First, permutation preserves $termpool$ by induction. A scheduled position can be located in the other list, and the resulting lists are again permutations. Next use nested fixed-point induction, first on the left pool and then on the right. For a step in the left pool apply its induction hypothesis to the new left pool and the unchanged right pool. For a step in the right pool use its induction hypothesis with the unchanged left pool. In both cases frame the unscheduled resources across both updates. A permutation puts any newly spawned children at the end. Folding $H$ proves the law.
 
-Induction on $twp$ at the full mask now gives $twp_top e {Phi} tack.r termpool([(e,Phi)])$. A singleton value cannot step. For a non-value the residual and each child supply the induction hypotheses for singleton pools. Combine them by the append law. Finally induct on $termpool$ to obtain accessibility in the presence of $B(top) sep S(sigma)$. Every step of the unannotated list lifts to an annotated step. Realize the two updates and apply the induction hypothesis to its successor. This is precisely the accessibility constructor. #qed
+Induction on $twp$ at the full mask now gives $twp_top e {Phi} tack.r termpool([(e,Phi)])$. A singleton value cannot step. For a non-value the residual and each child supply the induction hypotheses for singleton pools. Combine them by the append law. Finally induct on $termpool$ to obtain accessibility in the presence of $W_top sep S(sigma)$. Every step of the unannotated list lifts to an annotated step. Realize the two updates and apply the induction hypothesis to its successor. This is precisely the accessibility constructor. #qed
 
 This result concerns all schedules, including unfair ones. A retry loop can be perfectly safe while failing the accessibility condition. Section 9 gives such a use of partial correctness.

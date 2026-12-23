@@ -22,28 +22,28 @@ Enabled and disabled tokens for the same name can coexist. The crucial restricti
 *Location of the body.* World satisfaction is a single assertion
 $ W eqdef exists t. tableauth(t) sep
     bigast_((iota,c) in t) (en(\{iota\}) or (dis(iota) sep den(c))). $
-The quantifier ranges over finite partial maps. Equivalently, quantify over lists of entries with distinct keys, as the formalization does. Define $B(msk) eqdef pool(msk)$.
+The quantifier ranges over finite partial maps. Equivalently, quantify over lists of entries with distinct keys, as the formalization does. Define $W_msk eqdef pool(msk)$.
 
 For a closed entry the table's share of $W$ contains $dis(iota)$ and $den(c)$. The corresponding enabled permission may circulate outside $W$. When a thread supplies it, the left disjunct is impossible by exclusivity. The thread exchanges the permission for the body and the disabled token. The entry is now open. Conversely a thread holding the disabled token can rule out the closed disjunct when returning the body. This argument works against a newly supplied $W$. In particular it never assumes that the other entries have remained unchanged.
 
 == Mask-changing updates
 
 The fancy update of §6.6 and the corresponding reusable view shift @iris[§7.2] are
-$ fupd(msk,msf) P &eqdef B(msk) wand upd (B(msf) sep P), \
+$ fupd(msk,msf) P &eqdef W_msk wand upd (W_msf sep P), \
   P shift(msk,msf) Q &eqdef always(P wand fupd(msk,msf) Q). $
-When both masks are $msk$ we write $fupd(msk) P$. A basic update yields a same-mask update by framing $B(msk)$. In particular, $P tack.r fupd(msk) P$. The following laws explain how the proof of an instruction can run a local protocol,
+When both masks are $msk$ we write $fupd(msk) P$. A basic update yields a same-mask update by framing $W_msk$. In particular, $P tack.r fupd(msk) P$. The following laws explain how the proof of an instruction can run a local protocol,
 $ fupd(msk,msf) (fupd(msf,msg) P) &tack.r fupd(msk,msg) P, \
   (fupd(msk,msf) P) sep R &tack.r fupd(msk,msf) (P sep R). $
-For composition, give the output $B(msf)$ of the first update to the wand of the second. Compose the two basic updates. Framing and monotonicity follow from the corresponding properties of the basic update.
+For composition, give the output $W_msf$ of the first update to the wand of the second. Compose the two basic updates. Framing and monotonicity follow from the corresponding properties of the basic update.
 
 For $msf subset.eq msk$ there is a round trip
 $ emp tack.r fupd(msk,msf) fupd(msf,msk) emp. $
-Split off $en(msk without msf)$ and keep it in the restoring wand. The caller of that wand supplies $B(msf)$, so the two pieces can be reassembled. In particular discarding the difference would lose the means of restoration.
+Split off $en(msk without msf)$ and keep it in the restoring wand. The caller of that wand supplies $W_msf$, so the two pieces can be reassembled. In particular discarding the difference would lose the means of restoration.
 
 Here is the stronger mask law used by the implementation. If $msk inter D=emptyset$ then
 $ fupd(msk,msf) (pure(msf inter D=emptyset) => P)
     tack.r fupd(msk union D,msf union D) P. $
-Split the input into $B(msk)$ and $en(D)$. Frame the latter across the update. Its coexistence with the output $B(msf)$ *proves* the missing disjointness and allows the implication to be applied. The tokens now combine to give $B(msf union D)$. Thus the output disjointness need not be an extra side condition on the caller.
+Split the input into $W_msk$ and $en(D)$. Frame the latter across the update. Its coexistence with the output $W_msf$ *proves* the missing disjointness and allows the implication to be applied. The tokens now combine to give $B(msf union D)$. Thus the output disjointness need not be an extra side condition on the caller.
 
 == From represented rows to semantic invariants
 
@@ -80,4 +80,4 @@ Unfold at the non-value. The opening update composes with the transition from $m
 
 For a load this permits borrowing a cell and restoring it unchanged. For a store one must justify the new contents. For the slot's compare-and-swap, $a mapsto f$ becomes $a mapsto unit$ on success. That assertion alone suffices for the empty branch, leaving the winner the private permission. If the instruction observed $unit$, it changes nothing and the caller obtains no such permission. The closing update precedes the call through the returned closure. This accounts for the two rows in §2.1.
 
-Finally, start with an empty authoritative table, no handles, all enabled tokens, no disabled tokens and a valid user element $u$. This is a valid resource witnessing $B(top) sep Own(j(u))$. Here $j$ embeds the user component. In the heap instance split $u$ into the heap authority and compatible client resources. The former supplies $S(sigma)$, the latter the precondition of a program proof. We have exactly the initialization premise of §6.6. The table laws used in proving access and the initial resource used for adequacy are separate obligations. Both have now been discharged for this model.
+Finally, start with an empty authoritative table, no handles, all enabled tokens, no disabled tokens and a valid user element $u$. This is a valid resource witnessing $W_top sep Own(j(u))$. Here $j$ embeds the user component. In the heap instance split $u$ into the heap authority and compatible client resources. The former supplies $S(sigma)$, the latter the precondition of a program proof. We have exactly the initialization premise of §6.6. The table laws used in proving access and the initial resource used for adequacy are separate obligations. Both have now been discharged for this model.

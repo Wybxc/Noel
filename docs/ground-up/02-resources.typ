@@ -19,8 +19,6 @@ For a library of shared bits, the table need not record much information. It wou
 
 == Resource algebras for ownership and agreement <algebras>
 
-Separation logic combines the resources of two threads only when their claims are compatible. A separation algebra @la can express this restriction by leaving some products undefined. Following Iris @iris[§3], we use a discrete unital *resource algebra*. It consists of a commutative monoid $(M,dot,eps)$, a predicate $Valid$ selecting the valid products, and a *core* $abs(a)$ specifying the part of $a$ that can be shared. The extension relation $a incl b$ says that $b$ contains $a$ and possibly more. @fig-ra gives the laws. In particular, $abs(a) dot a=a$, so a thread can hand out the core and retain the whole of $a$.
-
 #formal(<fig-ra>)[A discrete unital resource algebra. In an update to $B subset.eq M$, the choice of $b in B$ may depend on the frame $f$.][
   *Structure and extension*
   $ (M,dot,eps) med "is a commutative monoid" $
@@ -33,6 +31,8 @@ Separation logic combines the resources of two threads only when their claims ar
   $ a med "can be updated to an element of" med B med (a leadsto B) quad "iff" quad
     forall f. med Valid(a dot f) ==> exists b in B. med Valid(b dot f) $
 ]
+
+Separation logic combines the resources of two threads only when their claims are compatible. A separation algebra @la can express this restriction by leaving some products undefined. Following Iris @iris[§3], we use a discrete unital *resource algebra*. It consists of a commutative monoid $(M,dot,eps)$, a predicate $Valid$ selecting the valid products, and a *core* $abs(a)$ specifying the part of $a$ that can be shared. The extension relation #box[$a incl b$] says that $b$ contains $a$ and possibly more. @fig-ra gives the laws. In particular, $abs(a) dot a=a$, so a thread can hand out the core and retain the whole of $a$.
 
 Two small algebras capture the distinction in the bit example. In the exclusive algebra $Ex(X)$, an element $ex(x)$ is compatible only with the unit. Its core is the unit, and the product of two copies of $ex(x)$ is invalid. Full ownership of a heap cell has the same exclusivity property. For claims about the invariant table we want any number of copies to coexist as long as their payloads agree. The *agreement algebra* $Agree(X)$ consists of subsets of $X$, with union as composition, the empty set as unit and the identity as core. A set is valid if it contains at most one element. Writing $ag(x)$ for the singleton $\{x\}$, we have
 $ ag(x) dot ag(x)=ag(x), quad Valid(ag(x) dot ag(y)) ==> x=y. $

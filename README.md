@@ -120,11 +120,12 @@ The [module index](docs/Design.md#repository-map) links definitions to their fil
 
 ## Sources and influences
 
-* [Iris](https://people.mpi-sws.org/~dreyer/papers/iris-ground-up/paper.pdf) supplies the reference design for open WP, masks, invariants, and fork obligations.
-* [Nola](https://shiatsumat.github.io/papers/pldi2025-nola.pdf) motivates the distinction between stored descriptions and their semantic interpretation.
+Noel grew out of an effort to reimplement [Rattle's program logic](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/README.md) in Lean. We wanted to use its approach to [invariants](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/types/src/Stored/Invariants.antt#L107-L123) and [procedure contracts](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/contracts/src/Crate.antt#L123-L140) across languages, with Hoare triples that are themselves assertions. This led to [supported representations](docs/ground-up/04-representation.typ) for invariant bodies and [open weakest preconditions](docs/ground-up/08-callbacks.typ) for recursive callbacks.
+
+* [Iris](https://people.mpi-sws.org/~dreyer/papers/iris-ground-up/paper.pdf) is our reference for expressing weakest preconditions and triples as assertions, and for masks, invariants and fork obligations.
+* [Nola](https://shiatsumat.github.io/papers/pldi2025-nola.pdf) develops later-free ghost state within Iris. [Rattle adopts its use of formulas](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/RELATED_WORK.md#L98-L107) for borrows and invariants in a program logic of its own, formalized in AnTT.
 * [Jingle](https://github.com/Wybxc/Jingle) provides the BI operations, generic proofs and proof mode. Noel supplies the resource model and program logic. Carol adds program-specific rules and syntax.
 * [Iris-Lean](https://github.com/leanprover-community/iris-lean/tree/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris) is the source of the original Lean proof engine adapted by Jingle. [Iris in Lean](https://arxiv.org/abs/2609.24252) and [MoSeL](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) inform the reuse of its proof mode.
-* [rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic) provides implementation examples of stored formulas, recursive calls and termination measures.
 * [Program Logics à la Carte](https://maxv.dk/program_logics_a_la_carte.pdf) informs linear continuations. [XCAP](https://flint.cs.yale.edu/flint/publications/xcap.pdf) motivates the code-pointer example.
 * [Fibered Separation Logic](https://arxiv.org/abs/2611.08685) motivates indexed predicates and a universal property for framing.
 * [Iris on Indirection Theory](https://arxiv.org/abs/2610.41202) motivates the [experiment with represented ghost cells](docs/Design.md#extensible-ghost-cells).

@@ -9,10 +9,6 @@ We can store the syntax of a program long before we have defined a semantics for
 
 For now, let $U$ be a fixed algebra of heap resources, and let $a_v in U$ be the fragment for full ownership of $d$ with contents $v$. The formula for the shared bit is a tree with a disjunction at its root and two leaves carrying $a_0$ and $a_1$, respectively. Both leaves refer to elements of an algebra we already have. The tree itself remains unchanged when a thread writes $1$ to a cell containing $0$. Only the alternative that describes the current contents changes.
 
-The grammar in @fig-bit extends this description language to the connectives of separation logic. An ownership leaf $atom(a)$ carries an element of $U$, while a pure leaf $pure(phi)$ carries a mathematical proposition. Quantifiers have a child for each natural number. A tree may therefore have infinitely many immediate children, but it remains well founded, with every child structurally smaller than its parent. The constructor $rawinv(ns,c)$ describes an invariant handle by pairing a namespace $ns$ with the formula $c$ for the invariant body. Here too all we need is a tree. We can describe a handle before we have a table.
-
-Having fixed the type $C$ of formulas, we extend the heap algebra $U$ to a full resource algebra $R=Res(U,C)$. Its additional components account for a finite table of formulas, claims about the entries in that table, and permissions for opening and closing invariants. We will see how these components work in @invariants. What matters here is that we need only the type $C$ to construct $R$. Once $R$ exists, we can take *all* upward-closed predicates on its valid elements as our assertion space. Only now do we give the formulas their meanings.
-
 #formal(<fig-bit>)[Formulas over a fixed heap algebra $U$. Each $a_v$ represents full ownership of the cell at $d$ with value $v$.][
   *Formulas* $c in C$ *with* $a in U$ *and* $b : NN -> C$
   $ c,c' ::= &pure(phi) med bar.v med atom(a) med bar.v med c and c' med bar.v med c or c' med bar.v med c sep c' med bar.v med c wand c' med bar.v med always c \
@@ -24,6 +20,10 @@ Having fixed the type $C$ of formulas, we extend the heap algebra $U$ to a full 
     c_1 &= atom(a_1) quad quad &den(c_1) &= d mapsto 1 \
     c_"bit" &= c_0 or c_1 quad quad &den(c_"bit") &= (d mapsto 0) or (d mapsto 1) $
 ]
+
+The grammar in @fig-bit extends this description language to the connectives of separation logic. An ownership leaf $atom(a)$ carries an element of $U$, while a pure leaf $pure(phi)$ carries a mathematical proposition. Quantifiers have a child for each natural number. A tree may therefore have infinitely many immediate children, but it remains well founded, with every child structurally smaller than its parent. The constructor $rawinv(ns,c)$ describes an invariant handle by pairing a namespace $ns$ with the formula $c$ for the invariant body. Here too all we need is a tree. We can describe a handle before we have a table.
+
+Having fixed the type $C$ of formulas, we extend the heap algebra $U$ to a full resource algebra $R=Res(U,C)$. Its additional components account for a finite table of formulas, claims about the entries in that table, and permissions for opening and closing invariants. We will see how these components work in @invariants. What matters here is that we need only the type $C$ to construct $R$. Once $R$ exists, we can take *all* upward-closed predicates on its valid elements as our assertion space. Only now do we give the formulas their meanings.
 
 == Assertions over resources <assertions>
 

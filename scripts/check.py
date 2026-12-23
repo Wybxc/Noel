@@ -65,6 +65,7 @@ def lean_audit():
     names = {name for _, name in rows}
     require(len(rows) == len(names), "Duplicate audit checkpoint")
     required = {"Noel.wp_unfold",
+                "Noel.HeapLang.Linked.combined_safe", "Noel.HeapLang.Once.atMostOne",
                 "Noel.twp_primitive", "Noel.HeapLang.alloc", "Noel.HeapLang.Cells.parallel_total",
                 "Noel.Ghost.Heap.store", "Noel.Tests.Heap.noHalfWrite",
                 "Noel.Examples.twice", "Noel.Examples.twice_frame", "Noel.Tests.Execution.twiceTrace",

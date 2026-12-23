@@ -91,3 +91,30 @@ The language uses administrative normal form. Operands are values and `.seq e k`
 * The [model](../Noel/HeapLang/Model.lean) requests one heap bank through `InG`. A client can link further ghost state. A location is an address inside that bank, independent of the bank's ghost name.
 * [`twp_primitive`](../Noel/Program/Rules.lean) requires physical progress and a proof for each successor. For allocation, a bound on the finite map supplies progress. The update proof then handles an arbitrary fresh location chosen by the machine. The same theorem handles the [one-cell language](../Examples/Shared/Machine.lean).
 * [Adequacy](../Noel/HeapLang/Adequacy.lean) constructs the actual initial pool. Use `safe` or `total` when a program allocates its own footprint. Use `safeFrom` or `totalFrom` with an explicitly compatible initial fragment or extra ghost resources.
+
+## Four libraries on one heap
+
+[The linker](../Examples/HeapLang/Linked.lean) gives all four libraries the same closure table, the same finite heap and one layout with two banks. The physical heap accounts for all cells, including the lock ticket and the job's private input. The second bank records agreement on a named assertion.
+
+| Library | What crosses the interface | Checked result |
+|---|---|---|
+| [Recursive map](../Examples/HeapLang/Map/Client.lean) | A closure and an arbitrary linear resource. The client sees the [map contract](../Examples/HeapLang/Map/Interface.lean) independently of the [provider](../Examples/HeapLang/Map/Provider.lean). | A tree is copied with its shape, leaves and resource preserved. Each recursive entry takes a physical call step. |
+| [Landin's knot](../Examples/HeapLang/Landin.lean) | A loaded closure with a boxed result contract. Its environment contains the new address into which it is written. | If the call returns, the result is zero. With `next := id` the program counts down. With `next := Nat.succ` positive inputs repeat. |
+| [Spin lock](../Examples/HeapLang/SpinLock.lean) | A persistent lock handle, a linear ticket and the protected assertion. | The holder owns two thirds of the held word. Two tickets conflict. The invariant's remaining third permits a failing CAS. Release combines the shares before writing. |
+| [Concurrent job slot](../Examples/HeapLang/Once.lean) | Two consumers share a handle. A successful CAS transfers the named private resource before the [reentrant call](../Examples/HeapLang/Once/Client.lean). | The winning closure can read the separate data cell. Two successful outcomes at one key imply duplicate full ownership of that cell. |
+
+The [lock client](../Examples/HeapLang/Lock.lean) stores a contract for copying a tree in place, along with the tree's data cell. The parent and child both enter this critical section. The parent then constructs the knot and uses the result as the private input to a new job slot. Finally it copies the main consumer's result. There is no join between phases. A child may still be running while the parent allocates more cells.
+
+```lean
+import Examples.HeapLang.Linked
+open Noel.HeapLang Noel.HeapLang.Linked
+
+example (h : State) (tree input : Val) (n : Nat) :
+    (lang (code id)).Safe (combined tree n input) h
+      (fun r => r = .unit ∨ r = .node [input]) :=
+  combined_safe id h tree n input
+```
+
+The result distinguishes an empty slot from a job returning unit. The latter returns `.node [.unit]`. Safety covers all reachable threads. The main result condition applies on return. There is no claim of starvation freedom, successful completion under every schedule, or an execution history theorem about which worker won.
+
+The [import check](../Tests/HeapLang/Linked.lean) rules out the older machines in this build. The [proof dependency check](../Tests/Modularity/Integration.lean) follows the combined proof through the four libraries, actual instructions, invariant installation, recursive closure and physical adequacy. Both machines reuse the [same callback assertion](../Examples/Map/Callback.lean) and [same job invocation proof](../Examples/Once/Offer.lean).

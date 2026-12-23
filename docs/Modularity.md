@@ -22,7 +22,11 @@ The [library interface](../Examples/Map/Interface.lean) quantifies over `[LogicF
 abbrev Callback [c : Local.Logic] (f : Local.Val → Local.Expr)
     (g : Local.Val → Local.Val) (R : Local.Assertion) : Local.Assertion :=
   □ ∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }
+```
 
+This [callback](../Examples/Map/Callback.lean) is also used verbatim by the [HeapLang traversal](../Examples/HeapLang/Map/Interface.lean). The following library type specializes it to the small tree machine.
+
+```lean
 variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 
 variable (m : MapOp) (w : World (lang m) A)

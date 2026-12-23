@@ -1,4 +1,4 @@
-import Noel.Carol.Recursion
+import Examples.Map.Callback
 
 /-! The machine takes a separately provided map implementation. Copy enters
 that operation in one physical step. No assumption relates map to its result. -/
@@ -77,11 +77,6 @@ theorem entry (m : MapOp) (t : Tree) :
     exact ⟨rfl, rfl, rfl⟩
 
 open scoped Noel.Carol.Local
-
-/-- The callback is reusable. Its input R remains linear. -/
-abbrev Callback [c : Local.Logic] (f : Local.Val → Local.Expr)
-    (g : Local.Val → Local.Val) (R : Local.Assertion) : Local.Assertion :=
-  □ ∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }
 
 variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 

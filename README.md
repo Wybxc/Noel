@@ -60,8 +60,8 @@ An assertion `P` has the same type in a triple, an invariant and an ownership cl
 | Operation | What the proof establishes | Example |
 |---|---|---|
 | Compose resources | A single `InG` selects the bank for `own γ x` or `own γ op Φ`. Updates preserve compatible frames. | [A counter carrying an assertion](Tests/Ownership.lean) |
-| Store an assertion | Installing `inv N P` chooses a way to recover `P`. Opening returns `P` and the obligation to restore it. A shared name `saved γ P` records agreement on `P`. | [A lock protecting a callback](Examples/Lock.lean) |
-| Prove recursive calls | A library can use callbacks under the caller's assumptions. Closing a recursive proof requires actual program steps. | [A tree traversal using a separate map library](Examples/Map/Client.lean) |
+| Store an assertion | Installing `inv N P` chooses a way to recover `P`. Opening returns `P` and the obligation to restore it. A shared name `saved γ P` records agreement on `P`. | [A lock protecting a callback](Examples/HeapLang/Lock.lean) |
+| Prove recursive calls | A library can use callbacks under the caller's assumptions. Closing a recursive proof requires actual program steps. | [Tree traversal through a closure](Examples/HeapLang/Map/Client.lean) |
 
 Two forms of circularity get separate proofs. [Vault](Noel/Vault/Invariant.lean) explains how resources can refer to assertions. [Canon](Noel/Canon/Soundness.lean) explains when a cyclic proof yields a closed WP. Neither proof requires a later modality in the contract.
 
@@ -94,6 +94,7 @@ The first command runs the five [higher-order and concurrent examples](docs/Modu
 | Program | Property to look for |
 |---|---|
 | [Dynamic references](Examples/HeapLang/Cells.lean) | Allocate two cells and frame a write, or fork readers with half a share each. Both programs terminate on every schedule. |
+| [Four libraries, one heap](Examples/HeapLang/Linked.lean) | Compose a spin lock protecting a recursive map, a self-referential closure and a race for one reentrant job. [Read the linked proof](docs/HeapLang.md#four-libraries-on-one-heap). |
 | [Two calls on one physical cell](Examples/Closed.lean) | Both safety and termination follow from an actual initial resource. |
 | [Non-tail recursion](Examples/Recursion.lean) | The caller uses a recursive result in its continuation. |
 | [Shared spin lock](Examples/Shared/LinkedLock.lean) | Two threads share a lock protecting a linear resource and a callback. |

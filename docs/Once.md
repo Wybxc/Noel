@@ -2,6 +2,8 @@
 
 Two consumers share a single job. They may race, and the job may call the consumer again. Each consumer has a copy of the handle. Exactly one linear input is deposited in the slot at initialization.
 
+The [HeapLang instantiation](HeapLang.md#four-libraries-on-one-heap) uses the same [job package](../Examples/Once/Offer.lean) and invocation proof. It allocates a slot and a private data address at run time. The rest of this guide follows the smaller single-word model.
+
 Start with the [public operation](../Examples/Once/Slot.lean), then read the [client](../Examples/Once/Client.lean). Both can be checked without the concrete resource model. The [store](../Examples/Once/Store.lean) and [linker](../Examples/Once.lean) supply the implementation.
 
 ## Calling the slot
@@ -43,7 +45,7 @@ theorem tryRun_spec (k : b.Key) (f n : Nat) :
     iempintro
 ```
 
-In [`dispatch`](../Examples/Once/Slot.lean), agreement proves that the callback's precondition and the resource returned by CAS are equal. After rewriting, Carol shows this [checked goal](../Tests/Once.lean).
+In [the shared invocation proof](../Examples/Once/Offer.lean), agreement proves that the callback's precondition and the resource returned by CAS are equal. After rewriting, Carol shows this [checked goal](../Tests/Once.lean).
 
 ```text
 □Hname : b.names k P

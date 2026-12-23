@@ -1,6 +1,5 @@
-import Noel.Ghost.Naming
+import Examples.Once.Offer
 import Examples.Cell
-import Noel.Carol.Recursion
 
 /-! Two clients race to remove a single job. The callback runs after the CAS
 and may call the worker again. This proof sees only the public slot laws. -/
@@ -24,10 +23,6 @@ def tryRun (f n : Nat) : Expr :=
 
 variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.Affine A]
 variable {ρ : Code} {w : World (lang ρ) A}
-
-/-- The winning consumer receives the named resource. The other receives
-no linear resource. A name alone never suffices to call the job. -/
-abbrev grant (names : A → A) : A := ∃ P, names P ∗ P
 
 abbrev claimed (names : A → A) (f seen : Nat) : A :=
   if seen = f + 1 then grant names else emp
@@ -53,25 +48,12 @@ theorem winner (k : b.Key) (P : A) (Φ : Nat → A) (v : Nat) :
   subst Q
   iframe
 
-/-- The job's private precondition is existential. An ordinary assertion
-family describes the result and any additional resources returned. -/
-abbrev offer [c : Local.Logic] [Local.Calls c.lang]
-    (names : Local.Assertion → Local.Assertion) (f : Local.Val)
-    (Φ : Local.Val → Local.Val → Local.Assertion) : Local.Assertion :=
-  ∃ P, □ names P ∗ □ ∀ n, { P } (f n) { v => Φ n v ∗ P }
-
 variable (Φ : Nat → Nat → A) [LogicFor w]
 
 /-- Neither component discloses its precondition to the caller. -/
 theorem dispatch (k : b.Key) (f n : Nat) :
-    offer (b.names k) f Φ ∗ grant (b.names k) ⊢ WP (f n) { v => Φ n v ∗ grant (b.names k) } := by
-  iintro ⟨⟨%P,#Hname,#Hjob⟩,%Q,Hreceipt,Hdata⟩
-  ihave %eq := b.agree k P Q $$ [$Hname $Hreceipt]
-  subst Q
-  wp_apply Hjob using [Hdata] as v ⟨HΦ,Hdata⟩
-  iframe
-  iexists P
-  iframe ∗ #
+    offer (b.names k) f Φ ∗ grant (b.names k) ⊢ WP (f n) { v => Φ n v ∗ grant (b.names k) } :=
+  invoke b.toNaming Φ k f n
 
 theorem tryRun_spec (k : b.Key) (f n : Nat) :
     b.shared k f ∗ offer (b.names k) f Φ ⊢ WP (tryRun f n) { r => outcome b k (Φ n) r } := by

@@ -25,3 +25,4 @@ import Tests.ExperimentDisplay
 import Tests.Once
 import Tests.HeapLang.Frontend
 import Tests.HeapLang.Semantics
+import Tests.HeapLang.Linked

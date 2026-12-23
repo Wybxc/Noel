@@ -9,6 +9,17 @@ open Lean in
 run_cmd do
   let env ← getEnv
   let checkpoints := #[
+    ``Noel.Once.invoke, ``Noel.Ghost.Heap.storePointsTo, ``Noel.HeapLang.Copy.traverse_spec,
+    ``Noel.HeapLang.Copy.checkBody, ``Noel.HeapLang.Copy.copy, ``Noel.HeapLang.Copy.spec,
+    ``Noel.HeapLang.Landin.applyLoaded, ``Noel.HeapLang.Landin.fetch, ``Noel.HeapLang.Landin.checkBody,
+    ``Noel.HeapLang.Landin.call, ``Noel.HeapLang.Landin.realize, ``Noel.HeapLang.Landin.run,
+    ``Noel.HeapLang.SpinLock.exclusive, ``Noel.HeapLang.SpinLock.tryAcquire, ``Noel.HeapLang.SpinLock.acquire,
+    ``Noel.HeapLang.SpinLock.release, ``Noel.HeapLang.Lock.callback, ``Noel.HeapLang.Lock.parallel,
+    ``Noel.HeapLang.Lock.run, ``Noel.HeapLang.Once.winner, ``Noel.HeapLang.Once.tryRun_spec,
+    ``Noel.HeapLang.Once.Store.install, ``Noel.HeapLang.Once.Store.take, ``Noel.HeapLang.Once.checkBody,
+    ``Noel.HeapLang.Once.worker, ``Noel.HeapLang.Once.atMostOne, ``Noel.HeapLang.Once.run,
+    ``Noel.HeapLang.Linked.enter, ``Noel.HeapLang.Linked.copy_safe, ``Noel.HeapLang.Linked.knot_safe,
+    ``Noel.HeapLang.Linked.lock_safe, ``Noel.HeapLang.Linked.slot_safe, ``Noel.HeapLang.Linked.combined_safe,
     ``Noel.twp_primitive, ``Noel.twp_fork, ``Noel.HeapLang.Val.decEq,
     ``Noel.HeapLang.lang, ``Noel.HeapLang.entry, ``Noel.HeapLang.loadAtomic,
     ``Noel.HeapLang.casAtomic, ``Noel.HeapLang.pointsTo_split, ``Noel.HeapLang.pointsTo_agree,

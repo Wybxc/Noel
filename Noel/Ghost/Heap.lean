@@ -242,8 +242,15 @@ variable {s : Signature} {Role : Type} [InG s Role (Resource L V)] (γ : Name Ro
 abbrev interp (h : Map L V) : iProp s := own γ (authority h)
 
 /-- The client owns a positive rational share of one binding. -/
-noncomputable abbrev pointsTo (l : L) (q : Rat) (v : V) : iProp s :=
-  own γ (fragment l q v)
+abbrev pointsTo (l : L) (q : Rat) (v : V) : iProp s where
+  -- Classical value equality stays inside the assertion. Downstream
+  -- predicates can be ordinary Lean definitions, even for function values.
+  holds r := (own (s := s) γ (fragment l q v)).holds r
+  grow := (own (s := s) γ (fragment l q v)).grow
+
+instance storePointsTo (l : L) (q : Rat) (v : V) :
+    Storable (pointsTo (s := s) γ l q v) :=
+  storePlain (s := s) γ (fragment l q v)
 
 theorem share_valid (l : L) (q : Rat) (v : V) :
     pointsTo (s := s) γ l q v ⊢ₙ Connectives.pure (0 < q ∧ q ≤ 1) := by

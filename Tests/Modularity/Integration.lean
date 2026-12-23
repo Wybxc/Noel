@@ -5,6 +5,8 @@ import Examples.Counter
 import Examples.Landin
 import Examples.Map.Client
 import Examples.Once
+import Examples.HeapLang.Linked
+import Examples.HeapLang.Cells
 import Tests.Modularity.Fiber
 import Tests.Modularity.Reorder
 import Tests.Ownership
@@ -16,7 +18,10 @@ run_cmd Elab.Command.liftTermElabM do
   -- The same notation can describe an open or a completed contract.
   -- Inspect the binder of each public law before reducing abbreviations.
   for law in #[
-      ``Noel.Cell.client, ``Noel.Cell.nonTailBody, ``Noel.Traversal.copyBody,
+      ``Noel.HeapLang.Copy.checkBody, ``Noel.HeapLang.Landin.applyLoaded,
+      ``Noel.HeapLang.Landin.checkBody, ``Noel.HeapLang.SpinLock.spinBody,
+      ``Noel.HeapLang.Lock.invoke, ``Noel.HeapLang.Once.tryRun_spec,
+      ``Noel.HeapLang.Once.checkBody, ``Noel.Cell.client, ``Noel.Cell.nonTailBody, ``Noel.Traversal.copyBody,
       ``Noel.Registry.dispatch, ``Noel.Registry.serviceBody, ``Noel.Shared.SpinLock.spinBody,
       ``Noel.Shared.LockClient.invoke, ``Noel.Shared.LockClient.register,
       ``Noel.Shared.Landin.ReturnsZero, ``Noel.Shared.Landin.applyLoaded,
@@ -30,7 +35,8 @@ run_cmd Elab.Command.liftTermElabM do
       unless envs.size == 1 && !result.isAppOf ``Noel.Carol.closedIn do
         throwError "{law} must take exactly one implicit program environment"
   for law in #[
-      ``Noel.Cell.nonTail, ``Noel.Traversal.copy, ``Noel.Registry.service,
+      ``Noel.HeapLang.Copy.copy, ``Noel.HeapLang.Landin.call, ``Noel.HeapLang.SpinLock.acquire,
+      ``Noel.HeapLang.Once.worker, ``Noel.Cell.nonTail, ``Noel.Traversal.copy, ``Noel.Registry.service,
       ``Noel.Shared.SpinLock.acquire, ``Noel.Shared.Landin.call, ``Noel.Once.worker,
       ``Noel.Carol.loop_spec, ``Noel.Carol.recursive_spec] do
     Meta.forallTelescope (← getConstInfo law).type fun xs result => do
@@ -77,6 +83,20 @@ run_cmd do
   let env ← getEnv
   -- Traverse proof bodies only. Mentioning a dependency in a type is insufficient.
   for (root, required) in #[
+      (``Noel.HeapLang.Linked.combined_safe, #[
+        ``Noel.HeapLang.Copy.copy, ``Noel.HeapLang.Copy.traverse_spec,
+        ``Noel.HeapLang.Landin.applyLoaded, ``Noel.HeapLang.Landin.realize,
+        ``Noel.HeapLang.SpinLock.acquire, ``Noel.HeapLang.SpinLock.release,
+        ``Noel.HeapLang.Lock.callback, ``Noel.HeapLang.Once.checkBody,
+        ``Noel.HeapLang.Once.Store.take, ``Noel.Once.invoke,
+        ``Noel.HeapLang.alloc, ``Noel.HeapLang.load, ``Noel.HeapLang.store,
+        ``Noel.HeapLang.cas, ``Noel.HeapLang.cas_fail, ``Noel.HeapLang.spawn,
+        ``Noel.Canon.sound, ``Noel.Ghost.saved_agree, ``Noel.Vault.Store.install,
+        ``Noel.HeapLang.safe, ``Noel.adequacy]),
+      (``Noel.HeapLang.Cells.parallel_total, #[``Noel.twp_fork, ``Noel.total_adequacy,
+        ``Noel.HeapLang.split_read, ``Noel.Ghost.Heap.split]),
+      (``Noel.HeapLang.Once.atMostOne, #[``Noel.HeapLang.Once.winner, ``Noel.Ghost.saved_agree,
+        ``Noel.HeapLang.pointsTo_distinct]),
       (``Noel.Cell.nonTail, #[``Noel.Carol.recursive_spec, ``Noel.Cell.nonTailBody]),
       (``Noel.Once.linked, #[
         ``Noel.adequacy, ``Noel.Shared.spawn, ``Noel.Shared.cas, ``Noel.atomic_access, ``Noel.Carol.accessWP,

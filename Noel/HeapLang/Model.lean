@@ -36,7 +36,7 @@ def world (ρ : Code) : World (lang ρ) PropH where
 
 /-- Only addresses carry heap ownership. Clients can use the value
 returned by allocation directly, without destructuring its tag. -/
-noncomputable def pointsTo (a : Val) (q : Rat) (v : Val) : PropH :=
+def pointsTo (a : Val) (q : Rat) (v : Val) : PropH :=
   match a with
   | .loc l => Heap.pointsTo heapName l q v
   | _ => Connectives.pure False

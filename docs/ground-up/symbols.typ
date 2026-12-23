@@ -40,15 +40,22 @@
 #let red = math.upright("red")
 #let step = math.class("relation", math.attach($arrow.r$, br: $"t"$))
 #let poolstep = math.class("relation", math.attach($arrow.r$, br: $"tp"$))
+// Give both sides of a program a word space. Masks attach to the closing brace.
+#let braces(p) = $\{thin #p thin\}$
+#let post(q) = $med #braces(q)$
 #let triple(p, e, q, ..m) = {
-  let post = $\{#q\}$
-  $\{#p\} thin #e thin #math.attach(post, br: m.pos().at(0, default: none))$
+  let right = math.attach(braces(q), br: m.pos().at(0, default: none))
+  $#braces(p) med #e med #right$
 }
 
 // In the journal article a vertical stroke distinguishes a unary update
 // from a binary view shift. Only the basic update has a dot.
 #let barred = $bar.v#h(-0.205em)⇛$
-#let upd = math.class("normal", math.dot(barred))
+// Centre the dot over the shaft, leaving the arrowhead clear at reading size.
+#let upd = math.class("normal", math.attach(
+  math.limits(barred, inline: true),
+  t: move(dx: -0.115em, text(size: 0.56em, baseline: 0.29em, [$bullet$])),
+))
 #let fupd(e, ..f) = if f.pos().len() == 0 {
   math.class("normal", math.attach(barred, br: e))
 } else {

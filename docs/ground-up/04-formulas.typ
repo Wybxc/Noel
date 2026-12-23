@@ -21,21 +21,26 @@ The syntax of the general construction only needs to know that an operation has 
 
 == Extensible signatures <signature>
 
-A signature $Sigma$ consists of a type of operations $Op$, a type $Arg(o)$ of positions for each $o in Op$, and a resource algebra $M_Sigma (D)$ for each possible code type $D$. It also gives, for each $D$, a function
-$ emit_D : product_(o in Op) ((Arg(o) -> D) -> M_Sigma (D)). $
-The notation $emit_D (o,k)$ means the resource emitted for operation $o$ with arguments $k$. A first-order algebra $M$ takes $Op=M$, no argument positions, constant carrier $M$, and returns the operation itself. The family above takes one operation with $I$ positions and emits $ag(k)$. Both use the same grammar.
-
-The following clauses generate the *least* type $C_Sigma$. The metavariable $k$ supplies the children of an atom, and $b$ supplies the instances of a binder. The equations describe syntax. We give the symbols their logical meaning in @base.
-$ c,d ::= &pure(phi) med bar.v med atom(o,k) med bar.v med c and d med bar.v med c or d med bar.v med c sep d med bar.v med c wand d med bar.v med always c \
+#formal[From a signature to a type of assertions. The middle group generates $C_Sigma$ inductively.][
+  *Operations, positions and interpretation*
+  $ o in Op quad quad i in Arg(o) quad quad k : Arg(o) -> D $
+  $ emit_D : product_(o in Op) ((Arg(o) -> D) -> M_Sigma (D)) $
+  *Formulas*
+  $ c,d ::= &pure(phi) med bar.v med atom(o,k) med bar.v med c and d med bar.v med c or d med bar.v med c sep d med bar.v med c wand d med bar.v med always c \
              &bar.v med (forall n. med b(n)) med bar.v med (exists n. med b(n)) med bar.v med rawinv(ns,c), \
-  k : &Arg(o) -> C_Sigma, quad b : NN -> C_Sigma. $
+    k : &Arg(o) -> C_Sigma, quad b : NN -> C_Sigma $
+  *Resources and assertions*
+  $ U_Sigma = M_Sigma (C_Sigma) quad quad R_Sigma=Res(U_Sigma,C_Sigma) $
+  $ iProp_Sigma=asrt(R_Sigma) $
+] <fig-codes>
+
+A signature $Sigma$ consists of a type of operations $Op$, a type $Arg(o)$ of positions for each $o in Op$, and a resource algebra $M_Sigma (D)$ for each possible code type $D$. It also supplies the function $emit_D$ of @fig-codes. The notation $emit_D (o,k)$ means the resource emitted for operation $o$ with arguments $k$. A first-order algebra $M$ takes $Op=M$, no argument positions, constant carrier $M$, and returns the operation itself. The family above takes one operation with $I$ positions and emits $ag(k)$. Both use the same grammar.
+
+The middle of @fig-codes gives the grammar of the *least* type $C_Sigma$. The metavariable $k$ supplies the children of an atom, and $b$ supplies the instances of a binder. We give the symbols their logical meaning in @base.
 
 A pure leaf contains a proposition of the ambient mathematics. A binder has one subtree for each natural number. Trees can have infinitely many immediate children. Well-foundedness means one can recurse on the children. In particular, the type of positions is determined before the type of trees. The recursive type occurs only in the codomain of the child functions. There is no requirement to map an arbitrary function $D -> D'$ through $M_Sigma$. Even the agreement graph just discussed is permitted.
 
-We can now complete the construction. Put
-$ U_Sigma = M_Sigma (C_Sigma), quad R_Sigma=Res(U_Sigma,C_Sigma), quad
-  iProp_Sigma=asrt(R_Sigma). $
-Here $Res(U,C)$ extends the user component $U$ by a finite table of codes, duplicable claims about entries, and tokens controlling access to them. @invariants gives the validity condition. For now observe that even the invariant constructor $rawinv(ns,c)$ can denote a claim that *an entry containing $c$ exists*. Its meaning uses the table algebra. It need not unfold the stored assertion to explain a reference to the entry.
+The last two lines of @fig-codes complete the construction. Only once we have $C_Sigma$ do we instantiate the parameter $D$ with it. Here $Res(U,C)$ extends the user component $U$ by a finite table of codes, duplicable claims about entries, and tokens controlling access to them. @invariants gives the validity condition. For now observe that even the invariant constructor $rawinv(ns,c)$ can denote a claim that *an entry containing $c$ exists*. Its meaning uses the table algebra. It need not unfold the stored assertion to explain a reference to the entry.
 
 == Composition and embedding <embeddings>
 

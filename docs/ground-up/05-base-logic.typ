@@ -5,25 +5,33 @@
 
 == A complete BI of assertions <assertions>
 
+#formal[Satisfaction in the affine model. The variables $r,s,t$ range over valid resources. A frame $f$ ranges over all of $M$.][
+  *Entailment and ownership*
+  $ P tack.r Q &quad "iff" quad forall r. med r ⊨ P ==> r ⊨ Q \
+    r ⊨ emp &quad "always" \
+    r ⊨ pure(phi) &quad "iff" quad phi \
+    r ⊨ Own(a) &quad "iff" quad a incl r $
+  *Implication, separation and persistence*
+  $ r ⊨ P => Q &quad "iff" quad forall s. med r incl s ==> (s ⊨ P ==> s ⊨ Q) \
+    r ⊨ P sep Q &quad "iff" quad exists s,t. med s dot t incl r and s ⊨ P and t ⊨ Q \
+    r ⊨ P wand Q &quad "iff" quad forall s,t. med r dot s incl t and s ⊨ P ==> t ⊨ Q \
+    r ⊨ always P &quad "iff" quad abs(r) ⊨ P $
+  *Basic update*
+  $ r ⊨ upd P quad "iff" quad
+    forall f. med Valid(r dot f) ==> exists t. med Valid(t dot f) and t ⊨ P $
+] <fig-bi>
+
 The logic of bunched implications (BI) distinguishes sharing a resource between two tests from splitting it between two owners @bi. Fix an algebra $M$ and let $A=asrt(M)$. An element of $A$ is a predicate on valid resources, closed upwards under $incl$ between valid resources. Write $r ⊨ P$ when the predicate holds. Entailment is inclusion of predicates and mutual entailment gives equality. This last property will let us use agreement about a *description* to rewrite a *semantic* assertion.
 
-The additive conjunction and disjunction are intersection and union. Universal and existential quantification are intersection and union over the index type. A pure proposition $pure(phi)$ holds everywhere if $phi$ holds and nowhere otherwise. The remaining clauses, with $r,s,t$ ranging over valid resources, are
-$ r ⊨ emp &quad "always", \
-  r ⊨ Own(a) &quad "iff" quad a incl r, \
-  r ⊨ P => Q &quad "iff" quad forall s. med r incl s ==> (s ⊨ P ==> s ⊨ Q), \
-  r ⊨ P sep Q &quad "iff" quad exists s,t. med s dot t incl r and s ⊨ P and t ⊨ Q, \
-  r ⊨ P wand Q &quad "iff" quad forall s,t. med r dot s incl t and s ⊨ P ==> t ⊨ Q, \
-  r ⊨ always P &quad "iff" quad abs(r) ⊨ P. $
-On the left $⊨$ takes the entire assertion to its right. Order makes weakening possible. If $r$ covers two components, it covers either of them, so $P sep Q tack.r P$. Thus this model is affine and $emp=tru$. A complete BI in the abstract development is an extensional complete order equipped with the intuitionistic and separating connectives and their laws. Affineness, persistence and the update operations are separate assumptions when a rule uses them.
+The additive conjunction and disjunction are intersection and union. Universal and existential quantification are intersection and union over the index type. @fig-bi gives the other clauses. On the left $⊨$ takes the entire assertion to its right. Compare the two implications. Ordinary implication tests the consequent on an extension that already satisfies $P$. The wand lets the caller supply a separate resource for $P$.
+
+Order makes weakening possible. If $r$ covers two components, it covers either of them, so $P sep Q tack.r P$. Thus this model is affine and $emp=tru$. A complete BI in the abstract development is an extensional complete order equipped with the intuitionistic and separating connectives and their laws. Affineness, persistence and the update operations are separate assumptions when a rule uses them.
 
 The wand is right adjoint to separating conjunction,
 $ P sep Q tack.r R quad "iff" quad P tack.r Q wand R. $
 For the forward direction, an extension covering a resource for $P$ and one for $Q$ satisfies $R$. In the reverse direction, split a witness for $P sep Q$ and apply the wand at the first part to the second. Consequently separating conjunction preserves arbitrary joins in either argument. The core equation also gives $always P and Q tack.r always P sep Q$. If $r$ satisfies the left side, use $abs(r)$ and the original $r$ as the two parts. This is the precise reason we can keep a reusable fact alongside an unduplicated input.
 
-The basic update quantifies over every possible additional frame $f$.
-$ r ⊨ upd P quad "iff" quad
-  forall f. med Valid(r dot f) ==> exists t. med Valid(t dot f) and t ⊨ P. $
-It is upward closed. If $r incl s$ and $s dot f$ is valid then $r dot f$ is valid too. The update at $r$ supplies the required result. This observation explains why taking an explicit upward closure in the implementation leaves the displayed semantics unchanged.
+The last clause in @fig-bi quantifies over the same frames as the update in @fig-ra. It is upward closed. If $r incl s$ and $s dot f$ is valid then $r dot f$ is valid too. The update at $r$ supplies the required result. This observation explains why taking an explicit upward closure in the implementation leaves the displayed semantics unchanged.
 
 #lemma[Basic updates][
   We have $P tack.r upd P$, $upd upd P tack.r upd P$, and $upd P sep Q tack.r upd (P sep Q)$. Further, $a leadsto B$ implies
@@ -72,24 +80,31 @@ An assertion $P$ is *exactly representable* if $den(c)=P$ for some $c$. This is 
 
 == Storage with a supporting resource <storage>
 
+#formal[Converting an assertion, storing it and using its code. The code in #smallcaps[pack] must support both the conversion and the first deposit.][
+  *Definitions*
+  $ codec(P,c) eqdef always ((P wand den(c)) and (den(c) wand P)) $
+  $ store(P,H) quad "iff" quad H tack.r exists c. med codec(P,c) $
+  *Consequences*
+  #named-rules(
+    ("exact", $store(P,emp) quad "iff" quad exists c. med den(c)=P$),
+    ("support", $store(always P,always P)$),
+    ("pack", $store(P,H) quad quad H tack.r P$, $H tack.r exists c. med codec(P,c) sep den(c)$),
+  )
+] <fig-storage>
+
 Imagine having proved a reusable callback specification $always P$. A library wants to put $always P$ and a cell in an invariant. The cell has a code, but the callback might quantify over arbitrary postconditions. Does a table entry really have to describe the callback on every resource, including worlds where the provider never supplied this specification?
 
-We can separate what goes into the table from what the creator retains. The table stores $c$. The public handle carries a reusable *conversion*, defined by
-$ codec(P,c) eqdef always ((P wand den(c)) and (den(c) wand P)). $
-The two directions are ordinary wands. The ability to use them repeatedly does not remove the need to provide their inputs. The storage judgment asks for such a conversion under a specified support $H$,
-$ store(P,H) quad "iff" quad H tack.r exists c. med codec(P,c). $
-The existential is inside the entailment. The code may depend on which resource satisfies $H$. Once chosen for a particular object, it must work again every time that object is accessed.
+We can separate what goes into the table from what the creator retains. The table stores $c$. The public handle carries a reusable *conversion*. Read the first two lines of @fig-storage together. The two directions are ordinary wands. The ability to use them repeatedly leaves the obligation to supply their inputs intact. The storage judgment asks for such a conversion under a specified support $H$. The existential is inside the entailment. The code may depend on which resource satisfies $H$. Once chosen for a particular object, it must work again every time that object is accessed.
 
 #theorem[Empty support][
-  $store(P,emp)$ holds exactly when there is a code $c$ with $den(c)=P$.
+  The #smallcaps[exact] equivalence of @fig-storage holds in the resource model.
 ]
 #proof Evaluate the entailment at the valid unit. This yields *one* code $c$ and a conversion holding at the unit. Every resource extends the unit, so the conversion holds everywhere. Remove the box and supply an arbitrary resource satisfying $P$ to the first wand at the unit. This proves $P tack.r den(c)$. The other wand proves the converse. Extensionality gives equality. In the reverse direction choose the given code. Both directions become identity wands, valid already at the core of every resource. #qed
 
-The distinction disappears if the premise is weakened to $emp$ without justification. For the callback one can prove $store(always P,always P)$ for *any* $P$. Choose the pure code for truth. The forward conversion forgets the boxed specification. The reverse conversion uses the specification retained persistently from the support. When $P$ is a linear permission, attempting the same construction for $store(P,P)$ would require producing $P$ from truth using only its core. For an exclusive cell that core contains no cell.
+The #smallcaps[support] rule in @fig-storage explains why the callback can be arbitrary. Choose the pure code for truth. The forward conversion forgets the boxed specification. The reverse conversion uses the specification retained persistently from the support. When $P$ is a linear permission, attempting the same construction for $store(P,P)$ would require producing $P$ from truth using only its core. For an exclusive cell that core contains no cell.
 
 #lemma[Packing an initial value][
-  If $store(P,H)$ and $H tack.r P$, then
-  $ H tack.r exists c. med codec(P,c) sep den(c). $
+  Under the hypotheses of #smallcaps[pack] in @fig-storage, one copy of $H$ suffices for both the retained conversion and the deposit.
 ]
 #proof At a resource satisfying $H$ we have both $P$ and a witness $c$ for the conversion. This is initially an additive conjunction. Separate off the boxed conversion using the core equation of @assertions, keep a copy and apply the forward wand to $P$. This leaves precisely the conversion and the table contents. #qed
 

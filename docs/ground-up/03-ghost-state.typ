@@ -7,15 +7,21 @@ A worker can copy its receipt and cannot copy its full permission to a cell. At 
 
 == Resource algebras <algebras>
 
-A discrete unital resource algebra consists of a commutative monoid $(M,dot,eps)$, a validity predicate $Valid$ and a total core operation $a mapsto abs(a)$. We use the extension preorder $a incl b$ if $b=a dot c$ for some $c$. In addition to the monoid laws we require
-$ &Valid(eps), quad Valid(a dot b) ==> Valid(a), \
-  &abs(a) dot a = a, quad abs(abs(a))=abs(a), quad a incl b ==> abs(a) incl abs(b). $
+#formal[Discrete unital resource algebras. The target $B$ is a subset of $M$.][
+  *Extension and validity*
+  $ a incl b quad "iff" quad exists c. med b=a dot c $
+  $ Valid(eps) quad quad Valid(a dot b) ==> Valid(a) $
+  *Core*
+  $ abs(a) dot a = a quad quad abs(abs(a))=abs(a) quad quad a incl b ==> abs(a) incl abs(b) $
+  *Frame-preserving update*
+  $ a leadsto B quad "iff" quad
+    forall f. med Valid(a dot f) ==> exists b in B. med Valid(b dot f) $
+] <fig-ra>
+
+A discrete unital resource algebra consists of a commutative monoid $(M,dot,eps)$, a validity predicate $Valid$ and a total core operation $a mapsto abs(a)$. @fig-ra gives the extension preorder and the laws for validity and the core.
 Separation algebras express compatibility by a partial composition @la. Here composition is total and validity distinguishes the combinations that can coexist. This choice lets us rearrange factors before proving compatibility. The core is the part that survives when only reusable information may be retained. For example, $abs(a) dot abs(a)=abs(a)$ by applying the first core equation at $abs(a)$ and using idempotence.
 
-A local change must remain possible however the rest of the machine divides up its resources. The frame-preserving update relation is
-$ a leadsto B quad "iff" quad
-  forall f. med Valid(a dot f) ==> exists b in B. med Valid(b dot f). $
-Write $a leadsto b$ for a singleton target. The order of the quantifiers makes allocation possible. The final name can depend on the finite set of names used by the frame. It need not be chosen before seeing that set.
+A local change must remain possible however the rest of the machine divides up its resources. Read the last line of @fig-ra from left to right. Whatever frame $f$ is compatible with $a$ must admit a compatible replacement from $B$. Write $a leadsto b$ for a singleton target. The order of the quantifiers makes allocation possible. The final name can depend on the finite set of names used by the frame. It need not be chosen before seeing that set.
 
 *Exclusive ownership.* In $Ex(X)$ take a unit, one element $ex(x)$ per $x in X$ and a conflict element. A product of two nonunits is a conflict. Only conflict is invalid. All cores are the unit. We have $ex(x) leadsto ex(y)$ because the only compatible frame is the unit. Even a second copy of $ex(x)$ is incompatible with the first.
 

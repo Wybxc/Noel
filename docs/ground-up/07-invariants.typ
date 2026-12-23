@@ -75,7 +75,7 @@ For the one-shot slot the initial resource proves the occupied branch of a disju
 == Atomic access and initialization <atomic-access>
 
 Call $e$ physically atomic if it is a non-value and every step of $e$ returns a value in the main thread. This property alone says nothing about the existence of a step. The program judgment must establish progress. For $J$ either $wp$ or $twp$, the rule is
-$ fupd(msk,msf) (J_msf e {v. med fupd(msf,msk) Phi(v)}) tack.r J_msk e {Phi}. $
+$ fupd(msk,msf) (J_msf thin e post(v. med fupd(msf,msk) Phi(v))) tack.r J_msk thin e post(Phi). $
 Unfold at the non-value. The opening update composes with the transition from $msf$ to $emptyset$ in the step clause. After any step, the main residual is a value. Its equation exposes the closing update, so we can compose the return from $emptyset$ to $msf$ with the restoration of $msk$. Frame the new state and the children across that restoration. With a non-value residual the postcondition might still be many steps away.
 
 For a load this permits borrowing a cell and restoring it unchanged. For a store one must justify the new contents. For the slot's compare-and-swap, $a mapsto f$ becomes $a mapsto unit$ on success. That assertion alone suffices for the empty branch, leaving the winner the private permission. If the instruction observed $unit$, it changes nothing and the caller obtains no such permission. The closing update precedes the call through the returned closure. This accounts for the two rows in @slot.

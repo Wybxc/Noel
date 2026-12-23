@@ -40,26 +40,26 @@ Here $y$ ranges over a singleton, so the binder disappears. Opening at $n=7$ giv
 
 A logically atomic triple puts the *program* between two pairs of brackets. With a vector of inputs and the return value as output, the single-mask convention in Iris @linear[§3.2] gives
 $ atomic(arrow(x). med alpha,e,v. med beta,msk) eqdef
-  forall Phi. med au(arrow(x). med alpha,v. med beta,Phi(v),top without msk) wand wp e {Phi}. $
+  forall Phi. med au(arrow(x). med alpha,v. med beta,Phi(v),top without msk) wand wp e post(Phi). $
 
 On the left, $msk$ is reserved for the implementation. The client's update on the right can use the complement. Its inner mask is $emptyset$ and the program runs at $top$. The Iris library also supports a separate return expression and private postconditions @iawp.
 
 Noel states a judgment in the metalogic. Both mask arguments follow the update, in order, and the program starts at the outer mask. To allow an abstract output distinct from the physical result, write $r(x,y)$ for the return expression. Define
 $ &atomic(x. med alpha(x), e, y. med beta(x,y) med bar.v med ret thin r(x,y),msk, inner: msf) \
   &quad "iff" quad forall Q. med au(x. med alpha(x),y. med beta(x,y),Q(r(x,y)),msk,f: msf)
-     tack.r wp_msk e {Q}. $
+     tack.r wp_msk e post(Q). $
 
 A client fixes $Q$ before applying the triple. To use the result with resource $R$, show $R tack.r G(R)$ with continuation $lambda x y. med Q(r(x,y))$. The preceding lemma supplies the whole update. In particular the client never has to construct a recursive assertion. Two applications explain why it is useful to leave $R$ arbitrary.
 
 #prop[Direct ownership][
-  Suppose $msf subset.eq msk$. Given the triple and $beta(x,y) tack.r Q(r(x,y))$ for every $y$, we have $alpha(x) tack.r wp_msk e {Q}$.
+  Suppose $msf subset.eq msk$. Given the triple and $beta(x,y) tack.r Q(r(x,y))$ for every $y$, we have $alpha(x) tack.r wp_msk e post(Q)$.
 ]
 #proof Choose $R=alpha(x)$. Reserve the difference between the masks (@invariants) and exhibit $x$. The reserve restores $msk$ with whatever resource is handed back. On abort that resource is exactly $R$. On commit the premise turns it into the requested postcondition. #qed
 
 #prop[Shared ownership][
   Put $I eqdef exists z. med alpha(h(z)) sep B(z)$ and $msf = rest$, with $ns^arrow.t subset.eq msk$. Suppose for all $z,y$ we can establish
   $ beta(h(z),y) sep B(z) sep C tack.r fupd(msf) (I sep Q(r(h(z),y))). $
-  Then $inv(I,ns) sep C tack.r wp_msk e {Q}$.
+  Then $inv(I,ns) sep C tack.r wp_msk e post(Q)$.
 ]
 #proof Use $R=inv(I,ns) sep C$. Open the invariant, disclose $x=h(z)$, and retain $B(z)$, the closing wand and $C$. Abort reconstructs $I$ at the old witness and returns $C$ untouched. Commit uses the premise, possibly changing the witness, and closes with the new $I$. In either case closing restores the outer mask. #qed
 

@@ -42,9 +42,9 @@ The winner can now spend $P$ on the call. The loser has no call to justify. Clos
 The question also arises for embedded code pointers. In XCAP @xcap the logic must describe the behavior of code reached indirectly through data. Here the code is a closure supplied to a library. One client might install a job reading a single cell, another a job that requires an entire data structure. Can the library invoke either one without inspecting the representation? For an input assertion $P$ and a result relation $Phi$, a provider offers
 $ always forall x. med triple(P, f(x), y. med Phi(x,y) sep P). $
 
-Three things are present at the call site. The value $f$ names executable code. The boxed assertion supplies a reusable rule about the code. The winning worker supplies a single instance of $P$. In Noel an unboxed triple abbreviates $P wand wp e {Phi}$, so eliminating the box, specializing at $x$ and applying the wand gives
+Three things are present at the call site. The value $f$ names executable code. The boxed assertion supplies a reusable rule about the code. The winning worker supplies a single instance of $P$. In Noel an unboxed triple abbreviates $P wand wp e post(Phi)$, so eliminating the box, specializing at $x$ and applying the wand gives
 $ (always forall z. med triple(P,f(z),y. med Phi(z,y) sep P)) sep P
-   tack.r wp f(x) {y. med Phi(x,y) sep P}. $
+   tack.r wp f(x) post(y. med Phi(x,y) sep P). $
 After the call $P$ is available because the postcondition returned it. The box on its own could never have furnished it. The original Iris triple @iris[Fig. 14] includes this box in its definition. In Noel the client writes it explicitly. In particular two clients may share the boxed rule even if only one of them owns the input.
 
 == Hiding and naming the input <naming>
@@ -72,7 +72,7 @@ Agreement rewrites the last $Q$ to $P$. The callback rule accepts it. On return,
 $ outcome(Phi,x,r) eqdef pure(r = unit) or
   exists y. med pure(r=[y]) sep Phi(x,y) sep grant, $
 we have obtained the public rule
-$ shared sep offer(Phi) tack.r wp run(a,f,x) {r. med outcome(Phi,x,r)}. $
+$ shared sep offer(Phi) tack.r wp run(a,f,x) post(r. med outcome(Phi,x,r)). $
 
 This derivation has two useful points of abstraction. A different slot representation need only provide the primitive specification and agreement. A different job needs a provider for the offer. The public proof can be checked without choosing either implementation.
 

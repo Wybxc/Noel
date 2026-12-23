@@ -31,8 +31,8 @@
   show raw.where(block: true): it => block(above: 0.92em, below: 0.92em, inset: (left: 2.2em), it)
   show math.equation: set text(font: "New Computer Modern Math", size: 0.96em)
   show math.equation.where(block: true): set block(above: 0.78em, below: 0.78em)
-  show figure: set text(size: 9.8pt)
-  set figure(supplement: [Fig.], gap: 0.83em)
+  show figure.caption: set text(size: 9.8pt)
+  set figure(placement: top, supplement: [Fig.], gap: 1.13em)
   show figure: set block(above: 1.1em, below: 1.1em)
   set figure.caption(separator: [. ])
   show bibliography: set text(size: 9.5pt)
@@ -79,3 +79,29 @@
 #let qed = [#h(1fr)#box(text(size: 8pt)[$square.stroked$])]
 #let program(code, caption) = figure(
   box(align(left, raw(code.text, block: false))), kind: image, caption: caption)
+
+// Formula figures share the program figures' counter and caption format.
+#let formal(caption, body) = figure(
+  block(width: 100%, breakable: false, above: 0pt, below: 0pt)[
+    #set align(center)
+    #set par(first-line-indent: 0pt, justify: false)
+    #show math.equation.where(block: true): set block(above: 0.92em, below: 0.92em)
+    #body
+  ],
+  kind: image, caption: caption,
+)
+// A derivation has the same math size above and below its rule.
+#let display(eq) = math.equation(block: true, eq.body)
+#let infer(premises, conclusion) = grid(
+  columns: (auto,), align: center,
+  inset: (x: 0.33em, y: 0.38em),
+  display(premises), grid.hline(stroke: 0.45pt), display(conclusion),
+)
+#let named-rules(..rules) = grid(
+  columns: (auto, auto), align: (center + horizon, right + horizon),
+  column-gutter: 2.15em, row-gutter: 1.24em,
+  ..rules.pos().map(row => (
+    if row.len() == 2 { display(row.at(1)) } else { infer(row.at(1), row.at(2)) },
+    smallcaps[(#row.first())],
+  )).flatten(),
+)

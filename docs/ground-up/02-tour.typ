@@ -90,7 +90,7 @@ $ &triple(H, worker(x),r. outcome(Phi,x,r)), \
 
 Assume the group temporarily while checking the bodies. The worker uses a copy of $H$ to convert the job hypothesis into the required offer. The recursive arithmetic clause threads $P$ through the smaller call. In the base clause the load preserves $P$. Frame it around the nested worker, which requires only $H$, ignore the worker's result, and return $x$. Operationally this worker sees the cleared slot. Its public contract is already strong enough for the proof even without predicting failure.
 
-How can the assumptions be discharged? For each call the machine takes one actual step to enter the specified body. The recursive rule of §8 checks every entry against such a step. Copying a receipt, changing a mask or opening an invariant cannot supply that evidence.
+How can the assumptions be discharged? For each call the machine takes one actual step to enter the specified body. The recursive rule of @recursion checks every entry against such a step. Copying a receipt, changing a mask or opening an invariant cannot supply that evidence.
 
 == Through an independently verified library <traversal>
 
@@ -114,4 +114,4 @@ In Lean this parameter is implicit. A library fixes a world and abstracts over o
 
 *Where can a receipt live?* If an assertion is a predicate on resources, putting it in a resource appears to require the assertion space already to exist. @resources identifies the problem, @signatures constructs the space and @base derives the receipt rules.
 
-*When can a contract depend on itself?* @program defines a semantics of execution, @invariants recovers the invariant rule used at the slot and §8 proves the rule that discharges the pending contracts. @atomicity examines a protocol that allows a failed compare-and-swap to be retried. The slot itself never retries. In §10 we put the workers on a finite heap and state exactly what the completed proof says about their race.
+*When can a contract depend on itself?* @program defines a semantics of execution, @invariants recovers the invariant rule used at the slot and @recursion proves the rule that discharges the pending contracts. @atomicity examines a protocol that allows a failed compare-and-swap to be retried. The slot itself never retries. In @linking we put the workers on a finite heap and state exactly what the completed proof says about their race.

@@ -20,8 +20,11 @@
 
 #include "07-invariants.typ"
 
-#counter(heading).update(8)
+#include "08-recursion.typ"
+
 #include "09-atomicity.typ"
+
+#include "10-linking.typ"
 
 #pagebreak(weak: true)
 #counter(heading).update(0)

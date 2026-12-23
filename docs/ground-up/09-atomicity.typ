@@ -71,7 +71,7 @@ Consider a client with a single-use ghost ticket. During a failed attempt it is 
 
 Let $a$ contain an encoded state. A pure function $op$ computes both the replacement and the result. For every abstract input $x$, assume
 $ op(enc(x)) = (enc(next(x)), out(x)). $
-The instruction $CAS$ returns the value it saw, even on failure. In the program below the recursive call captures the same address and operation.
+The instruction $CAS$ returns the value it saw, even on failure. In @fig-cas the recursive call captures the same address and operation.
 #program(```text
 modify(a, op) =
     old := load(a)
@@ -83,7 +83,7 @@ modify(a, op) =
   Under the code equation above, the loop has the following specification, where the unique auxiliary output is suppressed.
   $ atomic(x. a mapsto enc(x),modify(a,op),a mapsto enc(next(x)) med bar.v med ret thin out(x),msk,inner: msf). $
 ]
-#proof Fix $Q$. Write $U$ for the client's update, with continuation $Q(out(x))$. Use the recursive entry rule of §8 with precondition $U$ and postcondition $Q$. A physical call step takes us into the body.
+#proof Fix $Q$. Write $U$ for the client's update, with continuation $Q(out(x))$. Use the recursive entry rule of @recursion with precondition $U$ and postcondition $Q$. A physical call step takes us into the body.
 
 *Read.* Open $U$ around the load. It gives a cell at some $enc(x_0)$. The load leaves that cell unchanged. Abort and carry $U$ forward. We retain a local value $o$, the sample, with no assertion about the current contents of $a$.
 

@@ -9,11 +9,9 @@ open scoped Noel.Logic
 
 variable {L : Language} {A I : Type} {w : World L A}
 
-/-- The world index prevents accidental reuse in a different interpretation.
-A consumer may infer all three indices from a local instance. A supplied
-world still participates in matching, including when two worlds share a carrier. -/
-class inductive Hypotheses {L : semiOutParam Language} {A : semiOutParam Type}
-    (_w : semiOutParam (World L A)) where
+/-- A family is data. Passing it to a theorem does not install it as a
+program environment. The world index prevents reuse in another interpretation. -/
+inductive Hypotheses (_w : World L A) where
   | closed
   | under (S : Family L A)
 

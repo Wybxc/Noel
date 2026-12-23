@@ -87,23 +87,26 @@ private meta def specArgs (head e : Term) (mask : Option Term)
   | `(noelPost| { $q }) => `($head $E program($e) (fun _result => iprop($q)))
   | _ => Macro.throwUnsupported
 
+private meta def ambiguousEnvironment :=
+  "Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`."
+
 /- Resolve the environment before checking the operands. Otherwise the
 outer types of e and p can force the previous assumptions inside a nested letI. -/
 open Lean in
 scoped elab "noel_logic%" : term => do
   let some c ← Meta.synthInstance? (mkConst ``Logic) |
     throwError "No program environment. Supply [LogicFor w] or [c : Logic], or use `closed w => …` for completed WP."
-  -- A local packed instance wins over a derived one in Lean. Reject a
-  -- competing section parameter instead of splitting calls and notation.
-  if c.isFVar then
-    for inst in (← Meta.getLocalInstances).reverse do
-      unless inst.className == ``Canon.Hypotheses do continue
-      let decl ← inst.fvar.fvarId!.getDecl
-      unless decl.binderInfo.isInstImplicit || decl.isLet do continue
-      let h := mkApp (mkConst ``Logic.hypotheses) c
-      unless ← Meta.withNewMCtxDepth <| Meta.isDefEq h inst.fvar do
-        throwError "Conflicting program environments. Use one of [c : Logic] and [LogicFor w] in this scope."
-      break
+  -- A nested closed term introduces an explicit pair of matching local
+  -- definitions. Otherwise two section instances must never select a WP
+  -- by the order of their binders.
+  let mut chosen := false
+  for inst in (← Meta.getLocalInstances).reverse do
+    unless inst.className == ``LogicFor || inst.className == ``Logic do continue
+    let decl ← inst.fvar.fvarId!.getDecl
+    if decl.isLet && !chosen && (inst.fvar == c || c.getAppArgs.contains inst.fvar) then break
+    if chosen then
+      throwError ambiguousEnvironment
+    chosen := true
   return c
 
 scoped macro_rules
@@ -111,6 +114,73 @@ scoped macro_rules
   | `(TWP $e $[@ $m]? $q:noelPost) => do specArgs (← `(@total noel_logic%)) e m q
   | `({ $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@triple noel_logic% iprop($p))) e m q
   | `(TOTAL { $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@totalTriple noel_logic% iprop($p))) e m q
+
+/- Named predicates can hide the entire specification. Inspect only
+ordinary applications that Lean elaborated with an implicit program
+instance. This diagnostic neither rewrites declarations nor changes search.
+An explicit @-application, named dictionary or projection selects its input. -/
+section
+open Lean Elab Command Meta
+private meta def isProgramEnv (ty : Lean.Expr) : Bool :=
+  ty.isAppOf ``Logic || ty.isAppOf ``LogicFor
+
+private meta def ambiguousCall (i : TermInfo) : MetaM Bool := do
+  let e ← instantiateMVars i.expr
+  if let some fn := e.getAppFn.constName? then
+    if (← getEnv).isProjectionFn fn &&
+        (fn.getPrefix == ``Logic || fn.getPrefix == ``LogicFor) then return false
+  let envs ← i.lctx.foldlM (init := #[]) fun ds d => do
+    let ty ← instantiateMVars d.type
+    return if isProgramEnv ty then ds.push (d, ty) else ds
+  if envs.size < 2 then return false
+  let some (last, _) := envs.back? | return false
+  let mut ty ← inferType e.getAppFn
+  for arg in e.getAppArgs do
+    let .forallE name _ body bi := ty | break
+    ty := body
+    unless bi.isInstImplicit do continue
+    if i.stx[1].getArgs.any (fun stx =>
+        stx.isOfKind ``Lean.Parser.Term.namedArgument && stx[1].getId == name) then continue
+    let a := arg.consumeMData
+    if a.isAppOf ``ambient then
+      if last.isLet && a.getAppArgs.contains last.toExpr then continue
+      return true
+    unless a.isFVar do continue
+    let some (_, argTy) := envs.find? (fun p => p.1.toExpr == a) | continue
+    if argTy.isAppOf ``Logic then
+      if last.isLet && last.toExpr == a then continue
+      return true
+    -- An indexed call with a fixed world does not depend on the order
+    -- of instances for other worlds. Only matching indices compete.
+    if last.isLet then continue
+    for (d, other) in envs do
+      if d.toExpr == a then continue
+      let otherTy := if other.isAppOf ``Logic then
+        mkApp3 (mkConst ``LogicFor) (mkApp (mkConst ``Logic.lang) d.toExpr)
+          (mkApp (mkConst ``Logic.carrier) d.toExpr) (mkApp (mkConst ``Logic.world) d.toExpr)
+      else other
+      if ← isDefEq argTy otherTy then return true
+  return false
+
+initialize addLinter {
+  name := `Noel.Carol.Local.implicitEnvironment
+  run := fun _ => do
+    if (← get).messages.hasErrors || !(← getEnv).contains ``LogicFor then return
+    for tree in ← getInfoTrees do
+      tree.visitM' (m := CommandElabM) (fun ctx info _ => do
+        let .ofTermInfo i := info | return true
+        if i.isBinder || !i.expr.isApp || !(i.stx.isIdent || i.stx.isOfKind ``Lean.Parser.Term.app)
+            || i.stx[0].isOfKind ``Lean.Parser.Term.explicit then return true
+        if (← get).messages.hasErrors then return false
+        -- Most terms have at most one choice. Avoid starting MetaM for them.
+        if (i.lctx.foldl (init := 0) fun n d => if isProgramEnv d.type then n + 1 else n) < 2 then
+          return true
+        if ← ctx.runMetaM i.lctx (ambiguousCall i) then
+          logErrorAt i.stx ambiguousEnvironment
+          return false
+        return true) (fun _ _ _ _ => return)
+}
+end
 
 end Noel.Carol.Local
 
@@ -124,6 +194,6 @@ abbrev closedIn {L : Language} {A : Type} (w : World L A) {α : Sort u}
   @goal h
 
 scoped macro "closed " w:term:max " => " goal:term : term =>
-  `(closedIn $w (fun [h : LogicFor $w] => letI := Local.ofWorld $w h; $goal))
+  `(closedIn $w (fun [h : LogicFor $w] => letI := Local.ofWorld $w h.hypotheses; $goal))
 
 end Noel.Carol

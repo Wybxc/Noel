@@ -97,9 +97,9 @@ example [c : Local.Logic] (e : Local.Expr) (P : Local.Assertion) (E : CoPset) :
   applyCallback c.world e P E
 
 example (σ : Hypotheses w) (e : L.Expr) (P : A) :
-    letI := Local.ofWorld w σ
+    letI : LogicFor w := ⟨σ⟩
     (□ { P } e { P }) ∗ P ⊢ WP e { P } := by
-  letI := Local.ofWorld w σ
+  letI : LogicFor w := ⟨σ⟩
   exact reuse w e P
 
 /- A pending proof and a completed premise may use different worlds. -/
@@ -131,10 +131,9 @@ theorem viaFixed (e : L.Expr) (P : A) : FixedLaw w e P := by
   exact CallbackLaw.run (w := w) e P
 end
 
-example [outer : LogicFor w] (e : L.Expr) (P : A) :
-    ∀ [LogicFor w], callback w e P ∗ P ⊢ WP e { P } := by
-  intro _
-  have other := (letI := outer; throughField w e P)
+example (outer : Hypotheses w) [LogicFor w] (e : L.Expr) (P : A) :
+    callback w e P ∗ P ⊢ WP e { P } := by
+  have other := (letI : LogicFor w := ⟨outer⟩; throughField w e P)
   fail_if_success exact other
   fail_if_success have _ := (inferInstance : CallbackLaw w)
   fail_if_success exact viaFixed w e P
@@ -144,11 +143,75 @@ example [outer : LogicFor w] (e : L.Expr) (P : A) :
 example (u : World L A) [a : LogicFor w] [_b : LogicFor u] :
     (inferInstance : LogicFor w) = a := rfl
 
+abbrev named [c : Local.Logic] (e : Local.Expr) (P : Local.Assertion) : Local.Assertion :=
+  □ { P } e { P }
+
 section
-variable [c : Local.Logic] [h : LogicFor c.world] (e : Local.Expr)
-/-- error: Conflicting program environments. Use one of [c : Logic] and [LogicFor w] in this scope. -/
+variable [c : Local.Logic] [h : LogicFor c.world] (e : c.lang.Expr) (P : c.carrier)
+/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
 #guard_msgs (error, drop info) in
 #check WP e { emp }
+/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+#guard_msgs (error, drop info) in
+#check named e P
+
+example : named (c := c) e P = @named c e P := rfl
+end
+
+section
+variable (u : World L A) (e : L.Expr) (P : A)
+section
+variable [LogicFor w] [LogicFor u]
+/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+#guard_msgs (error, drop info) in
+#check WP e { P }
+/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+#guard_msgs (error, drop info) in
+#check TOTAL { P } e { P }
+/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+#guard_msgs (error, drop info) in
+#check named e P
+
+/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+#guard_msgs in
+theorem cannotChooseByOrder : named e P = callback u e P := rfl
+
+example : (closed w => named e P) = (@callback _ _ _ _ _ w .closed e P) := rfl
+example : callback w e P ⊢ callback w e P := hidden w e P
+
+-- An explicit boundary still picks the requested interpretation.
+example : (closed w => callback w e P) = (@callback _ _ _ _ _ w .closed e P) := rfl
+end
+section
+variable [LogicFor u] [LogicFor w]
+/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+#guard_msgs (error, drop info) in
+#check TWP e { P }
+/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+#guard_msgs (error, drop info) in
+#check { P } e { P }
+/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+#guard_msgs (error, drop info) in
+#check named e P
+end
+
+section
+variable [a : LogicFor w] [b : LogicFor w]
+/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+#guard_msgs (error, drop info) in
+#check callback w e P
+
+example : (closed w => callback w e P) = (@callback _ _ _ _ _ w .closed e P) := rfl
+end
+section
+variable (σ : Hypotheses w)
+/-- error: No program environment. Supply [LogicFor w] or [c : Logic], or use `closed w => …` for completed WP. -/
+#guard_msgs (error, drop info) in
+#check WP e { P }
+
+example [h : LogicFor u] (_other : Hypotheses w) :
+    (WP e { P } : A) = h.hypotheses.judges ⊤ e (fun _ => P) := rfl
+end
 end
 
 /- A closed proof in an open context uses the requested interpretation

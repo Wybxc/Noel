@@ -5,9 +5,17 @@ import Noel.Carol.Bridge
 logic. A language with a known world only needs its local assumptions. -/
 namespace Noel.Carol
 
-/-- A library can bind this instance once in a Lean section. There is no
-default instance, including for a world whose state interpretation is known. -/
-abbrev LogicFor {L : Language} {A : Type} (w : World L A) := Canon.Hypotheses w
+/-- Select a program environment explicitly. Raw Canon hypotheses remain
+ordinary data. Semi-output indices let Lean recover the packed view, while
+a concrete request still has to match its specified world. -/
+class LogicFor {L : semiOutParam Language} {A : semiOutParam Type}
+    (w : semiOutParam (World L A)) where
+  hypotheses : Canon.Hypotheses w
+
+attribute [reducible] LogicFor.hypotheses
+
+abbrev LogicFor.closed {L : Language} {A : Type} {w : World L A} : LogicFor w :=
+  ⟨.closed⟩
 
 namespace Local
 
@@ -19,21 +27,23 @@ class Logic where
   [persist : Persistence carrier]
   [updates : MaskedUpdate carrier]
   world : World lang carrier
-  hypotheses : Canon.Hypotheses world
+  context : LogicFor world
 
-attribute [reducible] Logic.lang Logic.carrier Logic.world Logic.hypotheses
+abbrev Logic.hypotheses (c : Logic) := c.context.hypotheses
+
+attribute [reducible] Logic.lang Logic.carrier Logic.world Logic.context
 attribute [instance_reducible] Logic.bi Logic.persist Logic.updates
 attribute [scoped instance] Logic.bi Logic.persist Logic.updates
 
 abbrev ofWorld {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
     (w : World L A) (σ : Canon.Hypotheses w) : Logic :=
-  { lang := L, carrier := A, world := w, hypotheses := σ }
+  { lang := L, carrier := A, world := w, context := ⟨σ⟩ }
 
 /-- Recover the packed view from the chosen world. The hypotheses determine
 the language and carrier before the resource instances are resolved. -/
 scoped instance ambient {L : Language} {A : Type} {w : World L A}
     [h : LogicFor w] [Noel.BI A] [Persistence A] [MaskedUpdate A] : Logic :=
-  ofWorld w h
+  ofWorld w h.hypotheses
 
 variable [c : Logic]
 abbrev Assertion := c.carrier
@@ -43,7 +53,7 @@ abbrev seq [c.lang.HasSeq] (e : Expr) (k : Val → Expr) : Expr :=
   Language.HasSeq.seq (L := c.lang) e k
 
 /-- A generic client can call a library specialized to its world. -/
-scoped instance active : LogicFor c.world := c.hypotheses
+scoped instance active : LogicFor c.world := c.context
 
 end Local
 end Noel.Carol

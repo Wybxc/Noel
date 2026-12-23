@@ -2,9 +2,9 @@
 #import "symbols.typ": *
 
 = A tour of Noel <tour>
-#let run = math.upright("tryRun")
+#let run = instr("tryRun")
 #let xs = $arrow(x)$
-#let callback = math.upright("Callback")
+#let callback = logic("Callback")
 
 == A shared one-shot slot <slot>
 
@@ -55,24 +55,27 @@ To match the witnesses the producer allocates a name $gamma$ and obtains a recei
 $ (gamma saved P) sep (gamma saved Q) tack.r pure(P=Q). $
 This is an equality of assertions. It does not reveal whether either one holds. For instance, a receipt naming $fls$ would be harmless. A rule extracting its contents would be disastrous.
 
-Here are the actual packages that travel along the two routes. We suppress $a,f,gamma$ where they are fixed.
-$ row(P) &eqdef (a mapsto f sep (gamma saved P) sep P) or a mapsto unit, \
-  shared &eqdef pure(f != unit) sep exists P. med inv(row(P),ns), \
-  offer(Phi) &eqdef exists P. med always (gamma saved P) sep
-    always forall x. med triple(P,f(x),y. med Phi(x,y) sep P), \
-  grant &eqdef exists Q. med (gamma saved Q) sep Q. $
+#formal[The worker's specification. The slot $a$, the closure $f$ and the receipt name $gamma$ are fixed.][
+  *Shared state and callback*
+  $ shared eqdef pure(f != unit) sep exists P. med inv((a mapsto f sep (gamma saved P) sep P) or a mapsto unit,ns) $
+  $ offer(Phi) eqdef &exists P. med always (gamma saved P) sep \
+      &always forall x. med triple(P,f(x),y. med Phi(x,y) sep P) $
+  *The two possible results*
+  $ outcome(Phi,x,r) eqdef &pure(r = unit) or \
+    &(exists y. med pure(r=[y]) sep Phi(x,y) sep (exists Q. med (gamma saved Q) sep Q)) $
+  *Worker rule*
+  $ shared sep offer(Phi) tack.r wp run(a,f,x) post(r. med outcome(Phi,x,r)) $
+] <fig-worker>
 
-The shared row stores one input with a receipt. The supplier passes the callback specification through $offer(Phi)$. Only the former must fit the invariant store. A client can change its account of what the job computes without reinstalling the invariant. To issue a receipt it needs a representation of the input. We defer that condition to @base.
+In @fig-worker the two occurrences of $exists P$ have independent scopes. Try reading the worker rule without the two receipts. The first existential would supply the resource for some job, and the second the specification of a potentially different one.
 
-A single successful invocation now has a short proof. First open the row, perform the compare-and-swap and close as in @slot. Take both the receipt and its payload in the winning branch and hide them together as $grant$. The closed specification of the primitive is independent of the provider's account of the callback.
+The invariant stores one input with a receipt. The supplier passes the callback specification through $offer(Phi)$. Only the former must fit the invariant store. A client can change its account of what the job computes without reinstalling the invariant. To issue a receipt it needs a representation of the input. We defer that condition to @base.
 
-Next unpack $offer(Phi) sep grant$. In addition to the boxed rule, we have
+A single successful invocation now has a short proof. First open the row, perform the compare-and-swap and close as in @slot. In the winning branch take the receipt with its payload. The worker now holds $exists Q. med (gamma saved Q) sep Q$. We call the pair a grant. The closed specification of the primitive is independent of the provider's account of the callback.
+
+Next unpack $offer(Phi)$ and the grant. In addition to the boxed rule, we have
 $ always (gamma saved P) sep (gamma saved Q) sep Q. $
-Agreement rewrites the last $Q$ to $P$. The callback rule accepts it. On return, repackage the returned input using the persistent receipt. If we lost, the primitive returned only $emp$ and the program takes the other branch. Thus, writing
-$ outcome(Phi,x,r) eqdef pure(r = unit) or
-  exists y. med pure(r=[y]) sep Phi(x,y) sep grant, $
-we have obtained the public rule
-$ shared sep offer(Phi) tack.r wp run(a,f,x) post(r. med outcome(Phi,x,r)). $
+Agreement rewrites the last $Q$ to $P$. The callback rule accepts it. On return, repackage the returned input using the persistent receipt. If we lost, the primitive returned only $emp$ and the program takes the other branch. These are precisely the two alternatives in @fig-worker. In particular success returns the grant. This fact will distinguish the logical result from the bare return value in @race.
 
 This derivation has two useful points of abstraction. A different slot representation need only provide the primitive specification and agreement. A different job needs a provider for the offer. The public proof can be checked without choosing either implementation.
 

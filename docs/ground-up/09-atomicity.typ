@@ -5,7 +5,7 @@
 #let enc = math.upright("enc")
 #let next = math.upright("next")
 #let out = math.upright("out")
-#let modify = math.upright("modify")
+#let modify = instr("modify")
 #let op = math.upright("op")
 
 == Why physical atomicity is insufficient <atomic-vs-physical>
@@ -16,21 +16,28 @@ TaDA @tada introduced abstract atomic triples for specifying a multi-step operat
 
 == Abortable atomic updates <updates>
 
-We follow the angle-bracket notation used in proofs of linearizability in Iris @linear[§3.2]. An update is one assertion, written inside a single pair of brackets. We display both masks of the underlying accessor @ia.
-$ U eqdef au(x. med alpha(x), y. med beta(x,y), Phi(x,y), msk, f: msf). $
+#formal[An abortable update and a logically atomic specification. The two masks belong to the client’s update, in the order in which it changes them on opening.][
+  *Atomic update*
+  $ &au(x. med alpha(x),y. med beta(x,y),Phi(x,y),msk,f: msf) eqdef \
+    &quad nu R. med fupd(msk,msf) exists x. med alpha(x) sep \
+    &quad quad ((alpha(x) wand fupd(msf,msk) R) and \
+    &quad quad (forall y. med beta(x,y) wand fupd(msf,msk) Phi(x,y))) $
+  *Logically atomic triple*
+  $ &atomic(x. med alpha(x),e,y. med beta(x,y) med bar.v med ret thin r(x,y),msk,inner: msf) \
+    &quad "iff" quad forall Q. med au(x. med alpha(x),y. med beta(x,y),Q(r(x,y)),msk,f: msf)
+       tack.r wp_msk e post(Q) $
+] <fig-au>
 
-The client chooses the abstract state $x$ when the update is opened. The implementation may return the very same $alpha(x)$ and recover $U$. Alternatively it chooses $y$, delivers $beta(x,y)$ and receives $Phi(x,y)$. The scope of $x$ extends across the bar. The scope of $y$ includes the continuation. In this notation $⇛$ separates the two parts of a commit. The mask changes are visible in the following definition.
-$ G(R) &eqdef fupd(msk,msf) exists x. med alpha(x) sep (D(x,R) and C(x)), \
-  D(x,R) &eqdef alpha(x) wand fupd(msf,msk) R, \
-  C(x) &eqdef forall y. med beta(x,y) wand fupd(msf,msk) Phi(x,y), \
-  U &eqdef nu R. med G(R). $
+Read the upper half of @fig-au as two ways of closing an opening. We use the angle brackets of Iris @linear[§3.2] and display both masks of the accessor @ia. The client supplies $alpha(x)$ for a state $x$ chosen at the time of opening. The binder for $x$ extends across the bar, and the binder for $y$ extends to the continuation.
 
-The additive conjunction matters. Both alternatives are supported by the same resource. One projection spends it. With $D(x,R) sep C(x)$, a caller could retain a closing capability after committing. And if the abort branch allowed a fresh $x'$ in place of $x$, a caller could change the client's state while reporting an abort.
+*Abort.* Return the very same $alpha(x)$ and recover the update. An abort accepting a fresh state $x'$ would allow a caller to change the client's state while reporting an abort.
+
+*Commit.* Choose $y$, deliver $beta(x,y)$ and receive $Phi(x,y)$. The arrow inside the brackets separates these last two assertions. The two closing wands are joined by additive conjunction. They draw on the same resource, so choosing one spends the right to use the other. With a separating conjunction a caller could retain the abort wand after committing.
 
 #lemma[Introducing and opening an update][
-  If $R tack.r G(R)$ then $R tack.r U$. Moreover $U both G(U)$.
+  To obtain the update from $R$, it suffices to prove the body of the greatest fixed point from $R$, returning $R$ on abort. Opening an update gives that same body with the update itself returned on abort.
 ]
-#proof Only the result of the abort wand mentions $R$. The wand is monotone there, and all enclosing operators preserve entailment. Coinduction gives the first claim. The two directions of the fixed-point equation open and reassemble the update. #qed
+#proof Only the result of the abort wand mentions the recursive argument. The wand is monotone there and every enclosing operator preserves entailment. The introduction rule is coinduction. Opening follows from the fixed-point equation. #qed
 
 For example, the update needed by the increment is
 $ au(n. med a mapsto n, a mapsto (n+1), Q(n+1), msk, f: msf). $
@@ -44,12 +51,9 @@ $ atomic(arrow(x). med alpha,e,v. med beta,msk) eqdef
 
 On the left, $msk$ is reserved for the implementation. The client's update on the right can use the complement. Its inner mask is $emptyset$ and the program runs at $top$. The Iris library also supports a separate return expression and private postconditions @iawp.
 
-Noel states a judgment in the metalogic. Both mask arguments follow the update, in order, and the program starts at the outer mask. To allow an abstract output distinct from the physical result, write $r(x,y)$ for the return expression. Define
-$ &atomic(x. med alpha(x), e, y. med beta(x,y) med bar.v med ret thin r(x,y),msk, inner: msf) \
-  &quad "iff" quad forall Q. med au(x. med alpha(x),y. med beta(x,y),Q(r(x,y)),msk,f: msf)
-     tack.r wp_msk e post(Q). $
+The lower half of @fig-au states Noel's triple as a judgment in the metalogic. The program starts at the outer mask. The abstract output $y$ can differ from the physical result $r(x,y)$. For instance a method that modifies a set could expose the new set to its proof while returning a Boolean.
 
-A client fixes $Q$ before applying the triple. To use the result with resource $R$, show $R tack.r G(R)$ with continuation $lambda x y. med Q(r(x,y))$. The preceding lemma supplies the whole update. In particular the client never has to construct a recursive assertion. Two applications explain why it is useful to leave $R$ arbitrary.
+The client fixes $Q$ before applying the triple. To use resource $R$, prove one opening from $R$. On abort recover $R$. On commit arrange to receive $Q(r(x,y))$. The preceding lemma supplies the whole update. In particular the client never has to construct a recursive assertion. Two applications explain why it is useful to leave $R$ arbitrary.
 
 #prop[Direct ownership][
   Suppose $msf subset.eq msk$. Given the triple and $beta(x,y) tack.r Q(r(x,y))$ for every $y$, we have $alpha(x) tack.r wp_msk e post(Q)$.

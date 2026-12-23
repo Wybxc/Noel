@@ -2,10 +2,10 @@
 #import "symbols.typ": *
 
 = Recursive specifications <recursion>
-#let bind = math.upright("bind")
-#let closed = math.upright("closed")
-#let under = math.upright("under")
-#let callback = math.upright("Callback")
+#let bind = logic("bind")
+#let closed = logic("closed")
+#let under = logic("under")
+#let callback = logic("Callback")
 
 == The gap between calls and their residuals <tail>
 
@@ -26,7 +26,7 @@ The difference between a set of entry claims and its closure under proof rules i
     &quad (forall v. med Psi(v) wand X(msk,K[v],Phi))) $
   *Closure of the rules*
   $ G(X)(q) &eqdef (nu F)(q) or fupd(msk) X(q) or bind(X)(q) or F(X)(q), \
-    G_B (X) &eqdef B or G(X), quad sat(B) eqdef mu G_B $
+    sat(B) &eqdef mu X. med B or G(X) $
   *Compatibility and discharge*
   $ forall Y. quad G(Y) <= Y quad ==> quad G(Y and F(Y)) <= F(Y) $
   #infer($B <= F(sat(B))$, $sat(B) = nu F$)
@@ -45,9 +45,9 @@ Put $C=sat(B)$. We have $B <= C$ and $G(C) <= C$. These are usable rules for pro
 Call a family $Y$ closed under $G$ if $G(Y) <= Y$. For a monotone rule operator $G$, use the compatibility test in @fig-closure. The meet $Y and F(Y)$ is pointwise. One may use a premise both as a judgment already available in $Y$ and as a proof that it can answer its next observation with residuals in $Y$. The test asks for one observation of the conclusion. It composes under pointwise disjunction. Indeed, a family closed under the disjunction is closed under each rule, so each test can be applied separately to that same family.
 
 #theorem[Closing the recursive group][
-  Let $F$ be monotone, let $G$ satisfy the test, and put $C=mu G_B$. If $B <= F(C)$ then $C <= nu F$. For the four rules of @closure we obtain $C=nu F$.
+  Let $F$ be monotone, let $G$ satisfy the test, and put $C=mu X. med B or G(X)$. If $B <= F(C)$ then $C <= nu F$. For the four rules of @closure we obtain $C=nu F$.
 ]
-#proof Put $D=C and F(C)$. We show $G_B (D) <= D$. The first projection follows from $D <= C$, monotonicity and $G_B (C) <= C$. For the second, the entry case is exactly $B <= F(C)$. The rule case is $G(D) <= F(C)$ by the test, since $G(C) <= C$. Thus induction on the least fixed point gives $C <= D$. Projecting gives $C <= F(C)$, so coinduction gives $C <= nu F$. The first disjunct of the chosen $G$ contributes $nu F <= C$. #qed
+#proof Put $D=C and F(C)$. We show $B or G(D) <= D$. The first projection follows from $D <= C$, monotonicity and $B or G(C) <= C$. For the second, the entry case is exactly $B <= F(C)$. The rule case is $G(D) <= F(C)$ by the test, since $G(C) <= C$. Thus induction on the least fixed point gives $C <= D$. Projecting gives $C <= F(C)$, so coinduction gives $C <= nu F$. The first disjunct of the chosen $G$ contributes $nu F <= C$. #qed
 
 *Checking the four rules.* For the completed judgment, closure means $nu F <= Y$. Hence $nu F = F(nu F) <= F(Y)$. For the step rule use $Y and F(Y) <= Y$ and monotonicity. For the update rule project $F(Y)$ under the update and absorb it. At a value this composes two updates. At a non-value frame the supplied state into the update and compose with the opening of the step clause. None of these cases uses a progress claim about the entries.
 

@@ -2,13 +2,10 @@
 #import "symbols.typ": *
 
 = Concurrent program logic <program>
-#let kids = math.upright("kids")
 #let forkpost = $Phi_"f"$
 #let fs = $arrow(e)_"f"$
-#let query = math.upright("Query")
 #let carries = math.class("relation", math.attach($<=$, br: $D$))
 #let cat = math.class("binary", $plus.double$)
-#let res = math.upright("res")
 #let termpool = $cal(T)$
 
 == Pure computation <pure-programs>
@@ -36,42 +33,39 @@ A thread step $(e,sigma) step (e',sigma',fs)$ produces a residual expression, a 
 ))
 In particular, index zero continues to designate the main thread. A returned value remains in its position. Other threads may continue to run.
 
-Each new thread receives its own proof obligation. Fix once and for all a postcondition $forkpost : Val -> A$ for new threads. A world consists of $S$ and $forkpost$. The product $kids$ in @fig-step separates the obligations for the children. Its empty case is $emp$. The use of positions counts two spawns of the same expression twice. If a worker needs a private cell, its parent must supply that permission at the fork. The parent has no claim to the worker's final result. In the absence of a join mechanism the main thread can return first.
+Each new thread receives its own proof obligation. Fix once and for all a postcondition $forkpost : Val -> A$ for new threads. A world consists of $S$ and $forkpost$. In @fig-step the empty product is $emp$. Two spawns of the same expression incur two obligations, even when their code is identical. If a worker needs a private cell, its parent must supply that permission at the fork. The parent has no claim to the worker's final result. In the absence of a join mechanism the main thread can return first.
 
 == A single one-step transformer <transformer>
 
-#formal[One step of a concurrent program and its two fixed points.][
-  *Queries and residuals*
-  $ query &= mask times Expr times (Val -> A), quad q = (msk,e,Phi) \
-    kids(X,[e_1,dots,e_n]) &eqdef bigast_(i=1)^n X(top,e_i,forkpost) \
-    res(X,q,e',sigma',fs) &eqdef S(sigma') sep X(msk,e',Phi) sep kids(X,fs) $
-  *Step operator* $F : A^query -> A^query$
-  $ F(X)(msk,v,Phi) eqdef fupd(msk) Phi(v) quad (v in Val) $
-  $ F(X)(q) eqdef &forall sigma. med S(sigma) wand fupd(msk,emptyset) (pure(red(e,sigma)) and \
+#formal[One step and its two fixed points. Products over $fs$ count occurrences.][
+  *Values* $(v in Val)$
+  $ F(X)(msk,v,Phi) eqdef fupd(msk) Phi(v) $
+  *Non-values* $(e in.not Val)$
+  $ &F(X)(msk,e,Phi) eqdef forall sigma. med S(sigma) wand fupd(msk,emptyset) paren.l pure(red(e,sigma)) and \
     &quad forall e',sigma',fs. med pure((e,sigma) step (e',sigma',fs)) => \
-    &quad quad fupd(emptyset,msk) res(X,q,e',sigma',fs)) quad (e in.not Val) $
+    &quad fupd(emptyset,msk) paren.l S(sigma') sep X(msk,e',Phi) sep bigast_(a in fs) X(top,a,forkpost) paren.r paren.r $
   *Weakest preconditions*
-  $ wp_msk e post(Phi) eqdef (nu F)(q) quad quad twp_msk e post(Phi) eqdef (mu F)(q) $
+  $ wp_msk e post(Phi) eqdef (nu F)(msk,e,Phi) quad quad twp_msk e post(Phi) eqdef (mu F)(msk,e,Phi) $
 ] <fig-step>
 
-A query $q=(msk,e,Phi)$ fixes the parameters of one judgment. @fig-step collects the definitions. We work with a complete BI $A$ and order $A^query$ pointwise. Assume the masked updates of @tour, with same-mask introduction, monotonicity, composition, framing and the mask laws given in @invariants. The clauses adapt the state, mask and fork protocol of Iris @iris[Fig. 14 and §7.3].
+A query $q=(msk,e,Phi)$ fixes the parameters of one judgment. A candidate interpretation $X$ assigns an assertion in the complete BI $A$ to each query. Order these families pointwise. The operator $F$ takes a candidate for the residual programs and gives the obligation for the current one. Assume the masked updates of @tour, with same-mask introduction, monotonicity, composition, framing and the mask laws given in @invariants. The clauses adapt the state, mask and fork protocol of Iris @iris[Fig. 14 and §7.3].
 
-Read the figure from the middle. At a value the caller is entitled to its postcondition after a same-mask update. Otherwise, supply the current state interpretation. The first update can use the invariants in $msk$. At the point where the proof faces the machine it has passed to the empty mask. Every possible successor must restore $msk$. The test for progress and the case analysis on successors share their input by additive conjunction. In the output the state, the main residual and the children *split* their input by separating conjunction. Changing either connective would change who can use which resources.
+Read @fig-step by cases. At a value the caller is entitled to its postcondition after a same-mask update. Otherwise, supply the current state interpretation. The first update can use the invariants in $msk$. At the point where the proof faces the machine it has passed to the empty mask. Every possible successor must restore $msk$. The test for progress and the case analysis on successors share their input by additive conjunction. In the output the state, the main residual and the children *split* their input by separating conjunction. Changing either connective would change who can use which resources.
 
-All occurrences of $X$ are positive. In particular the antecedents of the wand and implication are independent of $X$. Induction on the list proves monotonicity of $kids$ and hence $F$ is monotone. This justifies taking the two fixed points at the foot of the figure. Both unfold to the same clause with themselves substituted for $X$, and $twp_msk e post(Phi) tack.r wp_msk e post(Phi)$. The choice also governs *every descendant* of a fork. A terminating main thread that immediately forks a divergent child would fail the total judgment. A definition that recurred into partial correctness on children could miss this distinction.
+All occurrences of $X$ are positive. In particular the antecedents of the wand and implication are independent of $X$. Induction on the list proves monotonicity of the separating product over children. Thus $F$ is monotone. This justifies taking the two fixed points at the foot of the figure. Both unfold to the same clause with themselves substituted for $X$, and $twp_msk e post(Phi) tack.r wp_msk e post(Phi)$. The choice also governs *every descendant* of a fork. A terminating main thread that immediately forks a divergent child would fail the total judgment. A definition that recurred into partial correctness on children could miss this distinction.
 
 In the pure setting of @pure-programs, take $S=emp$, make every update the identity and restrict the language to steps with no children. These substitutions give exactly the three elementary equations. In general a same-mask update at a value can perform a genuine ghost transition, so the equation for a value retains the update.
 
 == Deriving rules and framing <rules>
 
-#formal[Rules for $J=wp$ and $J=twp$. In #smallcaps[pure] and #smallcaps[fork], $e$ is a non-value and the indicated transition must be unique. In #smallcaps[bind], $K$ is an evaluation context.][
+#formal[Rules for $J=wp$ and $J=twp$. In #smallcaps[wp-pure] and #smallcaps[wp-fork], $e$ is a non-value and the indicated transition must be unique. In #smallcaps[wp-bind], $K$ is an evaluation context.][
   #named-rules(
-    ("val", $J_msk thin v post(Phi) both fupd(msk) Phi(v)$),
-    ("pure", $forall sigma. med (e,sigma) step (e',sigma,[])$, $J_msk thin e' post(Phi) tack.r J_msk thin e post(Phi)$),
-    ("fork", $forall sigma. med (e,sigma) step (v,sigma,[a])$, $J_top thin a post(forkpost) tack.r J_msk thin e post(r. med pure(r=v))$),
-    ("post-frame", $forall v. med Phi(v) sep R tack.r Psi(v)$, $J_msk thin e post(Phi) sep R tack.r J_msk thin e post(Psi)$),
-    ("wand", $J_msk thin e post(Phi) sep (forall v. med Phi(v) wand Psi(v)) tack.r J_msk thin e post(Psi)$),
-    ("bind", $J_msk thin e post(v. med J_msk thin K[v] post(Phi)) tack.r J_msk thin K[e] post(Phi)$),
+    ("wp-val", $J_msk thin v post(Phi) both fupd(msk) Phi(v)$),
+    ("wp-pure", $forall sigma. med (e,sigma) step (e',sigma,[])$, $J_msk thin e' post(Phi) tack.r J_msk thin e post(Phi)$),
+    ("wp-fork", $forall sigma. med (e,sigma) step (v,sigma,[a])$, $J_top thin a post(forkpost) tack.r J_msk thin e post(r. med pure(r=v))$),
+    ("wp-post-frame", $forall v. med Phi(v) sep R tack.r Psi(v)$, $J_msk thin e post(Phi) sep R tack.r J_msk thin e post(Psi)$),
+    ("wp-wand", $J_msk thin e post(Phi) sep (forall v. med Phi(v) wand Psi(v)) tack.r J_msk thin e post(Psi)$),
+    ("wp-bind", $J_msk thin e post(v. med J_msk thin K[v] post(Phi)) tack.r J_msk thin K[e] post(Phi)$),
   )
 ] <fig-wp-rules>
 
@@ -79,7 +73,7 @@ In the pure setting of @pure-programs, take $S=emp$, make every update the ident
 
 For a pure step reserve the resources for changing from $msk$ to $emptyset$ and back. Answer the progress test by existence. Uniqueness lets us return the unchanged state interpretation, the given residual and the empty product. For a fork the same argument places the given judgment in the child product. The main residual follows by the value rule.
 
-*Changing postconditions.* The #smallcaps[post-frame] rule in @fig-wp-rules carries a single resource $R$ to the postcondition. Taking $R=emp$ gives monotonicity in $Phi$. Taking $Psi(v)=Phi(v) sep R$ yields the frame rule. Taking $R=forall v. med Phi(v) wand Psi(v)$ moves the proof of a postcondition change into the logic. This last version lets the proof spend a resource after it sees the return value.
+*Changing postconditions.* The #smallcaps[wp-post-frame] rule in @fig-wp-rules carries a single resource $R$ to the postcondition. Taking $R=emp$ gives monotonicity in $Phi$. Taking $Psi(v)=Phi(v) sep R$ yields the frame rule. Taking $R=forall v. med Phi(v) wand Psi(v)$ moves the proof of a postcondition change into the logic. This last version lets the proof spend a resource after it sees the return value.
 
 Here is a common argument for the two fixed points. Let $D(i,j,R)$ be a relation on pairs of queries and a frame. Write $X carries Y$ if $X(i) sep R tack.r Y(j)$ whenever $D(i,j,R)$. The two ways to transpose this condition are
 $ I(X)(j) &eqdef exists i,R. med pure(D(i,j,R)) sep X(i) sep R, \
@@ -98,7 +92,7 @@ For the displayed rule, relate queries with the same expression and mask when th
 $ core(V)(Phi) eqdef forall R. med R wand V(lambda v. med Phi(v) sep R). $
 This is the order-theoretic instance of the frame-preserving core @fsl[§6.1]. Instantiating at $emp$ gives $core(V) <= V$. For the frame law, combine the supplied frame with the frame quantified by the target. If $U <= V$ already satisfies the frame law, then $U(Phi) sep R tack.r V(lambda v. med Phi(v) sep R)$ for every $R$, so $U <= core(V)$. Thus the core is the greatest frame-preserving refinement in the pointwise order. Both program judgments are fixed by this operation. The argument here needs only predicate transformers and refinement. The general construction in @fsl[Cor. 6.12] compares liftings of monads.
 
-*Evaluation contexts.* A context $K$ takes non-values to non-values. It lifts steps at its hole, retaining the state change and all children. While the hole is a non-value every step of the filled expression must also arise this way. The last clause prevents a new, unchecked alternative. These hypotheses justify #smallcaps[bind] in @fig-wp-rules.
+*Evaluation contexts.* A context $K$ takes non-values to non-values. It lifts steps at its hole, retaining the state change and all children. While the hole is a non-value every step of the filled expression must also arise this way. The last clause prevents a new, unchecked alternative. These hypotheses justify #smallcaps[wp-bind] in @fig-wp-rules.
 To see the coinductive argument, abbreviate the inner postcondition by $Psi(v)=wp_msk K[v] post(Phi)$. Enlarge the family $wp$ by adding, at every query $(msk,K[a],Phi)$, the alternative $wp_msk a post(Psi)$. The old alternatives can step by monotonicity. At a value the added alternative is a same-mask update of the target, which can be absorbed by composing updates in the target equation. At a non-value lift a step for progress and reflect each actual step to the hole. The resulting main obligation is one of the added alternatives, and the children use the old ones. The enlarged family is post-fixed.
 
 For the inductive argument define $Psi$ using $twp$. Restrict the total family at every query $(msk,a,Psi)$ by conjoining $twp_msk K[a] post(Phi)$. The restricted family is pre-fixed. A one-step proof implies the old conjunct by monotonicity. For the new conjunct the value case composes updates as before. The non-value case uses the extra conjunct on the residual of the hole, retaining the old one on children. Induction yields the required entailment.
@@ -113,12 +107,12 @@ What justifies reading a logical judgment as a prediction about an actual machin
 $ fupd(msk,msf) P = W_msk wand upd (W_msf sep P). $
 @invariants constructs this family and proves the laws needed for the rules. For adequacy itself the crucial fact is that supplying $W_msk$ to the wand exposes a basic update. A basic update at a valid resource can be realized by a valid resource, and we can keep any compatible frame throughout. An arbitrary abstract operation satisfying introduction and composition alone would give no such observation principle.
 
-For $J$ either program judgment let $init(J,e,sigma,phi)$ mean that there exists a valid resource satisfying
+Both adequacy theorems have the same initialization premise. For $J$ the indicated program judgment, suppose a valid resource satisfies
 $ W_top sep S(sigma) sep J_top thin e post(v. med pure(phi(v))). $
 The formula $phi(v)$ here is an ordinary proposition. In particular a client must *initialize* both the model and the judgment.
 
 #theorem[Safety of the pool][
-  If $init(wp,e,sigma,phi)$, every thread at every configuration reachable from $([e],sigma)$ in finitely many pool steps is a value or is reducible in the current state. If the head is a value $v$, then $phi(v)$.
+  With $J=wp$, every thread at every configuration reachable from $([e],sigma)$ in finitely many pool steps is a value or is reducible in the current state. If the head is a value $v$, then $phi(v)$.
 ]
 #proof Maintain a valid resource satisfying $W_top$, one state interpretation and a separating product of judgments at $top$, one per thread. The head keeps the original postcondition. The others carry $forkpost$. This holds initially. To simulate a scheduled step, split the product at the selected position. Supply the shared state to that thread and realize the first update with all other threads framed. Specialize the universal clause at the selected transition and realize the second update. We recover the new shared state, a replacement judgment at the same position and a product for exactly the appended threads. This proves preservation by induction on reachability.
 
@@ -127,7 +121,7 @@ At the resulting configuration choose any non-value and perform just the first o
 A proof of full termination must allow the scheduler to select *any* thread after each step. Proving termination separately on a fixed initial list would miss both interference and the creation of further threads. Call a configuration accessible if all its immediate successors are accessible, interpreting this definition inductively. Accessibility excludes every infinite execution and does not prescribe a common numeric bound on the length of executions.
 
 #theorem[Strong termination][
-  If $init(twp,e,sigma,phi)$, the safety and result conclusions hold and $([e],sigma)$ is accessible under pool steps.
+  With $J=twp$, the safety and result conclusions hold and $([e],sigma)$ is accessible under pool steps.
 ]
 #proof Safety follows from $mu F <= nu F$. For termination annotate each thread by its postcondition, retaining the annotation at a step and assigning $forkpost$ to each child. Write $L$ for such a list. On these lists take the auxiliary least fixed point $termpool=mu H$, where
 $ H(X)(L) eqdef &forall sigma,L',sigma'. med pure((L,sigma) poolstep (L',sigma')) => \

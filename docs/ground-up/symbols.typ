@@ -3,7 +3,6 @@
 #let msf = $cal(F)$
 #let msg = $cal(G)$
 #let hyps = $cal(H)$
-#let sign = $Sigma$
 #let ns = $cal(N)$
 #let rest = $msk without ns^arrow.t$
 #let Valid = $overline(cal(V))$
@@ -19,10 +18,16 @@
 #let later = math.class("normal", $#text(size: 0.86em, baseline: 0.015em)[$triangle.stroked.small.r$]#h(0.035em)$)
 #let pure(p) = $⌜#p⌝$
 #let den(c) = $⟦#c⟧$
-#let emp = math.upright("emp")
-#let tru = math.upright("True")
-#let fls = math.upright("False")
-#let Own = math.upright("Own")
+// As in the Iris paper, distinguish logical names, resources, and actual code.
+#let logic(s) = math.upright(math.sans(s))
+#let algebra(s) = smallcaps(text(font: "Libertinus Serif", style: "normal", s))
+#let meta(s) = text(font: "Libertinus Serif", style: "italic", s)
+#let instr(s) = math.upright(math.mono(s))
+
+#let emp = logic("emp")
+#let tru = logic("True")
+#let fls = logic("False")
+#let Own = logic("Own")
 #let auth = math.class("normal", $circle.filled.small$)
 #let frag = math.class("normal", $circle.stroked.small$)
 #let namebox(a, g, dashed: false) = {
@@ -35,11 +40,11 @@
 }
 #let ghost(a, g) = namebox(a, g, dashed: true)
 #let inv(p, n) = namebox(p, n)
-#let wp = math.op("wp")
-#let twp = math.op("twp")
+#let wp = math.op(logic("wp"))
+#let twp = math.op(logic("twp"))
 #let red = math.upright("red")
-#let step = math.class("relation", math.attach($arrow.r$, br: $"t"$))
-#let poolstep = math.class("relation", math.attach($arrow.r$, br: $"tp"$))
+#let step = math.class("relation", math.attach($arrow.r$, br: $logic("t")$))
+#let poolstep = math.class("relation", math.attach($arrow.r$, br: $logic("tp")$))
 // Give both sides of a program a word space. Masks attach to the closing brace.
 #let braces(p) = $\{thin #p thin\}$
 #let post(q) = $med #braces(q)$
@@ -66,76 +71,59 @@
 } else {
   math.class("relation", math.attach($⇛$, tl: e, tr: f.pos().first()))
 }
-#let codec = math.upright("Codec")
-#let store = math.upright("Storable")
+#let codec = logic("Codec")
+#let store = logic("Storable")
 // Saved propositions use the double points-to of Higher-Order Ghost State, §4.3.
 #let saved = math.class("relation", $⤇$)
-#let sat = math.upright("sat")
+#let sat = logic("sat")
 // Mulder and Krebbers, §3.2. The two-mask form exposes Noel's inner mask.
 #let masks(e, f) = if f == none { e } else { $#e,#f$ }
 #let au(pre, post, cont, e, f: none) = {
-  let body = $⟨ #pre med bar.v med #post ⇛ #cont ⟩$
+  let body = $⟨ thin #pre med bar.v med #post ⇛ #cont thin ⟩$
   math.attach(body, br: masks(e,f))
 }
 #let atomic(pre, e, post, outer, inner: none) = {
-  let right = $⟨ #post ⟩$
-  $⟨ #pre ⟩ thin #e thin #math.attach(right, br: masks(outer,inner))$
+  let right = $⟨ thin #post thin ⟩$
+  $⟨ thin #pre thin ⟩ med #e med #math.attach(right, br: masks(outer,inner))$
 }
-#let ret = math.upright("ret")
+#let ret = logic("ret")
 // Fixed components of Noel's resource, printed as named ownership (JFP, Fig. 14).
-#let en(e) = ghost(e, $gamma_"En"$)
-#let dis(i) = ghost($\{#i\}$, $gamma_"Dis"$)
+#let en(e) = ghost(e, $gamma_(algebra("En"))$)
+#let dis(i) = ghost($\{#i\}$, $gamma_(algebra("Dis"))$)
 #let pool(e) = $W sep #en(e)$
-#let tableauth(t) = ghost($auth #t$, $gamma_"Inv"$)
-#let handle(i, c) = ghost($frag [#i arrow.l #c]$, $gamma_"Inv"$)
-#let iProp = math.upright("iProp")
-#let Res = math.upright("Res")
-#let Val = math.upright("Val")
-#let Expr = math.upright("Expr")
-#let State = math.upright("State")
-#let ag = math.upright("ag")
-#let Agree = math.upright("Ag")
-#let Ex = math.upright("Ex")
-#let Auth = math.upright("Auth")
-#let val = math.upright("val")
-#let CAS = math.upright("CAS")
+#let tableauth(t) = ghost($auth #t$, $gamma_(algebra("Inv"))$)
+#let handle(i, c) = ghost($frag [#i arrow.l #c]$, $gamma_(algebra("Inv"))$)
+#let iProp = logic("iProp")
+#let Res = logic("Res")
+#let Val = meta("Val")
+#let Expr = meta("Expr")
+#let State = meta("State")
+#let ag = logic("ag")
+#let Agree = algebra("Ag")
+#let Ex = algebra("Ex")
+#let CAS = instr("CAS")
 
 // Names for the operations and predicates of the running examples.
-#let unit = math.upright("unit")
-#let node = math.upright("node")
-#let job = math.upright("job")
-#let worker = math.upright("worker")
-#let grant = math.upright("grant")
-#let offer = math.upright("offer")
-#let outcome = math.upright("outcome")
-#let shared = math.upright("shared")
-#let row = math.upright("row")
-#let copy = math.upright("copy")
-#let load = math.upright("load")
-#let mapop = math.upright("map")
-#let agree = math.upright("agree")
-#let rep = math.upright("rep")
-#let claim = math.upright("claim")
-#let guard = math.upright("guard")
+#let unit = instr("unit")
+#let node = instr("node")
+#let job = instr("job")
+#let worker = instr("worker")
+#let offer = logic("offer")
+#let outcome = logic("outcome")
+#let shared = logic("shared")
+#let copy = instr("copy")
+#let load = instr("load")
+#let mapop = instr("map")
 #let jh = $J_hyps$
-#let maps = math.class("relation", $↦$)
 
-#let ex = math.upright("ex")
-#let dom = math.upright("dom")
+#let ex = logic("ex")
 #let fmap = math.class("relation", math.attach($⇀$, t: [#text(size: 6.5pt)[fin]]))
-#let put = math.upright("put")
-#let get = math.upright("get")
-#let emit = math.upright("emit")
-#let Arg = math.upright("Arg")
-#let Op = math.upright("Op")
-#let atom = math.upright("atom")
-#let keeps = math.upright("keep")
-#let pred = math.upright("Pred")
-#let asrt = math.upright("Assertion")
-#let mask = math.upright("Mask")
-#let rawinv = math.upright("inv")
-#let bank = math.upright("Bank")
-#let core = math.upright("core")
-#let init = math.upright("Init")
-#let allwp = math.upright("All")
-#let ctx = math.upright("Ctx")
+#let emit = logic("emit")
+#let Arg = meta("Arg")
+#let Op = meta("Op")
+#let atom = logic("atom")
+#let asrt = logic("Assertion")
+#let mask = meta("Mask")
+#let rawinv = logic("inv")
+#let bank = algebra("Bank")
+#let core = logic("core")

@@ -2,9 +2,10 @@
 #import "symbols.typ": *
 
 = Putting the pieces together <linking>
-#let alloc = math.upright("alloc")
-#let free = math.upright("free")
-#let race = math.upright("race")
+#let alloc = instr("alloc")
+#let free = instr("free")
+#let write = instr("store")
+#let race = instr("race")
 #let next = math.upright("next")
 #let forkpost = $Phi_"f"$
 
@@ -24,11 +25,20 @@ A read can use any positive valid share. Writing or freeing uses a full share. T
 
 *The machine.* HeapLang uses natural-number locations and values built from unit, numbers, locations, closures and finite trees of values. A closure pairs a numeric label with a captured value. A code table takes the label, capture and argument to an optional body. Successful lookup takes a physical step to the body. A missing entry can get stuck. Sequencing binds a value in its continuation. The remaining instructions allocate, load, store, free, compare-and-swap and fork. The comparison uses structural equality and returns the old value. Allocation may choose *any* absent location.
 
-Interpret $S(h)$ by the heap authority and set $forkpost(v)=emp$. A points-to with a non-address as its left operand is false. The lifting rule of @rules gives, for example,
-$ emp &tack.r twp_msk alloc(v) post(a. med a mapsto v), \
-  ell mapsto_q v &tack.r twp_msk load(ell) post(r. med pure(r=v) sep ell mapsto_q v), \
-  ell mapsto v &tack.r twp_msk free(ell) post(r. med pure(r=unit)). $
-For allocation use infinitude of locations for progress and the freshness update for the particular location chosen by *each* step. For a load the guard is the binding in the current heap. The share and the authority establish it together. The same proof gives a fractional compare-and-swap rule when mismatch is known. A possible success instead needs full ownership. This is the rule used at the slot.
+#formal[HeapLang primitive rules. In #smallcaps[twp-cas], $v'=u$ if $v=w$, and $v'=v$ otherwise. The comparison returns the value read.][
+  #named-rules(
+    ("twp-alloc", $emp tack.r twp_msk alloc(v) post(a. med a mapsto v)$),
+    ("twp-load", $ell mapsto_q v tack.r twp_msk load(ell) post(r. med pure(r=v) sep ell mapsto_q v)$),
+    ("twp-store", $ell mapsto v tack.r twp_msk write(ell,u) post(r. med pure(r=unit) sep ell mapsto u)$),
+    ("twp-free", $ell mapsto v tack.r twp_msk free(ell) post(r. med pure(r=unit))$),
+    ("twp-cas", $ell mapsto v tack.r twp_msk CAS(ell,w,u) post(r. med pure(r=v) sep ell mapsto v')$),
+    ("twp-cas-fail", $v != w$, $ell mapsto_q v tack.r twp_msk CAS(ell,w,u) post(r. med pure(r=v) sep ell mapsto_q v)$),
+  )
+] <fig-heap>
+
+Interpret $S(h)$ by the heap authority and set $forkpost(v)=emp$. A points-to with a non-address as its left operand is false. Apply the lifting rule of @rules to obtain @fig-heap. Compare the two rules for compare-and-swap. When failure is known in advance the instruction needs the same permission as a load. A possible write requires a full share.
+
+For allocation use infinitude of locations for progress and the freshness update for the particular location chosen by *each* step. For a load the guard is the binding in the current heap. The share and the authority establish it together. At the slot, either branch of the invariant gives the full share needed for #smallcaps[twp-cas].
 
 == The two-worker race <race>
 
@@ -52,7 +62,7 @@ We need the same worker specification in two places. To obtain it once and for a
 
 Duplicate $H$ for the parent and child. Weaken the child's postcondition to $emp$ and apply the fork rule. Apply the worker rule again in the parent. Its outcome entails the claimed pure disjunction by forgetting the returned grant. Initialization in @atomic-access supplies the empty table and authority for $h$. Pool safety in @adequacy gives the result. #qed
 
-*Why only one winner?* Let $O_Phi (r)$ abbreviate the outcome at the common name, with the input argument fixed. There is a separate entailment
-$ always(gamma saved (d mapsto v)) sep O_Phi (r) sep O_Psi (s)
-   tack.r pure(r=unit or s=unit). $
+*Why only one winner?* Apply the outcome predicate of @fig-worker to two results for the same name. The providers may even promise different results.
+$ &always(gamma saved (d mapsto v)) sep outcome(Phi,x,r) sep outcome(Psi,x,s) \
+   &quad tack.r pure(r=unit or s=unit). $
 If both results are successes, each contains a grant. Using agreement twice gives two full permissions for $d$, contradicting validity. This argument can combine *two owned outcomes*. The preceding program discards the child's outcome. Its physical safety theorem therefore reports only the main return value. A trace theorem counting successful events would need an observation of both threads.

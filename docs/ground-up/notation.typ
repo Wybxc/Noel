@@ -54,9 +54,9 @@
   ([$Op, Arg(o), emit_D$], [Operations, argument positions, and resource interpretation at $D$], [@signature]),
   ([$C_Sigma, U_Sigma, R_Sigma$], [Codes, user resources, and full resources], [@signature]),
   ([$j_!, j^*$], [Extension and restriction of assertions along a resource embedding], [@embeddings]),
-  ([$den(c)$], [Denotation of formula $c$], [@representable]),
+  ([$den(c)$], [Denotation of code $c$], [@representable]),
   ([$P wandboth Q$], [Separating equivalence $(P wand Q) and (Q wand P)$], [@storage]),
-  ([$codec(P,c)$], [Reusable conversion between $P$ and $den(c)$], [@storage]),
+  ([$codec(P,c)$], [Persistent conversion between $P$ and $den(c)$], [@storage]),
   ([$store(P,H)$], [Storage supported by $H$], [@storage]),
   ([$gamma saved P$], [Receipt naming $P$ at $gamma$], [@receipts]),
 )
@@ -64,7 +64,7 @@
 #pagebreak(weak: true)
 #notation(
   "Invariants and updates",
-  ([$iota, ns, ns^arrow.t$], [Invariant name, namespace and set of names in the namespace], [@satisfaction]),
+  ([$iota, ns, ns^arrow.t$], [Invariant name, namespace, and set of names in the namespace], [@satisfaction]),
   ([$msk, msf, top, emptyset$], [Masks, full mask, and empty mask], [@satisfaction]),
   ([$en(msk), dis(iota)$], [Enabled and disabled tokens], [@satisfaction]),
   ([$tableauth(t), handle(iota,c)$], [Table authority and entry handle], [@satisfaction]),
@@ -80,7 +80,7 @@
   ([$Phi,Psi,Phi_"f"$], [Postconditions, including the child postcondition], [@fork]),
   ([$bigast_(i in I) P_i$], [Finite separating product, with unit $emp$], [@fork]),
   ([$q=(msk,e,Phi)$], [Query to a program judgment], [@transformer]),
-  ([$F(X)(q)$], [One-step obligation with residual judgments in $X$], [@transformer]),
+  ([$F(X)(q)$], [One-step condition with residual judgments in $X$], [@transformer]),
   ([$wp_msk e post(Phi)$], [Partial weakest precondition, $nu F$], [@transformer]),
   ([$twp_msk e post(Phi)$], [Total weakest precondition, $mu F$], [@transformer]),
   ([$triple(P,e,Phi,msk)$], [Hoare triple $P wand wp_msk e post(Phi)$], [@callback]),

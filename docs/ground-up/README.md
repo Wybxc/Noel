@@ -2,18 +2,18 @@
 
 [Read the article (PDF)](noel-from-the-ground-up.pdf) · [Typst source](main.typ) · [References](references.bib)
 
-A worker claims a closure from a shared slot. Calling it requires a private cell, and the closure can call the worker back. The article follows that one call through the resource model, the proof of mutual recursion, and the Lean implementation.
+Two workers race to claim a closure. Only the winner may read a private cell, and the closure can call the worker back. The article uses this example to explain two choices in Noel. A library can store a formula before giving it a meaning. A proof can use a contract before establishing it.
 
 ## Reading the article
 
-Start with [the worker's contract](02-tour.typ). It identifies two problems that can be studied independently.
+The [introduction](01-introduction.typ) explains how the later modality in Iris addresses both circularities. The [shared job](02-tour.typ) shows why the producer might want to distribute the slot handle and the callback contract separately.
 
-* **Storing an assertion.** The worker needs to match the resource it gets from the slot to a hidden precondition. [Ghost state](03-ghost-state.typ) explains what goes wrong if we give every assertion a name. [Formulas](04-formulas.typ) and [representations](05-base-logic.typ) show why the receipt in the slot needs an exact representation and why a lock can get by with less. [Invariant access](07-invariants.typ) explains what happens to the resource during the comparison.
-* **Using a recursive contract.** [Weakest preconditions](06-program-logic.typ) give closed specifications their meaning. [Recursive proofs](08-recursion.typ) start with a tail call and follow a tree copier into a higher-order library. A callback premise shows why the library needs to work under pending assumptions. The proof then establishes when we can discharge those assumptions.
+* **Storing an assertion.** The [ghost state model](03-ghost-state.typ) reveals two obstructions to naming arbitrary assertions. The [formula construction](04-formulas.typ) follows one library from an operation on families of assertions to a named resource. The [section on representations](05-base-logic.typ) explains why the slot needs an exact receipt and what a lock can keep in its handle. It also derives a representation for a particular existential over assertions. [Invariant access](07-invariants.typ) shows where the resources go during a comparison.
+* **Using a recursive contract.** [Weakest preconditions](06-program-logic.typ) give the semantics of closed specifications. The [recursion section](08-recursion.typ) starts with mutually dependent contracts. A tree copier passes its own contract to a traversal library. A small counterexample explains why a rule that works in a recursive proof can fail a stronger compatibility test.
 
-[A reentrant worker in HeapLang](09-linking.typ) brings both arguments back to the slot. It places the two-worker safety theorem beside the bounded execution tests and shows the proof of the worker rule in Lean. [Logical atomicity](10-atomicity.typ) asks what changes when a failed comparison leads to a retry. [The discussion](11-discussion.typ) compares the two techniques with guarded recursion in Iris and describes their limits.
+[The reentrant worker](09-linking.typ) brings these arguments together in HeapLang. It separates safety of the whole pool from a claim about two outcomes held together. [Logical atomicity](10-atomicity.typ) distinguishes recovering resources after an abort from justifying a recursive retry. The [discussion](11-discussion.typ) examines the limits of the two constructions.
 
-The appendices collect the [notation](notation.typ), [pointers to the Lean declarations](declarations.typ) and [supporting proofs](supporting-proofs.typ) for resource embeddings, substitution, framing and termination of thread pools.
+The appendices contain the [notation](notation.typ), a [guide to the formalization](declarations.typ) with the bounded execution results, and [supporting proofs](supporting-proofs.typ) for transport, substitution, framing, pool termination, resource laws, closed program rules and mask changes.
 
 ## Build the PDF
 
@@ -31,12 +31,21 @@ The source uses the serif and math fonts built into Typst. For code and declarat
 
 The paper refers to [Noel at bd186f9](https://github.com/Wybxc/Noel/tree/bd186f9d5c9b8dbdfbcaf2fe842316b2a069330e) and its pinned [Jingle dependency](https://github.com/Wybxc/Jingle/tree/64ea80e432f74b6391e36314734701c5d4f8b1d8). The Lean library, examples and tests are covered by the [project checks](../ProofStatus.md). The declarations in the appendix are starting points for reading the proofs. Read each statement for its assumptions.
 
-Two Lean notes accompany the article. [Correspondence.lean](Correspondence.lean) derives both slot triples in Carol and checks the closing argument, the storage formulas, the one-step transformer, the open weakest precondition and the atomic update rules. [Respect.lean](Respect.lean) proves the equivalence with the stated order-theoretic translation of weak respectfulness. To check both files, run the following from the repository root on a revision containing the article.
+Four Lean files accompany the article.
+
+* [Correspondence.lean](Correspondence.lean) derives the slot triples and checks the closing argument, storage formulas, one-step transformer, open weakest precondition and atomic update rules.
+* [Hidden.lean](Hidden.lean) proves a variant of the slot invariant with the existential inside the occupied branch. The implemented [slot](../../Examples/HeapLang/Once/Store.lean) hides the witness outside the invariant.
+* [Respect.lean](Respect.lean) proves the equivalence with the order-theoretic formulation of weak respectfulness.
+* [Sequencing.lean](Sequencing.lean) uses the actual proof rules on a machine with one transition. It refutes ordinary compatibility for the combined rules and the bound with saturated residuals for sequencing alone. It also proves the latter bound for the full set of rules in every world.
+
+Run the following checks from the repository root on a revision containing the article.
 
 ```sh
-lake build --wfail
-lake env lean docs/ground-up/Correspondence.lean
-lake env lean docs/ground-up/Respect.lean
+lake build --wfail Noel Examples
+lake env lean -DwarningAsError=true docs/ground-up/Correspondence.lean
+lake env lean -DwarningAsError=true docs/ground-up/Hidden.lean
+lake env lean -DwarningAsError=true docs/ground-up/Respect.lean
+lake env lean -DwarningAsError=true docs/ground-up/Sequencing.lean
 ```
 
-Both notes print their axiom dependencies. They are outside the three library roots audited by the project workflow. For the bounded execution counts, see [Tests/Execution/Programs.lean](../../Tests/Execution/Programs.lean).
+These files print their axiom dependencies and sit outside the three library roots audited by the project workflow. To reproduce the finite search counts in Appendix B, run `lake env lean Tests/Execution/Programs.lean` on the [execution tests](../../Tests/Execution/Programs.lean).

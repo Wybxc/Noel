@@ -81,8 +81,22 @@ In the strong termination proof, `poolT_append` merges the obligations for the r
   ([@clients], "HeapLang.Atomic", "counter_safe, stack_safe"),
 )
 
-The worker rule in @fig-lean takes its slot interface as a parameter, while the proofs of `slot_safe` and `combined_safe` fix the code table and work for any finite initial heap. Finite execution tests are in `Tests/Execution/Programs.lean`.
+The worker theorem in @fig-lean takes the slot interface as a parameter. The proofs of `slot_safe` and `combined_safe` fix the code table and admit any finite initial heap. In @closure, `sat w B` implements $G^* (B)$.
 
-In @closure, `sat w B` corresponds to $G^* (B)$. The companion file `docs/ground-up/Correspondence.lean` checks the two triples in @slot and their closing argument, the storage formulas, the transformer $F$, the interpretation of $wp^hyps$ and its empty case, and the introduction and opening rules for atomic updates.
+#pagebreak(weak: true)
 
-For the comparison in @respectfulness, `compatible_iff_weakRespect` in `docs/ground-up/Respect.lean` checks both directions of the equivalence. The proof uses the article's translation of weak respectfulness into the order on assertions and does not import Paco.
+== Checking the examples <checking>
+
+*Proof environments.* The typeclass `[LogicFor w]` supplies the hypothesis environment of @hypotheses at a fixed world `w`. The callback contract inside `offer` and the conclusion of @fig-lean use the same instance. This lets one theorem serve both ordinary clients and the mutual recursion of @reentry. Libraries abstracting over the language and model use `[c : Local.Logic]`. At the boundary with adequacy, #box[`closed w =>`] explicitly selects the closed judgment. There is no default closed instance. Local instances can resolve an ambiguity, and the diagnostics and pretty printer help identify the selected environment. The kernel sees an ordinary parameter.
+
+Carol builds on Jingle @jingle, following the Iris Proof Mode @ipm, MoSeL @mosel and Iris in Lean @irislean. The model and the soundness proofs are independent of this tactic layer.
+
+*Linking.* In @linked, the table assigns labels $0$, $1$ and $2$ to recursive copy, the recursive reference and lock acquisition. The slot uses $3$ for the job and $4$ for the worker. The clients in @clients use a table assigning $5$ to increment, $6$ to push and $7$ to pop. An arbitrary table supplies the remaining labels. The stack needs only the heap bank. The counter adds a ghost map of contributions.
+
+*Bounded execution tests.* Starting with an empty heap, `Tests/Execution/Programs.lean` explores every scheduling choice up to a step bound and allocates fresh addresses in order. For the slot race, the tests use inputs $n in \{0,1,2,4\}$, initial data $42$, and bounds of $32+2n$ steps. All 19,751 schedules finish within those bounds, with the parent winning 3,511 times and the child 16,240 times. These are branch counts in a finite search, with no probability distribution attached. In each trace the tests check that only the winner reads the private cell. Two negative tests expose different failures. A worker that reads the slot without clearing it admits two successes, and omitting the job entry causes the winning call to get stuck.
+
+*Companion proofs.* The project workflow @noel replays library, example and test declarations through the Lean kernel and audits their transitive axiom dependencies. The tables index those sources at `bd186f9`. The following four files accompany this article in `docs/ground-up/` and are checked separately.
+
+`Correspondence.lean` checks the triples in @slot, the closing argument, the storage formulas, $F$, $wp^hyps$ and its empty case, and the atomic update rules. In `Hidden.lean`, `pin` proves the conversion in @receipts. The lemmas `storeOccupied` and `storeRow` derive the supported representations, and `installHidden` installs the alternative invariant.
+
+`Respect.lean` proves the equivalence in @respectfulness for the order-theoretic translation of weak respectfulness, without importing Paco. In `Sequencing.lean`, `ordinaryFails` and `bindFailsSaturatedBound` use the same machine. The lemma `combinedBound` proves the bound with the full closure for every world.

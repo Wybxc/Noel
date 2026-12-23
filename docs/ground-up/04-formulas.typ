@@ -3,36 +3,40 @@
 
 = A resource model built on formulas <signatures>
 
-The worker proof uses agreement on receipts for the sole purpose of identifying two assertions. Suppose each receipt for $P$ stores a *formula* whose denotation is $P$. A bank that enforces equality of the stored formulas already gives us everything we need. Taking denotations yields equality of the assertions.
+The worker needs to compare assertions. It suffices to compare formulas, provided each formula denotes its assertion exactly.
 
 == Interpreting formulas after building the model <codes>
 
-Following the construction of non-step-indexed invariants @matsushita and the approach of Nola @nola[§§2.2 and 3], we begin by fixing a type $C$ of well-founded formulas. When a formula sits inside a resource as inert data, we call it a *code*. An agreement bank can store codes of type $C$ before we have given them any meaning. Once we have constructed the resource algebra $M(C)$, we can define assertions over it and assign each formula its denotation.
+Following the construction of non-step-indexed invariants @matsushita and Nola's approach to ghost state @nola[§§2.2 and 3], we first fix a type $C$ of well-founded formulas. When a formula sits inside a resource as inert data, we call it a *code*. An agreement bank stores codes of type $C$ before they have any meaning. Once the resource algebra $M(C)$ exists, we define assertions as predicates over it and assign each formula its denotation.
 $ C, quad M(C), quad A=asrt(M(C)), quad den(dot) : C -> A. $
 
-Consider the magic wand. Semantically, it is antitone in its antecedent, yet syntactically both of its arguments are ordinary subtrees of the formula. Interpreting $C$ into $A$ therefore proceeds by plain structural recursion, without needing to solve a fixed-point equation for an operation that reverses order in one argument.
+The magic wand shows what this separation buys. Semantically it is antitone in its antecedent, yet syntactically both arguments are ordinary subtrees of a well-founded formula. Interpreting $C$ into $A$ therefore proceeds by plain structural recursion, without solving a fixed-point equation for an order-reversing connective.
 
-There is still a dependency in the other direction. The invariant in @naming contains a receipt, so a formula for its body must be able to state that the owner holds a particular agreement element at a particular name.
+A dependency remains in the other direction. Because the invariant in @naming contains a receipt, a formula for its body must state that the owner holds an agreement element at a particular name.
 
 == One name for a family of assertions <arities>
 
-An indexed predicate associates an assertion with each index in some type $I$. We would like a library to be able to save the entire family under a single ghost name. Working backwards from the resource the library needs reveals what to put in the formula language.
+A library wants to save an entire family $P : I -> A$ under one ghost name $gamma$. Two indices can select a command's precondition and postcondition. A singleton gives the receipt from @naming. One name lets clients compare the whole family at once.
 
-For a single saved proposition, we could add one constructor to the grammar carrying a name $gamma$ and a subformula $c$, with denotation $ghost(ag(c),gamma)$. Whenever two singleton agreement fragments at $gamma$ are jointly valid, their stored codes must be equal, and equal codes have equal denotations by ordinary congruence. A library for a command might instead want one name for a pair of assertions, its precondition and postcondition, so that clients can compare both components at once. For the indexed predicate we want the same guarantee across every index in $I$. The three payload algebras are
-$ Agree(C), quad Agree(C times C), quad Agree(I -> C). $
-A singleton index type $I$ recovers a single saved proposition, and a two-element type recovers a pair. The indexed form also handles infinitely many indices, giving a client one agreement element for the entire family. Assigning a separate name to each index would be a different design, since clients could then allocate and share entries independently.
-
-Adding a dedicated constructor to the grammar for every such library would tie the definition of formulas to whichever libraries happen to be in use. A tempting alternative is to let each library supply its own resource algebra and place an element of that algebra directly inside a formula.
-
-Try this with the saved predicate. The elements of an agreement algebra are sets of payloads, so the field we would have to put in a constructor of $C$ has type
+Agreement over an $I$-indexed family of codes uses the algebra $Agree(I -> C)$, whose elements are sets of payloads represented as predicates of type
 $ (I -> C) -> "Prop". $
-Here $C$ appears to the left of the outer arrow. Embedding this carrier directly in an inductive definition of $C$ violates strict positivity, so the definition cannot go through.
+Putting this carrier in a constructor of $C$ places $C$ to the left of the outer arrow. This negative occurrence violates strict positivity.
 
-Look again at the singleton we want to store. To construct it we only need a family of child formulas $I -> C$. We can record the operation and its children in the tree, leaving the library to form the singleton once the type $C$ exists.
+The library only needs to build *singletons*. One operation $o$ with child positions $Arg(o)=I$ suffices. Its formula is $atom(o,k)$, where $k : I -> C$ supplies a subformula at each position.
+
+The library specifies how to construct the singleton at any type $D$ of codes. For $l : I -> D$, set $emit_D (o,l)=ag(l)$ in $Agree(I -> D)$. Once the grammar exists, take $D=C$. In the model with just this user algebra we obtain
+$ den(atom(o, k)) = Own(ag(k)), $
+where $Own$ asserts ownership of the user resource, with the unit in every registry component. Inside a bank, pairing $o$ with a ghost name $gamma$ lifts that local resource to the named ownership assertion $ghost(ag(k), gamma)$.
+
+Using the denotation of @representable, fix by classical choice a code $c_Q$ with $den(c_Q)=Q$ whenever possible. Otherwise take the formula for false. Put $k_P (i)=c_(P(i))$. Choosing once avoids conflicts between equivalent but distinct formulas. A pure check in the receipt excludes false matches through the fallback.
+$ (gamma saved P) eqdef pure(forall i in I. med den(k_P (i)) = P(i)) and ghost(ag(k_P), gamma). $
+If receipts for $P$ and $Q$ coexist at $gamma$, validity of the agreement fragments forces $k_P=k_Q$ as functions. Combining that equality with the pure checks gives $P(i)=den(k_P (i))=den(k_Q (i))=Q(i)$ for every $i$, hence $P=Q$.
+
+Even an infinite family fits under one atom. Its children are existing formulas indexed by $I$. This construction never asks the grammar to quantify over the assertions it will eventually denote.
 
 == Separating operations from interpretation <signature>
 
-A signature $Sigma$ describes both sides of this construction. To build syntax trees, the signature supplies a set of operations $Op$ and, for each $o$, a type $Arg(o)$ indexing its children. To interpret those operations, the library supplies a resource algebra $M_Sigma (D)$ for each type $D$ of codes and a function $emit_D$ that constructs an element of $M_Sigma (D)$ from an operation and its child codes.
+A signature $Sigma$ generalizes this split. On the syntax side, $Sigma$ gives a set of operations $Op$ and, for each $o in Op$, a type $Arg(o)$ indexing its children. On the interpretation side, a library supplies a resource algebra $M_Sigma (D)$ for each code type $D$ and a function $emit_D$ turning an operation and its child codes into an element of $M_Sigma (D)$.
 
 #formal(<fig-codes>)[From a signature to an assertion space. The middle group defines the inductive type of formula codes $C_Sigma$.][
   *Operations, positions and interpretation*
@@ -47,26 +51,28 @@ A signature $Sigma$ describes both sides of this construction. To build syntax t
   $ iProp_Sigma=asrt(R_Sigma) $
 ]
 
-For the saved predicate of @arities, the signature has a single operation with positions $I$. At a code type $D$, we take $M_Sigma (D)=Agree(I -> D)$ and $emit_D (o,k)=ag(k)$. An ordinary resource algebra $M$ needs no subformulas at all. Its elements serve as the operations, $Arg(o)$ is empty for every $o$, and $emit_D (o,k)=o$ in the constant algebra $M$.
+The inductive type $C_Sigma$ in @fig-codes covers both higher-order and first-order libraries. The saved predicate in @arities uses one operation with positions $I$. An ordinary resource algebra $M$ needs no subformulas. Its elements serve as operations, $Arg(o)$ is empty for every $o$, and $emit_D (o, k) = o$ in the constant algebra $M$.
 
-The same inductive definition of $C_Sigma$ in @fig-codes covers both examples. A pure leaf holds a proposition of the ambient mathematics, an atom pairs an operation with a family of subformulas indexed by $Arg(o)$, and each quantified formula branches over the natural numbers. A tree may have infinitely many immediate children, yet every child is structurally smaller than its parent.
+In @fig-codes, a pure leaf holds an ambient proposition, an atom pairs an operation with children indexed by $Arg(o)$, and each quantifier branches over $NN$. Supplying only fixed $NN$ binders is a design choice that keeps the grammar compact. Other fixed small index types would also work, provided they do not depend on $C_Sigma$. A tree may have infinitely many immediate children, yet every child is structurally smaller than its parent.
 
-Because the index types $Arg(o)$ are fixed in advance, $C_Sigma$ occurs only in strictly positive positions. Even a resource algebra with the negative occurrence from @arities is admissible, because $M_Sigma$ plays no part in defining $C_Sigma$. Nor do we ever need an operation lifting arbitrary functions $D -> D'$ through $M_Sigma$.
+Fixing $Arg(o)$ in advance keeps the occurrences of $C_Sigma$ strictly positive. The resource carrier can still use its parameter negatively, as in @arities, because it plays no part in defining the trees.
 
-With $C_Sigma$ in hand, we instantiate the algebra at this type to form $U_Sigma=M_Sigma (C_Sigma)$. We then extend $U_Sigma$ to the full algebra $R_Sigma$ by adding an invariant registry, persistent claims about its entries, and permissions controlling access. This accounts for the last constructor in the grammar. The formula $rawinv(ns,c)$ asserts ownership of a persistent claim that some name in namespace $ns$ refers to $c$. When combined with the authoritative registry, this claim must match a registered entry. The claim alone gives us no access to the body. The proof that we can temporarily obtain $den(c)$ from the entry will rely on the access protocol in @invariants.
+A library supplies an algebra and $emit_D$ for each $D$. Because each model works at one fixed $D$, the author need never lift arbitrary functions $D -> D'$ through $M_Sigma$, prove functor laws or show that $emit_D$ commutes with the lifting. For example, mapping a set of code families along a function that identifies two codes can turn conflicting singletons into compatible ones. Our construction requires no theorem transporting agreement along such maps.
+
+With $C_Sigma$ in hand, we instantiate $U_Sigma = M_Sigma (C_Sigma)$ and extend it to $R_Sigma$ with an invariant registry, persistent claims about its entries, and permissions controlling access. The constructor $rawinv(ns, c)$ records only a namespace $ns$ and a code $c$, asserting a persistent claim that some name in $ns$ refers to $c$. Alongside the authoritative registry, the claim must match a registered entry, yet it grants no access to the body. Opening also requires the name's permission from the mask (@invariants).
 
 == Combining libraries in one model <embeddings>
 
-The job slot uses both a heap and a bank of saved propositions. We would like to develop the two libraries independently and then use them together. To give a bank its own namespace, we pair each operation with a name $gamma$ of the bank's role and interpret the pair as a singleton map at $gamma$. To combine two signatures, we take the tagged sum of their operations while keeping the child positions of the selected operation. At each code type $D$, the combined algebra is a product, with the selected component receiving the emitted element and the other receiving the unit.
+The job slot needs a heap bank and a saved-proposition bank. To give an operation its own instance in a bank, pair it with a name $gamma$ and interpret the pair as a singleton map at $gamma$. To combine libraries, form the tagged sum of their operations, keeping each operation's child positions. At each $D$ the combined algebra is a product. The tag selects which component receives the emitted resource and the other receives the unit.
 
-When a library uses its bank, two choices must line up. The formula asserting ownership must point to the same component of the global model as the resource that the library allocates. In Lean, a single membership path, `InG`, determines both the injection $j_"op"$ of bank operations and the embedding $j$ of bank resources. Including the name in $o$, the two agree for every $o$ and $k$.
-$ emit_D^"global" (j_"op" (o),k) = j(emit_D^"bank" (o,k)). $
-This equation follows by induction on the path. At the bank itself, both sides coincide by definition. At each enclosing sum, the tag selects the exact component into which the embedding places the resource. Roles distinguish otherwise identical banks, and the equation holds for any chosen occurrence.
+Ownership formulas must target the same global component as the resources a library allocates. In Lean, a single membership path `InG` determines both the operation injection $j_"op"$ and the resource embedding $j$. With the name included in $o$, they agree for every $o$ and $k$.
+$ emit_D^"global" (j_"op" (o), k) = j(emit_D^"bank" (o, k)). $
+Induction on the path proves this equation, since both sides coincide at the bank and each enclosing sum selects the exact component targeted by the embedding. Distinct roles separate otherwise identical banks.
 
-A library may also prove a local update in its own algebra $X$ before the rest of the model and the invariant registry are added. To reuse that proof in a larger algebra $Y$, we must account for frames containing other banks and entries of the registry. For an embedding $j : X -> Y$ with projection $p$, the essential condition is
+A library also proves local updates in its own algebra $X$ before other banks and the invariant registry are added. Reusing those proofs in a larger algebra $Y$ relies on an embedding $j : X -> Y$ with a projection $p$ satisfying
 $ Valid_Y (j(a) dot f) <==> Valid_Y (f) and Valid_X (a dot p(f)). $
-Given a global frame $f$ with $Valid_Y (j(a) dot f)$, the forward direction yields $Valid_Y (f)$ and $Valid_X (a dot p(f))$. We can now apply the local update in $X$ to the projected frame $p(f)$ and use the condition in reverse to show that the updated resource remains valid alongside the entire frame $f$. The induced operation $j_!$ on assertions preserves ownership and separating conjunction and satisfies
+The forward implication lets us apply the local update to the projected frame $p(f)$. The reverse implication certifies the result against the entire frame $f$. The induced assertion map $j_!$ preserves ownership and separating conjunction and satisfies
 $ j_!(upd P) tack.r upd (j_! P). $
-@transport proves these statements and gives the adjunction that characterizes $j_!$.
+@transport proves these statements and gives the adjunction characterizing $j_!$.
 
-Throughout this argument, the code type $D$ stays fixed. We can instantiate the same library in a different signature, though its formulas may then have a different type. Transporting an already allocated handle between the two models would require a relation between their interpretations.
+Throughout this transport, the code type $D$ stays fixed. A library parameterized by its membership path works in any larger signature containing its bank. Moving an existing handle into that model would be a different operation. The type of formulas can change, and we would have to relate the two interpretations.

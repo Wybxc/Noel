@@ -3,7 +3,7 @@ import Examples.Map.Interface
 /-! No import of the provider. In particular there is no equation for m
 available when we check the recursive client. -/
 namespace Noel.Traversal
-open Iris.BI Iris.Std Noel.Carol Noel.Canon
+open Jingle.BI Jingle.Std Noel.Carol Noel.Canon
 open scoped Noel.Carol.Local
 
 variable {m : MapOp} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]

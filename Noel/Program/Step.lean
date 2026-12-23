@@ -5,7 +5,7 @@ import Noel.Core.Mask
 /-! Each query fixes one expression, mask and postcondition. Recursive calls
 can change all three, including the postcondition of each forked thread. -/
 namespace Noel
-open Iris.Std Connectives MaskedUpdate
+open Jingle.Std Connectives MaskedUpdate
 open scoped Noel.Logic
 
 structure World (L : Language) (A : Type) where

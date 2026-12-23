@@ -5,7 +5,7 @@ import Noel.Vault.Update
 its conversion are private to the handle. Only allocation needs storage
 evidence, including when opening inside a different proof environment. -/
 namespace Noel
-open Iris.Std Connectives Vault MaskedUpdate
+open Jingle.Std Connectives Vault MaskedUpdate
 open scoped Noel.Logic
 
 variable {s : Ghost.Signature}
@@ -24,7 +24,7 @@ private theorem keepBox (P : iProp s) : box P ⊢ₙ Persistence.keep (box P) :=
     (Complete.trans BI.and_elim_r Persistence.idem)) Persistence.conj
 
 theorem inv_persist (N : Namespace) (P : iProp s) : inv N P ⊢ₙ box (inv N P) :=
-  BI.and_intro Affine.drop (keepBox _)
+  BI.and_intro BIAffine.drop (keepBox _)
 
 instance storeInv (N : Namespace) (P : iProp s) : Storable (inv N P) (inv N P) :=
   fromBox _
@@ -40,7 +40,7 @@ theorem inv_alloc_from (E : CoPset) (N : Namespace) (P : iProp s)
     (model s).install (model_valid s) E N c
   refine Complete.trans BI.sep_symm (Complete.trans (BI.sep_left put) ?_)
   refine Complete.trans MaskedUpdate.frame_right (MaskedUpdate.mono ?_)
-  refine BI.and_intro Affine.drop (Complete.trans BI.sep_symm ?_)
+  refine BI.and_intro BIAffine.drop (Complete.trans BI.sep_symm ?_)
   refine Complete.trans (BI.sep_mono (keepBox _) BI.and_elim_r) ?_
   exact Complete.trans (BI.keep_sep _ _)
     (Persistence.mono (BI.some_intro (F := fun d => codec P d ∗ₙ (model s).token N d) c))

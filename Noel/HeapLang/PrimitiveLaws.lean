@@ -4,7 +4,7 @@ import Noel.Program.Rules
 /-! Instructions terminate in one step. Carol can apply a total rule
 directly to a partial goal, including under recursive hypotheses. -/
 namespace Noel.HeapLang
-open Ghost Iris.Std Connectives MaskedUpdate
+open Ghost Jingle.Std Connectives MaskedUpdate
 open scoped Noel.Logic
 
 variable [m : Model] {ρ : Code} {E : CoPset}

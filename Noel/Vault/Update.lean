@@ -3,7 +3,7 @@ import Noel.Core.Mask
 
 /-! Each store defines the masked update for one world. -/
 namespace Noel.Vault
-open Iris.Std Connectives
+open Jingle.Std Connectives
 open scoped Noel.Logic
 
 
@@ -37,7 +37,7 @@ private theorem pool_split {E D : CoPset} (h : E ## D) :
     (S.pool E ∗ₙ S.masks.en D) = S.pool (E ∪ D) := by
   rw [BI.equiv_iff.mpr (S.pool_merge E D)]
   have e : (Connectives.pure (E ## D) : Assertion R) = emp :=
-    Complete.antisymm Affine.drop (BI.pure_intro h)
+    Complete.antisymm BIAffine.drop (BI.pure_intro h)
   rw [e, BI.unit]
 
 /-- Reserve the difference once and pass it to the restoring wand. -/
@@ -65,7 +65,7 @@ theorem extendMask {E F D : CoPset} {P : Assertion R} (h : E ## D) :
   rw [BI.assoc, BI.comm (Q := S.masks.en D), ← BI.assoc,
     BI.equiv_iff.mpr (S.pool_merge F D), BI.assoc]
   refine BI.wand_elim (BI.pure_spec.mpr fun hd _ => BI.wand_intro ?_)
-  refine Complete.trans (BI.sep_left Affine.drop) (Complete.trans BI.emp_sep.mp (BI.sep_right ?_))
+  refine Complete.trans (BI.sep_left BIAffine.drop) (Complete.trans BI.emp_sep.mp (BI.sep_right ?_))
   exact Complete.trans (BI.and_intro Complete.refl (BI.pure_intro hd)) (BI.imp_elim Complete.refl)
 
 @[instance_reducible] def updates : MaskedUpdate (Assertion R) where
@@ -687,12 +687,12 @@ theorem token_persistent (ok : S.Valid) (N : Namespace) (c : K) :
   apply BI.some_elim
   intro i
   apply BI.and_intro
-  · exact Affine.drop
+  · exact BIAffine.drop
   · have hPure : (Connectives.pure (i ∈ nclose N) : Assertion R) ⊢ₙ
         Persistence.keep (Connectives.pure (i ∈ nclose N) : Assertion R) := by
       apply BI.pure_elim'
       intro hp
-      exact Complete.trans (Affine.drop (P := Connectives.pure True))
+      exact Complete.trans (BIAffine.drop (P := Connectives.pure True))
         (Complete.trans Persistence.unit
           (Persistence.mono (BI.pure_intro (p := i ∈ nclose N) hp)))
     have hHandle : S.handle i c ⊢ₙ

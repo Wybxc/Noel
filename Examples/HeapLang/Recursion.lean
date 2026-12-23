@@ -3,7 +3,7 @@ import Noel.Carol.Recursion
 
 /-! Non-tail recursion with an arbitrary spatial precondition. -/
 namespace Noel.HeapLang.Recursion
-open Iris.BI Iris.Std Noel.Carol
+open Jingle.BI Jingle.Std Noel.Carol
 open scoped Noel.Carol.Local
 
 def increment : Val → Expr

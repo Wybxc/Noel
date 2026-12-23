@@ -128,7 +128,7 @@ Use the existing [well-founded tree plan](Design.md#port-to-hol) for codes. Fix 
 
 In a HOL front end, keep the code term and its theorem together in the tactic state. A rule application supplies a term, a theorem of membership and any conversion theorem needed at the use site. For a failed match, report the unresolved membership or equality. For a successful match, apply the ordinary kernel inference rules and discard the search trace. Conditional theorems must retain their premises. A Lean declaration still depending on `sorryAx` supplies no HOL certificate.
 
-This separates discovery from checking. The [current Lean proof mode](../Noel/Carol) still uses the existing bridge. A HOL tactic can have a different implementation while exposing the same contract, frame, return and call operations. An author should never have to write a PER, a code selection path or a typing derivation in a client specification.
+This separates discovery from checking. The [current Lean proof mode](../Noel/Carol) uses Jingle's named contexts and rule search. A HOL tactic can have a different implementation while exposing the same contract, frame, return and call operations. An author should never have to write a PER, a code selection path or a typing derivation in a client specification.
 
 ## Reproduce the probe
 

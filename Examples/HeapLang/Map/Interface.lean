@@ -4,7 +4,7 @@ import Noel.HeapLang.Semantics
 /-! The provider controls how to iterate over the children. A separate
 recursive client sees a contract that is uniform in its caller's logic. -/
 namespace Noel.HeapLang.Copy
-open Iris.BI Iris.Std Noel.Carol Noel.Traversal
+open Jingle.BI Jingle.Std Noel.Carol Noel.Traversal
 open scoped Noel.Carol.Local
 
 abbrev MapOp := (Val → Expr) → List Val → Expr

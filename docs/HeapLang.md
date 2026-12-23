@@ -4,7 +4,7 @@ A freshly allocated address comes with the full right to read, write or release 
 
 ```lean
 import Noel.HeapLang
-open Noel Noel.HeapLang Noel.Carol Iris.BI
+open Noel Noel.HeapLang Noel.Carol Jingle.BI
 open scoped Noel.Carol.Local
 
 def roundTrip (v : Val) : Expr :=
@@ -62,7 +62,7 @@ Write `a ↦ v` for a full cell and `a ↦{q} v` for a rational share with `0 < 
 
 ```lean
 import Noel.HeapLang
-open Noel Noel.HeapLang Noel.Carol Iris.BI
+open Noel Noel.HeapLang Noel.Carol Jingle.BI
 open scoped Noel.Carol.Local
 variable [m : Model] [p : Program] [LogicFor (world p.code)]
 

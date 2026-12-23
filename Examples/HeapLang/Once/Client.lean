@@ -4,7 +4,7 @@ import Examples.HeapLang.Once.Slot
 addresses. Winning the slot permits a physical read from the private cell.
 The base job then calls the worker again on the already cleared slot. -/
 namespace Noel.HeapLang.Once
-open Iris.BI Iris.Std Carol
+open Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 inductive Request where
@@ -29,7 +29,7 @@ def body (tag : Nat) (a d : Val) : Request → Expr
   | .worker x => tryRun a (target tag a d) x
   | .job x => job tag a d x
 
-variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.Affine A]
+variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.BIAffine A]
 variable {ρ : Code} {w : World (lang ρ) A} (b : Slot w) (k : b.Key)
 variable (tag : Nat) (a d : Val) (P : A)
 

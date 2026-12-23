@@ -4,7 +4,7 @@ import Noel.HeapLang
 /-! Link the generic twice client with a HeapLang closure. Its physical
 implementation returns its input and leaves the entire heap untouched. -/
 namespace Noel.HeapLang.Calls
-open Iris.BI Iris.Std Carol
+open Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]

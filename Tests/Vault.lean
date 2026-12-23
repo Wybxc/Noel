@@ -1,8 +1,9 @@
+import Jingle.BI.Later
 import Noel.Carol.Storage
 import Noel.Carol.Tactics
 
 namespace Noel.Tests
-open Iris.BI Iris.Std Noel.Carol Ghost
+open Jingle.BI Jingle.Std Noel.Carol Ghost
 open scoped Carol.Local
 
 variable {s : Signature} {M R K : Type} [RA M] [InG s R M] [InG s K (Saved Nat)]
@@ -39,8 +40,7 @@ example [LogicFor w] (e : L.Expr) (Φ : L.Val → iProp s) :
 end
 
 example {R : Type} [RA R] : True := by
-  fail_if_success have _ : BILoeb (Assertion R) := inferInstance
-  fail_if_success have _ : BILaterContractive (Assertion R) := inferInstance
+  fail_if_success have _ : Jingle.Later (Assertion R) := inferInstance
   trivial
 
 end Noel.Tests

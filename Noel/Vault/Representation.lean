@@ -4,7 +4,7 @@ import Noel.Vault.Resource
 /-! Tie one positive syntax to its resource interpretation. Invariant
 storage itself works for any code type. -/
 namespace Noel
-open Iris.Std Connectives
+open Jingle.Std Connectives
 open scoped Noel.Logic
 open Vault
 

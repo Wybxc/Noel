@@ -3,7 +3,7 @@ import Noel.HeapLang
 /-! The client receives a callback. It does not need to know which closure
 is stored, where the invariant is, or how the recursive proof closes. -/
 namespace Noel.HeapLang.Landin
-open Iris.BI Iris.Std Carol
+open Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 def dispatch (a : Val) (n : Nat) : Expr :=

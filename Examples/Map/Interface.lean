@@ -3,7 +3,7 @@ import Examples.Map.Callback
 /-! The machine takes a separately provided map implementation. Copy enters
 that operation in one physical step. No assumption relates map to its result. -/
 namespace Noel.Traversal
-open Iris.BI Iris.Std Noel.Carol Noel.Canon
+open Jingle.BI Jingle.Std Noel.Carol Noel.Canon
 
 inductive Tree where
   | node (xs : List Tree)

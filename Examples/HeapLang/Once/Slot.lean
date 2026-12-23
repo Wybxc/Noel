@@ -5,7 +5,7 @@ import Noel.HeapLang.Notation
 grant. The client never opens the slot invariant. Unit means empty and
 a singleton node wraps a successful return, including a return of unit. -/
 namespace Noel.HeapLang.Once
-open Iris.BI Iris.Std Carol
+open Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 def tryRun (a f x : Val) : Expr :=
@@ -13,7 +13,7 @@ def tryRun (a f x : Val) : Expr :=
     if seen = f then .seq (.call seen x) fun y => .ret (.node [y])
     else .ret .unit
 
-variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.Affine A]
+variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.BIAffine A]
 variable {ρ : Code} {w : World (lang ρ) A}
 
 abbrev claimed (names : A → A) (f seen : Val) : A :=

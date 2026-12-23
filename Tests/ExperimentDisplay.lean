@@ -6,7 +6,7 @@ local elab "show_goal" : tactic => withMainContext do
   logInfo (← getMainTarget)
 
 namespace Noel.HeapLang
-open SpinLock Lock Iris.BI Iris.Std Noel.Carol
+open SpinLock Lock Jingle.BI Jingle.Std Noel.Carol
 open scoped Noel.Carol.Local
 variable [m : Model] [p : Program] {tag : Nat} (a : Val)
 

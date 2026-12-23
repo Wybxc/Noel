@@ -2,9 +2,9 @@ import Examples.Map.Provider
 import Examples.Map.Client
 
 namespace Noel.Traversal
-open Iris.BI Iris.Std Noel.Carol Noel.Canon
+open Jingle.BI Jingle.Std Noel.Carol Noel.Canon
 open scoped Noel.Carol.Local
-variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.Affine A]
+variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.BIAffine A]
 variable (w : World (lang traverse) A) (R : A)
 
 theorem linked (t : Tree) :

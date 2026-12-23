@@ -1,6 +1,6 @@
 import Noel.HeapLang
 open Noel
-open Noel.Carol Noel.Carol.Local Iris.BI Iris.Std
+open Noel.Carol Noel.Carol.Local Jingle.BI Jingle.Std
 /-! Regressions for Carol's program positions and evaluation-context search. -/
 open Lean Elab Tactic in
 local elab "show_goal" : tactic => withMainContext do
@@ -71,7 +71,7 @@ info:
 ⊢ TWP (f (f y)) @ E { r => P r }
 -/
 #guard_msgs in
-example [Noel.Affine Assertion] :
+example [Noel.BIAffine Assertion] :
     ({ P x } (f x) @ E { y => P y }) ∗
     (TOTAL { P x } (f x) @ F { y => P y }) ∗
     (□ ∀ y, TOTAL { P y } (f y) @ E { r => P r }) ∗ P x ⊢
@@ -113,14 +113,14 @@ example :
 
 /- A child and an alternative are subterms, but neither is an evaluation
 position in the parent. Failure leaves the original proof state intact. -/
-example [Noel.Affine A] :
+example [Noel.BIAffine A] :
     WP (f x) { z => P z } ∗ WP (Expr.fork (.call f x)) { z => P z } ⊢
       WP (Expr.fork (.call f x)) { z => P z } := by
   iintro ⟨Hchild, H⟩
   fail_if_success wp_apply Hchild using [] as v Hv
   iexact H
 
-example [Noel.Affine A] (flag : Bool) :
+example [Noel.BIAffine A] (flag : Bool) :
     WP (f x) { z => P z } ∗ WP (if flag then Expr.call f x else Expr.load a) { z => P z } ⊢
       WP (if flag then Expr.call f x else Expr.load a) { z => P z } := by
   iintro ⟨Hleft, H⟩

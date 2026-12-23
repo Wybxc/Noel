@@ -4,7 +4,7 @@ import Noel.Ghost.Transport
 /-! Distinguish changing free variables, extending a resource algebra,
 selecting an emitter and changing recursive assumptions. -/
 namespace Noel.Tests.LibraryFiber
-open Fiber RA Ghost Canon Iris.Std
+open Fiber RA Ghost Canon Jingle.Std
 open scoped Noel.Logic
 
 section Ordinary

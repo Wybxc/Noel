@@ -1,5 +1,5 @@
 import Noel.Canon.Hypotheses
-import Noel.Carol.Bridge
+import Jingle.ProofMode
 
 /-! Two views of one program environment. Generic clients take a packed
 logic. A language with a known world only needs its local assumptions. -/

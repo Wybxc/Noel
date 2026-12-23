@@ -1,7 +1,7 @@
 import Examples.Twice
 
 namespace Noel.Examples
-open Iris.BI Iris.Std Noel.Carol
+open Jingle.BI Jingle.Std Noel.Carol
 open Noel.Carol.Local
 
 variable [c : Logic] (f : Val → Expr) (P : Val → Local.Assertion)
@@ -27,7 +27,7 @@ theorem totalFramed (e : Expr) (R : Local.Assertion) :
   iframe
 
 variable [c.lang.HasSeq]
-example [Noel.Affine Local.Assertion] (R : Local.Assertion) (x : Val) :
+example [Noel.BIAffine Local.Assertion] (R : Local.Assertion) (x : Val) :
     Preserves f P ∗ P x ∗ R ⊢ WP (seq (f x) f) { y => P y } := by
   iintro ⟨#Hf, Hx, HR⟩
   fail_if_success wp_apply Hf using [Hx Hx] as y Hy
@@ -55,7 +55,7 @@ abbrev indexed (Q R : Local.Assertion) : Bool → Local.Assertion
 def packaged (Q R : Local.Assertion) : Local.Assertion := Q ∗ R
 
 /- A case split can expose a second bundle. The caller chooses the inputs. -/
-example [Noel.Affine Local.Assertion] (R : Local.Assertion) (x : Val) (E : CoPset) :
+example [Noel.BIAffine Local.Assertion] (R : Local.Assertion) (x : Val) (E : CoPset) :
     (TOTAL { packaged (P x) R } (f x) @ E { y => P y }) ∗
     (TOTAL { indexed (P x) R true } (f x) @ E { y => P y }) ∗ P x ∗ R ⊢
       TWP (f x) @ E { y => P y } := by

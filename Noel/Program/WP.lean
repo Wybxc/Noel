@@ -2,7 +2,7 @@ import Noel.Program.Step
 
 /-! Partial and total correctness share one step operator over all queries. -/
 namespace Noel
-open Iris.Std Connectives MaskedUpdate
+open Jingle.Std Connectives MaskedUpdate
 open scoped Noel.Logic
 
 variable {L : Language} {A : Type} [BI A] [MaskedUpdate A] (w : World L A)

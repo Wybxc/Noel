@@ -38,7 +38,7 @@ private partial def frames (L e : Expr) (path : Array Expr := #[])
 /- Each alternative includes the entire precondition proof. On failure,
 Lean restores both unification variables and the spatial context. -/
 elab "carol_focus " useSpec:tactic : tactic => withMainContext do
-  let some goal := Iris.ProofMode.parseIrisGoal? (← getMainTarget)
+  let some goal := Jingle.ProofMode.parseProofGoal? (← getMainTarget)
     | throwError "expected a proof-mode goal"
   let some (L, e) ← program? goal.goal | throwError "expected a WP or TWP goal"
   let path ← frames L e

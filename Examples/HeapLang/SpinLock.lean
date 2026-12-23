@@ -3,7 +3,7 @@ import Noel.HeapLang
 /-! A dynamically allocated spin lock. The holder's ticket is two thirds
 of the held lock word itself. A failed CAS needs only the remaining third. -/
 namespace Noel.HeapLang.SpinLock
-open Iris.BI Iris.Std Carol
+open Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 def ns : Namespace := nroot.@(10 : Nat)

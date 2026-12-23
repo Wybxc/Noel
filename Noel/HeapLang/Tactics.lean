@@ -5,7 +5,7 @@ import Noel.Carol.Recursion
 /-! Tactics select the spatial input by name. The certified evaluation
 path and primitive contract determine all other parameters. -/
 namespace Noel.HeapLang
-open Carol Iris.BI Iris.Std
+open Carol Jingle.BI Jingle.Std
 open scoped Carol.Local
 
 scoped macro "wp_alloc " a:ident " as " h:ident : tactic =>

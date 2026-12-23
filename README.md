@@ -15,7 +15,7 @@ Suppose `f` consumes `P x` and, if it returns `y`, gives back `P y`. The box `â–
 ```lean
 import Noel
 
-open Noel.Carol Noel.Carol.Local Iris.BI
+open Noel.Carol Noel.Carol.Local Jingle.BI
 
 variable [c : Logic]
 
@@ -67,7 +67,7 @@ Two forms of circularity get separate proofs. [Vault](Noel/Vault/Invariant.lean)
 
 ## Run the project
 
-Install [elan](https://github.com/leanprover/elan), Git and Python 3.10 or newer. The repository pins Lean 4.34.1 and Iris-Lean. The first build downloads the dependencies.
+Install [elan](https://github.com/leanprover/elan), Git and Python 3.10 or newer. The repository pins Lean 4.34.1 and a [Jingle](https://github.com/Wybxc/Jingle) commit. The first build downloads the dependencies.
 
 ```sh
 git clone https://github.com/Wybxc/Noel.git
@@ -121,7 +121,7 @@ The logic supports higher-order storage with [representation conditions](docs/De
 | [Program](Noel/Program) | The language interface, open WP, rules and concurrent adequacy |
 | [HeapLang](Noel/HeapLang) | [Dynamic references](docs/HeapLang.md), first-class closures, concurrent execution and proof commands |
 | [Canon](Noel/Canon) | Named recursive specifications justified by actual steps and an external closure |
-| [Carol](Noel/Carol) | [Notation, printing and proof tactics](docs/Carol.md#where-to-find-a-definition) built on the Iris Proof Mode |
+| [Carol](Noel/Carol) | [Notation, printing and proof tactics](docs/Carol.md#where-to-find-a-definition) built on [Jingle](https://github.com/Wybxc/Jingle) |
 
 The [module index](docs/Design.md#repository-map) links definitions to their files. [Modular libraries](docs/ModularLibraries.md) follows the path from a client to a linked proof. [Fiber](docs/Fibered.md) covers parameterized reasoning and [transport](docs/FiberAndLibraries.md) across resource models. The [design decisions](docs/DesignAndEffort.md) and [HOL study](docs/HOL.md) describe the research questions.
 
@@ -129,7 +129,8 @@ The [module index](docs/Design.md#repository-map) links definitions to their fil
 
 * [Iris](https://people.mpi-sws.org/~dreyer/papers/iris-ground-up/paper.pdf) supplies the reference design for open WP, masks, invariants, and fork obligations.
 * [Nola](https://shiatsumat.github.io/papers/pldi2025-nola.pdf) motivates the distinction between stored descriptions and their semantic interpretation.
-* [Iris-Lean](https://github.com/leanprover-community/iris-lean/tree/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris) is a pinned dependency. [Iris in Lean](https://arxiv.org/abs/2609.24252) and [MoSeL](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) inform the reuse of its proof mode.
+* [Jingle](https://github.com/Wybxc/Jingle) is the pinned BI and proof-mode dependency. Noel supplies the resource model and program logic. Carol adds program-specific rules and syntax.
+* [Iris-Lean](https://github.com/leanprover-community/iris-lean/tree/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris) is the source of the original Lean proof engine adapted by Jingle. [Iris in Lean](https://arxiv.org/abs/2609.24252) and [MoSeL](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) inform the reuse of its proof mode.
 * [rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic) provides implementation examples of stored formulas, recursive calls and termination measures.
 * [Program Logics Ã  la Carte](https://maxv.dk/program_logics_a_la_carte.pdf) informs linear continuations. [XCAP](https://flint.cs.yale.edu/flint/publications/xcap.pdf) motivates the code-pointer example.
 * [Fibered Separation Logic](https://arxiv.org/abs/2611.08685) motivates indexed predicates and a universal property for framing.

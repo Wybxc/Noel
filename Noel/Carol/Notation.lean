@@ -3,7 +3,7 @@ import Noel.Carol.Application
 /-! Client notation in ordinary Lean declarations. A postcondition without
 a binder ignores the result. All four forms use the same mask and post syntax. -/
 namespace Noel.Carol.Local
-open Iris.BI Iris.Std
+open Jingle.BI Jingle.Std
 
 /- These connectives have an unambiguous meaning in this scope.
 Leave the embedded program and pure predicates to Lean. -/
@@ -112,5 +112,17 @@ abbrev closedIn {L : Language} {A : Type} (w : World L A) {α : Sort u}
 
 scoped macro "closed " w:term:max " => " goal:term : term =>
   `(closedIn $w (fun σ => letI : LogicFor $w := ⟨σ⟩; letI := Local.ofWorld $w σ; $goal))
+
+end Noel.Carol
+
+namespace Noel.Carol
+/- In an assertion slot the outer quotation is implicit. Bare True and
+False are Lean propositions, so keep their embedding visible. -/
+open Lean PrettyPrinter.Delaborator in
+meta def assertionSyntax (a : Term) : Delab := do
+  match a with
+  | `(iprop(True)) => `(⌜$(mkIdent `True)⌝)
+  | `(iprop(False)) => `(⌜$(mkIdent `False)⌝)
+  | _ => Jingle.BI.unpackIprop a
 
 end Noel.Carol

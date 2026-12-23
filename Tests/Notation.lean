@@ -1,7 +1,7 @@
 import Examples.Twice
 
 open Noel
-open Noel.Carol Iris.BI Iris.Std
+open Noel.Carol Jingle.BI Jingle.Std
 
 /-! Expected-type disambiguation, ordinary Lean syntax and lexical scope. -/
 namespace CarolTests
@@ -88,14 +88,14 @@ example (t : Canon.Hypotheses c.world) (f : Val → Expr) (P : Val → Assertion
   iapply H
   iexact Hx
 
-example [Noel.Affine Assertion] :
+example [Noel.BIAffine Assertion] :
     ({ P } e @ F { R }) ∗ (TOTAL { P } e @ F { R }) ∗ P ⊢ TWP e @ F { R } := by
   iintro ⟨Hsafe, Htotal, HP⟩
   fail_if_success wp_apply Hsafe using [HP] as y Hy
   wp_apply Htotal using [HP] as y Hy
   iexact Hy
 
-example [Noel.Affine Assertion] :
+example [Noel.BIAffine Assertion] :
     (TOTAL { P } e @ E { R }) ∗ (TOTAL { P } e @ F { R }) ∗ P ⊢ TWP e @ F { R } := by
   iintro ⟨Hwrong, Hright, HP⟩
   fail_if_success wp_apply Hwrong using [HP] as y Hy
@@ -106,7 +106,7 @@ end
 section
 variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 /-- Both worlds share a language and carrier. Switching is lexical. -/
-example [Noel.Affine A] (w₁ w₂ : World L A) (e : L.Expr) (R : A) :
+example [Noel.BIAffine A] (w₁ w₂ : World L A) (e : L.Expr) (R : A) :
     letI := ofWorld w₁ .closed
     (closed w₂ => { R } e { R }) ∗ ({ R } e { R }) ∗ R ⊢ WP e { R } := by
   letI := ofWorld w₁ .closed

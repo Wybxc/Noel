@@ -5,7 +5,7 @@ import Noel.Carol.Display
 /-! One ownership predicate and one bank selection for both arity-zero
 values and operations with an assertion argument. -/
 namespace Noel.Tests.Ownership
-open Registry Ghost Iris.BI Iris.Std Carol
+open Registry Ghost Jingle.BI Jingle.Std Carol
 open scoped Noel.Logic Carol.Local
 
 /- Library signatures and proof states use the same notation. -/

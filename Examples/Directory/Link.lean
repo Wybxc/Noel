@@ -6,7 +6,7 @@ import Examples.Directory.Registry
 /-! Assemble the resources, storage protocol and recursive client. -/
 namespace Noel.Registry.Catalog
 open Ghost
-open Carol Traversal Iris.BI Iris.Std
+open Carol Traversal Jingle.BI Jingle.Std
 open scoped Noel.Logic Carol.Local
 
 abbrev directory : Directory A :=

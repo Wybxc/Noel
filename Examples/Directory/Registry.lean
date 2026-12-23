@@ -5,7 +5,7 @@ import Noel.Carol.Tactics
 /-! The reusable callback contract stays inside the registry. A caller
 keeps the linear resource needed to invoke the callback. -/
 namespace Noel.Registry.Catalog
-open Ghost Carol Iris.BI Iris.Std
+open Ghost Carol Jingle.BI Jingle.Std
 open scoped Carol.Local
 
 def ns : Namespace := nroot.@(71 : Nat)

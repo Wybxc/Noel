@@ -5,7 +5,7 @@ import Noel.HeapLang
 /-! A recursive copy can carry any linear resource through the traversal.
 The provider has no knowledge of the closure's code label. -/
 namespace Noel.HeapLang.Copy
-open Iris.BI Iris.Std Carol
+open Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 def implementation (tag : Nat) (env x : Val) : Expr :=

@@ -3,7 +3,7 @@ import Noel.Carol.Notation
 
 /-! Names depend only on the semantic argument and the chosen bank. -/
 namespace Noel.Tests.Indirection
-open Iris.BI Iris.Std Noel.Carol Ghost
+open Jingle.BI Jingle.Std Noel.Carol Ghost
 open scoped Carol.Local Noel.Logic
 
 variable {s : Signature} {R K M : Type} [RA M] [InG s R M] [InG s K (Saved Nat)]

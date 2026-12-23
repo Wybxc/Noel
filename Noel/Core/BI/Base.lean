@@ -1,11 +1,23 @@
+import Jingle.BI.Base
+
 /-! A complete order for recursion, a closed monoidal structure for separation,
 and independent capabilities for persistence, weakening and updates. -/
 namespace Noel
 
-class OrderOps (A : Type) where
-  entails : A → A → Prop
-  meet : (A → Prop) → A
-  join : (A → Prop) → A
+/- The core and the proof mode share these exact declarations. -/
+export Jingle (OrderOps Connectives Equivalent all someOf Persistence box BasicUpdate)
+namespace OrderOps
+export Jingle.OrderOps (entails meet join)
+end OrderOps
+namespace Connectives
+export Jingle.Connectives (emp pure and or imp sep wand)
+end Connectives
+namespace Persistence
+export Jingle.Persistence (keep mono idem unit conj absorb split)
+end Persistence
+namespace BasicUpdate
+export Jingle.BasicUpdate (upd intro mono trans frame_right)
+end BasicUpdate
 
 open OrderOps
 namespace Logic
@@ -13,58 +25,37 @@ scoped infix:26 " ⊢ₙ " => OrderOps.entails
 end Logic
 open scoped Logic
 
-structure Equivalent {A : Type} [OrderOps A] (P Q : A) : Prop where
-  mp : P ⊢ₙ Q
-  mpr : Q ⊢ₙ P
-
 namespace Logic
 scoped infix:26 " ⊣⊢ₙ " => Equivalent
 end Logic
 
-class Complete (A : Type) extends OrderOps A where
-  refl {P : A} : P ⊢ₙ P
-  trans {P Q T : A} : (P ⊢ₙ Q) → (Q ⊢ₙ T) → P ⊢ₙ T
+/-- The order used by fixed points also identifies equivalent assertions. -/
+class Complete (A : Type) extends Jingle.QuantifiedOrder A where
   antisymm {P Q : A} : (P ⊢ₙ Q) → (Q ⊢ₙ P) → P = Q
-  meet_spec {P : A} {S : A → Prop} : (P ⊢ₙ meet S) ↔ ∀ Q, S Q → P ⊢ₙ Q
-  join_spec {S : A → Prop} {Q : A} : (join S ⊢ₙ Q) ↔ ∀ P, S P → P ⊢ₙ Q
 
-class Connectives (A : Type) where
-  emp : A
-  pure : Prop → A
-  and : A → A → A
-  or : A → A → A
-  imp : A → A → A
-  sep : A → A → A
-  wand : A → A → A
+namespace Complete
+export Jingle.QuantifiedOrder (refl trans meet_spec join_spec)
+end Complete
+
+instance extensional {A : Type} [Complete A] : Jingle.Extensional A :=
+  ⟨Complete.antisymm⟩
 
 namespace Logic
-scoped infixr:36 " ∗ₙ " => Connectives.sep
-scoped infixr:33 " ∧ₙ " => Connectives.and
-scoped infixr:31 " ∨ₙ " => Connectives.or
-scoped infixr:28 " →ₙ " => Connectives.imp
-scoped infixr:27 " -∗ₙ " => Connectives.wand
+scoped macro:36 p:term:37 " ∗ₙ " q:term:36 : term => ``(Connectives.sep $p $q)
+scoped macro:33 p:term:34 " ∧ₙ " q:term:33 : term => ``(Connectives.and $p $q)
+scoped macro:31 p:term:32 " ∨ₙ " q:term:31 : term => ``(Connectives.or $p $q)
+scoped macro:28 p:term:29 " →ₙ " q:term:28 : term => ``(Connectives.imp $p $q)
+scoped macro:27 p:term:28 " -∗ₙ " q:term:27 : term => ``(Connectives.wand $p $q)
 end Logic
 
 open Connectives
 
-/-- Complete BI. Both implications are residuals. There is no time parameter. -/
-class BI (A : Type) extends Complete A, Connectives A where
-  pure_spec {p : Prop} {Q : A} : (Connectives.pure p ⊢ₙ Q) ↔ (p → ∀ P : A, P ⊢ₙ Q)
-  and_spec {P Q T : A} : (P ⊢ₙ Q ∧ₙ T) ↔ (P ⊢ₙ Q) ∧ (P ⊢ₙ T)
-  or_spec {P Q T : A} : (P ∨ₙ Q ⊢ₙ T) ↔ (P ⊢ₙ T) ∧ (Q ⊢ₙ T)
-  imp_adj {P Q T : A} : (P ∧ₙ Q ⊢ₙ T) ↔ (P ⊢ₙ Q →ₙ T)
-  unit {P : A} : (emp ∗ₙ P) = P
-  comm {P Q : A} : (P ∗ₙ Q) = (Q ∗ₙ P)
-  assoc {P Q T : A} : ((P ∗ₙ Q) ∗ₙ T) = (P ∗ₙ (Q ∗ₙ T))
-  wand_adj {P Q T : A} : (P ∗ₙ Q ⊢ₙ T) ↔ (P ⊢ₙ Q -∗ₙ T)
-
-abbrev all {A : Type} [OrderOps A] {ι : Sort _} (P : ι → A) : A :=
-  meet fun p => ∃ i, P i = p
-
-abbrev someOf {A : Type} [OrderOps A] {ι : Sort _} (P : ι → A) : A :=
-  join fun p => ∃ i, P i = p
+/-- Noel requires the extensional order used by the fixed points.
+All operations and both residuals come from Jingle's quantified BI. -/
+class BI (A : Type) extends Jingle.BI A, Complete A
 
 namespace BI
+export Jingle.BI (pure_spec and_spec or_spec imp_adj wand_adj)
 section Order
 variable {A : Type} [Complete A] {P Q T : A}
 variable {ι : Sort _} {F G : ι → A}
@@ -108,6 +99,10 @@ theorem some_elim (h : ∀ i, F i ⊢ₙ P) : someOf F ⊢ₙ P := by
 end Order
 
 variable {A : Type} [BI A] {P Q T R : A} {p : Prop}
+
+theorem unit : (emp ∗ₙ P) = P := equiv_iff.mpr Jingle.BI.unit_equiv
+theorem comm : (P ∗ₙ Q) = (Q ∗ₙ P) := equiv_iff.mpr Jingle.BI.comm_equiv
+theorem assoc : ((P ∗ₙ Q) ∗ₙ T) = (P ∗ₙ (Q ∗ₙ T)) := equiv_iff.mpr Jingle.BI.assoc_equiv
 
 theorem pure_intro (hp : p) : P ⊢ₙ Connectives.pure p :=
   pure_spec.mp entails_refl hp P
@@ -155,26 +150,10 @@ theorem wand_right (h : Q ⊢ₙ T) : (P -∗ₙ Q) ⊢ₙ P -∗ₙ T :=
 
 end BI
 
-class Persistence (A : Type) [BI A] where
-  keep : A → A
-  mono {P Q : A} : (P ⊢ₙ Q) → keep P ⊢ₙ keep Q
-  idem {P : A} : keep P ⊢ₙ keep (keep P)
-  unit : emp ⊢ₙ keep emp
-  conj {P Q : A} : keep P ∧ₙ keep Q ⊢ₙ keep (P ∧ₙ Q)
-  absorb {P Q : A} : keep P ∗ₙ Q ⊢ₙ keep P
-  split {P Q : A} : keep P ∧ₙ Q ⊢ₙ P ∗ₙ Q
-
-abbrev box {A : Type} [BI A] [Persistence A] (P : A) : A := emp ∧ₙ Persistence.keep P
-
-class Affine (A : Type) [BI A] : Prop where
-  drop {P : A} : P ⊢ₙ emp
-
-class BasicUpdate (A : Type) [BI A] where
-  upd : A → A
-  intro {P : A} : P ⊢ₙ upd P
-  mono {P Q : A} : (P ⊢ₙ Q) → upd P ⊢ₙ upd Q
-  trans {P : A} : upd (upd P) ⊢ₙ upd P
-  frame_right {P R : A} : upd P ∗ₙ R ⊢ₙ upd (P ∗ₙ R)
+export Jingle (BIAffine)
+namespace BIAffine
+export Jingle.BIAffine (drop)
+end BIAffine
 
 instance sepAssociative (A : Type) [BI A] :
     Std.Associative (fun P Q : A => Connectives.sep P Q) where
@@ -187,11 +166,11 @@ instance sepCommutative (A : Type) [BI A] :
 namespace BI
 variable {A : Type} [BI A]
 
-theorem sep_left_affine [Affine A] (P Q : A) : P ∗ₙ Q ⊢ₙ P :=
-  entails_trans (sep_right (Affine.drop (P := Q))) sep_emp.mp
+theorem sep_left_affine [BIAffine A] (P Q : A) : P ∗ₙ Q ⊢ₙ P :=
+  entails_trans (sep_right (BIAffine.drop (P := Q))) sep_emp.mp
 
-theorem sep_right_affine [Affine A] (P Q : A) : P ∗ₙ Q ⊢ₙ Q :=
-  entails_trans (entails_trans sep_symm (sep_right (Affine.drop (P := P)))) sep_emp.mp
+theorem sep_right_affine [BIAffine A] (P Q : A) : P ∗ₙ Q ⊢ₙ Q :=
+  entails_trans (entails_trans sep_symm (sep_right (BIAffine.drop (P := P)))) sep_emp.mp
 
 theorem sep_mid (R Q S : A) : (R ∗ₙ (Q ∗ₙ S)) = (Q ∗ₙ (R ∗ₙ S)) := by
   rw [← assoc, comm (P := R) (Q := Q), assoc]
@@ -236,28 +215,28 @@ theorem keep_dup [Persistence A] (P : A) :
     (and_intro Persistence.idem entails_refl)
     (Persistence.split (P := Persistence.keep P) (Q := Persistence.keep P))
 
-theorem keep_elim [Persistence A] [Affine A] (P : A) :
+theorem keep_elim [Persistence A] [BIAffine A] (P : A) :
     Persistence.keep P ⊢ₙ P :=
   entails_trans
     (entails_trans
-      (and_intro entails_refl (Affine.drop (P := Persistence.keep P)))
+      (and_intro entails_refl (BIAffine.drop (P := Persistence.keep P)))
       (Persistence.split (P := P) (Q := emp)))
     sep_emp.mp
 
-theorem box_elim [Persistence A] [Affine A] (P : A) :
+theorem box_elim [Persistence A] [BIAffine A] (P : A) :
     box P ⊢ₙ P :=
   entails_trans and_elim_r (keep_elim P)
 
-theorem box_dup [Persistence A] [Affine A] (P : A) :
+theorem box_dup [Persistence A] [BIAffine A] (P : A) :
     box P ⊢ₙ box P ∗ₙ box P := by
   have hBox : Persistence.keep P ⊢ₙ box P :=
-    and_intro (Affine.drop (P := Persistence.keep P)) entails_refl
+    and_intro (BIAffine.drop (P := Persistence.keep P)) entails_refl
   exact entails_trans and_elim_r
     (entails_trans (keep_dup P) (sep_mono hBox hBox))
 
-theorem pure_eq_emp [Affine A] {p : Prop} (h : p) :
+theorem pure_eq_emp [BIAffine A] {p : Prop} (h : p) :
     (Connectives.pure p : A) = emp :=
-  Complete.antisymm (Affine.drop (P := Connectives.pure p)) (pure_intro h)
+  Complete.antisymm (BIAffine.drop (P := Connectives.pure p)) (pure_intro h)
 
 theorem pure_mono {p q : Prop} (h : p → q) :
     (Connectives.pure p : A) ⊢ₙ Connectives.pure q :=
@@ -266,10 +245,10 @@ theorem pure_mono {p q : Prop} (h : p → q) :
 theorem false_elim (P : A) : (Connectives.pure False : A) ⊢ₙ P :=
   pure_spec.mpr (fun h => False.elim h)
 
-theorem sep_and_affine [Affine A] {P Q : A} : P ∗ₙ Q ⊢ₙ P ∧ₙ Q :=
+theorem sep_and_affine [BIAffine A] {P Q : A} : P ∗ₙ Q ⊢ₙ P ∧ₙ Q :=
   and_intro
-    (entails_trans (sep_right (Affine.drop (P := Q))) sep_emp.mp)
-    (entails_trans (entails_trans sep_symm (sep_right (Affine.drop (P := P)))) sep_emp.mp)
+    (entails_trans (sep_right (BIAffine.drop (P := Q))) sep_emp.mp)
+    (entails_trans (entails_trans sep_symm (sep_right (BIAffine.drop (P := P)))) sep_emp.mp)
 
 theorem sep_or_right {P Q R : A} :
     (P ∨ₙ Q) ∗ₙ R ⊢ₙ (P ∗ₙ R) ∨ₙ (Q ∗ₙ R) := by

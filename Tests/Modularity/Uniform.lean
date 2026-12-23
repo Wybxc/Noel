@@ -3,11 +3,11 @@ import Noel.HeapLang.Adequacy
 
 /-! Which uses of an ambient WP would be unsound? -/
 namespace Noel.Tests.Uniformity
-open Canon Carol Iris.Std
+open Canon Carol Jingle.Std
 open scoped Carol.Local
 
 section Display
-open Iris.BI
+open Jingle.BI
 
 open Lean Elab Tactic in
 local elab "show_library_goal" : tactic => withMainContext do
@@ -103,7 +103,7 @@ example (σ : Hypotheses w) (e : L.Expr) (P : A) :
   exact reuse w e P
 
 /- A pending proof and a completed premise may use different worlds. -/
-example [Noel.Affine A] [LogicFor w] (u : World L A) (e : L.Expr) (P : A) (Q : L.Val → A) :
+example [Noel.BIAffine A] [LogicFor w] (u : World L A) (e : L.Expr) (P : A) (Q : L.Val → A) :
     (closed u => { P } e { y => Q y }) ∗
       ({ P } e { y => Q y }) ∗ P ⊢ WP e { y => Q y } := by
   iintro ⟨Hforeign,Hcurrent,HP⟩

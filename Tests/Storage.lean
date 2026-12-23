@@ -2,7 +2,7 @@ import Examples.HeapLang.Lock
 import Examples.HeapLang.Landin.Interface
 
 namespace Noel.Tests.Storage
-open Iris.BI Iris.Std Noel.Carol
+open Jingle.BI Jingle.Std Noel.Carol
 open Ghost
 open scoped Noel.Carol.Local
 
@@ -156,7 +156,7 @@ end Noel.Tests.Storage
 
 /- Without a program environment a concrete machine cannot silently
 choose the empty hypotheses, even for an entirely named predicate. -/
-open Noel Noel.Carol Noel.HeapLang Iris.BI
+open Noel Noel.Carol Noel.HeapLang Jingle.BI
 open scoped Noel.Carol.Local
 
 /-- error: No program environment. Supply [LogicFor w] or [c : Logic], or use `closed w => …` for completed WP. -/

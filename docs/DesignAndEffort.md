@@ -27,7 +27,7 @@ The original criterion is met. The checked code connects actual programs to phys
 | How can the resource exist without a recursive domain equation? | The table and agreement components hold codes. Their carrier is fixed before forming semantic assertions. | [Concrete representation and initial validity](../Noel/Vault/Resource.lean) |
 | How do invariants interact with steps? | One table, one enabled mask, finite disabled support and a linear restoration wand. A scheduled step returns the state and restores its mask. | [Token operations](../Noel/Vault/Resource.lean) and [the exact update](../Noel/Vault/Update.lean) |
 | What is the theorem about execution? | All finite schedules have progress for each thread, and a returned main value satisfies its pure postcondition. | [Physical statement](../Noel/Program/Adequacy.lean) and [closed instantiation](../Examples/HeapLang/Calls.lean) |
-| What must a proof mode do? | Reuse IPM, preserve masks and the correctness mode, and display the original triples after a call. | [Thin macros](../Noel/Carol/Tactics.lean) and [negative tests](../Tests/Carol.lean) |
+| What must a proof mode do? | Reuse Jingle, preserve masks and the correctness mode, and display the original triples after a call. | [Thin macros](../Noel/Carol/Tactics.lean) and [negative tests](../Tests/Carol.lean) |
 
 ## Three checked interfaces
 

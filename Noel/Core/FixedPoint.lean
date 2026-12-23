@@ -14,10 +14,10 @@ def Mono (F : (I → A) → I → A) : Prop :=
 
 /-- Both extrema live in the complete fiber over the recursion indices. -/
 def greatest (F : (I → A) → I → A) : I → A :=
-  OrderOps.join (A := Fiber.Pred I A) fun X => Below X (F X)
+  OrderOps.join (PROP := Fiber.Pred I A) fun X => Below X (F X)
 
 def least (F : (I → A) → I → A) : I → A :=
-  OrderOps.meet (A := Fiber.Pred I A) fun X => Below (F X) X
+  OrderOps.meet (PROP := Fiber.Pred I A) fun X => Below (F X) X
 
 variable {F : (I → A) → I → A} {X : I → A}
 

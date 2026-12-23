@@ -63,9 +63,9 @@ scoped instance bi [BI A] : BI (Γ → A) where
   or_spec := ⟨fun h => ⟨fun x => (BI.or_spec.mp (h x)).1, fun x => (BI.or_spec.mp (h x)).2⟩,
     fun h x => BI.or_elim (h.1 x) (h.2 x)⟩
   imp_adj := ⟨fun h x => BI.imp_intro (h x), fun h x => BI.imp_elim (h x)⟩
-  unit := funext fun _ => BI.unit
-  comm := funext fun _ => BI.comm
-  assoc := funext fun _ => BI.assoc
+  unit_equiv := BI.equiv_iff.mp (funext fun _ => BI.unit)
+  comm_equiv := BI.equiv_iff.mp (funext fun _ => BI.comm)
+  assoc_equiv := BI.equiv_iff.mp (funext fun _ => BI.assoc)
   wand_adj := ⟨fun h x => BI.wand_intro (h x), fun h x => BI.wand_elim (h x)⟩
 
 theorem pull_mono [OrderOps A] (f : Δ → Γ) {P Q : Pred Γ A} (h : Below P Q) :

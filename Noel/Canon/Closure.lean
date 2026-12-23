@@ -4,7 +4,7 @@ import Noel.Program.WP
 every group member, including logical inputs. The closure belongs to the
 proof of the group and never changes the definition of wp. -/
 namespace Noel.Canon
-open Iris.Std Connectives
+open Jingle.Std Connectives
 open scoped Noel.Logic
 
 section Closure

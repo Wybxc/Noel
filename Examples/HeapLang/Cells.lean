@@ -2,7 +2,7 @@ import Noel.HeapLang
 
 /-! Dynamic allocation, framing and parallel readers on the same machine. -/
 namespace Noel.HeapLang.Cells
-open Iris.BI Iris.Std Carol
+open Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 /-- Overwrite the first cell, read the second and release both. -/

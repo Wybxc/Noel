@@ -9,7 +9,7 @@ run_cmd do
     if imports.contains m then throwError "Abstract client imports {m}"
 
 namespace Noel.HeapLang.Tests
-open Counter Ghost Iris.BI Iris.Std Carol
+open Counter Ghost Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 variable [m : Model] [p : Program] (a : Val)

@@ -2,7 +2,7 @@ import Noel.HeapLang
 
 /-! Proof-mode boundaries for updates and atomic access. -/
 namespace Noel.Tests.Atomic
-open HeapLang Iris.BI Iris.Std Carol
+open HeapLang Jingle.BI Jingle.Std Carol
 open scoped Noel.Carol.Local
 variable [m : Model] [p : Program] (N : Namespace) (a n : Val)
 

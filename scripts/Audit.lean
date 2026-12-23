@@ -137,7 +137,7 @@ run_cmd do
     ``Noel.FP.unfoldLeast, ``Noel.FP.leastBelowGreatest,
     ``Noel.twp_unfold, ``Noel.twp_value, ``Noel.twp_implies_wp,
     ``Noel.twp_pure_step, ``Noel.twp_return,
-    ``Noel.Carol.bridge, ``Noel.Carol.basic, ``Noel.Carol.masked, ``Noel.Tests.BI.swap,
+    ``Noel.extensional, ``Noel.Tests.BI.update, ``Noel.Tests.BI.masked, ``Noel.Tests.BI.swap,
     ``Noel.Storable.exact_iff, ``Noel.inv_open, ``Noel.Tests.Indirection.rewriteSaved,
     ``Noel.Tests.Indirection.savedContract, ``Noel.Tests.Indirection.subst,
     ``Noel.Tests.storedContract, ``Noel.Vault.denote, ``Noel.Vault.storeSep, ``Noel.Vault.storeEx,

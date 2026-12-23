@@ -4,7 +4,7 @@ import Noel.Canon.Soundness
 An empty context computes directly to WP. Its equivalence to the same closure
 used for open proofs lets all rules be proved just once. -/
 namespace Noel.Canon
-open Iris.Std Connectives
+open Jingle.Std Connectives
 open scoped Noel.Logic
 
 variable {L : Language} {A I : Type} {w : World L A}

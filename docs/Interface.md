@@ -10,7 +10,7 @@ A registry holds the name of a callback's precondition `P` and a reusable contra
 import Noel
 
 namespace Service
-open Noel Noel.Ghost Noel.Carol Iris.Std Iris.BI
+open Noel Noel.Ghost Noel.Carol Jingle.Std Jingle.BI
 open scoped Noel.Carol.Local
 
 inductive Key
@@ -40,7 +40,7 @@ The example is compiled as a standalone file by [the documentation check](../scr
 
 ## Reading an Iris proof as a Noel proof
 
-The comparison uses Rocq Iris for the design of the public operations and [Iris-Lean](https://github.com/leanprover-community/iris-lean/tree/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/ProofMode) for the actual proof-mode classes. It compares workflows. It does not establish a sound translation between logics.
+The comparison uses Rocq Iris for the design of the public operations and [Jingle](https://github.com/Wybxc/Jingle/blob/main/Jingle/ProofMode/Classes.lean) for the actual proof-mode classes. Jingle adapts these classes from [Iris-Lean](https://github.com/leanprover-community/iris-lean). It compares workflows. It does not establish a sound translation between logics.
 
 | Task | Iris reference | Noel spelling | Condition that still matters |
 |---|---|---|---|
@@ -113,7 +113,7 @@ The following proof gives the initializer a choice for **every** index. The univ
 
 ```lean
 import Noel
-open Noel Noel.Carol Iris.BI Iris.Std
+open Noel Noel.Carol Jingle.BI Jingle.Std
 open scoped Noel.Carol.Local
 
 variable {s : Ghost.Signature} {L : Language} (w : World L (iProp s))

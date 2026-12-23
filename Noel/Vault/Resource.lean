@@ -1,12 +1,12 @@
 import Noel.Core.BI
-import Iris.Std.Namespaces
-import Iris.Std.GenSetsInstances
+import Jingle.Std.Namespaces
+import Jingle.Std.GenSetsInstances
 
 /-! The concrete resource for invariant storage, parameterized by user
 resources and any interpreted code type. Invalid elements remain in the carrier to keep composition total.
 Finite support is a validity condition. No decision procedure compares codes. -/
 namespace Noel.Vault
-open Iris.Std Connectives
+open Jingle.Std Connectives
 open scoped Noel.Logic
 open BasicUpdate
 
@@ -566,21 +566,21 @@ theorem store_valid (read : C → Assertion (Res U C)) : (store read).Valid wher
     obtain ⟨hkeysH, hkeyH⟩ := hBHand
     obtain ⟨keysD, hkeyD⟩ := hfbdis
     let forbidden : Std.ExtTreeSet Pos :=
-      Iris.Std.LawfulSet.ofList (t.map Prod.fst ++ keysD)
+      Jingle.Std.LawfulSet.ofList (t.map Prod.fst ++ keysD)
     obtain ⟨i, hiF, hiN⟩ := fresh_name forbidden N
     have hiT : i ∉ t.map Prod.fst := by
       intro hmem
       apply hiF
-      change i ∈ Iris.Std.LawfulSet.ofList (t.map Prod.fst ++ keysD)
-      exact (Iris.Std.LawfulSet.mem_ofList (S := Std.ExtTreeSet Pos) (A := Pos)).mp
+      change i ∈ Jingle.Std.LawfulSet.ofList (t.map Prod.fst ++ keysD)
+      exact (Jingle.Std.LawfulSet.mem_ofList (S := Std.ExtTreeSet Pos) (A := Pos)).mp
         (List.mem_append.mpr (Or.inl hmem))
     have hiD : f.disabled i = 0 := by
       by_cases hzero : f.disabled i = 0
       · exact hzero
       · exfalso
         apply hiF
-        change i ∈ Iris.Std.LawfulSet.ofList (t.map Prod.fst ++ keysD)
-        exact (Iris.Std.LawfulSet.mem_ofList (S := Std.ExtTreeSet Pos) (A := Pos)).mp
+        change i ∈ Jingle.Std.LawfulSet.ofList (t.map Prod.fst ++ keysD)
+        exact (Jingle.Std.LawfulSet.mem_ofList (S := Std.ExtTreeSet Pos) (A := Pos)).mp
           (List.mem_append.mpr (Or.inr (hkeyD i hzero)))
     have hftUnit : f.table = .unit := frame_table_unit hr_table hfvalid'
     have hgAgree : Agrees (fun (j : Pos) (d : C) => (j, d) ∈ ((i, c) :: t)) := by

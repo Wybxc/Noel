@@ -3,7 +3,7 @@ import Noel.Vault.Update
 /-! Vary the masks on two branches and duplicate or interchange the parameter.
 The pointwise concrete dictionary must agree with the whole-fiber construction. -/
 namespace Noel.Tests.Updates
-open Iris.Std Noel.Fiber
+open Jingle.Std Noel.Fiber
 open scoped Noel.Logic
 
 def pick (b : Bool) : CoPset := if b then ⊤ else ∅

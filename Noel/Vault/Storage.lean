@@ -15,7 +15,7 @@ theorem weaken {P H K : iProp s} [p : Storable P H] (h : K ⊢ₙ H) : Storable 
 
 /-- A name chosen at the unit is available under any hypothesis. -/
 instance (priority := low) fromExact {P H : iProp s} [Storable P] : Storable P H :=
-  weaken (H := emp) Affine.drop
+  weaken (H := emp) BIAffine.drop
 
 /-- Any boxed assertion can stay in the converter while the table stores truth. -/
 instance fromBox (P : iProp s) : Storable (box P) (box P) where
@@ -26,12 +26,12 @@ instance fromBox (P : iProp s) : Storable (box P) (box P) where
     refine ⟨trivial, ?_, ?_⟩
     · exact BI.wand_intro (P := box P) (Q := box P) (BI.pure_intro trivial) _ hbox
     · exact BI.wand_intro (P := box P)
-        (BI.entails_trans (BI.sep_right (Affine.drop (P := Connectives.pure True))) BI.sep_emp.mp)
+        (BI.entails_trans (BI.sep_right (BIAffine.drop (P := Connectives.pure True))) BI.sep_emp.mp)
         _ hbox
 
 private theorem mapBox {U V : iProp s} :
     Persistence.keep (U -∗ₙ V) ⊢ₙ box U -∗ₙ box V :=
-  BI.wand_intro (BI.and_intro Affine.drop (Complete.trans (BI.sep_right BI.and_elim_r)
+  BI.wand_intro (BI.and_intro BIAffine.drop (Complete.trans (BI.sep_right BI.and_elim_r)
     (Complete.trans (BI.keep_sep _ _) (Persistence.mono (BI.wand_elim Complete.refl)))))
 
 instance storeBox {P H : iProp s} [p : Storable P H] : Storable (box P) H where
@@ -39,7 +39,7 @@ instance storeBox {P H : iProp s} [p : Storable P H] : Storable (box P) H where
     refine Complete.trans p.choose (BI.some_elim fun c => BI.witness (.persist c) ?_)
     unfold codec
     rw [denote]
-    refine BI.and_intro Affine.drop (Complete.trans BI.and_elim_r ?_)
+    refine BI.and_intro BIAffine.drop (Complete.trans BI.and_elim_r ?_)
     refine Complete.trans Persistence.idem (Persistence.mono (BI.and_intro ?_ ?_))
     · exact Complete.trans (Persistence.mono BI.and_elim_l) mapBox
     · exact Complete.trans (Persistence.mono BI.and_elim_r) mapBox

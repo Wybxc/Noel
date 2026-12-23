@@ -26,7 +26,7 @@ A total claim in this roadmap always names its observation. A main that returns 
 4. **Canon** justifies named cyclic specifications. For safety, prove one physical entry step before a recursive edge and discharge the group using the least proof closure and greatest semantic fixed point. For strong termination, use well-founded induction on a measure of the entry and its logical inputs. A call to a member of the same group must decrease the measure. A physical step alone permits divergence.
 5. **Carol** uses [one local notation](Carol.md) for safety and total correctness. Both `wp_apply` and `wp_ret` preserve the mode and mask of the goal. Recursive total specifications still need a rule that exposes a decreasing measure as a Lean goal. A safety claim alone cannot establish TWP.
 
-[The HOL transfer plan](HOL.md#next-experiments-and-exit-criteria) starts with domain predicates and Fiber, then moves through indexed updates and fixed points to WP, stored representations and client proofs. The only upstream Lean dependencies of the semantic stack are standard data utilities. IPM, typeclass search and the discrete compatibility interpretation live in [Carol](../Noel/Carol/Bridge.lean).
+[The HOL transfer plan](HOL.md#next-experiments-and-exit-criteria) starts with domain predicates and Fiber, then moves through indexed updates and fixed points to WP, stored representations and client proofs. [The semantic modules](../Tests/Boundary.lean) use Jingle's BI definitions, masks and standard data utilities. [Carol](../Noel/Carol) imports the proof engine.
 
 ## Strong total correctness
 

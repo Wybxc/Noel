@@ -8,7 +8,7 @@ The [public interface](../Examples/HeapLang/Atomic/Interface.lean) hides the rep
 
 ```lean
 import Examples.HeapLang.Atomic.Stack
-open Noel Noel.HeapLang Noel.Carol Iris.BI
+open Noel Noel.HeapLang Noel.Carol Jingle.BI
 open scoped Noel.Carol.Local
 
 variable [m : Model] [p : Program] (s : Stack p.code)

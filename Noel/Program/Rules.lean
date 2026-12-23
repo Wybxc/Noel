@@ -5,7 +5,7 @@ import Noel.Program.Context
 /-! The public call rule is ordinary WP elimination. Both fixed points admit
 sequencing through a certified evaluation context. -/
 namespace Noel
-open Iris.Std Connectives MaskedUpdate
+open Jingle.Std Connectives MaskedUpdate
 open scoped Noel.Logic
 
 variable {L : Language} {A : Type} [BI A] [MaskedUpdate A] (w : World L A)

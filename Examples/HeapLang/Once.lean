@@ -4,7 +4,7 @@ import Examples.HeapLang.Once.Store
 /-! Both the shared slot and the private data are allocated at run time.
 Only the closure that wins the race has permission to read the data. -/
 namespace Noel.HeapLang.Once
-open Store Ghost Iris.BI Iris.Std Carol
+open Store Ghost Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 def race (tag : Nat) (a d x : Val) : Expr :=

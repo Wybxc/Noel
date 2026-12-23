@@ -4,7 +4,7 @@ import Examples.HeapLang.Map
 /-! Two threads share a dynamically allocated lock. Its payload includes
 a separate data cell and the right to run a recursive copy on that cell. -/
 namespace Noel.HeapLang.Lock
-open SpinLock Iris.BI Iris.Std Carol
+open SpinLock Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 def withLock (tag : Nat) (a : Val) (e : Expr) : Expr :=

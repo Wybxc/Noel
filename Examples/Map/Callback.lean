@@ -2,7 +2,7 @@ import Noel.Carol.Recursion
 
 /-! The one higher-order callback predicate used by both tree machines. -/
 namespace Noel.Traversal
-open Iris.BI Noel.Carol
+open Jingle.BI Noel.Carol
 open scoped Noel.Carol.Local
 
 /-- The callback is reusable. Its input R remains linear. -/

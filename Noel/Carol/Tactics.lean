@@ -2,7 +2,7 @@ import Noel.Carol.Focus
 import Noel.Carol.Updates
 
 namespace Noel.Carol
-open Iris Iris.BI
+open Jingle Jingle.BI
 open Lean
 
 section
@@ -14,7 +14,7 @@ head already tried on this branch. -/
 private partial def frameInputs (seen : NameSet) : TacticM Unit := withMainContext do
   evalTactic (← `(tactic| first | iempintro | (iframe ∗ # <;> try iempintro) | skip))
   if (← getUnsolvedGoals).isEmpty then return
-  let some goal := Iris.ProofMode.parseIrisGoal? (← getMainTarget)
+  let some goal := Jingle.ProofMode.parseProofGoal? (← getMainTarget)
     | throwError "expected a proof-mode goal"
   let t := (← instantiateMVars goal.goal).consumeMData.headBeta
   let some name := t.getAppFn.constName? | throwError "expected a named precondition"
@@ -30,7 +30,7 @@ end
 open Elab Tactic in
 elab "carol_mismatch " spec:pmTerm " using " "[" inputs:ident* "]" : tactic =>
     withMainContext do
-  let some goal := Iris.ProofMode.parseIrisGoal? (← getMainTarget)
+  let some goal := Jingle.ProofMode.parseProofGoal? (← getMainTarget)
     | throwError "wp_apply expects a proof-mode goal"
   let selected := String.intercalate " " (inputs.toList.map (·.getId.toString))
   throwErrorAt spec "wp_apply could not use {spec} with [{selected}] in{indentExpr goal.goal}\nCheck the evaluation position, mask, mode and selected resources."

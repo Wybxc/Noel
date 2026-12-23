@@ -2,7 +2,7 @@ import Noel.Canon.Compatibility
 
 /-! Close a productive recursive group into ordinary specifications. -/
 namespace Noel.Canon
-open Iris.Std Connectives MaskedUpdate
+open Jingle.Std Connectives MaskedUpdate
 open scoped Noel.Logic Noel.Fiber
 variable {L : Language} {A I : Type} [BI A]
 

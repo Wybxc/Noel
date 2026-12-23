@@ -5,7 +5,7 @@ import Examples.HeapLang.Once
 /-! One machine, one layout and one code table for all four examples.
 No client assumes an empty starting heap or distinct fresh addresses. -/
 namespace Noel.HeapLang.Linked
-open Ghost Iris.BI Iris.Std Carol
+open Ghost Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 /-- Labels 0, 1 and 2 implement recursive copy, the knot and acquisition.

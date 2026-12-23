@@ -1,8 +1,8 @@
 # Noel, a later-free separation logic for Lean
 
-**Implementation design · 22 December 2026 · Lean 4.34.1**
+**Implementation design · 23 December 2026 · Lean 4.34.1**
 
-The primary test is whether a library author can write a contract once and a client can apply it without knowing how the library is verified. The first release uses **one semantic weakest precondition over actual small steps**, **one contract eliminator** and **Iris-Lean's existing proof mode**. A closure passed as an argument, read from a cell or supplied by another module is called in exactly the same way.
+The primary test is whether a library author can write a contract once and a client can apply it without knowing how the library is verified. The first release uses **one semantic weakest precondition over actual small steps**, **one contract eliminator** and **[Jingle](https://github.com/Wybxc/Jingle) as the proof mode**. A closure passed as an argument, read from a cell or supplied by another module is called in exactly the same way.
 
 The initial safety target is partial correctness of higher-order, concurrent programs with sequentially consistent memory. The semantics is expressible in classical higher-order logic. Lean supplies the implementation, notation and interactive tooling. The first release has no step index in resources or assertions, no later obligations, no global contract-registration phase and no general Löb rule.
 
@@ -35,7 +35,7 @@ A callback preserves the caller's predicate `P` whenever it returns. The [client
 ```lean
 import Noel
 
-open Noel.Carol Noel.Carol.Local Iris.BI
+open Noel.Carol Noel.Carol.Local Jingle.BI
 
 variable [c : Logic]
 
@@ -71,7 +71,7 @@ After `wp_apply` the [proof-state regression](../Tests/Display.lean) checks exac
 The library that installs a callback provides a *representation predicate* `R` and a proved elimination lemma `realize : R ⊢ Preserves f P`. Once the client has obtained `R`, the only extra step is the ordinary application of that lemma. The script takes `realize` as a premise and uses the checked context rule for sequencing.
 
 ```lean
-theorem fromStoredData [Noel.Affine Assertion] (R : Assertion)
+theorem fromStoredData [Noel.BIAffine Assertion] (R : Assertion)
     (realize : R ⊢ Preserves f P) (x : Val) :
     R ∗ P x ⊢ WP (f (f x)) { y => P y } := by
   iintro ⟨HR, Hx⟩
@@ -295,28 +295,25 @@ This is an explicit loss relative to some Iris interfaces. Measure it by testing
 
 ### Reuse decision
 
-Use Iris-Lean's MoSeL implementation as the only proof mode. Keep its Lean locals, intuitionistic hypotheses and spatial hypotheses, its selection and intro patterns, and its existing tactic names. The [Iris in Lean paper, §3.1](https://arxiv.org/pdf/2609.24252#page=4) describes the typed hypothesis tree and proof-producing implementation. [MoSeL](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) explains the separation of tactic behavior from modality laws.
+Use [Jingle](https://github.com/Wybxc/Jingle) for BI tactics. Jingle adapts the proof engine from [Iris-Lean](https://github.com/leanprover-community/iris-lean) under the Apache 2.0 license. Keep its Lean locals, intuitionistic hypotheses and spatial hypotheses, its selection and intro patterns, and its existing tactic names. The [Iris in Lean paper, §3.1](https://arxiv.org/pdf/2609.24252#page=4) describes the typed hypothesis tree and proof-producing implementation. [MoSeL](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) explains the separation of tactic behavior from modality laws.
 
 Rattle's `SepScript` is a useful operational specification for this UI. A step takes named inputs, returns named outputs and preserves everything else via a separation theorem. The Lean implementation uses `Hyps` and `IVarId` for that job. It never maintains a second string-indexed proof context.
 
-### Adapter and imports
+### Shared BI and imports
 
-Noel owns the definition of entailment. Its [native interface](../Noel/Core/BI/Base.lean) splits the complete order, additive and multiplicative connectives, persistence, weakening and updates. The multiplicative laws specify a commutative monoid with a right residual. In particular, monotonicity of separating conjunction is derived from residuation. The implication laws are also a single adjunction. A model supplies no distance, completion of metric chains, delay operation or induction on an implicit clock.
+The [shared operations](https://github.com/Wybxc/Jingle/blob/main/Jingle/BI/Base.lean) give entailment, connectives, quantification and both residuals. The separating monoid laws hold up to mutual entailment. [Noel.BI](../Noel/Core/BI/Base.lean) adds the antisymmetry required to state fixed point equations as Lean equalities. Its operations are Jingle declarations, including in indexed families. A separating conjunction in a semantic theorem and one in a proof goal have the same head. One rule covers both.
 
-The [pinned upstream BI](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/BI/BI.lean#L26-L82) does require these extra operations for its interface. [Carol](../Noel/Carol/Bridge.lean) provides a scoped interpretation for the proof mode.
+| Requirement | Provider | Use |
+| --- | --- | --- |
+| BI laws | `Jingle.BI` | Linear reasoning, framing and quantifiers |
+| Equality of equivalent assertions | `Noel.Complete` | Recursion and fixed point equations |
+| Reuse and weakening | `Persistence` and `BIAffine` independently | Boxed information and discarding spatial hypotheses |
+| Updates | `BasicUpdate` and `MaskedUpdate` independently | Resource changes and mask changes |
+| Masks and namespaces | `Jingle.Std` | Shared data and set operations |
+| Tactics | `Jingle.ProofMode` | Named contexts, rule search, subgoals and proof terms |
+| Domain rules | [Carol](Carol.md) | Contracts, Vault instances, program steps and recursive specifications |
 
-| Upstream interface | What Noel supplies | Evidence |
-|---|---|---|
-| `Iris.COFE` | Discrete distance on the same carrier | Nonexpansiveness follows from congruence |
-| `Iris.BI` | The native operations, core persistence, identity later | The bridge derives every field from `BI` and `Persistence` |
-| `BIAffine` | Weakening only under `Noel.Affine` | No weakening premise on WP |
-| [`BIUpdate` and `BIFUpdate`](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/BI/Updates.lean#L203-L223) | The native update instances, if provided | Their semantic laws remain obligations of the selected model |
-| [Masks](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/Std/CoPset.lean) and [namespaces](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/Std/Namespaces.lean) | Use these data structures directly | They contain no semantic assertions |
-| `Iris.ProofMode` | A small number of head-symbol instances | IPM consumes native theorems and recognizes representable assertions |
-
-The extra `except0` field reduces to elimination of false from a disjunction. The bridge accepts any lawful native masked update. The concrete Vault provider and operational soundness are proved independently of that adapter.
-
-[Tests/BI.lean](../Tests/BI.lean) proves `¬ BILoeb (Assertion R)` for any unital resource model. Identity later would turn reflexivity of false into a proof of false at the valid unit. The bridge provides no contractiveness instance. The [dependency test](../Tests/Boundary.lean) imports all of Program, Vault and Canon with only upstream standard utilities. IPM is loaded in Carol. This choice keeps proof scripts short and leaves the mathematical model portable.
+Neither a distance structure nor a delay operation is part of this interface. [BI tests](../Tests/BI.lean) check linear reasoning and each update capability separately. They refute the unrestricted rule that would derive any assertion from its reflexivity, using false at the valid unit. A test imports the optional guarded tactic and checks it cannot run without its assumptions. [The dependency test](../Tests/Boundary.lean) allows only `Jingle.BI.Base`, `Jingle.BI.Mask` and `Jingle.Std` modules in the semantic stack. The proof engine enters through Carol.
 
 ### Contexts and framing
 
@@ -344,7 +341,7 @@ The macro uses `ihave` to materialize its argument once, then tries `iapply`, `i
 
 [Carol's storage rules](../Noel/Carol/Storage.lean) feed `inv_open` to the upstream accessor and modal classes. The [registry](../Examples/Directory/Registry.lean) uses `iinv Hr with ⟨#Hk,#HX⟩ Hclose`. Mask side conditions remain Lean obligations. The closing wand consumes the restored body. For recursion the proof environment of Section 10 is local to a group.
 
-When macros stop being sufficient, use [ProofModeM](https://github.com/leanprover-community/iris-lean/blob/v4.34.1/Iris/Iris/ProofMode/ProofModeM.lean) and [the IPM classes](https://github.com/leanprover-community/iris-lean/blob/v4.34.1/Iris/Iris/ProofMode/Classes.lean) to produce the same proof terms. A tactic can suggest a split, but it must still construct a proof of the resource partition. Keep inference optional. Explicit names should always work.
+When macros stop being sufficient, use [ProofModeM](https://github.com/Wybxc/Jingle/blob/main/Jingle/ProofMode/ProofModeM.lean) and [the Jingle classes](https://github.com/Wybxc/Jingle/blob/main/Jingle/ProofMode/Classes.lean) to produce the same proof terms. A tactic can suggest a split, but it must still construct a proof of the resource partition. Keep inference optional. Explicit names should always work.
 
 ## 6. Feedback for authors
 
@@ -354,7 +351,7 @@ Start by testing three mistakes encountered when writing contracts.
 * A missing representation should point to the shared body. An ordinary callback assumption is well formed without a storage witness.
 * A recursive call before progress should point to the implementation's entry step. No general Löb tactic is available.
 
-[Carol.lean](../Tests/Carol.lean) and [Vault.lean](../Tests/Vault.lean) check a subset of these boundaries. The current diagnostics mostly come from IPM. [Carol](Carol.md) documents the supported commands and shows the proof states checked in CI.
+[Carol.lean](../Tests/Carol.lean) and [Vault.lean](../Tests/Vault.lean) check a subset of these boundaries. The current diagnostics mostly come from Jingle. [Carol](Carol.md) documents the supported commands and shows the proof states checked in CI.
 
 ## 7. Resource model
 
@@ -769,9 +766,8 @@ Each row links to the defining module. For a shorter route from a specification 
 | [Carol/Notation](../Noel/Carol/Notation.lean) | Surface grammar | WP, TWP, triples, masks, connectives and `closed` |
 | [Carol/Application](../Noel/Carol/Application.lean) | Program expressions | Language-specific calls and nested evaluation |
 | [Carol/Display](../Noel/Carol/Display.lean) | Proof-state printer | Reconstruct client syntax in the current environment |
-| [Carol/Bridge](../Noel/Carol/Bridge.lean) | Proof mode adapter | Native BI and modalities |
 | [Carol/Updates](../Noel/Carol/Updates.lean) | Updates in program proofs | Same-mask elimination and atomic access in both modes |
-| [Carol/Storage](../Noel/Carol/Storage.lean) | Storage inference, persistence and `iinv` | Adapters for native rules |
+| [Carol/Storage](../Noel/Carol/Storage.lean) | Storage inference, persistence and `iinv` | Rules for stored assertions |
 | [Carol/Focus](../Noel/Carol/Focus.lean) | Evaluation-position search | Try certified subcomputations from the inside out |
 | [Carol/Tactics](../Noel/Carol/Tactics.lean) | Client commands | `wp_apply`, `wp_ret` and `wp_closed` |
 | [Carol/Recursion](../Noel/Carol/Recursion.lean) | Recursive proof interface | `recursive_spec` for groups and `loop_spec` for one entry |
@@ -831,7 +827,7 @@ For a serious comparison port one higher-order library and one concurrent algori
 
 ## 14. Reproduction
 
-Install Lean through [elan](https://github.com/leanprover/elan) and use Python 3.10 or newer. The repository pins Lean 4.34.1 and the Iris package under the upstream `Iris` subdirectory. The manifest fixes the transitive revisions. The first build needs network access to fetch the toolchain and packages.
+Install Lean through [elan](https://github.com/leanprover/elan) and use Python 3.10 or newer. The repository pins Lean 4.34.1 and the [Jingle](https://github.com/Wybxc/Jingle) package. The manifest fixes the transitive revisions. The first build needs network access to fetch the toolchain and packages.
 
 ```sh
 git clone https://github.com/Wybxc/Noel.git
@@ -861,7 +857,7 @@ These links pin [the inspected Rattle revision](https://github.com/anthropics/ra
 | [Layered world](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/third_party/nola/logic/ownership/src/Stored/World.antt), [borrows](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/third_party/nola/logic/types/src/Stored/Borrows.antt) and [invariants](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/types/src/Stored/Invariants.antt) | Fix dependencies before defining world satisfaction. The current language has one invariant table. It makes no claim to Rattle's borrow, lifetime or weak-memory support. |
 | [Leads](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/triples/src/Leading.antt#L45-L75) and [triple interface](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/triples/src/Triple.antt) | Identify loop and call reasoning separately from an unrestricted logical induction principle. Here one group theorem handles recursion. |
 | [Thread adequacy](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/sep/src/Adequate/Thread.antt#L431-L470) and [call interpreter equations](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/sep/src/Proofs/Solution.antt#L4) | Rattle distinguishes inlining, jumping and measures. The call interpreter accounts for a step before the callee. This design uses physical entry steps and starts with partial correctness. |
-| [Named hypothesis removal](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/specs/src/Proofs/SepScript.antt#L57-L96) and [separation scripts](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/sep/src/Script.antt) | Taking selected hypotheses needs a proof of a resource split. Use IPM's existing context operations for the same obligation. |
+| [Named hypothesis removal](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/specs/src/Proofs/SepScript.antt#L57-L96) and [separation scripts](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/sep/src/Script.antt) | Taking selected hypotheses needs a proof of a resource split. Use Jingle's existing context operations for the same obligation. |
 | [Cell clients](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/contracts/tests/src/Memory/Cells/AppCode.antt) and [hard cases](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/contracts/tests/src/HardParts.antt) | Evaluate interface quality with actual calls and shared state. [The linked program](../Examples/HeapLang/Linked.lean) exercises both with closures, recursive calls and dynamically allocated addresses. |
 
 ### Papers and mechanizations
@@ -872,6 +868,6 @@ These links pin [the inspected Rattle revision](https://github.com/anthropics/ra
 * [Jung et al., *Iris from the Ground Up*](https://people.mpi-sws.org/~dreyer/papers/iris-ground-up/paper.pdf). The state interpretation, masks, separating implication and fork obligations provide the reference interface. The new fixed-point proof must stand on its own.
 * [*Program Logics à la Carte*](https://maxv.dk/program_logics_a_la_carte.pdf). Read §§3–4 for modular effect reasoning and §6.1 for linear continuations in concurrency. We use the continuation discipline without assuming that handler modularity is required for an open WP.
 * [Ni and Shao, *Certified Assembly Programming with Embedded Code Pointers*](https://flint.cs.yale.edu/flint/publications/xcap.pdf). Its code-pointer problem is a useful test for the distinction between a first-class behavioral assumption and a library's obligation to establish that behavior.
-* [Krebbers et al., *MoSeL*](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) and [*Iris in Lean*](https://arxiv.org/pdf/2609.24252). These inform the decision to reuse a logic-parametric proof mode. The actual dependency is [Iris-Lean at the pinned revision](https://github.com/leanprover-community/iris-lean/tree/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris).
+* [Krebbers et al., *MoSeL*](https://iris-project.org/pdfs/2018-icfp-mosel-final.pdf) and [*Iris in Lean*](https://arxiv.org/pdf/2609.24252). These inform the decision to reuse a logic-parametric proof mode. [The manifest](../lake-manifest.json) pins Jingle and its dependencies.
 * [Rothgang, Rabe and Benzmüller, *Dependently Typed Higher-Order Logic*](https://doi.org/10.1145/3771725). The [translation via partial equivalence relations](https://arxiv.org/pdf/2305.15382#page=8) informs our [HOL transfer plan](HOL.md).
 * [Lean reference on propositions and quantifiers](https://lean-lang.org/doc/reference/latest/Basic-Propositions/Quantifiers/). Distinguish an entailment in `Prop` from an element of the assertion type and from a computational witness such as `Rep`.

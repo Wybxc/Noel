@@ -5,7 +5,7 @@ import Noel.HeapLang
 /-! The invariant owns an address. A successful CAS removes the payload
 and its receipt before any user code is entered. -/
 namespace Noel.HeapLang.Once.Store
-open Ghost Iris.BI Iris.Std Carol
+open Ghost Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 inductive Key

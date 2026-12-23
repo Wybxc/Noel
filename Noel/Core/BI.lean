@@ -70,17 +70,17 @@ instance bi : BI (Assertion R) where
     intro f r h
     obtain ⟨_,e,u⟩ := f r h.1
     exact u r e h.2
-  unit := by
+  unit_equiv := by
     intro P
-    apply Complete.antisymm
+    constructor
     · rintro _ ⟨a,b,h,_,p⟩
       exact P.grow (extends_trans ⟨a.val, RA.comm _ _⟩ h) p
     · intro r p
       exact ⟨⟨RA.unit, RA.unit_ok⟩,r,by rw [RA.comm, RA.unit_r]; exact extends_refl _,trivial,p⟩
-  comm := swap
-  assoc := by
+  comm_equiv := BI.equiv_iff.mp swap
+  assoc_equiv := by
     intro P Q T
-    apply Complete.antisymm assoc_l
+    refine ⟨assoc_l, ?_⟩
     rw [swap (P := P), swap (P := Q) (Q := T), swap (P := P ∗ₙ Q), swap (P := P) (Q := Q)]
     exact assoc_l
   wand_adj := by
@@ -108,7 +108,7 @@ instance persistence : Persistence (Assertion R) where
     rw [RA.core_left]
     exact extends_refl _,h.1,h.2⟩
 
-instance affine : Affine (Assertion R) := ⟨fun _ _ => trivial⟩
+instance affine : BIAffine (Assertion R) := ⟨fun _ _ => trivial⟩
 
 instance basic : BasicUpdate (Assertion R) where
   upd := update

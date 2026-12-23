@@ -2,7 +2,7 @@ import Tests.Modularity.Uniform
 
 /-! Implicit choices are checked where a term is elaborated. -/
 namespace Noel.Tests.Environment
-open Noel.Carol Noel.Tests.Uniformity Iris.BI
+open Noel.Carol Noel.Tests.Uniformity Jingle.BI
 variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 variable (w u : World L A) (e : L.Expr) (P : A)
 
@@ -118,7 +118,7 @@ letI := b;
 callback w e P
 -/
 #guard_msgs in
-example [Noel.Affine A] [a : LogicFor w] [b : LogicFor w] :
+example [Noel.BIAffine A] [a : LogicFor w] [b : LogicFor w] :
     @callback _ _ _ _ _ w a e P ∗ @callback _ _ _ _ _ w b e P ⊢
       (letI := b; callback w e P) := by
   iintro ⟨Ha,Hb⟩

@@ -38,6 +38,23 @@ meta def printSelection : Delab := do
 private meta def same (x y : Lean.Expr) : DelabM Unit := do
   guard (← withNewMCtxDepth <| withReducibleAndInstances <| isDefEq x y)
 
+/- The raw order notation also covers foreign orders on a shared carrier.
+Use the client judgment only when its inferred instance agrees. -/
+@[scoped delab app.Jingle.OrderOps.entails]
+meta def printEntailment : Delab := whenPPOption getPPNotation do
+  guard !(← getPPOption pp.explicit.get)
+  let e ← getExpr
+  guard (e.isAppOfArity ``Jingle.OrderOps.entails 4)
+  let args := e.getAppArgs
+  let some bi ← fromContext <| synthInstance? (mkApp (mkConst ``Noel.BI) args[0]!) | failure
+  let shared ← mkAppOptM ``Noel.BI.toBI #[none, some bi]
+  let lattice ← mkAppOptM ``Jingle.BI.toQuantifiedOrder #[none, some shared]
+  let order ← mkAppOptM ``Jingle.QuantifiedOrder.toOrderOps #[none, some lattice]
+  same args[1]! order
+  let p ← Jingle.BI.unpackIprop (← withNaryArg 2 delab)
+  let q ← Jingle.BI.unpackIprop (← withNaryArg 3 delab)
+  `($p ⊢ $q)
+
 /- Try the indexed form the client wrote. A packed local instance can
 take precedence, so verify the short binding in its actual scope. -/
 private meta def underSelection (i : Nat) (body : Delab) : Delab := do
@@ -92,7 +109,7 @@ private meta def printPost : DelabM (TSyntax `noelPost) := do
     let q ← delab
     return ← `(noelPost| { $v => $q $v })
   let `(fun $v:ident => $q) ← delab | failure
-  let q ← Iris.BI.unpackIprop q
+  let q ← Jingle.BI.unpackIprop q
   if fn.bindingBody!.hasLooseBVar 0 then
     `(noelPost| { $v => $q })
   else
@@ -131,12 +148,12 @@ private partial def printProgram : Delab := do
 private meta def printBody (isTriple isTotal : Bool) : Delab := do
   let xs := (← getExpr).getAppArgs
   let E := xs.size - 3
-  let m ← if xs[E]!.isAppOf ``Iris.Std.Top.top then pure none
+  let m ← if xs[E]!.isAppOf ``Jingle.Std.Top.top then pure none
     else some <$> withNaryArg E delab
   let e ← withNaryArg (E+1) printProgram
   let q ← withAppArg printPost
   if isTriple then
-    let p ← Iris.BI.unpackIprop (← withNaryArg 1 delab)
+    let p ← Jingle.BI.unpackIprop (← withNaryArg 1 delab)
     if isTotal then `(TOTAL { $p } $e $[@ $m]? $q:noelPost)
     else `({ $p } $e $[@ $m]? $q:noelPost)
   else
@@ -169,58 +186,6 @@ meta def printSpec : Delab := do
     let active ← (do same xs[0]! (← current); pure true) <|> pure false
     unless active do return ← underSelection 0 (printBody isTriple isTotal)
   printBody isTriple isTotal
-
-open Iris.BI
-
-/-- Render the native connectives with the existing proof-mode printer.
-Only use the view when re-elaborating this operation with the local BI
-would give back the original term. -/
-@[scoped delab app.Noel.OrderOps.entails,
-  scoped delab app.Noel.Connectives.emp,
-  scoped delab app.Noel.Connectives.pure,
-  scoped delab app.Noel.Connectives.and,
-  scoped delab app.Noel.Connectives.or,
-  scoped delab app.Noel.Connectives.imp,
-  scoped delab app.Noel.Connectives.sep,
-  scoped delab app.Noel.Connectives.wand,
-  scoped delab app.Noel.someOf,
-  scoped delab app.Noel.all,
-  scoped delab app.Noel.box,
-  scoped delab app.Noel.Persistence.keep,
-  scoped delab app.Noel.BasicUpdate.upd,
-  scoped delab app.Noel.MaskedUpdate.shift]
-meta def printNative : Delab := whenPPOption getPPNotation do
-  guard !(← getPPOption pp.explicit.get)
-  let e ← getExpr
-  let some n := e.getAppFn.constName? | failure
-  let (view, size, first) ← match n with
-    | ``Noel.OrderOps.entails => pure (``Iris.BI.BIBase.Entails, 4, 2)
-    | ``Noel.Connectives.emp => pure (``Iris.BI.BIBase.emp, 2, 2)
-    | ``Noel.Connectives.pure => pure (``Iris.BI.BIBase.pure, 3, 2)
-    | ``Noel.Connectives.and => pure (``Iris.BI.BIBase.and, 4, 2)
-    | ``Noel.Connectives.or => pure (``Iris.BI.BIBase.or, 4, 2)
-    | ``Noel.Connectives.imp => pure (``Iris.BI.BIBase.imp, 4, 2)
-    | ``Noel.Connectives.sep => pure (``Iris.BI.BIBase.sep, 4, 2)
-    | ``Noel.Connectives.wand => pure (``Iris.BI.BIBase.wand, 4, 2)
-    | ``Noel.someOf => pure (``Iris.BI.BIBase.«exists», 4, 2)
-    | ``Noel.all => pure (``Iris.BI.BIBase.«forall», 4, 2)
-    | ``Noel.box => pure (``Iris.BI.intuitionistically, 4, 3)
-    | ``Noel.Persistence.keep => pure (``Iris.BI.BIBase.persistently, 4, 3)
-    | ``Noel.BasicUpdate.upd => pure (``Iris.BUpd.bupd, 4, 3)
-    | ``Noel.MaskedUpdate.shift => pure (``Iris.FUpd.fupd, 6, 3)
-    | _ => failure
-  let xs := e.getAppArgs
-  guard (xs.size == size)
-  let args := #[some xs[0]!, none] ++ (xs.extract first xs.size).map some
-  let t ← withNewMCtxDepth do
-    let t ← try mkAppOptM view args catch _ => failure
-    guard (← isDefEq t e)
-    instantiateMVars t
-  let stx ← withTheReader SubExpr (fun ctx => {ctx with expr := t}) delab
-  match stx with
-  | `(iprop($_ ∗ $_)) | `(iprop(□ $_)) | `(iprop(⌜$_⌝)) | `(iprop($_ -∗ $_)) =>
-    Iris.BI.unpackIprop stx
-  | _ => return stx
 
 end Noel.Carol.Local
 

@@ -3,7 +3,7 @@ import Noel.Program.Rules
 /-! Atomic access for both program judgments. No assumption on the storage
 model or the type of information revealed by opening a resource. -/
 namespace Noel
-open Iris.Std Connectives MaskedUpdate
+open Jingle.Std Connectives MaskedUpdate
 open scoped Noel.Logic
 
 /-- Open at E, run one operation at F and close at E. The opening chooses

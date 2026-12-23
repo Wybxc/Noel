@@ -4,7 +4,7 @@ import Noel.Carol.Atomic
 /-! Client-facing operations. A fresh cell initializes an abstract object.
 Its representation is private to the provider after that step. -/
 namespace Noel.HeapLang
-open Iris.BI Iris.Std Carol
+open Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 def popped : List Val → Val

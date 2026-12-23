@@ -5,7 +5,7 @@ import Noel.HeapLang.Tactics
 map has one key per worker. Its entries count the successful commits.
 Only the operation's logically atomic specification is used here. -/
 namespace Noel.HeapLang.Counter
-open Ghost Iris.BI Iris.Std Carol
+open Ghost Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 inductive Contribution

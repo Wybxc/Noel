@@ -3,7 +3,7 @@ import Examples.HeapLang.Landin.Interface
 /-! Allocate a reference and write a closure that captures that very
 reference. Every recursive call obtains its target from the heap. -/
 namespace Noel.HeapLang.Landin
-open Iris.BI Iris.Std Carol
+open Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 def ns : Namespace := nroot.@(20 : Nat)

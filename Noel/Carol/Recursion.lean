@@ -3,7 +3,7 @@ import Noel.Carol.Tactics
 /-! Close a recursive group or a single loop using the uniform contract
 proved by its provider. The physical step belongs to the language. -/
 namespace Noel.Carol
-open Canon Iris.BI Iris.Std
+open Canon Jingle.BI Jingle.Std
 open scoped Local
 
 /-- Close a family of library proofs after its physical entry steps.

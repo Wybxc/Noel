@@ -12,8 +12,8 @@ open Lean in
 run_cmd do
   let env ← getEnv
   for n in env.header.moduleNames do
-    if (`Iris).isPrefixOf n &&
-        !((`Iris.Std).isPrefixOf n || (`Iris.Init).isPrefixOf n) then
+    if (`Jingle).isPrefixOf n &&
+        !((`Jingle.Std).isPrefixOf n || n == `Jingle.BI.Base || n == `Jingle.BI.Mask) then
       throwError "The semantic stack acquired a dependency on {n}"
   for n in #[``Noel.Frame.universal, ``Noel.Fiber.bi, ``Noel.Fiber.equal_adj,
       ``Noel.wp_frame_core, ``Noel.twp_frame_core, ``Noel.Assertion.bi, ``Noel.Assertion.basic, ``Noel.wp_unfold, ``Noel.twp_unfold] do
@@ -50,7 +50,8 @@ run_cmd do
       let some decl := env.find? name | continue
       let some body := decl.value? (allowOpaque := true) | continue
       for dep in body.getUsedConstants do
-        if (`Noel).isPrefixOf (privateToUserName dep) then todo := dep :: todo
+        if (`Noel).isPrefixOf (privateToUserName dep) || (`Jingle).isPrefixOf dep then
+          todo := dep :: todo
     for dep in required do
       unless seen.contains dep do
         throwError "{root} no longer uses {dep}"

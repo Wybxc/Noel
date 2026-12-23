@@ -4,7 +4,7 @@ import Noel.HeapLang.Tactics
 /-! One client runs sequentially with private ownership. Another races
 a push against a pop using only the abstract rules for the two operations. -/
 namespace Noel.HeapLang.Stack
-open Iris.BI Iris.Std Carol
+open Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 variable [m : Model] [p : Program] (s : Stack p.code)

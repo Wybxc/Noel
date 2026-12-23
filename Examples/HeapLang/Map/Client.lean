@@ -3,7 +3,7 @@ import Examples.HeapLang.Map.Interface
 /-! A call through an actual closure is the progress step. The recursive
 verification has no access to an implementation of the traversal. -/
 namespace Noel.HeapLang.Copy
-open Iris.BI Iris.Std Noel.Carol Noel.Traversal
+open Jingle.BI Jingle.Std Noel.Carol Noel.Traversal
 open scoped Noel.Carol.Local
 
 def body (m : MapOp) (self : Val) (x : Val) : Expr :=

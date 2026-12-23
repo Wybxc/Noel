@@ -5,7 +5,7 @@ import Noel.Carol.Notation
 /-! Apply a logically atomic operation to a client-owned invariant.
 The invariant can index abstract states by a smaller client representation. -/
 namespace Noel.Atomic
-open Carol Iris.Std Iris.BI
+open Carol Jingle.Std Jingle.BI
 open scoped Carol.Local
 
 variable {s : Ghost.Signature} {L : Language} {X Y Z : Type}

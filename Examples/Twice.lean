@@ -2,7 +2,7 @@ import Noel.Carol.Tactics
 
 /-! The callback is unknown. Callers need no registry or code representation. -/
 namespace Noel.Examples
-open Iris.BI Noel.Carol Noel.Carol.Local
+open Jingle.BI Noel.Carol Noel.Carol.Local
 
 variable [c : Logic]
 
@@ -28,7 +28,7 @@ theorem twice_frame (x : Val) (R : Local.Assertion) :
   wp_apply Hf using [Hy] as r Hr
   iframe
 
-theorem fromStoredData [Noel.Affine Local.Assertion] (R : Local.Assertion)
+theorem fromStoredData [Noel.BIAffine Local.Assertion] (R : Local.Assertion)
     (realize : R ⊢ Preserves f P) (x : Val) :
     R ∗ P x ⊢ WP (f (f x)) { y => P y } := by
   iintro ⟨HR, Hx⟩

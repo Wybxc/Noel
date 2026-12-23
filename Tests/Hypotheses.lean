@@ -1,9 +1,9 @@
 import Noel.Carol.Tactics
 
 namespace Noel.Tests.Hypotheses
-open Iris.BI Iris.Std Noel.Carol Noel.Canon
+open Jingle.BI Jingle.Std Noel.Carol Noel.Canon
 open scoped Carol.Local
-variable {L : Language} {A : Type} [Noel.BI A] [MaskedUpdate A] [Persistence A] [Noel.Affine A]
+variable {L : Language} {A : Type} [Noel.BI A] [MaskedUpdate A] [Persistence A] [Noel.BIAffine A]
 variable (w : World L A) (E : CoPset) (e : L.Expr) (Q : L.Val → A) [LogicFor w]
 
 /-- A finished theorem can be used in a local proof. -/

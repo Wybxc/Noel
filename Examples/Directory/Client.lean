@@ -4,7 +4,7 @@ import Examples.Map.Interface
 /-! A separately compiled recursive client. It imports neither a traversal
 implementation nor a concrete store or layout. -/
 namespace Noel.Registry
-open Carol Canon Traversal Iris.BI Iris.Std
+open Carol Canon Traversal Jingle.BI Jingle.Std
 open scoped Carol.Local
 
 open Lean in
@@ -21,7 +21,7 @@ structure Directory (A : Type) [Noel.BI A] [Persistence A] [MaskedUpdate A] exte
   save : ∀ k P X, names k P ∗ □ X ⊢ |={⊤}=> record k P X
   read : ∀ k P X, record k P X ⊢ |={⊤}=> names k P ∗ □ X
 
-variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.Affine A]
+variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.BIAffine A]
 
 abbrev permit (b : Directory A) (k : b.Key) (P : A) : A :=
   □ b.names k P ∗ P

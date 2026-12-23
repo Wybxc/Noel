@@ -2,10 +2,9 @@ name = "noel"
 defaultTargets = ["Noel", "Examples", "Tests"]
 
 [[require]]
-name = "iris"
-git.url = "https://github.com/leanprover-community/iris-lean.git"
-git.subDir = "Iris"
-rev = "04b7689c294bb1dd6401e2dd53b337871934ea47"
+name = "jingle"
+git.url = "https://github.com/Wybxc/Jingle.git"
+rev = "66ec20fed93a7fc0235782b5fb1f3faa73f820f6"
 
 [[lean_lib]]
 name = "Noel"

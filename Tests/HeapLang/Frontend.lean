@@ -1,6 +1,6 @@
 import Noel.HeapLang
 namespace Noel.HeapLang.Tests
-open Iris.BI Iris.Std Carol HeapLang
+open Jingle.BI Jingle.Std Carol HeapLang
 open scoped Carol.Local
 variable [m : Model] [p : Program] [LogicFor (world p.code)] (a v u : Val) (q : Rat) (E : CoPset)
 /-- info: a ↦ v ⊢ WP (Expr.load a) @ E { r => ⌜r = v⌝ ∗ a ↦ v } : Prop -/

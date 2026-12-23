@@ -2,10 +2,10 @@ import Examples.HeapLang.Once.Client
 
 /-! Keep the consumer independent of the storage implementation. -/
 namespace Noel.Tests.Once
-open HeapLang HeapLang.Once Iris.BI Iris.Std Carol
+open HeapLang HeapLang.Once Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
-variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.Affine A]
+variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.BIAffine A]
 variable {ρ : Code} {w : World (lang ρ) A} (b : Slot w) (Φ : Val → Val → A)
 
 /- Clients can mention the offer in a closed contract without repeating the world selection. -/
@@ -32,7 +32,8 @@ theorem callback [LogicFor w] (k : b.Key) (f n : Val) :
     offer (b.names k) f Φ ∗ grant (b.names k) ⊢ WP (f n) { v => Φ n v } := by
   iintro ⟨⟨%P,#Hname,#Hjob⟩,%Q,Hreceipt,Hdata⟩
   fail_if_success wp_apply Hjob using [Hdata] as v H
-  ihave %eq := b.agree k P Q $$ [$Hname $Hreceipt]
+  ihave Hagree := b.agree k P Q $$ [$Hname $Hreceipt]
+  icases Hagree with %eq
   subst Q
   fail_if_success wp_apply Hjob using [] as v H
   show_slot_goal

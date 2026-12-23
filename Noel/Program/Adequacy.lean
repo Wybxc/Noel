@@ -4,7 +4,7 @@ import Noel.Program.WP
 /-! Physical safety of a closed pool is separate from logical derivability.
 The main thread stays at index zero. Forks append at the end. -/
 namespace Noel
-open Iris.Std Connectives MaskedUpdate
+open Jingle.Std Connectives MaskedUpdate
 open scoped Noel.Logic
 open Noel.Vault
 
@@ -463,7 +463,7 @@ private theorem pure_true_imp_mp {P : Assertion R} :
   have hEq : (Connectives.pure True : Assertion R) = emp := BI.pure_eq_emp trivial
   rw [hEq]
   have h := BI.imp_elim (P := Connectives.emp →ₙ P) (Q := emp) (T := P) Complete.refl
-  exact Complete.trans (BI.and_intro Complete.refl (Affine.drop (P := Connectives.emp →ₙ P))) h
+  exact Complete.trans (BI.and_intro Complete.refl (BIAffine.drop (P := Connectives.emp →ₙ P))) h
 
 private theorem pure_true_imp_mpr {P : Assertion R} :
     P ⊢ₙ (Connectives.pure True →ₙ P) :=
@@ -568,7 +568,7 @@ private theorem poolF_of_no_step (S : Store U R) (w : World L (Assertion R))
     (hno : ∀ s ts' s', ¬ PoolStepT w ts s ts' s') :
     poolF S w X ts ⊣⊢ₙ emp := by
   constructor
-  · exact Affine.drop
+  · exact BIAffine.drop
   · refine BI.all_intro fun s => BI.all_intro fun ts' => BI.all_intro fun s' => ?_
     exact BI.pure_imp fun hstep => False.elim (hno s ts' s' hstep)
 
@@ -888,7 +888,7 @@ private theorem twp_to_poolT (S : Store U R) (w : World L (Assertion R))
         have hP := poolT_of_values S w hval
         simp only [stepWP, hv]
         change S.shift ⊤ ⊤ (Q v) ⊢ₙ poolT S w [(e, Q)]
-        exact Complete.trans Affine.drop hP
+        exact Complete.trans BIAffine.drop hP
     | none =>
         rw [stepWP, show L.toVal (⟨⊤, e, Q⟩ : Query L (Assertion R)).expr = none from hv]
         refine Complete.trans ?_ (poolT_roll S w [(e, Q)])

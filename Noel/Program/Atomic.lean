@@ -5,7 +5,7 @@ Abort restores the same client and commit establishes its continuation.
 Neither the operation nor the entire verification needs a physical
 atomicity certificate. The instructions that open a mask still do. -/
 namespace Noel.Atomic
-open Iris.Std Connectives MaskedUpdate
+open Jingle.Std Connectives MaskedUpdate
 open scoped Noel.Logic
 
 variable {A X Y : Type} [BI A] [MaskedUpdate A]

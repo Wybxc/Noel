@@ -4,7 +4,7 @@ import Noel.Program.Adequacy
 /-! Initialize a concrete pool from any finite starting heap. A client
 can also supply compatible fragments and independently linked ghost state. -/
 namespace Noel.HeapLang
-open Ghost Iris.Std Connectives
+open Ghost Jingle.Std Connectives
 open scoped Noel.Logic
 
 variable [m : Model] {ρ : Code} {e : Expr} {φ : Val → Prop}
@@ -39,11 +39,11 @@ private theorem boot (h : State) : RA.valid (RA.op (authority h) RA.unit) := by
 /-- Programs that allocate their own footprint require no initial fragments. -/
 theorem safe (h : State) (proof : emp ⊢ₙ wp (world ρ) ⊤ e (fun v => Connectives.pure (φ v))) :
     (lang ρ).Safe e h φ :=
-  safeFrom h RA.unit (boot h) (Complete.trans Affine.drop proof)
+  safeFrom h RA.unit (boot h) (Complete.trans BIAffine.drop proof)
 
 /-- Strong termination of the entire pool under every scheduling choice. -/
 theorem total (h : State) (proof : emp ⊢ₙ twp (world ρ) ⊤ e (fun v => Connectives.pure (φ v))) :
     (lang ρ).Total e h φ :=
-  totalFrom h RA.unit (boot h) (Complete.trans Affine.drop proof)
+  totalFrom h RA.unit (boot h) (Complete.trans BIAffine.drop proof)
 
 end Noel.HeapLang

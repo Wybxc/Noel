@@ -5,7 +5,7 @@ import Noel.Program.Atomic
 and a return value. The closure environment can carry both the
 address being modified and extra arguments for the operation. -/
 namespace Noel.HeapLang.Modify
-open Iris.BI Iris.Std Carol
+open Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
 def call (tag : Nat) (env : Val) : Expr := .call (.closure tag env) .unit

@@ -3,7 +3,7 @@ import Noel.Program.Rules
 /-! Parameterized program rules. The world, masks, expression and evaluation
 context may all depend on a free variable. A returned value is a new variable. -/
 namespace Noel
-open Iris.Std Fiber
+open Jingle.Std Fiber
 open scoped Noel.Logic Noel.Fiber
 
 variable {L : Language} {A Γ Δ : Type} [BI A] [MaskedUpdate A]

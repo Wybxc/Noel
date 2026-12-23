@@ -6,7 +6,7 @@ Start with an ordinary Lean definition. Read `{ P } e { v => Q v }` as “give t
 
 ```lean
 import Noel
-open Noel.Carol Noel.Carol.Local Iris.BI
+open Noel.Carol Noel.Carol.Local Jingle.BI
 
 variable [c : Logic]
 
@@ -47,7 +47,7 @@ In a program position, `g (f x)` can run a computation before calling `g`. With 
 
 ```lean
 import Noel.HeapLang
-open Noel Noel.HeapLang Noel.Carol Iris.BI
+open Noel Noel.HeapLang Noel.Carol Jingle.BI
 open scoped Noel.Carol.Local
 
 variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
@@ -95,7 +95,7 @@ The triple is an assertion that can be passed to a client. Prefix it with `⊢` 
 
 ```lean
 import Noel
-open Noel.Carol Noel.Carol.Local Iris.BI Iris.Std
+open Noel.Carol Noel.Carol.Local Jingle.BI Jingle.Std
 
 variable [c : Logic] (P : Assertion) (e : Expr) (E : CoPset) (Q : Val → Assertion)
 
@@ -110,7 +110,7 @@ A reusable total contract can be applied twice under a fixed mask. The same tact
 
 ```lean
 import Noel
-open Noel.Carol Noel.Carol.Local Iris.BI Iris.Std
+open Noel.Carol Noel.Carol.Local Jingle.BI Jingle.Std
 
 variable [c : Logic] (E : CoPset) (P : Val → Assertion)
 
@@ -143,7 +143,7 @@ Here is a [checked example](../Tests/Atomic.lean) using a concrete heap read. `a
 
 ```lean
 import Noel.HeapLang
-open Noel Noel.HeapLang Noel.Carol Iris.Std Iris.BI
+open Noel Noel.HeapLang Noel.Carol Jingle.Std Jingle.BI
 open scoped Noel.Carol.Local
 
 variable [m : Model] [p : Program]
@@ -187,7 +187,7 @@ Use `[c : Logic]` if the language itself is abstract. When a library already kno
 
 ```lean
 import Noel
-open Noel Noel.Carol Iris.BI Iris.Std
+open Noel Noel.Carol Jingle.BI Jingle.Std
 open scoped Noel.Carol.Local
 
 variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
@@ -232,7 +232,7 @@ Most proofs have one environment. Two environments may coexist in the same decla
 
 ```lean
 import Noel
-open Noel Noel.Carol Iris.BI
+open Noel Noel.Carol Jingle.BI
 open scoped Noel.Carol.Local
 
 variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
@@ -265,7 +265,7 @@ The [HeapLang model](../Noel/HeapLang/Model.lean) uses a model for the resource 
 
 ```lean
 import Examples.HeapLang.Landin.Interface
-open Noel Noel.HeapLang Noel.HeapLang.Landin Noel.Carol Iris.BI
+open Noel Noel.HeapLang Noel.HeapLang.Landin Noel.Carol Jingle.BI
 open scoped Noel.Carol.Local
 
 variable [m : Model] [p : Program] [LogicFor (world p.code)]
@@ -299,7 +299,7 @@ A definition that mentions resources alone needs no program environment. A known
 
 ```lean
 import Noel
-open Noel Noel.Carol Iris.BI
+open Noel Noel.Carol Jingle.BI
 open scoped Noel.Carol.Local
 
 variable {A : Type} [Noel.BI A] [Persistence A]
@@ -331,6 +331,6 @@ The [printer](../Noel/Carol/Display.lean) shows nested calls in program position
 | `imod` and `iinv` in program goals | [Updates](../Noel/Carol/Updates.lean) |
 | `InG`, `own` display and proof-mode instances for invariants | [Storage](../Noel/Carol/Storage.lean) |
 | `recursive_spec` and `loop_spec` | [Recursion](../Noel/Carol/Recursion.lean) |
-| Adapting Noel's BI to the proof mode | [Bridge](../Noel/Carol/Bridge.lean) |
+| Shared BI operations and extensionality | [BI](../Noel/Core/BI/Base.lean) and [Jingle](https://github.com/Wybxc/Jingle/tree/main/Jingle/ProofMode) |
 
 [Scope tests](../Tests/Notation.lean) and [proof-state snapshots](../Tests/ExperimentDisplay.lean) run in the default build. The documentation check compiles each Lean block in this guide as a separate file.

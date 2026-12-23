@@ -1,4 +1,4 @@
-import Iris.Std.Namespaces
+import Jingle.Std.Namespaces
 import Noel.Ghost.Signature
 
 namespace Noel.Vault

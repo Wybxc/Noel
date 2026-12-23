@@ -8,17 +8,16 @@ open Lean Meta PrettyPrinter.Delaborator SubExpr
 /- Proof state printing may run without the usual instance cache. -/
 private meta def fromContext (k : MetaM α) : DelabM α := do
   let ctx ← getLCtx
-  let locals := ctx.getFVarIds.toList.filterMap fun i =>
-    let decl := ctx.get! i
-    -- Lean also uses class-typed ordinary parameters as local instances.
-    if decl.binderInfo.isInstImplicit || decl.isLet || programEnv decl.type then some decl else none
-  -- When printing a theorem's own telescope, its program parameters
-  -- are independent of those in the section surrounding #check.
   let initial := (← read).lctxInitIndices
-  let locals := if locals.any (fun d => initial ≤ d.index && programEnv d.type) then
-    locals.filter (fun d => initial ≤ d.index || !programEnv d.type)
-  else locals
-  withLCtx ctx #[] <| withLocalInstances locals k
+  -- Let Lean recognize instances, including ordinary class-typed binders
+  -- and reducible aliases. Only a new telescope replaces the outer context.
+  let locals := ctx.getFVarIds.toList.map (ctx.get! ·)
+  withLCtx ctx #[] <| withLocalInstances locals do
+    let is ← getLocalInstances
+    let decl := fun (i : LocalInstance) => ctx.get! i.fvar.fvarId!
+    if is.any (fun i => programInstance i && initial ≤ (decl i).index && !(decl i).isLet) then
+      withLCtx ctx (is.filter (fun i => initial ≤ (decl i).index || !programInstance i)) k
+    else k
 
 private meta def current : DelabM Lean.Expr := do
   let .ok inst ← fromContext resolveLogic | failure
@@ -38,6 +37,53 @@ meta def printSelection : Delab := do
 
 private meta def same (x y : Lean.Expr) : DelabM Unit := do
   guard (← withNewMCtxDepth <| withReducibleAndInstances <| isDefEq x y)
+
+/- Try the indexed form the client wrote. A packed local instance can
+take precedence, so verify the short binding in its actual scope. -/
+private meta def underSelection (i : Nat) (body : Delab) : Delab := do
+  let env := (← getExpr).getAppArgs[i]!
+  let bind (inst : Lean.Expr) (name : Delab) (check : Bool) : Delab := do
+    let choice ← name
+    withLetDecl `this (← inferType inst) inst fun _ => do
+      if check then same env (← current)
+      `(letI := $choice; $(← body))
+  (do guard (env.isAppOfArity ``ambient 7)
+      let h := env.getAppArgs[3]!
+      guard h.isFVar
+      bind h (withNaryArg i <| withNaryArg 3 delab) true) <|>
+    bind env (withNaryArg i do
+      if env.isAppOfArity ``inferInstance 2 then return ← withAppArg delab
+      -- A record literal or LogicFor.closed needs its index to read back.
+      let annotate := !env.isFVar &&
+        (env.isAppOf ``Logic.mk || (← whnfR (← inferType env)).isAppOf ``LogicFor)
+      withTypeAscription delab annotate) false
+
+/- A named assertion can hide the program environment just like a WP.
+Only omit an instance when elaboration would recover the same one. -/
+@[scoped delab app]
+meta def printNamed : Delab := whenPPOption getPPNotation do
+  guard !(← getPPOption getPPExplicit)
+  let e ← getExpr
+  guard e.isApp
+  let args := e.getAppArgs
+  let params ← getParamKinds e.getAppFn args
+  let mut selected := none
+  let mut count := 0
+  for arg in args, param in params, i in [:args.size] do
+    unless param.bInfo.isInstImplicit do continue
+    let ty ← whnfR (← inferType arg)
+    unless programEnv ty do continue
+    count := count + 1
+    let canHide ← fromContext do
+      let some value ← synthInstance? ty | return false
+      unless ← uniqueSelection ty value do return false
+      withNewMCtxDepth <| withReducibleAndInstances <| isDefEq value arg
+    unless canHide do selected := some i
+  let some i := selected | failure
+  let t ← inferType e
+  guard (t.isProp || (← fromContext (isAssertionType t)))
+  if count > 1 then return ← withOptionAtCurrPos `pp.explicit true delabApp
+  underSelection i delabApp
 
 private meta def printPost : DelabM (TSyntax `noelPost) := do
   let fn ← getExpr
@@ -121,13 +167,7 @@ meta def printSpec : Delab := do
   else
     guard (xs.size == if isTriple then 5 else 4)
     let active ← (do same xs[0]! (← current); pure true) <|> pure false
-    unless active do
-      -- A foreign abbreviation also has a hidden instance. Reconstruct the
-      -- lexical binding once for the entire triple, including nested calls.
-      let inst ← withNaryArg 0 do
-        if (← getExpr).isAppOfArity ``inferInstance 2 then withAppArg delab else delab
-      let body ← withLetDecl `this (mkConst ``Logic) xs[0]! fun _ => printBody isTriple isTotal
-      return ← `(letI := $inst; $body)
+    unless active do return ← underSelection 0 (printBody isTriple isTotal)
   printBody isTriple isTotal
 
 open Iris.BI

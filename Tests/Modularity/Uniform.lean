@@ -213,10 +213,9 @@ example [a : LogicFor u] [b : LogicFor w] :
     callback u e P = @callback _ _ _ _ _ u a e P := ⟨rfl,rfl⟩
 
 /--
-info:
-(letI := Local.ambient (h := a);
+info: (letI := a;
     WP e { P },
-    letI := Local.ambient (h := b);
+    letI := b;
     WP e { P }) =
   (a.hypotheses.judges ⊤ e fun x => P, b.hypotheses.judges ⊤ e fun x => P)
 -/
@@ -230,10 +229,9 @@ example [a : LogicFor w] [b : LogicFor u] :
 -- Lean also registers an ordinary class-typed binder. Show both choices
 -- in this case as well, since a bare WP could not be read back here.
 /--
-info:
-(letI := Local.ambient (h := a);
+info: (letI := a;
     WP e { P },
-    letI := Local.ambient (h := b);
+    letI := b;
     WP e { P }) =
   (a.hypotheses.judges ⊤ e fun x => P, b.hypotheses.judges ⊤ e fun x => P)
 -/
@@ -244,7 +242,7 @@ example [a : LogicFor w] (b : LogicFor u) :
   show_library_goal
   rfl
 
--- The instance arguments in the displayed terms also elaborate.
+-- The short bindings recover the exact packed instances.
 example [a : LogicFor w] [b : LogicFor u] :
     (letI := Local.ambient (h := a); WP e { P }) = (letI := a; WP e { P }) ∧
     (letI := Local.ambient (h := b); WP e { P }) = (letI := b; WP e { P }) := ⟨rfl,rfl⟩
@@ -254,8 +252,7 @@ example [c : Local.Logic] [d : Local.Logic] :
 
 abbrev inferred {w : World L A} [LogicFor w] (e : L.Expr) (P : A) : A := callback w e P
 
--- An unconstrained index leaves a stuck class goal. A real declaration
--- requires a solution, even when #check can display the metavariable.
+-- With two environments the implicit index must be determined by the call.
 example [_a : LogicFor w] [_b : LogicFor u] : inferred (w := w) e P = callback w e P := by
   fail_if_success have _ : A := inferred e P
   rfl

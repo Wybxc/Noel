@@ -238,16 +238,24 @@ open scoped Noel.Carol.Local
 variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 variable (w u : World L A)
 
-abbrev Returns [LogicFor w] (e : L.Expr) (P : A) : A := WP e { P }
+abbrev Returns [h : LogicFor w] (e : L.Expr) (P : A) : A := WP e { P }
 
 example [a : LogicFor w] [b : LogicFor u] (e : L.Expr) (P : A) :
     (Returns w e P, Returns u e P) =
     ((letI := a; WP e { P }), (letI := b; WP e { P })) := rfl
+
+example [a : LogicFor w] [b : LogicFor w] (e : L.Expr) (P : A) :
+    (Returns w (h := a) e P, Returns w (h := b) e P) =
+    ((letI := a; Returns w e P), (letI := b; Returns w e P)) := rfl
 ```
 
-A local selection ends with its term. Write `closed u => WP e { P }` for a completed interpretation. When two instances have the same world, naming just the world leaves the assumptions ambiguous. Use `letI`, a named argument such as `(h := a)` on a predicate declaring `[h : LogicFor w]`, or an explicit `@` application. Lean also treats an ordinary parameter `(b : LogicFor u)` as a local instance. To keep the other assumptions as ordinary data, use `σ : Canon.Hypotheses u` and pass `Local.ofWorld u σ` to a generic law.
+A local selection ends with its term. Write `closed u => WP e { P }` for a completed interpretation. When two instances have the same world, naming the world leaves the assumptions ambiguous. Use a local `letI` or pass the instance to the predicate. An underscore in an instance position of an `@` application asks Lean to choose again.
 
-The [front end](../Noel/Carol/Notation.lean) resolves unindexed notation before elaborating its arguments. The [printer](../Noel/Carol/Display.lean) uses the same check. It shows the selected instance when the short form would be ambiguous. A named predicate can hide a whole judgment, so an additional diagnostic inspects ordinary identifier and application uses recorded by Lean, only when the scoped bridge is active. This source diagnostic leaves Lean's general instance search unchanged. It cannot certify arbitrary generated meta code. [Regression tests](../Tests/Modularity/Uniform.lean) exercise both binder orders, duplicate indices, hidden callbacks, explicit arguments and nested selections.
+Lean also treats an ordinary parameter `(b : LogicFor u)` as a local instance. To keep the other assumptions as ordinary data, use `σ : Canon.Hypotheses u`. In code that mixes packed and indexed environments, an existing packed instance can take precedence over a newer indexed one. You can select the packed view explicitly with `letI := Local.ambient (h := a)`. For raw assumptions use `Local.ofWorld u σ`.
+
+The [printer](../Noel/Carol/Display.lean) checks whether omitting a choice would recover the same environment. In the [proof-mode test](../Tests/Modularity/Environment.lean), the hypotheses display `letI := a; callback w e P` and `letI := b; callback w e P`. Only the second can discharge a goal under `b`. The short binding also works for WP and triples. The printer keeps the packed form when the short binding would change the interpretation.
+
+[How Carol checks a choice](Design.md#checking-the-program-environment) explains what Lean can infer from types, what the scoped check adds and where it stops.
 
 **When do I use `closed`?** Use it for a particular completed premise or a result that needs the physical WP, such as a primitive proof that opens an invariant. If the entire statement is closed, `wp_closed` brings its interpretation into a tactic proof. A direct proof term needs no tactic. The [recursive rules](../Noel/Carol/Recursion.lean) accept a body with `[LogicFor w]` and return a completed theorem.
 
@@ -315,7 +323,7 @@ The [printer](../Noel/Carol/Display.lean) shows nested calls in program position
 | Looking for | Source |
 |---|---|
 | `WP`, `TWP`, triples, `TOTAL`, masks, result binders, `closed` | [Notation](../Noel/Carol/Notation.lean) |
-| `Logic`, `ofWorld`, `Val`, `Expr`, `Assertion` | [Logic](../Noel/Carol/Logic.lean) |
+| `Logic`, `LogicFor`, `ofWorld`, `Val`, `Expr`, `Assertion`, environment selection | [Logic](../Noel/Carol/Logic.lean) |
 | Calls and composition in a program position | [Application](../Noel/Carol/Application.lean) |
 | Proof state and nested calls | [Display](../Noel/Carol/Display.lean) |
 | Finding the next evaluation position | [Focus](../Noel/Carol/Focus.lean) |

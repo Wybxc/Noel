@@ -147,8 +147,8 @@ The [client guide](Carol.md) gives executable examples. Use ordinary Lean declar
 
 | User form | Meaning | Purpose |
 |---|---|---|
-| `WP e { v => Q v }` | `σ.run ⊤ e Q` | A first-class safety assertion |
-| `WP e @ E { R }` | `σ.run E e (fun _ => R)` | An explicit mask and an ignored result |
+| `WP e { v => Q v }` | `σ.judges ⊤ e Q` | A first-class safety assertion |
+| `WP e @ E { R }` | `σ.judges E e (fun _ => R)` | An explicit mask and an ignored result |
 | `TWP e @ E { v => Q v }` | `twp w E e Q` | Strong termination |
 | `{ P } e { v => Q v }` | `P -∗ WP e { v => Q v }` | A single-use contract |
 | `TOTAL { P } e @ E { R }` | `P -∗ TWP e @ E { R }` | A single-use total contract |
@@ -171,6 +171,22 @@ wp_cut
 ```
 
 For the empty context, take the continuation through `wp_value`. The caller keeps all resources outside the chosen precondition. Currying and boxing this rule gives a reusable continuation-style interface for clients that prefer it. There is no separate CPS contract type.
+
+### Checking the program environment
+
+A world fixes the language and state interpretation. It does not determine the pending specifications. Two values of `LogicFor w` can therefore give the same program two different safety judgments. Ordinary Lean instance search can pick the more recent of two such parameters. The [control case](../Tests/Modularity/Environment.lean) checks that behavior outside Carol's scope.
+
+[Carol](../Noel/Carol/Logic.lean) uses one comparison for the two views. A packed `c : Logic` contributes `c.context : LogicFor c.world`. A request for `LogicFor w` only considers local environments with definitionally equal indices. A request for `Logic` has no index. A local binding may select an interpretation, provided the chosen instance agrees with that binding. Otherwise Carol requires an unambiguous choice. This prevents a direct packed instance from silently overriding a different indexed selection.
+
+* [WP, TWP and the triples](../Noel/Carol/Notation.lean) resolve their environment before reading the program and postcondition.
+* A named specification is an ordinary Lean function. When there are several local program instances, a scoped term elaborator checks the synthetic instance arguments in identifiers, applications and projections. It lets the registered elaborators construct the term. An explicit instance passes through unchanged. Checking the elaborated argument also catches an instance placeholder in an explicit application.
+* Passing a whole [map law](../Examples/HeapLang/Map/Client.lean) to a polymorphic consumer can introduce a fresh implicit lambda under an outer parameter for the same world. The expected result can identify the new parameter. Carol replaces the inserted instance with a fresh metavariable that instance search cannot fill, then checks whether unification with the expected type recovers that exact parameter. The trial cannot assign the caller's metavariables.
+
+This check runs during term elaboration. A [regression](../Tests/Modularity/Environment.lean) disables Lean's information tree and still rejects an ambiguous callback. A proof can catch the failure with `fail_if_success`. The check adds no parameter to a library theorem. A provider still has to quantify over `[LogicFor w]` to work under future recursive assumptions.
+
+The [printer](../Noel/Carol/Display.lean) checks a short local binding in the scope in which it will be read. A packed instance can require the full binding, and a record literal can need a type annotation to recover its world. The readback tests parse printed goal text, elaborate it with only `Prop` as the expected type, reject unsolved arguments and compare the result with the original goal by definitional equality.
+
+The check covers local environment parameters under `open scoped Noel.Carol.Local`. It leaves global instance registration, direct calls to Lean's meta-level instance synthesizer and specialized elaborators that build expressions themselves outside its scope. It is a diagnostic for ordinary client terms. The kernel checks the resulting term and [Canon](../Noel/Canon/Soundness.lean) justifies closing pending specifications independently.
 
 ### Contract examples
 
@@ -749,7 +765,7 @@ Each row links to the defining module. For a shorter route from a specification 
 | [Canon/Compatibility](../Noel/Canon/Compatibility.lean) | Criterion for combining recursive rules | Composition and soundness of compatible rules |
 | [Canon/Soundness](../Noel/Canon/Soundness.lean) | Productivity of the concrete closure | Export checked groups as completed WP |
 | [Canon/Hypotheses](../Noel/Canon/Hypotheses.lean) | Judgments under pending specifications | Shared rules for closed and open proofs |
-| [Carol/Logic](../Noel/Carol/Logic.lean) | Local specification environment | World, assumptions and language types |
+| [Carol/Logic](../Noel/Carol/Logic.lean) | Local specification environment | World, assumptions, language types and implicit choices |
 | [Carol/Notation](../Noel/Carol/Notation.lean) | Surface grammar | WP, TWP, triples, masks, connectives and `closed` |
 | [Carol/Application](../Noel/Carol/Application.lean) | Program expressions | Language-specific calls and nested evaluation |
 | [Carol/Display](../Noel/Carol/Display.lean) | Proof-state printer | Reconstruct client syntax in the current environment |

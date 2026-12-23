@@ -18,6 +18,7 @@ import Tests.Heap
 import Tests.Modularity
 import Tests.Modularity.Reorder
 import Tests.Modularity.Uniform
+import Tests.Modularity.Environment
 import Tests.Modularity.Fiber
 import Tests.Modularity.Integration
 import Tests.Execution

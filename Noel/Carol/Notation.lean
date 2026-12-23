@@ -20,7 +20,7 @@ section
 open Lean Elab Term
 /- Overloaded binders use the expected type. A Lean Prop keeps its
 ordinary interpretation even in the same section. -/
-private meta def isAssertionType (ty? : Option Lean.Expr) : TermElabM Bool := do
+meta def isAssertionType (ty? : Option Lean.Expr) : MetaM Bool := do
   let some ty := ty? | return false
   let ty ← instantiateMVars ty
   if ty.isAppOf ``Assertion then return true
@@ -87,27 +87,7 @@ private meta def specArgs (head e : Term) (mask : Option Term)
   | `(noelPost| { $q }) => `($head $E program($e) (fun _result => iprop($q)))
   | _ => Macro.throwUnsupported
 
-private meta def ambiguousEnvironment :=
-  "Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP."
-
-/- Resolve the environment before checking the operands. Otherwise the
-outer types of e and p can force the previous assumptions inside a nested letI. -/
 open Lean in
-meta def resolveLogic : MetaM (Except String Lean.Expr) := do
-  let some c ← Meta.synthInstance? (mkConst ``Logic) |
-    return .error "No program environment. Supply [LogicFor w] or [c : Logic], or use `closed w => …` for completed WP."
-  -- A nested closed term introduces an explicit pair of matching local
-  -- definitions. Otherwise two section instances must never select a WP
-  -- by the order of their binders.
-  let mut chosen := false
-  for inst in (← Meta.getLocalInstances).reverse do
-    unless inst.className == ``LogicFor || inst.className == ``Logic do continue
-    let decl ← inst.fvar.fvarId!.getDecl
-    if decl.isLet && !chosen && (inst.fvar == c || c.getAppArgs.contains inst.fvar) then break
-    if chosen then return .error ambiguousEnvironment
-    chosen := true
-  return .ok c
-
 scoped elab "noel_logic%" : term => do
   match ← resolveLogic with
   | .ok c => return c
@@ -118,65 +98,6 @@ scoped macro_rules
   | `(TWP $e $[@ $m]? $q:noelPost) => do specArgs (← `(@total noel_logic%)) e m q
   | `({ $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@triple noel_logic% iprop($p))) e m q
   | `(TOTAL { $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@totalTriple noel_logic% iprop($p))) e m q
-
-/- A predicate can hide the whole judgment. Check the instance Lean
-actually inserted at a call, never the mere presence of two binders.
-Explicit arguments and local selections are intentional. -/
-section
-open Lean Elab Command Meta
-
-meta def programEnv (ty : Lean.Expr) : Bool :=
-  ty.isAppOf ``Logic || ty.isAppOf ``LogicFor
-
-private meta def ambiguousCall (i : TermInfo) (envs : Array LocalDecl) : MetaM Bool := do
-  let e ← instantiateMVars i.expr
-  let fn := e.getAppFn
-  if let some n := fn.constName? then
-    if (n.getPrefix == ``Logic || n.getPrefix == ``LogicFor) &&
-        (← getEnv).isProjectionFn n then return false
-  let mut ty ← inferType fn
-  for a in e.getAppArgs do
-    let .forallE name domain body bi := ty | break
-    ty := body
-    unless bi.isInstImplicit && programEnv domain do continue
-    if i.stx[1].getArgs.any (fun arg =>
-        arg.isOfKind ``Lean.Parser.Term.namedArgument && arg[1].getId == name) then continue
-    let arg := a.consumeMData
-    let some selected := envs.find? fun d =>
-      arg == d.toExpr || ((arg.isAppOf ``ambient || arg.isAppOf ``active) &&
-        arg.getAppArgs.contains d.toExpr) | continue
-    if selected.isLet then continue
-    if domain.isAppOf ``Logic then return true
-    -- Fixed-world predicates can coexist. Only the same index competes.
-    let requested ← inferType arg
-    for other in envs do
-      if other.fvarId == selected.fvarId then continue
-      let candidate ← if other.type.isAppOf ``Logic then
-        inferType (mkApp (mkConst ``active) other.toExpr)
-      else pure other.type
-      if ← withReducibleAndInstances (isDefEq requested candidate) then return true
-  return false
-
-initialize addLinter {
-  name := `Noel.Carol.Local.implicitEnvironment
-  run := fun _ => do
-    if (← get).messages.hasErrors then return
-    for tree in ← getInfoTrees do
-      tree.visitM' (m := CommandElabM) (fun ctx info _ => do
-        let .ofTermInfo i := info | return true
-        if i.isBinder || !i.expr.isApp || !(i.stx.isIdent || i.stx.isOfKind ``Lean.Parser.Term.app)
-            || i.stx[0].isOfKind ``Lean.Parser.Term.explicit then return true
-        -- Only run with the scoped bridge active, including local 'open … in'.
-        unless isInstanceCore ctx.env ``ambient do return true
-        let envs := i.lctx.foldl (init := #[]) fun ds d =>
-          if programEnv d.type then ds.push d else ds
-        if envs.size < 2 || envs.all (·.isLet) || (← get).messages.hasErrors then return true
-        if ← ctx.runMetaM i.lctx (ambiguousCall i envs) then
-          logErrorAt i.stx ambiguousEnvironment
-          return false
-        return true) (fun _ _ _ _ => return)
-}
-end
 
 end Noel.Carol.Local
 

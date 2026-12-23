@@ -55,5 +55,87 @@ abbrev seq [c.lang.HasSeq] (e : Expr) (k : Val → Expr) : Expr :=
 /-- A generic client can call a library specialized to its world. -/
 scoped instance active : LogicFor c.world := c.context
 
+private meta def ambiguousEnvironment :=
+  "Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP."
+
+section
+open Lean Meta Elab Term
+
+meta def programEnv (ty : Lean.Expr) : Bool :=
+  ty.isAppOf ``Logic || ty.isAppOf ``LogicFor
+
+meta def programInstance (i : LocalInstance) : Bool :=
+  i.className == ``Logic || i.className == ``LogicFor
+
+/- Both views project to a LogicFor dictionary. A fixed-world request
+competes only with dictionaries for that same index. A local choice must
+agree with the result Lean found, including across the two views. -/
+meta def uniqueSelection (ty value : Lean.Expr) : MetaM Bool :=
+  withNewMCtxDepth <| withReducibleAndInstances do
+    let indexed := ty.isAppOf ``LogicFor
+    let selected := if indexed then value else mkApp (mkConst ``active) value
+    let mut seen := false
+    for i in ((← getLocalInstances).filter programInstance).reverse do
+      let ctx := if i.className == ``Logic then mkApp (mkConst ``active) i.fvar else i.fvar
+      if indexed && !(← isDefEq ty (← inferType ctx)) then continue
+      if seen then return false
+      if (← i.fvar.fvarId!.getDecl).isLet then return ← isDefEq ctx selected
+      seen := true
+    return true
+
+/- Resolve direct notation before elaborating the program and postcondition.
+The printer uses the same criterion for the short form. -/
+meta def resolveLogic : MetaM (Except String Lean.Expr) := do
+  let some c ← synthInstance? (mkConst ``Logic) |
+    return .error "No program environment. Supply [LogicFor w] or [c : Logic], or use `closed w => …` for completed WP."
+  unless ← uniqueSelection (mkConst ``Logic) c do return .error ambiguousEnvironment
+  return .ok c
+
+/- Forwarding an entire polymorphic law introduces an implicit lambda.
+The required result type may itself determine the missing argument.
+Test unification with a fresh hole that instance search cannot fill. -/
+private meta def determinedByResult (e arg ty value : Lean.Expr)
+    (expected : Option Lean.Expr) : MetaM Bool := do
+  let some target := expected | return false
+  unless value.isFVar && target.containsFVar value.fvarId! do return false
+  withNewMCtxDepth do
+    let hole ← mkFreshExprMVar ty .syntheticOpaque
+    let candidate := e.replace fun x => if x == arg then some hole else none
+    unless ← withAssignableSyntheticOpaque (isDefEq (← inferType candidate) target) do return false
+    return (← instantiateMVars hole) == value
+
+/- Preserve other scoped elaborators for the same syntax. An extension can
+decline the term, in which case Lean's usual next handler gets it. -/
+private meta def nextElaborator (here : Name) : TermElab := fun stx expected => do
+  let handlers := termElabAttribute.getEntries (← getEnv) stx.getKind
+  let rest := (handlers.dropWhile (·.declName != here)).drop 1
+  for h in rest do
+    if h.declName == here then continue
+    let saved ← saveState
+    let result ← catchInternalId unsupportedSyntaxExceptionId
+      (some <$> h.value stx expected) (fun _ => do saved.restore; return none)
+    if let some e := result then return e
+  throwUnsupportedSyntax
+
+/- Check only Lean's synthesized instance arguments. A named or positional
+dictionary is an ordinary term. An underscore in an instance slot still
+asks Lean to choose, including in an explicit application. -/
+@[scoped term_elab Lean.Parser.Term.app, scoped term_elab ident, scoped term_elab Lean.Parser.Term.proj]
+meta def checkUse : TermElab := fun stx expected => do
+  if ((← getLocalInstances).filter programInstance).size < 2 then throwUnsupportedSyntax
+  let e ← nextElaborator decl_name% stx expected
+  for arg in e.getAppArgs do
+    let .mvar id := arg | continue
+    let d ← id.getDecl
+    let .synthetic := d.kind | continue
+    let ty ← whnfR (← instantiateMVars d.type)
+    unless programEnv ty do continue
+    if ty.hasExprMVar then throwError ambiguousEnvironment
+    let value ← instantiateMVars arg
+    unless ← uniqueSelection ty value <||> determinedByResult e arg ty value expected do
+      throwError ambiguousEnvironment
+  return e
+end
+
 end Local
 end Noel.Carol

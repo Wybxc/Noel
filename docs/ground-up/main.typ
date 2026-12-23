@@ -23,4 +23,4 @@
 #include "notation.typ"
 
 #pagebreak(weak: true)
-#bibliography("references.bib", title: [References], style: "chicago-author-date")
+#bibliography("references.bib", title: [References], style: "apa")

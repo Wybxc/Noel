@@ -16,7 +16,7 @@ What a client needs is the right to choose a condition on the *successful* trans
 
 == Abortable atomic updates
 
-We use the angle brackets of #cite(<linear>, form: "prose", supplement: [§3.2]). An update is one assertion, written inside a single pair of brackets. We display both masks of the underlying accessor @ia.
+We follow the angle-bracket notation used in proofs of linearizability in Iris @linear[§3.2]. An update is one assertion, written inside a single pair of brackets. We display both masks of the underlying accessor @ia.
 $ U eqdef au(x. alpha(x), y. beta(x,y), Phi(x,y), msk, f: msf). $
 
 The client chooses the abstract state $x$ when the update is opened. The implementation may return the very same $alpha(x)$ and recover $U$. Alternatively it chooses $y$, delivers $beta(x,y)$ and receives $Phi(x,y)$. The scope of $x$ extends across the bar. The scope of $y$ includes the continuation. In this notation $⇛$ separates the two parts of a commit. The mask changes are visible in the following definition.
@@ -38,7 +38,7 @@ Here $y$ ranges over a singleton, so the binder disappears. Opening at $n=7$ giv
 
 == Logically atomic specifications
 
-A logically atomic triple puts the *program* between two pairs of brackets. For comparison, here is the single-mask convention of the same paper @linear, with a vector of inputs and the returned value as output.
+A logically atomic triple puts the *program* between two pairs of brackets. With a vector of inputs and the return value as output, the single-mask convention in Iris @linear[§3.2] gives
 $ atomic(arrow(x). alpha,e,v. beta,msk) eqdef
   forall Phi. au(arrow(x). alpha,v. beta,Phi(v),top without msk) wand wp e {Phi}. $
 

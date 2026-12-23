@@ -31,7 +31,7 @@ It is upward closed. If $r incl s$ and $s dot f$ is valid then $r dot f$ is vali
 ]
 #proof Keep the input for introduction. For composition, present the very same frame to the second update. For framing, add the component satisfying $Q$ to the external frame before running the update and return it with the new component. For ownership, $a incl r$ ensures that every external frame compatible with $r$ is compatible with $a$. Choose the witness promised by the algebraic update. #qed
 
-Arbitrary intersections and unions of upward-closed predicates are upward closed, so $A$ is complete. The same argument applies pointwise to families with any fixed domain. For a monotone endomap $F$ we use the Knaster–Tarski constructions
+Arbitrary intersections and unions of upward-closed predicates are upward closed, so $A$ is complete. The same argument applies pointwise to families with any fixed domain. For a monotone endomap $F$ we use the Knaster–Tarski constructions @tarski
 $ mu F = ⋀ \{X med bar.v med F(X) <= X\}, quad
   nu F = ⋁ \{X med bar.v med X <= F(X)\}. $
 Here $<=$ is entailment, pointwise for families. If $m$ is the displayed meet then $F(m) <= F(X) <= X$ for every member of the set. Thus $F(m) <= m$. Monotonicity now makes $F(m)$ a member, giving $m <= F(m)$. The dual argument proves the second fixed-point equation. We will often use the reasoning principles directly,

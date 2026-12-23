@@ -1,12 +1,5 @@
 // No external packages or system fonts are needed.
 #let title = "Noel from the Ground Up"
-#let revision = "bd186f9d5c9b8dbdfbcaf2fe842316b2a069330e"
-#let project = "https://github.com/Wybxc/Noel/"
-#let repo = project + "blob/" + revision + "/"
-#let iris-pdf = "https://people.mpi-sws.org/~dreyer/papers/iris-ground-up/paper.pdf"
-#let edition() = link(project + "tree/" + revision)[Noel #raw(revision.slice(0, 7))]
-#let source(file, body) = link(repo + file, body)
-#let iris-fig(page, body) = link(iris-pdf + "#page=" + str(page), body)
 #let format(body) = {
   set document(title: title,
     description: "Representations for higher-order state and fixed points for recursion in a later-free concurrent separation logic.",

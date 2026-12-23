@@ -45,13 +45,13 @@ $ always forall x. triple(P, f(x), y. Phi(x,y) sep P). $
 Three things are present at the call site. The value $f$ names executable code. The boxed assertion supplies a reusable rule about the code. The winning worker supplies a single instance of $P$. In Noel an unboxed triple abbreviates $P wand wp e {Phi}$, so eliminating the box, specializing at $x$ and applying the wand gives
 $ (always forall z. triple(P,f(z),y. Phi(z,y) sep P)) sep P
    tack.r wp f(x) {y. Phi(x,y) sep P}. $
-After the call $P$ is available because the postcondition returned it. The box on its own could never have furnished it. In particular two clients may share the boxed rule even if only one of them owns the input.
+After the call $P$ is available because the postcondition returned it. The box on its own could never have furnished it. The original Iris triple @iris[Fig. 14] includes this box in its definition. In Noel the client writes it explicitly. In particular two clients may share the boxed rule even if only one of them owns the input.
 
 == Hiding and naming the input
 
 There is a gap in this argument if the proof of the shared slot hides its input behind $exists P$ and the supplier of the rule independently hides its input behind $exists Q$. These binders need not choose the same witness. Even two proofs about the same physical closure can describe different preconditions.
 
-To match the witnesses the producer allocates a name $gamma$ and obtains a receipt $gamma saved P$. We use the saved-proposition notation of @iris2. A receipt is persistent. The most useful rule for it is
+To match the witnesses the producer allocates a name $gamma$ and obtains a receipt $gamma saved P$. The double arrow follows the notation for saved propositions in Iris 2.0 @iris2[§4.3]. A receipt is persistent. The most useful rule for it is
 $ (gamma saved P) sep (gamma saved Q) tack.r pure(P=Q). $
 This is an equality of assertions. It does not reveal whether either one holds. For instance, a receipt naming $fls$ would be harmless. A rule extracting its contents would be disastrous.
 

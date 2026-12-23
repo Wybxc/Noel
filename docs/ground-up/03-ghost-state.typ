@@ -3,7 +3,7 @@
 
 = Ghost state and its limits <resources>
 
-A worker can copy its receipt and cannot copy its full permission to a cell. At the level of the machine both capabilities are invisible. What makes one duplicable and the other exclusive? We answer this first for ordinary data, following the resource algebra presentation of #cite(<iris>, form: "prose", supplement: [§3]).
+A worker can copy its receipt and cannot copy its full permission to a cell. At the level of the machine both capabilities are invisible. What makes one duplicable and the other exclusive? We answer this first for ordinary data, following the presentation of resource algebras in Iris @iris[§3].
 
 == Resource algebras
 
@@ -51,7 +51,7 @@ Can we obtain the receipts of §2 by choosing $M_i=Agree(A)$, where $A$ is the s
 $ T_D (r) quad "iff" quad exists P in D. r_P incl r. $
 Since $r_P incl r_Q$ forces $P=Q$, testing $T_D$ at $r_Q$ recovers whether $Q in D$. This injects the power set of $A$ into $A$, in contradiction with Cantor's theorem. This is an argument about the proposed *full predicate* model with independent singleton resources. It says nothing about models that change the observations, restrict the predicates or store a smaller domain. In particular Knaster–Tarski gives fixed points of endomaps on an existing complete lattice. It cannot supply the set on which this construction depends.
 
-*Rules.* There is also a direct logical obstruction. Following the named-proposition paradox of @iris, §3.3, suppose receipts are persistent, agree immediately, and can be allocated for an arbitrary assertion chosen as a function of the fresh name. Form
+*Rules.* There is also a direct logical obstruction. Consider the named-proposition paradox @iris[§3.3]. Suppose receipts are persistent, agree immediately, and can be allocated for an arbitrary assertion chosen as a function of the fresh name. Form
 $ L(gamma) &eqdef exists P. (gamma saved P) sep always(P => fls), \
   D(gamma) &eqdef (gamma saved L(gamma)). $
 In the presence of $D(gamma)$, assuming $L(gamma)$ yields a receipt for some $P$ together with a persistent refutation of $P$. Agreement identifies $P$ with $L(gamma)$, contradicting the assumption. Because $D(gamma)$ is persistent we have proved $always(L(gamma) => fls)$ from it. But then $D(gamma)$ itself, together with this refutation, witnesses $L(gamma)$. Hence $D(gamma)$ is impossible. Unrestricted dependent allocation would create just such a receipt.

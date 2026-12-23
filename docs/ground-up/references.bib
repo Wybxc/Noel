@@ -1,61 +1,144 @@
 @article{iris,
-  author = {Ralf Jung and Robbert Krebbers and Jacques-Henri Jourdan and Aleš Bizjak and Lars Birkedal and Derek Dreyer},
-  title = {{Iris} from the Ground Up: A Modular Foundation for Higher-Order Concurrent Separation Logic},
-  journal = {Journal of Functional Programming}, year = {2018}, volume = {28}, pages = {e20},
-  doi = {10.1017/S0956796818000151}
-}
-@article{nola,
-  author = {Yusuke Matsushita and Takeshi Tsukada},
-  title = {{Nola}: Later-Free Ghost State for Verifying Termination in {Iris}},
-  journal = {Proceedings of the ACM on Programming Languages}, year = {2025}, volume = {9}, number = {PLDI}, pages = {151},
-  doi = {10.1145/3729250}
-}
-@misc{indirection,
-  author = {Darius Foo and Viet-Anh Nguyen and Wei-Ngan Chin},
-  title = {{Iris} on Indirection Theory: Lightweight Higher-order Ghost State},
-  year = {2026}, howpublished = {arXiv:2610.41202}, url = {https://arxiv.org/abs/2610.41202}
-}
-@article{mosel,
-  author = {Robbert Krebbers and Jacques-Henri Jourdan and Ralf Jung and Joseph Tassarotti and Jan-Oliver Kaiser and Amin Timany and Arthur Charguéraud and Derek Dreyer},
-  title = {{MoSeL}: A General, Extensible Modal Framework for Interactive Proofs in Separation Logic},
-  journal = {Proceedings of the ACM on Programming Languages}, year = {2018}, volume = {2}, number = {ICFP},
-  doi = {10.1145/3236772}
-}
-@misc{irislean,
-  author = {Markus de Medeiros and Sergei Stepanenko and Zongyuan Liu and Oliver Soeser and Fernando Leal and Alvin Tang and Max Vistrup and Ralf Jung and Mario Carneiro and Joseph Tassarotti and Michael Sammler and Lars Birkedal},
-  title = {{Iris} in {Lean}}, year = {2026}, howpublished = {arXiv:2609.24252}, url = {https://arxiv.org/abs/2609.24252}
-}
-@article{linear,
-  author = {Ike Mulder and Robbert Krebbers},
-  title = {Proof Automation for Linearizability in Separation Logic},
-  journal = {Proceedings of the ACM on Programming Languages}, volume = {7}, number = {OOPSLA1},
-  year = {2023}, doi = {10.1145/3586043}
-}
-@misc{rattle,
-  author = {{Anthropic}}, title = {{Rattle}, program logic and implementation notes},
-  howpublished = {Source revision 3237c14},
-  url = {https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/README.md}
-}
-@misc{ia,
-  author = {{Iris contributors}}, title = {{Iris} atomic accessors and atomic updates},
-  howpublished = {Rocq library, iris.bi.lib.atomic},
-  url = {https://plv.mpi-sws.org/coqdoc/iris/iris.bi.lib.atomic.html}
-}
-@misc{itwp,
-  author = {{Iris contributors}}, title = {{Iris} total weakest preconditions},
-  howpublished = {Rocq library, iris.program_logic.total_weakestpre},
-  url = {https://plv.mpi-sws.org/coqdoc/iris/iris.program_logic.total_weakestpre.html}
-}
-
-@misc{iawp,
-  author = {{Iris contributors}}, title = {{Iris} logically atomic triples},
-  howpublished = {Rocq library, iris.program_logic.atomic},
-  url = {https://plv.mpi-sws.org/coqdoc/iris/iris.program_logic.atomic.html}
+  author = {Jung, Ralf and Krebbers, Robbert and Jourdan, Jacques-Henri and Bizjak, Aleš and Birkedal, Lars and Dreyer, Derek},
+  title = {{Iris} from the {Ground Up}: A Modular Foundation for Higher-Order Concurrent Separation Logic},
+  journal = {Journal of Functional Programming},
+  year = {2018},
+  volume = {28},
+  pages = {e20},
+  doi = {10.1017/S0956796818000151},
+  url = {https://people.mpi-sws.org/~dreyer/papers/iris-ground-up/paper.pdf}
 }
 
 @inproceedings{iris2,
-  author = {Ralf Jung and Robbert Krebbers and Lars Birkedal and Derek Dreyer},
+  author = {Jung, Ralf and Krebbers, Robbert and Birkedal, Lars and Dreyer, Derek},
   title = {Higher-Order Ghost State},
   booktitle = {Proceedings of the 21st ACM SIGPLAN International Conference on Functional Programming},
-  year = {2016}, doi = {10.1145/2951913.2951943}
+  series = {ICFP 2016},
+  publisher = {ACM},
+  year = {2016},
+  month = sep,
+  pages = {256--269},
+  doi = {10.1145/2951913.2951943}
+}
+
+@article{nola,
+  author = {Matsushita, Yusuke and Tsukada, Takeshi},
+  title = {{Nola}: Later-Free Ghost State for Verifying Termination in {Iris}},
+  journal = {Proceedings of the ACM on Programming Languages},
+  year = {2025},
+  volume = {9},
+  number = {PLDI},
+  articleno = {151},
+  pages = {98--124},
+  doi = {10.1145/3729250}
+}
+
+@article{mosel,
+  author = {Krebbers, Robbert and Jourdan, Jacques-Henri and Jung, Ralf and Tassarotti, Joseph and Kaiser, Jan-Oliver and Timany, Amin and Charguéraud, Arthur and Dreyer, Derek},
+  title = {{MoSeL}: A General, Extensible Modal Framework for Interactive Proofs in Separation Logic},
+  journal = {Proceedings of the ACM on Programming Languages},
+  year = {2018},
+  volume = {2},
+  number = {ICFP},
+  articleno = {77},
+  pages = {1--30},
+  doi = {10.1145/3236772}
+}
+
+@article{linear,
+  author = {Mulder, Ike and Krebbers, Robbert},
+  title = {Proof Automation for Linearizability in Separation Logic},
+  journal = {Proceedings of the ACM on Programming Languages},
+  year = {2023},
+  volume = {7},
+  number = {OOPSLA1},
+  articleno = {91},
+  pages = {462--491},
+  doi = {10.1145/3586043}
+}
+
+@article{tarski,
+  author = {Tarski, Alfred},
+  title = {A Lattice-Theoretical Fixpoint Theorem and Its Applications},
+  journal = {Pacific Journal of Mathematics},
+  year = {1955},
+  volume = {5},
+  number = {2},
+  pages = {285--309},
+  doi = {10.2140/pjm.1955.5.285}
+}
+
+@misc{indirection,
+  author = {Foo, Darius and Nguyen, Viet-Anh and Chin, Wei-Ngan},
+  title = {{Iris} on Indirection Theory: Lightweight Higher-order Ghost State},
+  year = {2026},
+  month = oct,
+  archiveprefix = {arXiv},
+  eprint = {2610.41202},
+  publisher = {arXiv},
+  doi = {10.48550/arXiv.2610.41202},
+  url = {https://arxiv.org/abs/2610.41202}
+}
+
+@misc{irislean,
+  author = {de Medeiros, Markus and Stepanenko, Sergei and Liu, Zongyuan and Soeser, Oliver and Leal, Fernando and Tang, Alvin and Vistrup, Max and Jung, Ralf and Carneiro, Mario and Tassarotti, Joseph and Sammler, Michael and Birkedal, Lars},
+  title = {{Iris} in {Lean}},
+  year = {2026},
+  month = sep,
+  archiveprefix = {arXiv},
+  eprint = {2609.24252},
+  publisher = {arXiv},
+  doi = {10.48550/arXiv.2609.24252},
+  url = {https://arxiv.org/abs/2609.24252}
+}
+
+@misc{ia,
+  author = {{Iris contributors}},
+  title = {{Iris} Atomic Accessors and Atomic Updates},
+  howpublished = {Rocq library, iris.bi.lib.atomic},
+  url = {https://plv.mpi-sws.org/coqdoc/iris/iris.bi.lib.atomic.html},
+  urldate = {2026-12-23}
+}
+
+@misc{iawp,
+  author = {{Iris contributors}},
+  title = {{Iris} Logically Atomic Triples},
+  howpublished = {Rocq library, iris.program_logic.atomic},
+  url = {https://plv.mpi-sws.org/coqdoc/iris/iris.program_logic.atomic.html},
+  urldate = {2026-12-23}
+}
+
+@misc{itwp,
+  author = {{Iris contributors}},
+  title = {{Iris} Total Weakest Preconditions},
+  howpublished = {Rocq library, iris.program_logic.total_weakestpre},
+  url = {https://plv.mpi-sws.org/coqdoc/iris/iris.program_logic.total_weakestpre.html},
+  urldate = {2026-12-23}
+}
+
+@misc{rattle,
+  author = {{Anthropic}},
+  title = {{Rattle}'s Logic},
+  year = {2026},
+  month = dec,
+  howpublished = {Source revision 3237c14},
+  url = {https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/logic/README.md}
+}
+
+@misc{noel,
+  author = {{Wybxc}},
+  title = {{Noel}: A Later-Free Separation Logic in {Lean} 4},
+  year = {2026},
+  month = dec,
+  howpublished = {Source revision bd186f9},
+  url = {https://github.com/Wybxc/Noel/tree/bd186f9d5c9b8dbdfbcaf2fe842316b2a069330e}
+}
+
+@misc{jingle,
+  author = {{Wybxc}},
+  title = {{Jingle}: A {BI} Proof Mode for {Lean} 4},
+  year = {2026},
+  month = dec,
+  howpublished = {Source revision 64ea80e},
+  url = {https://github.com/Wybxc/Jingle/tree/64ea80e432f74b6391e36314734701c5d4f8b1d8}
 }

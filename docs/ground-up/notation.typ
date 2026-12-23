@@ -98,4 +98,4 @@
 )
 
 #v(6pt)
-An omitted program mask denotes $top$. In §9 the single-mask convention of #link("https://iris-project.org/pdfs/2023-oopsla-diaframe2-final.pdf#page=15")[Mulder and Krebbers (2023)] is used only for comparison with Iris.
+An omitted program mask denotes $top$. Section 9 compares the explicit pair of masks to the single-mask convention in Iris @linear[§3.2].

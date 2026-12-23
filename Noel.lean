@@ -41,3 +41,4 @@ import Noel.Carol.Display
 import Noel.Carol.Focus
 import Noel.Carol.Tactics
 import Noel.Carol.Recursion
+import Noel.HeapLang

@@ -9,6 +9,16 @@ open Lean in
 run_cmd do
   let env ← getEnv
   let checkpoints := #[
+    ``Noel.twp_primitive, ``Noel.twp_fork, ``Noel.HeapLang.Val.decEq,
+    ``Noel.HeapLang.lang, ``Noel.HeapLang.entry, ``Noel.HeapLang.loadAtomic,
+    ``Noel.HeapLang.casAtomic, ``Noel.HeapLang.pointsTo_split, ``Noel.HeapLang.pointsTo_agree,
+    ``Noel.HeapLang.pointsTo_distinct, ``Noel.HeapLang.storePointsTo, ``Noel.HeapLang.alloc,
+    ``Noel.HeapLang.load, ``Noel.HeapLang.store, ``Noel.HeapLang.free,
+    ``Noel.HeapLang.cas, ``Noel.HeapLang.cas_fail, ``Noel.HeapLang.spawn,
+    ``Noel.HeapLang.spawn_total, ``Noel.HeapLang.safeFrom, ``Noel.HeapLang.totalFrom,
+    ``Noel.HeapLang.safe, ``Noel.HeapLang.total, ``Noel.HeapLang.Cells.two_total,
+    ``Noel.HeapLang.Cells.exchange_spec, ``Noel.HeapLang.Cells.parallel_total, ``Noel.HeapLang.Tests.dangling,
+    ``Noel.HeapLang.Tests.doubleFree,
     ``Noel.Ghost.Heap.Map.fresh, ``Noel.Ghost.Heap.resource, ``Noel.Ghost.Heap.full_valid,
     ``Noel.Ghost.Heap.share_valid, ``Noel.Ghost.Heap.split, ``Noel.Ghost.Heap.halves,
     ``Noel.Ghost.Heap.agree, ``Noel.Ghost.Heap.distinct, ``Noel.Ghost.Heap.lookup,

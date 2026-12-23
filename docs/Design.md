@@ -725,6 +725,7 @@ Each row links to the defining module. For a shorter route from a specification 
 | [Ghost/Naming](../Noel/Ghost/Naming.lean) | Abstract client view of names | Agreement on semantic assertions |
 | [Ghost/Transport](../Noel/Ghost/Transport.lean) | Change of resource carrier | Adjunction, separation and [one-way update](FiberAndLibraries.md#one-change-of-carrier-that-works) |
 | [Ghost/Ownership](../Noel/Ghost/Ownership.lean) | Named ownership for every arity | Splitting, allocation, agreement and local updates |
+| [Ghost/Heap/Map](../Noel/Ghost/Heap/Map.lean) | Finite maps | Fresh addresses and local updates, with no logical dependencies |
 | [Ghost/Heap](../Noel/Ghost/Heap.lean) | Finite maps and fractional ownership | Agreement and frame-preserving allocation, replacement and release |
 | [Ghost/Agreement](../Noel/Ghost/Agreement.lean) | Publishing a value under a fresh name | Uniqueness of a published value |
 | [Vault/Formula](../Noel/Vault/Formula.lean) | Stored formula grammar | No semantic carrier parameter |
@@ -756,6 +757,14 @@ Each row links to the defining module. For a shorter route from a specification 
 | [Carol/Focus](../Noel/Carol/Focus.lean) | Evaluation-position search | Try certified subcomputations from the inside out |
 | [Carol/Tactics](../Noel/Carol/Tactics.lean) | Client commands | `wp_apply`, `wp_ret` and `wp_closed` |
 | [Carol/Recursion](../Noel/Carol/Recursion.lean) | Recursive proof interface | `recursive_spec` for groups and `loop_spec` for one entry |
+| [HeapLang](../Noel/HeapLang.lean) | Complete language interface | One import for programs, contracts, proof mode and adequacy |
+| [HeapLang/Syntax](../Noel/HeapLang/Syntax.lean) | Tagged values, closures and expressions | Executable structural equality on captured values and trees |
+| [HeapLang/Semantics](../Noel/HeapLang/Semantics.lean) | Call-by-value transitions | Atomicity, frames, fork and physical call entry |
+| [HeapLang/Model](../Noel/HeapLang/Model.lean) | A heap bank and state interpretation | A returned address carries ordinary storable ownership |
+| [HeapLang/Notation](../Noel/HeapLang/Notation.lean) | Scoped points-to notation and calls | Full and fractional ownership at one assertion type |
+| [HeapLang/PrimitiveLaws](../Noel/HeapLang/PrimitiveLaws.lean) | Instruction rules | Every fresh allocation choice, shared reads, CAS, writes and release |
+| [HeapLang/Adequacy](../Noel/HeapLang/Adequacy.lean) | Initialize the concrete pool | Safety and strong termination from any finite heap |
+| [HeapLang/Tactics](../Noel/HeapLang/Tactics.lean) | Heap proof commands | Certified focus with named spatial inputs |
 
 ### Sequence of work
 
@@ -763,7 +772,7 @@ Each row links to the defining module. For a shorter route from a specification 
 2. **Select resources by role.** The [lock](../Examples/Shared/LinkedLock.lean), [counter](../Examples/Counter.lean) and [job slot](Once.md) share a language and use distinct layouts built from [named banks](ModularLibraries.md#selecting-a-named-resource).
 3. **Prove a library contract once.** A [program environment](ModularLibraries.md#uniform-partial-correctness) supplies the same assumptions to callback premises and the conclusion. The [map](../Examples/Map/Client.lean) and [mutually recursive job](../Examples/Once/Client.lean) discharge physical entry steps at their recursive boundaries.
 4. **Assemble stored protocols.** One [signature](ModularLibraries.md#extensible-ownership-of-formulas) supports the [reordered assembly](../Tests/Modularity/Reorder.lean), the [directory](../Examples/Directory/Link.lean) and the [concurrent slot](../Examples/Once.lean).
-5. **Next, scale the data model.** Retain the one-cell example and add a finite heap language including allocation, load, store, CAS, named closure values and threads. Give values a countable encoding. Reuse the same `Language`, `World` and `wp`. Port the existing cyclic descriptor, shared callback and retrying counter to that language.
+5. **Use a finite heap.** [HeapLang](HeapLang.md) gives closures, allocation, load, store, free, CAS and fork a shared operational semantics. The original one-cell examples keep their small models. The same generic `twp_primitive` covers those deterministic instructions and all fresh choices of a dynamic allocation.
 
 The proof-mode slice stays usable during these steps. Each tactic enhancement should remove a concrete burden from an existing client. Completing a large interactive tactic language is not a prerequisite for evaluating the logic.
 

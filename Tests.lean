@@ -23,3 +23,5 @@ import Tests.Modularity.Integration
 import Tests.Execution
 import Tests.ExperimentDisplay
 import Tests.Once
+import Tests.HeapLang.Frontend
+import Tests.HeapLang.Semantics

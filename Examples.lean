@@ -9,3 +9,4 @@ import Examples.Counter
 import Examples.Shared.LinkedLock
 import Examples.Directory.Link
 import Examples.Once
+import Examples.HeapLang.Cells

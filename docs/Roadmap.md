@@ -9,7 +9,7 @@ A client should be able to strengthen the guarantee of a contract without learni
 | Goal | Quantification | Proof object | Current state |
 |---|---|---|---|
 | Concurrent safety | Every finite prefix of every schedule | `wp = ν stepWP` | Checked through [physical adequacy](../Noel/Program/Adequacy.lean), including the [shared lock and CAS counter](Modularity.md). |
-| Strong total correctness | No infinite pool execution, including forked work | `twp = μ stepWP` and safety | Checked through `total_adequacy` and a [closed identity call](../Examples/Closed.lean). Recursive groups and larger clients remain. |
+| Strong total correctness | No infinite pool execution, including forked work | `twp = μ stepWP` and safety | Checked through `total_adequacy` for a [closed identity call](../Examples/Closed.lean), [dynamic allocation and parallel readers](../Examples/HeapLang/Cells.lean). General total recursion remains open. |
 | Fair return of a particular call or main | All admissible maximal runs reach the selected return or an explicitly allowed exit | Safety plus a request-specific progress certificate | Checked conditional rank lemma for one continuously enabled worker on an infinite run. General certification is planned. |
 | Every thread eventually returns | For each created thread, eventual return under the stated assumptions | One certificate for each thread and completion policy | Planned. New threads may continue to appear. |
 | Reactive liveness | Every issued request eventually receives its matching answer | A family indexed by request identity | A finite server experiment. The running server can satisfy this forever. |

@@ -62,40 +62,6 @@ theorem casAtomic (old new : Nat) : (lang ρ).Atomic (.cas old new) where
 
 attribute [scoped instance] loadAtomic storeAtomic casAtomic
 
-theorem upd_sep {P Q : PropS} :
-    BasicUpdate.upd P ∗ₙ BasicUpdate.upd Q ⊢ₙ BasicUpdate.upd (P ∗ₙ Q) := by
-  have h1 : BasicUpdate.upd P ∗ₙ BasicUpdate.upd Q ⊢ₙ
-      BasicUpdate.upd (P ∗ₙ BasicUpdate.upd Q) :=
-    BasicUpdate.frame_right (P := P) (R := BasicUpdate.upd Q)
-  have h2 : P ∗ₙ BasicUpdate.upd Q ⊢ₙ BasicUpdate.upd (P ∗ₙ Q) := by
-    have hstep : P ∗ₙ BasicUpdate.upd Q ⊢ₙ BasicUpdate.upd (Q ∗ₙ P) :=
-      Complete.trans BI.sep_symm (BasicUpdate.frame_right (P := Q) (R := P))
-    exact Complete.trans hstep
-      (BasicUpdate.mono (BI.entails_of_eq (BI.comm (P := Q) (Q := P))))
-  refine Complete.trans h1 ?_
-  exact Complete.trans (BasicUpdate.mono h2) BasicUpdate.trans
-
-theorem shift_basic {E F : CoPset} {P Q : PropS}
-    (h : P ⊢ₙ BasicUpdate.upd Q) :
-    S.shift E F emp ∗ₙ P ⊢ₙ S.shift E F Q := by
-  rw [S.shift_eq (E := E) (F := F) (P := Q)]
-  apply BI.wand_intro
-  have hpool : S.shift E F emp ∗ₙ S.pool E ⊢ₙ BasicUpdate.upd (S.pool F) := by
-    have hstep : S.shift E F emp ∗ₙ S.pool E ⊢ₙ
-        BasicUpdate.upd (S.pool F ∗ₙ emp) := by
-      change (S.pool E -∗ₙ BasicUpdate.upd (S.pool F ∗ₙ emp)) ∗ₙ S.pool E ⊢ₙ _
-      exact BI.wand_elim Complete.refl
-    have hs : S.pool F ∗ₙ emp ⊢ₙ S.pool F :=
-      (BI.sep_emp (A := PropS) (P := S.pool F)).mp
-    exact Complete.trans hstep (BasicUpdate.mono hs)
-  have hComb : ((S.shift E F emp ∗ₙ P) ∗ₙ S.pool E) ⊢ₙ
-      BasicUpdate.upd (S.pool F) ∗ₙ BasicUpdate.upd Q := by
-    have heq : ((S.shift E F emp ∗ₙ P) ∗ₙ S.pool E) =
-        ((S.shift E F emp ∗ₙ S.pool E) ∗ₙ P) := by ac_rfl
-    rw [heq]
-    exact BI.sep_mono hpool h
-  exact Complete.trans hComb upd_sep
-
 theorem pure_uses {p : Prop} {P Q : PropS}
     (hpq : P ⊢ₙ Connectives.pure p) (h : p → P ⊢ₙ Q) : P ⊢ₙ Q := by
   intro r hr
@@ -107,59 +73,15 @@ theorem primitive {e : Expr} {s t v : Nat}
     (step : Step ρ e s (.ret v) t [])
     (only : ∀ e' t' fs, Step ρ e s e' t' fs → e' = .ret v ∧ t' = t ∧ fs = []) :
     pt s ⊢ₙ twp (world ρ) E e (fun r => Connectives.pure (r = v) ∗ₙ pt t) := by
-  let w : World (lang ρ) PropS := world ρ
-  let X : Family (lang ρ) PropS := FP.least (stepWP w)
-  let Q : Nat → PropS := fun r => Connectives.pure (r = v) ∗ₙ pt t
-  change pt s ⊢ₙ twp w E e Q
-  refine Complete.trans ?_ (twp_unfold w E e Q).mpr
-  change pt s ⊢ₙ stepWP w (FP.least (stepWP w)) ⟨E, e, Q⟩
-  rw [stepWP]
-  have hn : (lang ρ).toVal e = none := (lang ρ).no_value_step step
-  have hn' : asVal e = none := hn
-  dsimp only
-  rw [hn']
-  apply BI.all_intro
-  intro s0
-  apply BI.wand_intro
-  have heq : pt s ∗ₙ w.state s0 ⊢ₙ Connectives.pure (s0 = s) :=
-    Complete.trans BI.sep_symm (Memory.agree wordName s0 s)
-  refine pure_uses heq ?_
-  intro hs0
-  subst s0
-  let A : PropS := shift ∅ E emp ∗ₙ (w.state s ∗ₙ pt s)
-  have hGoal : w.state s ∗ₙ pt s ⊢ₙ
-      shift E ∅ (Connectives.pure ((lang ρ).Reducible e s) ∧ₙ
-        all fun e' => all fun s' => all fun fs =>
-          Connectives.pure ((lang ρ).step e s e' s' fs) →ₙ
-            shift ∅ E (w.state s' ∗ₙ X ⟨E, e', Q⟩ ∗ₙ children w X fs)) := by
-    refine Complete.trans
-      (MaskedUpdate.reserve (E := E) (F := ∅)
-        (P := w.state s ∗ₙ pt s) (LawfulSet.empty_subset (s := E))) ?_
-    refine MaskedUpdate.mono ?_
-    change A ⊢ₙ _
-    refine BI.and_intro (BI.pure_intro ⟨.ret v, t, [], step⟩) ?_
-    refine BI.all_intro fun e' => BI.all_intro fun s' => BI.all_intro fun fs =>
-      BI.pure_imp fun hist => ?_
-    obtain ⟨he', hs', hfs⟩ := only e' s' fs hist
-    subst e'
-    subst s'
-    subst fs
-    have hPtX : pt t ⊢ₙ X ⟨E, .ret v, Q⟩ := by
-      have hQv : pt t ⊢ₙ Q v := by
-        change pt t ⊢ₙ Connectives.pure (v = v) ∗ₙ pt t
-        rw [BI.pure_eq_emp rfl, BI.unit]
-        exact Complete.refl
-      exact Complete.trans hQv (twp_return w (E := E) (Q := Q) v)
-    have hTarget : w.state t ∗ₙ pt t ⊢ₙ
-        w.state t ∗ₙ X ⟨E, .ret v, Q⟩ ∗ₙ children w X [] := by
-      have hChild : children w X [] = emp := rfl
-      rw [hChild]
-      refine BI.sep_right ?_
-      exact Complete.trans hPtX BI.sep_emp.mpr
-    have update : w.state s ∗ₙ pt s ⊢ₙ BasicUpdate.upd (w.state t ∗ₙ pt t) :=
-      Memory.replace wordName s t
-    exact shift_basic (Complete.trans update (BasicUpdate.mono hTarget))
-  exact Complete.trans BI.sep_symm hGoal
+  refine twp_primitive (world ρ) (fun s₀ => s₀ = s) ((lang ρ).no_value_step step)
+    (fun s₀ => Memory.agree wordName s₀ s) ?_ ?_
+  · rintro _ rfl
+    exact ⟨_, _, _, step⟩
+  · rintro _ rfl e' t' fs hs
+    obtain ⟨rfl, rfl, rfl⟩ := only e' t' fs hs
+    refine ⟨v, rfl, rfl, ?_⟩
+    rw [BI.pure_eq_emp (p := v = v) rfl, BI.unit]
+    exact Complete.trans (Memory.replace wordName _ _) basic_to_shift
 
 theorem read (s : Nat) :
     pt s ⊢ₙ twp (world ρ) E .load (fun r => Connectives.pure (r = s) ∗ₙ pt s) :=

@@ -292,54 +292,63 @@ theorem twp_pure_step (h : L.PureStep e e') :
     twp w E e' Q ⊢ₙ twp w E e Q := by
   exact Complete.trans (step_pure w (FP.least (stepWP w)) h) (twp_unfold w E e Q).mpr
 
-/-- The entire child WP is transferred to the new thread at the full mask.
-The parent learns only the immediate return value of the spawn instruction. -/
-theorem wp_fork {child : L.Expr} {v : L.Val} (h : L.ForkStep e child v) :
-    wp w ⊤ child w.forkPost ⊢ₙ wp w E e (fun r => Connectives.pure (r = v)) := by
-  refine Complete.trans ?_ (wp_unfold w E e (fun r => Connectives.pure (r = v))).mpr
+/-- Lift one non-forking instruction with a value result. The state
+interpretation and the client resource establish the physical premise.
+Progress needs one transition. Every possible transition must be covered. -/
+theorem twp_primitive {R : A} (G : L.State → Prop)
+    (nonvalue : L.toVal e = none)
+    (guard : ∀ s, w.state s ∗ₙ R ⊢ₙ Connectives.pure (G s))
+    (progress : ∀ s, G s → L.Reducible e s)
+    (result : ∀ s, G s → ∀ t s' fs, L.step e s t s' fs →
+      ∃ v, t = L.ofVal v ∧ fs = [] ∧
+        (w.state s ∗ₙ R ⊢ₙ shift E E (w.state s' ∗ₙ Q v))) :
+    R ⊢ₙ twp w E e Q := by
+  refine Complete.trans ?_ (twp_unfold w E e Q).mpr
+  simp only [stepWP, nonvalue]
+  refine BI.all_intro fun s => BI.wand_intro (Complete.trans BI.sep_symm ?_)
+  refine Complete.trans (BI.and_intro Complete.refl (guard s))
+    (BI.imp_elim (BI.pure_imp fun hs => ?_))
+  refine Complete.trans (reserve (LawfulSet.empty_subset (s := E))) (MaskedUpdate.mono ?_)
+  refine BI.and_intro (BI.pure_intro (progress s hs)) ?_
+  refine BI.all_intro fun t => BI.all_intro fun s' => BI.all_intro fun fs =>
+    BI.pure_imp fun h => ?_
+  obtain ⟨v, rfl, rfl, update⟩ := result s hs t s' fs h
+  refine Complete.trans frame_right (Complete.trans (MaskedUpdate.mono
+    (Complete.trans BI.emp_sep.mp update)) (Complete.trans MaskedUpdate.trans ?_))
+  exact MaskedUpdate.mono (BI.sep_right
+    (Complete.trans (twp_return w (E := E) (Q := Q) v) BI.sep_emp.mpr))
+
+private theorem step_fork (X : Family L A) {child : L.Expr} {v : L.Val}
+    (h : L.ForkStep e child v)
+    (ret : emp ⊢ₙ X ⟨E, L.ofVal v, fun r => Connectives.pure (r = v)⟩) :
+    X ⟨⊤, child, w.forkPost⟩ ⊢ₙ stepWP w X ⟨E, e, fun r => Connectives.pure (r = v)⟩ := by
   simp only [stepWP, h.nonvalue]
   refine BI.all_intro fun s => BI.wand_intro (Complete.trans BI.sep_symm ?_)
   refine Complete.trans (reserve (LawfulSet.empty_subset (s := E))) (MaskedUpdate.mono ?_)
   refine BI.and_intro (BI.pure_intro ⟨L.ofVal v, s, [child], h.progress s⟩) ?_
-  refine BI.all_intro fun e' => BI.all_intro fun s' => BI.all_intro fun fs =>
+  refine BI.all_intro fun _ => BI.all_intro fun _ => BI.all_intro fun _ =>
     BI.pure_imp fun hs => ?_
-  obtain ⟨he', hs', hfs⟩ := h.unique hs
-  subst e'
-  subst s'
-  subst fs
-  have hVal : (emp : A) ⊢ₙ
-      FP.greatest (stepWP w) ⟨E, L.ofVal v, fun r => Connectives.pure (r = v)⟩ := by
-    refine Complete.trans (BI.pure_intro (p := v = v) rfl) ?_
-    refine Complete.trans (MaskedUpdate.intro (E := E)
-      (P := Connectives.pure (v = v))) ?_
-    exact (wp_value w E v (fun r => Connectives.pure (r = v))).mpr
-  have hStateWp : w.state s ∗ₙ
-        FP.greatest (stepWP w) ⟨⊤, child, w.forkPost⟩ ⊢ₙ
-      w.state s ∗ₙ
-        (FP.greatest (stepWP w) ⟨⊤, child, w.forkPost⟩ ∗ₙ emp) :=
-    BI.sep_right BI.sep_emp.mpr
-  have hInside : emp ∗ₙ (w.state s ∗ₙ
-        FP.greatest (stepWP w) ⟨⊤, child, w.forkPost⟩) ⊢ₙ
-      w.state s ∗ₙ
-        FP.greatest (stepWP w) ⟨E, L.ofVal v, fun r => Connectives.pure (r = v)⟩ ∗ₙ
-        children w (FP.greatest (stepWP w)) [child] := by
-    refine Complete.trans (BI.sep_left hVal) ?_
-    refine Complete.trans (BI.sep_right hStateWp) ?_
-    have hEq : ((FP.greatest (stepWP w) ⟨E, L.ofVal v,
-          fun r => Connectives.pure (r = v)⟩) ∗ₙ
-        (w.state s ∗ₙ (FP.greatest (stepWP w) ⟨⊤, child, w.forkPost⟩ ∗ₙ emp))) =
-        (w.state s ∗ₙ
-          (FP.greatest (stepWP w) ⟨E, L.ofVal v, fun r => Connectives.pure (r = v)⟩ ∗ₙ
-            children w (FP.greatest (stepWP w)) [child])) := by
-      change ((FP.greatest (stepWP w) ⟨E, L.ofVal v,
-            fun r => Connectives.pure (r = v)⟩) ∗ₙ
-        (w.state s ∗ₙ (FP.greatest (stepWP w) ⟨⊤, child, w.forkPost⟩ ∗ₙ emp))) =
-        (w.state s ∗ₙ
-          (FP.greatest (stepWP w) ⟨E, L.ofVal v, fun r => Connectives.pure (r = v)⟩ ∗ₙ
-            (FP.greatest (stepWP w) ⟨⊤, child, w.forkPost⟩ ∗ₙ emp)))
-      ac_rfl
-    exact BI.entails_of_eq hEq
-  exact Complete.trans frame_right (MaskedUpdate.mono hInside)
+  obtain ⟨rfl, rfl, rfl⟩ := h.unique hs
+  refine Complete.trans frame_right (MaskedUpdate.mono ?_)
+  refine Complete.trans (BI.sep_mono ret (BI.sep_right BI.sep_emp.mpr)) ?_
+  apply BI.entails_of_eq
+  simp only [children, List.foldr]
+  ac_rfl
+
+/-- The entire child WP is transferred to the new thread at the full mask.
+The parent learns only the immediate return value of the spawn instruction. -/
+theorem wp_fork {child : L.Expr} {v : L.Val} (h : L.ForkStep e child v) :
+    wp w ⊤ child w.forkPost ⊢ₙ wp w E e (fun r => Connectives.pure (r = v)) := by
+  refine Complete.trans (step_fork w _ h ?_) (wp_unfold w E e _).mpr
+  exact Complete.trans (BI.pure_intro rfl) (wp_return w (E := E)
+    (Q := fun r => Connectives.pure (r = v)) v)
+
+/-- For total correctness every child must itself terminate. -/
+theorem twp_fork {child : L.Expr} {v : L.Val} (h : L.ForkStep e child v) :
+    twp w ⊤ child w.forkPost ⊢ₙ twp w E e (fun r => Connectives.pure (r = v)) := by
+  refine Complete.trans (step_fork w _ h ?_) (twp_unfold w E e _).mpr
+  exact Complete.trans (BI.pure_intro rfl) (twp_return w (E := E)
+    (Q := fun r => Connectives.pure (r = v)) v)
 
 private theorem shift_pull {A0 B C : CoPset} {P R : A} :
     shift A0 B (shift B C P ∗ₙ R) ⊢ₙ shift A0 C (P ∗ₙ R) :=

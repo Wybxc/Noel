@@ -4,7 +4,7 @@
 
 Noel is a **later-free separation logic in Lean 4** for higher-order concurrent programs. You can specify a callback, store its contract behind a lock, and prove that two threads racing to run a job cannot both take its input. [Carol](docs/Carol.md) provides Iris-style proof commands for these proofs.
 
-[Write a specification](docs/Carol.md) · [Compare with Iris](docs/Interface.md) · [Explore the concurrent job slot](docs/Once.md) · [Read the design](docs/Design.md)
+[Write a specification](docs/Carol.md) · [Verify heap programs](docs/HeapLang.md) · [Compare with Iris](docs/Interface.md) · [Explore the concurrent job slot](docs/Once.md) · [Read the design](docs/Design.md)
 
 Lean checks the [safety and strong termination theorems](Noel/Program/Adequacy.lean) for an open, language-independent WP and TWP. The project includes 0 tracked `sorry` terms. The [proof audit](docs/ProofStatus.md) checks the axioms used by the main results, including their dependencies.
 
@@ -93,6 +93,7 @@ The first command runs the five [higher-order and concurrent examples](docs/Modu
 
 | Program | Property to look for |
 |---|---|
+| [Dynamic references](Examples/HeapLang/Cells.lean) | Allocate two cells and frame a write, or fork readers with half a share each. Both programs terminate on every schedule. |
 | [Two calls on one physical cell](Examples/Closed.lean) | Both safety and termination follow from an actual initial resource. |
 | [Non-tail recursion](Examples/Recursion.lean) | The caller uses a recursive result in its continuation. |
 | [Shared spin lock](Examples/Shared/LinkedLock.lean) | Two threads share a lock protecting a linear resource and a callback. |
@@ -112,9 +113,10 @@ The logic supports higher-order storage with [representation conditions](docs/De
 | Module | Role |
 |---|---|
 | [Core](Noel/Core) | Resources, native BI, predicate families, updates, fixed points and framing |
-| [Ghost](Noel/Ghost) | One resource signature for ownership, transport and saved predicates |
+| [Ghost](Noel/Ghost) | Named ownership, [finite heaps](Noel/Ghost/Heap.lean), transport and saved predicates |
 | [Vault](Noel/Vault) | Interpreted storage, the invariant table and assertion-level access |
 | [Program](Noel/Program) | The language interface, open WP, rules and concurrent adequacy |
+| [HeapLang](Noel/HeapLang) | [Dynamic references](docs/HeapLang.md), first-class closures, concurrent execution and proof commands |
 | [Canon](Noel/Canon) | Named recursive specifications justified by actual steps and an external closure |
 | [Carol](Noel/Carol) | [Notation, printing and proof tactics](docs/Carol.md#where-to-find-a-definition) built on the Iris Proof Mode |
 

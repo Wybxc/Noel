@@ -65,6 +65,7 @@ def lean_audit():
     names = {name for _, name in rows}
     require(len(rows) == len(names), "Duplicate audit checkpoint")
     required = {"Noel.wp_unfold",
+                "Noel.twp_primitive", "Noel.HeapLang.alloc", "Noel.HeapLang.Cells.parallel_total",
                 "Noel.Ghost.Heap.store", "Noel.Tests.Heap.noHalfWrite",
                 "Noel.Examples.twice", "Noel.Examples.twice_frame", "Noel.Tests.Execution.twiceTrace",
                 "Noel.adequacy", "Noel.Tests.BI.noLoeb", "Noel.Language.EvalFrame.descend",
@@ -83,7 +84,7 @@ def lean_audit():
 def check_examples():
     """Compile each complete example independently in the pinned environment."""
     with tempfile.TemporaryDirectory() as tmp:
-        for source in ("README.md", "docs/Carol.md", "docs/Interface.md", "docs/Design.md"):
+        for source in ("README.md", "docs/Carol.md", "docs/Interface.md", "docs/HeapLang.md", "docs/Design.md"):
             doc = (ROOT / source).read_text()
             snippets = re.findall(r"```lean\n(.*?)```", doc, flags=re.S)
             if source == "docs/Design.md":
@@ -115,7 +116,7 @@ def check_excerpts():
     """Keep excerpts in the guides in sync with built examples and Carol goals."""
     examples = [p.read_text() for p in (ROOT / "Examples").rglob("*.lean")]
     tests = [p.read_text() for p in (ROOT / "Tests").rglob("*.lean")]
-    for guide in ("README", "Carol", "Interface", "Design", "Modularity", "ModularLibraries", "Once"):
+    for guide in ("README", "Carol", "Interface", "Design", "HeapLang", "Modularity", "ModularLibraries", "Once"):
         path = ROOT / "README.md" if guide == "README" else ROOT / "docs" / f"{guide}.md"
         doc = path.read_text()
         for block in re.finditer(r"```(lean|text)\n(.*?)```", doc, re.S):

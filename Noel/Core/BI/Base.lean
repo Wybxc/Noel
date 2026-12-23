@@ -7,7 +7,8 @@ namespace Noel
 /- The core and the proof mode share these exact declarations. -/
 export Jingle (OrderOps Connectives Equivalent all someOf Persistence box BasicUpdate)
 namespace OrderOps
-export Jingle.OrderOps (entails meet join)
+export Jingle.OrderOps (entails)
+export Jingle.Quantifiers (meet join)
 end OrderOps
 namespace Connectives
 export Jingle.Connectives (emp pure and or imp sep wand)
@@ -30,11 +31,12 @@ scoped infix:26 " ⊣⊢ₙ " => Equivalent
 end Logic
 
 /-- The order used by fixed points also identifies equivalent assertions. -/
-class Complete (A : Type) extends Jingle.QuantifiedOrder A where
+class Complete (A : Type) extends Jingle.Entailment A, Jingle.Quantifiers A where
   antisymm {P Q : A} : (P ⊢ₙ Q) → (Q ⊢ₙ P) → P = Q
 
 namespace Complete
-export Jingle.QuantifiedOrder (refl trans meet_spec join_spec)
+export Jingle.Entailment (refl trans)
+export Jingle.Quantifiers (meet_spec join_spec)
 end Complete
 
 instance extensional {A : Type} [Complete A] : Jingle.Extensional A :=
@@ -51,7 +53,7 @@ end Logic
 open Connectives
 
 /-- Noel requires the extensional order used by the fixed points.
-All operations and both residuals come from Jingle's quantified BI. -/
+Jingle supplies the propositional BI and a separate quantifier interface. -/
 class BI (A : Type) extends Jingle.BI A, Complete A
 
 namespace BI

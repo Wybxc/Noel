@@ -8,9 +8,6 @@ variable {R : Type} [RA R]
 
 instance base : OrderOps (Assertion R) where
   entails P Q := ∀ r, P.holds r → Q.holds r
-  meet S := ⟨fun r => ∀ p, S p → p.holds r, fun h a p e => p.grow h (a p e)⟩
-  join S := ⟨fun r => ∃ p, S p ∧ p.holds r,
-    fun h => fun ⟨p, e, a⟩ => ⟨p, e, p.grow h a⟩⟩
 
 theorem ext {P Q : Assertion R} (h : P ⊣⊢ₙ Q) : P = Q := by
   have e : P.holds = Q.holds := funext fun r => propext ⟨h.mp r, h.mpr r⟩
@@ -20,6 +17,9 @@ theorem ext {P Q : Assertion R} (h : P ⊣⊢ₙ Q) : P = Q := by
   rfl
 
 instance complete : Complete (Assertion R) where
+  meet S := ⟨fun r => ∀ p, S p → p.holds r, fun h a p e => p.grow h (a p e)⟩
+  join S := ⟨fun r => ∃ p, S p ∧ p.holds r,
+    fun h => fun ⟨p, e, a⟩ => ⟨p, e, p.grow h a⟩⟩
   refl := fun _ h => h
   trans := fun f g r h => g r (f r h)
   antisymm := fun f g => ext ⟨f,g⟩

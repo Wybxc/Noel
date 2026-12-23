@@ -301,11 +301,12 @@ Rattle's `SepScript` is a useful operational specification for this UI. A step t
 
 ### Shared BI and imports
 
-The [shared operations](https://github.com/Wybxc/Jingle/blob/main/Jingle/BI/Base.lean) give entailment, connectives, quantification and both residuals. The separating monoid laws hold up to mutual entailment. [Noel.BI](../Noel/Core/BI/Base.lean) adds the antisymmetry required to state fixed point equations as Lean equalities. Its operations are Jingle declarations, including in indexed families. A separating conjunction in a semantic theorem and one in a proof goal have the same head. One rule covers both.
+The [shared operations](https://github.com/Wybxc/Jingle/blob/main/Jingle/BI/Base.lean) give entailment, propositional connectives and both residuals. The separate `Jingle.Quantifiers` class supplies set-indexed bounds. The separating monoid laws hold up to mutual entailment. [Noel.BI](../Noel/Core/BI/Base.lean) combines these operations with bounds and antisymmetry so fixed point equations can be stated as Lean equalities. Its operations are Jingle declarations, including in indexed families. A separating conjunction in a semantic theorem and one in a proof goal have the same head. One rule covers both.
 
 | Requirement | Provider | Use |
 | --- | --- | --- |
-| BI laws | `Jingle.BI` | Linear reasoning, framing and quantifiers |
+| BI laws | `Jingle.BI` | Linear reasoning and framing |
+| Indexed bounds | `Jingle.Quantifiers` via `Noel.Complete` | Logical quantification and fixed points |
 | Equality of equivalent assertions | `Noel.Complete` | Recursion and fixed point equations |
 | Reuse and weakening | `Persistence` and `BIAffine` independently | Boxed information and discarding spatial hypotheses |
 | Updates | `BasicUpdate` and `MaskedUpdate` independently | Resource changes and mask changes |

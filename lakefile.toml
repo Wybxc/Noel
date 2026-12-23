@@ -4,7 +4,7 @@ defaultTargets = ["Noel", "Examples", "Tests"]
 [[require]]
 name = "jingle"
 git.url = "https://github.com/Wybxc/Jingle.git"
-rev = "66ec20fed93a7fc0235782b5fb1f3faa73f820f6"
+rev = "f0adb866990e37371a8dd4b14915bbbb145cc4f2"
 
 [[lean_lib]]
 name = "Noel"

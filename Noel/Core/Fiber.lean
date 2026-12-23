@@ -22,10 +22,10 @@ theorem classify (P : Pred Γ A) (f : Γ → A) : pull f (id : A → A) = P ↔ 
 
 scoped instance order [OrderOps A] : OrderOps (Γ → A) where
   entails := Below
-  meet S x := meet fun p => ∃ P, S P ∧ P x = p
-  join S x := join fun p => ∃ P, S P ∧ P x = p
 
 scoped instance complete [Complete A] : Complete (Γ → A) where
+  meet S x := meet fun p => ∃ P, S P ∧ P x = p
+  join S x := join fun p => ∃ P, S P ∧ P x = p
   refl := fun _ => Complete.refl
   trans := fun h g x => Complete.trans (h x) (g x)
   antisymm := fun h g => funext fun x => Complete.antisymm (h x) (g x)

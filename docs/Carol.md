@@ -2,6 +2,8 @@
 
 Start with an ordinary Lean definition. Read `{ P } e { v => Q v }` as “give the program `P` and receive `Q v` if it returns `v`.” A safety contract rules out getting stuck but permits divergence. Prefix the triple with `TOTAL` to require strong termination as well.
 
+[Jingle](https://github.com/Wybxc/Jingle) supplies the common BI notation and tactics such as `iintro`, `iapply` and `iframe`. Carol adds program specifications, `wp_apply`, recursive proofs and domain rules for updates and invariants. A Noel client needs only `import Noel`. The example opens the namespace `Jingle.BI` for notation. All the quantifiers and update operations used below come from the client environment.
+
 ## A reusable callback
 
 ```lean

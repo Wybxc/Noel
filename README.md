@@ -2,7 +2,7 @@
 
 [![Lean and design checks](https://github.com/Wybxc/Noel/actions/workflows/ci.yml/badge.svg)](https://github.com/Wybxc/Noel/actions/workflows/ci.yml)
 
-Noel is a **later-free separation logic in Lean 4** for higher-order concurrent programs. You can specify a callback, store its contract behind a lock, and prove that two threads racing to run a job cannot both take its input. [Carol](docs/Carol.md) provides Iris-style proof commands for these proofs.
+Noel is a **later-free separation logic in Lean 4** for higher-order concurrent programs. You can specify a callback, store its contract behind a lock, and prove that two threads racing to run a job cannot both take its input. [Carol](docs/Carol.md) adds program verification commands to [Jingle](https://github.com/Wybxc/Jingle), an independent BI proof mode for Lean.
 
 [Write a specification](docs/Carol.md) · [Verify heap programs](docs/HeapLang.md) · [Compare with Iris](docs/Interface.md) · [Explore the concurrent job slot](docs/Once.md) · [Read the design](docs/Design.md)
 

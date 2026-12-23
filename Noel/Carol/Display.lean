@@ -48,8 +48,8 @@ meta def printEntailment : Delab := whenPPOption getPPNotation do
   let args := e.getAppArgs
   let some bi ← fromContext <| synthInstance? (mkApp (mkConst ``Noel.BI) args[0]!) | failure
   let shared ← mkAppOptM ``Noel.BI.toBI #[none, some bi]
-  let lattice ← mkAppOptM ``Jingle.BI.toQuantifiedOrder #[none, some shared]
-  let order ← mkAppOptM ``Jingle.QuantifiedOrder.toOrderOps #[none, some lattice]
+  let relation ← mkAppOptM ``Jingle.BI.toEntailment #[none, some shared]
+  let order ← mkAppOptM ``Jingle.Entailment.toOrderOps #[none, some relation]
   same args[1]! order
   let p ← Jingle.BI.unpackIprop (← withNaryArg 2 delab)
   let q ← Jingle.BI.unpackIprop (← withNaryArg 3 delab)

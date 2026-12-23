@@ -7,6 +7,21 @@ In every concrete resource model one can also refute unrestricted Löb. -/
 namespace Noel.Tests.BI
 open Jingle.BI Jingle.Std
 
+/- Name equality catches a new wrapper even when it would unfold by rfl. -/
+run_cmd do
+  for (core, shared) in #[
+      (``Noel.OrderOps.entails, ``Jingle.OrderOps.entails),
+      (``Noel.Connectives.sep, ``Jingle.Connectives.sep),
+      (``Noel.Connectives.wand, ``Jingle.Connectives.wand),
+      (``Noel.Connectives.pure, ``Jingle.Connectives.pure),
+      (``Noel.Persistence.keep, ``Jingle.Persistence.keep),
+      (``Noel.box, ``Jingle.box),
+      (``Noel.all, ``Jingle.all),
+      (``Noel.someOf, ``Jingle.someOf),
+      (``Noel.BasicUpdate.upd, ``Jingle.BasicUpdate.upd),
+      (``Noel.MaskedUpdate.shift, ``Jingle.MaskedUpdate.shift)] do
+    unless core == shared do throwError "Expected {shared}, found {core}"
+
 theorem swap {A : Type} [Noel.BI A] (P Q : A) :
     P ∗ Q ⊢ Q ∗ P := by
   iintro ⟨HP, HQ⟩

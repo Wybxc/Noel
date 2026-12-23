@@ -31,7 +31,7 @@
   "Resource algebras",
   ([$M, a, b, c, eps$], [Algebra, elements and unit], [@algebras]),
   ([$a dot b, Valid(a), abs(a)$], [Composition, validity and core], [@algebras]),
-  ([$a incl b$], [Extension, $exists c. b=a dot c$], [@algebras]),
+  ([$a incl b$], [Extension, $exists c. med b=a dot c$], [@algebras]),
   ([$a leadsto B, a leadsto b$], [Frame-preserving update into a set or to a single element], [@algebras]),
   ([$ex(x), ag(x)$], [Exclusive and agreement elements], [@algebras]),
   ([$auth a, frag b$], [Authority and fragment], [@algebras]),
@@ -56,7 +56,7 @@
   ([$j_!, j^*$], [Extension and restriction of assertions along a resource embedding], [@embeddings]),
   ([$den(c)$], [Denotation of code $c$], [@representable]),
   ([$codec(P,c)$], [Reusable conversion between $P$ and $den(c)$], [@storage]),
-  ([$store(P,H)$], [$H tack.r exists c. codec(P,c)$], [@storage]),
+  ([$store(P,H)$], [$H tack.r exists c. med codec(P,c)$], [@storage]),
   ([$gamma saved P$], [Receipt naming $P$ at $gamma$], [@receipts]),
 )
 
@@ -87,8 +87,8 @@
   "Recursive specifications and atomicity",
   ([$B, sat(B)$], [Entry specifications and their closure], [@closure]),
   ([$J_hyps (msk,e,Phi)$], [Program judgment under hypotheses $hyps$], [@hypotheses]),
-  ([$au(x. alpha,y. beta,Q,msk,f: msf)$], [Abortable atomic update], [@updates]),
-  ([$atomic(x. alpha,e,y. beta,msk,inner: msf)$], [Logically atomic triple returning $y$], [@triples]),
+  ([$au(x. med alpha,y. med beta,Q,msk,f: msf)$], [Abortable atomic update], [@updates]),
+  ([$atomic(x. med alpha,e,y. med beta,msk,inner: msf)$], [Logically atomic triple returning $y$], [@triples]),
 )
 
 #v(6pt)

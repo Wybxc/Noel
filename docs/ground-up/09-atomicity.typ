@@ -17,13 +17,13 @@ TaDA @tada introduced abstract atomic triples for specifying a multi-step operat
 == Abortable atomic updates <updates>
 
 We follow the angle-bracket notation used in proofs of linearizability in Iris @linear[§3.2]. An update is one assertion, written inside a single pair of brackets. We display both masks of the underlying accessor @ia.
-$ U eqdef au(x. alpha(x), y. beta(x,y), Phi(x,y), msk, f: msf). $
+$ U eqdef au(x. med alpha(x), y. med beta(x,y), Phi(x,y), msk, f: msf). $
 
 The client chooses the abstract state $x$ when the update is opened. The implementation may return the very same $alpha(x)$ and recover $U$. Alternatively it chooses $y$, delivers $beta(x,y)$ and receives $Phi(x,y)$. The scope of $x$ extends across the bar. The scope of $y$ includes the continuation. In this notation $⇛$ separates the two parts of a commit. The mask changes are visible in the following definition.
-$ G(R) &eqdef fupd(msk,msf) exists x. alpha(x) sep (D(x,R) and C(x)), \
+$ G(R) &eqdef fupd(msk,msf) exists x. med alpha(x) sep (D(x,R) and C(x)), \
   D(x,R) &eqdef alpha(x) wand fupd(msf,msk) R, \
-  C(x) &eqdef forall y. beta(x,y) wand fupd(msf,msk) Phi(x,y), \
-  U &eqdef nu R. G(R). $
+  C(x) &eqdef forall y. med beta(x,y) wand fupd(msf,msk) Phi(x,y), \
+  U &eqdef nu R. med G(R). $
 
 The additive conjunction matters. Both alternatives are supported by the same resource. One projection spends it. With $D(x,R) sep C(x)$, a caller could retain a closing capability after committing. And if the abort branch allowed a fresh $x'$ in place of $x$, a caller could change the client's state while reporting an abort.
 
@@ -33,23 +33,23 @@ The additive conjunction matters. Both alternatives are supported by the same re
 #proof Only the result of the abort wand mentions $R$. The wand is monotone there, and all enclosing operators preserve entailment. Coinduction gives the first claim. The two directions of the fixed-point equation open and reassemble the update. #qed
 
 For example, the update needed by the increment is
-$ au(n. a mapsto n, a mapsto (n+1), Q(n+1), msk, f: msf). $
+$ au(n. med a mapsto n, a mapsto (n+1), Q(n+1), msk, f: msf). $
 Here $y$ ranges over a singleton, so the binder disappears. Opening at $n=7$ gives $a mapsto 7$. If we immediately hand $a mapsto 7$ back, the next opening is free to yield $a mapsto 9$. Returning $a mapsto 10$ at that second opening gives $Q(10)$. The first opening left us no way to demand $Q(8)$.
 
 == Logically atomic specifications <triples>
 
 A logically atomic triple puts the *program* between two pairs of brackets. With a vector of inputs and the return value as output, the single-mask convention in Iris @linear[§3.2] gives
-$ atomic(arrow(x). alpha,e,v. beta,msk) eqdef
-  forall Phi. au(arrow(x). alpha,v. beta,Phi(v),top without msk) wand wp e {Phi}. $
+$ atomic(arrow(x). med alpha,e,v. med beta,msk) eqdef
+  forall Phi. med au(arrow(x). med alpha,v. med beta,Phi(v),top without msk) wand wp e {Phi}. $
 
 On the left, $msk$ is reserved for the implementation. The client's update on the right can use the complement. Its inner mask is $emptyset$ and the program runs at $top$. The Iris library also supports a separate return expression and private postconditions @iawp.
 
 Noel states a judgment in the metalogic. Both mask arguments follow the update, in order, and the program starts at the outer mask. To allow an abstract output distinct from the physical result, write $r(x,y)$ for the return expression. Define
-$ &atomic(x. alpha(x), e, y. beta(x,y) med bar.v med ret thin r(x,y),msk, inner: msf) \
-  &quad "iff" quad forall Q. au(x. alpha(x),y. beta(x,y),Q(r(x,y)),msk,f: msf)
+$ &atomic(x. med alpha(x), e, y. med beta(x,y) med bar.v med ret thin r(x,y),msk, inner: msf) \
+  &quad "iff" quad forall Q. med au(x. med alpha(x),y. med beta(x,y),Q(r(x,y)),msk,f: msf)
      tack.r wp_msk e {Q}. $
 
-A client fixes $Q$ before applying the triple. To use the result with resource $R$, show $R tack.r G(R)$ with continuation $lambda x y. Q(r(x,y))$. The preceding lemma supplies the whole update. In particular the client never has to construct a recursive assertion. Two applications explain why it is useful to leave $R$ arbitrary.
+A client fixes $Q$ before applying the triple. To use the result with resource $R$, show $R tack.r G(R)$ with continuation $lambda x y. med Q(r(x,y))$. The preceding lemma supplies the whole update. In particular the client never has to construct a recursive assertion. Two applications explain why it is useful to leave $R$ arbitrary.
 
 #prop[Direct ownership][
   Suppose $msf subset.eq msk$. Given the triple and $beta(x,y) tack.r Q(r(x,y))$ for every $y$, we have $alpha(x) tack.r wp_msk e {Q}$.
@@ -57,7 +57,7 @@ A client fixes $Q$ before applying the triple. To use the result with resource $
 #proof Choose $R=alpha(x)$. Reserve the difference between the masks (@invariants) and exhibit $x$. The reserve restores $msk$ with whatever resource is handed back. On abort that resource is exactly $R$. On commit the premise turns it into the requested postcondition. #qed
 
 #prop[Shared ownership][
-  Put $I eqdef exists z. alpha(h(z)) sep B(z)$ and $msf = rest$, with $ns^arrow.t subset.eq msk$. Suppose for all $z,y$ we can establish
+  Put $I eqdef exists z. med alpha(h(z)) sep B(z)$ and $msf = rest$, with $ns^arrow.t subset.eq msk$. Suppose for all $z,y$ we can establish
   $ beta(h(z),y) sep B(z) sep C tack.r fupd(msf) (I sep Q(r(h(z),y))). $
   Then $inv(I,ns) sep C tack.r wp_msk e {Q}$.
 ]
@@ -81,7 +81,7 @@ modify(a, op) =
 ```, [A read, a local computation and a conditional write.]) <fig-cas>
 #theorem[One abstract transition][
   Under the code equation above, the loop has the following specification, where the unique auxiliary output is suppressed.
-  $ atomic(x. a mapsto enc(x),modify(a,op),a mapsto enc(next(x)) med bar.v med ret thin out(x),msk,inner: msf). $
+  $ atomic(x. med a mapsto enc(x),modify(a,op),a mapsto enc(next(x)) med bar.v med ret thin out(x),msk,inner: msf). $
 ]
 #proof Fix $Q$. Write $U$ for the client's update, with continuation $Q(out(x))$. Use the recursive entry rule of @recursion with precondition $U$ and postcondition $Q$. A physical call step takes us into the body.
 

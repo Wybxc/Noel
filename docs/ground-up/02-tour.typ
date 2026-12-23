@@ -40,11 +40,11 @@ The winner can now spend $P$ on the call. The loser has no call to justify. Clos
 == From a job to an unknown callback <callback>
 
 The question also arises for embedded code pointers. In XCAP @xcap the logic must describe the behavior of code reached indirectly through data. Here the code is a closure supplied to a library. One client might install a job reading a single cell, another a job that requires an entire data structure. Can the library invoke either one without inspecting the representation? For an input assertion $P$ and a result relation $Phi$, a provider offers
-$ always forall x. triple(P, f(x), y. Phi(x,y) sep P). $
+$ always forall x. med triple(P, f(x), y. med Phi(x,y) sep P). $
 
 Three things are present at the call site. The value $f$ names executable code. The boxed assertion supplies a reusable rule about the code. The winning worker supplies a single instance of $P$. In Noel an unboxed triple abbreviates $P wand wp e {Phi}$, so eliminating the box, specializing at $x$ and applying the wand gives
-$ (always forall z. triple(P,f(z),y. Phi(z,y) sep P)) sep P
-   tack.r wp f(x) {y. Phi(x,y) sep P}. $
+$ (always forall z. med triple(P,f(z),y. med Phi(z,y) sep P)) sep P
+   tack.r wp f(x) {y. med Phi(x,y) sep P}. $
 After the call $P$ is available because the postcondition returned it. The box on its own could never have furnished it. The original Iris triple @iris[Fig. 14] includes this box in its definition. In Noel the client writes it explicitly. In particular two clients may share the boxed rule even if only one of them owns the input.
 
 == Hiding and naming the input <naming>
@@ -57,10 +57,10 @@ This is an equality of assertions. It does not reveal whether either one holds. 
 
 Here are the actual packages that travel along the two routes. We suppress $a,f,gamma$ where they are fixed.
 $ row(P) &eqdef (a mapsto f sep (gamma saved P) sep P) or a mapsto unit, \
-  shared &eqdef pure(f != unit) sep exists P. inv(row(P),ns), \
-  offer(Phi) &eqdef exists P. always (gamma saved P) sep
-    always forall x. triple(P,f(x),y. Phi(x,y) sep P), \
-  grant &eqdef exists Q. (gamma saved Q) sep Q. $
+  shared &eqdef pure(f != unit) sep exists P. med inv(row(P),ns), \
+  offer(Phi) &eqdef exists P. med always (gamma saved P) sep
+    always forall x. med triple(P,f(x),y. med Phi(x,y) sep P), \
+  grant &eqdef exists Q. med (gamma saved Q) sep Q. $
 
 The shared row stores one input with a receipt. The supplier passes the callback specification through $offer(Phi)$. Only the former must fit the invariant store. A client can change its account of what the job computes without reinstalling the invariant. To issue a receipt it needs a representation of the input. We defer that condition to @base.
 
@@ -70,9 +70,9 @@ Next unpack $offer(Phi) sep grant$. In addition to the boxed rule, we have
 $ always (gamma saved P) sep (gamma saved Q) sep Q. $
 Agreement rewrites the last $Q$ to $P$. The callback rule accepts it. On return, repackage the returned input using the persistent receipt. If we lost, the primitive returned only $emp$ and the program takes the other branch. Thus, writing
 $ outcome(Phi,x,r) eqdef pure(r = unit) or
-  exists y. pure(r=[y]) sep Phi(x,y) sep grant, $
+  exists y. med pure(r=[y]) sep Phi(x,y) sep grant, $
 we have obtained the public rule
-$ shared sep offer(Phi) tack.r wp run(a,f,x) {r. outcome(Phi,x,r)}. $
+$ shared sep offer(Phi) tack.r wp run(a,f,x) {r. med outcome(Phi,x,r)}. $
 
 This derivation has two useful points of abstraction. A different slot representation need only provide the primitive specification and agreement. A different job needs a provider for the offer. The public proof can be checked without choosing either implementation.
 
@@ -85,8 +85,8 @@ job(n+1)  = 1 + job(n)
 job(x)    = load(d) ; worker(x) ; return x
 ```, [The two mutually recursive closures. The second clause of the job is the fallback.]) <fig-jobs>
 Put $H eqdef always shared sep always(gamma saved P)$ and $Phi(x,y) eqdef pure(y=x)$. The two proposed contracts for @fig-jobs are
-$ &triple(H, worker(x),r. outcome(Phi,x,r)), \
-  &triple(H sep P, job(x),y. pure(y=x) sep P). $
+$ &triple(H, worker(x),r. med outcome(Phi,x,r)), \
+  &triple(H sep P, job(x),y. med pure(y=x) sep P). $
 
 Assume the group temporarily while checking the bodies. The worker uses a copy of $H$ to convert the job hypothesis into the required offer. The recursive arithmetic clause threads $P$ through the smaller call. In the base clause the load preserves $P$. Frame it around the nested worker, which requires only $H$, ignore the worker's result, and return $x$. Operationally this worker sees the cleared slot. Its public contract is already strong enough for the proof even without predicting failure.
 
@@ -100,10 +100,10 @@ The traversal library may have been verified before the copier was written. Its 
 
 Write $J_hyps$ for the program judgment under a collection of pending specifications. Here we omit the full mask. Define
 $ callback_hyps (f,g,R) eqdef
-  always forall x. R wand J_hyps (f(x),lambda y. pure(y=g(x)) sep R). $
+  always forall x. med R wand J_hyps (f(x),lambda y. med pure(y=g(x)) sep R). $
 A useful traversal specification, quantified over $hyps,f,g,R,xs$, is
 $ callback_hyps (f,g,R) sep R tack.r
-  J_hyps (mapop(f,xs),lambda t. pure(t=node("map"(g,xs))) sep R). $
+  J_hyps (mapop(f,xs),lambda t. med pure(t=node("map"(g,xs))) sep R). $
 The first occurrence of $mapop$ describes code. The $upright("map")$ in the postcondition is ordinary list mapping. The traversal uses the callback once per child, passing along the same resource $R$. For the empty list it returns a node with no children and the original resource.
 
 For the copier choose $f=copy$ and $g$ the identity. The entry hypothesis supplies the callback for *every* child. The result is $node(xs)$, the original tree. The library and all callback calls use the very same $hyps$ as the surrounding proof. Specializing $hyps$ to the closed case recovers a familiar rule about $wp$. Quantifying over it is what makes the proof useful during construction of the copier as well.

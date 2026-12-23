@@ -10,9 +10,9 @@ The logic of bunched implications (BI) distinguishes sharing a resource between 
 The additive conjunction and disjunction are intersection and union. Universal and existential quantification are intersection and union over the index type. A pure proposition $pure(phi)$ holds everywhere if $phi$ holds and nowhere otherwise. The remaining clauses, with $r,s,t$ ranging over valid resources, are
 $ r ⊨ emp &quad "always", \
   r ⊨ Own(a) &quad "iff" quad a incl r, \
-  r ⊨ P => Q &quad "iff" quad forall s. r incl s ==> (s ⊨ P ==> s ⊨ Q), \
-  r ⊨ P sep Q &quad "iff" quad exists s,t. s dot t incl r and s ⊨ P and t ⊨ Q, \
-  r ⊨ P wand Q &quad "iff" quad forall s,t. r dot s incl t and s ⊨ P ==> t ⊨ Q, \
+  r ⊨ P => Q &quad "iff" quad forall s. med r incl s ==> (s ⊨ P ==> s ⊨ Q), \
+  r ⊨ P sep Q &quad "iff" quad exists s,t. med s dot t incl r and s ⊨ P and t ⊨ Q, \
+  r ⊨ P wand Q &quad "iff" quad forall s,t. med r dot s incl t and s ⊨ P ==> t ⊨ Q, \
   r ⊨ always P &quad "iff" quad abs(r) ⊨ P. $
 On the left $⊨$ takes the entire assertion to its right. Order makes weakening possible. If $r$ covers two components, it covers either of them, so $P sep Q tack.r P$. Thus this model is affine and $emp=tru$. A complete BI in the abstract development is an extensional complete order equipped with the intuitionistic and separating connectives and their laws. Affineness, persistence and the update operations are separate assumptions when a rule uses them.
 
@@ -22,12 +22,12 @@ For the forward direction, an extension covering a resource for $P$ and one for 
 
 The basic update quantifies over every possible additional frame $f$.
 $ r ⊨ upd P quad "iff" quad
-  forall f. Valid(r dot f) ==> exists t. Valid(t dot f) and t ⊨ P. $
+  forall f. med Valid(r dot f) ==> exists t. med Valid(t dot f) and t ⊨ P. $
 It is upward closed. If $r incl s$ and $s dot f$ is valid then $r dot f$ is valid too. The update at $r$ supplies the required result. This observation explains why taking an explicit upward closure in the implementation leaves the displayed semantics unchanged.
 
 #lemma[Basic updates][
   We have $P tack.r upd P$, $upd upd P tack.r upd P$, and $upd P sep Q tack.r upd (P sep Q)$. Further, $a leadsto B$ implies
-  $ Own(a) tack.r upd exists b in B. Own(b). $
+  $ Own(a) tack.r upd exists b in B. med Own(b). $
 ]
 #proof Keep the input for introduction. For composition, present the very same frame to the second update. For framing, add the component satisfying $Q$ to the external frame before running the update and return it with the new component. For ownership, $a incl r$ ensures that every external frame compatible with $r$ is compatible with $a$. Choose the witness promised by the algebraic update. #qed
 
@@ -61,11 +61,11 @@ The commuting equation is a genuine premise. In @program a spawned thread receiv
 
 Return to $A=iProp_Sigma$. A formula has a denotation by recursion on its tree. Pure leaves, additive conjunction and disjunction, separating conjunction, wand and the box are interpreted by the corresponding operations just defined. The binder clauses take the meet or join of the denotations of all children. For instance
 $ den(c wand d) = den(c) wand den(d), quad
-  den(forall n. b(n)) = forall n. den(b(n)). $
+  den(forall n. med b(n)) = forall n. med den(b(n)). $
 
 Two clauses refer to the resource model. Write $j$ for the inclusion of the user component into $R_Sigma$. Let $handle(iota,c)$ denote a persistent claim about a single entry of the registry, explained in @invariants. We use
 $ den(atom(o,k)) &= Own(j(emit_(C_Sigma) (o,k))), \
-  den(rawinv(ns,c)) &= exists iota in ns^arrow.t. handle(iota,c). $
+  den(rawinv(ns,c)) &= exists iota in ns^arrow.t. med handle(iota,c). $
 The atom consumes the actual *codes* of the children as arguments to $emit$. Likewise the second clause refers to an entry at code $c$. Looking up the entry and temporarily borrowing its contents will require a protocol. Structural interpretation alone gives no rule for taking $den(c)$ out of a handle.
 
 An assertion $P$ is *exactly representable* if $den(c)=P$ for some $c$. This is a statement in the metalogic. To represent, for example, a natural-number existential, it suffices to have an exact representation of every instance. Choice gives a family of codes and the binder clause gives the desired equality. One may build formulas with arbitrary pure facts, but a pure fact tests no resource. It cannot in general implement a semantic predicate that inspects the current resource. There is no general operation for quoting arbitrary wands over semantic families, quantifiers over assertions or weakest preconditions. A particular such assertion can still be equivalent to a representable one.
@@ -77,7 +77,7 @@ Imagine having proved a reusable callback specification $always P$. A library wa
 We can separate what goes into the table from what the creator retains. The table stores $c$. The public handle carries a reusable *conversion*, defined by
 $ codec(P,c) eqdef always ((P wand den(c)) and (den(c) wand P)). $
 The two directions are ordinary wands. The ability to use them repeatedly does not remove the need to provide their inputs. The storage judgment asks for such a conversion under a specified support $H$,
-$ store(P,H) quad "iff" quad H tack.r exists c. codec(P,c). $
+$ store(P,H) quad "iff" quad H tack.r exists c. med codec(P,c). $
 The existential is inside the entailment. The code may depend on which resource satisfies $H$. Once chosen for a particular object, it must work again every time that object is accessed.
 
 #theorem[Empty support][
@@ -89,7 +89,7 @@ The distinction disappears if the premise is weakened to $emp$ without justifica
 
 #lemma[Packing an initial value][
   If $store(P,H)$ and $H tack.r P$, then
-  $ H tack.r exists c. codec(P,c) sep den(c). $
+  $ H tack.r exists c. med codec(P,c) sep den(c). $
 ]
 #proof At a resource satisfying $H$ we have both $P$ and a witness $c$ for the conversion. This is initially an additive conjunction. Separate off the boxed conversion using the core equation of @assertions, keep a copy and apply the forward wand to $P$. This leaves precisely the conversion and the table contents. #qed
 
@@ -97,7 +97,7 @@ The two premises are independent. The first describes how to move back and forth
 
 *Composition.* With a common support, conversions for $P$ and $Q$ combine under $sep$, $and$, $or$ and $wand$. To encode $P wand Q$, take an input for the code of $P$, run the conversion *backwards* to supply the original wand, then encode its output. The reverse conversion uses the opposite two directions. For $P sep Q$ one may also combine a support for $P$ with a separate support for $Q$ using $sep$. In the callback example this permits a table row for the cell and truth, with a public conversion retaining the callback.
 
-For natural-number binders one sufficient premise is $store(P(n),H)$ for every $n$. At the given resource, choose the entire family of codes. Their persistent conversions hold at the same core. Both quantifiers can now be converted in either direction. If each instance instead needs $H(n)$, then $forall n. H(n)$ suffices. Merely possessing $exists n. H(n)$ generally equips us for one index. A client who changes a counter from $7$ to $8$ must eventually be able to close at $8$, even if it was allocated at $7$.
+For natural-number binders one sufficient premise is $store(P(n),H)$ for every $n$. At the given resource, choose the entire family of codes. Their persistent conversions hold at the same core. Both quantifiers can now be converted in either direction. If each instance instead needs $H(n)$, then $forall n. med H(n)$ suffices. Merely possessing $exists n. med H(n)$ generally equips us for one index. A client who changes a counter from $7$ to $8$ must eventually be able to close at $8$, even if it was allocated at $7$.
 
 == Naming propositions <receipts>
 
@@ -108,7 +108,7 @@ $ (gamma saved P) eqdef pure(den(c_P)=P) and ghost(ag(c_P),gamma). $
 The pure conjunct ensures that a fallback confers no rights. The receipt itself has an exact code, consisting of the pure check and an atom. It is persistent because $ag(c_P)$ is its own core.
 
 #prop[Saved propositions][
-  From $store(P,emp)$ one obtains $tack.r upd exists gamma. gamma saved P$. For every $gamma$,
+  From $store(P,emp)$ one obtains $tack.r upd exists gamma. med gamma saved P$. For every $gamma$,
   $ (gamma saved P) sep (gamma saved Q) tack.r pure(P=Q). $
 ]
 #proof The empty-support theorem justifies the chosen code. Allocate a fresh singleton agreement entry by @banks. For agreement, validity at a shared name yields $c_P=c_Q$. Apply denotation and use the two pure conjuncts. #qed

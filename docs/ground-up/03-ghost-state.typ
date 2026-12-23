@@ -14,7 +14,7 @@ Separation algebras express compatibility by a partial composition @la. Here com
 
 A local change must remain possible however the rest of the machine divides up its resources. The frame-preserving update relation is
 $ a leadsto B quad "iff" quad
-  forall f. Valid(a dot f) ==> exists b in B. Valid(b dot f). $
+  forall f. med Valid(a dot f) ==> exists b in B. med Valid(b dot f). $
 Write $a leadsto b$ for a singleton target. The order of the quantifiers makes allocation possible. The final name can depend on the finite set of names used by the frame. It need not be chosen before seeing that set.
 
 *Exclusive ownership.* In $Ex(X)$ take a unit, one element $ex(x)$ per $x in X$ and a conflict element. A product of two nonunits is a conflict. Only conflict is invalid. All cores are the unit. We have $ex(x) leadsto ex(y)$ because the only compatible frame is the unit. Even a second copy of $ex(x)$ is incompatible with the first.
@@ -41,18 +41,18 @@ A present entry containing $eps$ differs from absence. Presence persists even wh
 ]
 #proof Fix a compatible global frame. Its projection into this bank is valid, hence has finite domain. Choose a natural number outside that domain. At the new coordinate validity follows from the hypothesis on $g$. All old coordinates and all other banks are unchanged. Adding one entry preserves finite support. This is the witness required by the update relation. #qed
 
-The corresponding assertion rule is $tack.r upd exists gamma. ghost(g(gamma),gamma)$. It illustrates the division of work. A library requests a bank and proves a local validity or update fact. The program that links the libraries chooses a product and a path to the bank. The proof that the local fact survives arbitrary frames of the product is shared. @signatures generalizes both the path and the payload to resources with assertion arguments.
+The corresponding assertion rule is $tack.r upd exists gamma. med ghost(g(gamma),gamma)$. It illustrates the division of work. A library requests a bank and proves a local validity or update fact. The program that links the libraries chooses a product and a path to the bank. The proof that the local fact survives arbitrary frames of the product is shared. @signatures generalizes both the path and the payload to resources with assertion arguments.
 
 == Higher-order ghost state <paradox>
 
 Can we obtain the receipts of @tour by choosing $M_i=Agree(A)$, where $A$ is the space of assertions? Two difficulties arise. One concerns the size of a candidate domain, the other concerns what could be deduced from its rules.
 
 *Size.* For a fixed $M$, consider the upward-closed predicates on valid elements, written $asrt(M)$. Suppose we could choose a set $A=asrt(M(A))$ with an independent agreement component containing arbitrary elements of $A$. At a fixed name let $r_P$ be the valid singleton for $ag(P)$ with all other components empty. For each subset $D subset.eq A$ form the upward-closed predicate
-$ T_D (r) quad "iff" quad exists P in D. r_P incl r. $
+$ T_D (r) quad "iff" quad exists P in D. med r_P incl r. $
 Since $r_P incl r_Q$ forces $P=Q$, testing $T_D$ at $r_Q$ recovers whether $Q in D$. This injects the power set of $A$ into $A$, in contradiction with Cantor's theorem. This is an argument about the proposed *full predicate* model with independent singleton resources. It says nothing about models that change the observations, restrict the predicates or store a smaller domain. In particular Knaster–Tarski gives fixed points of endomaps on an existing complete lattice. It cannot supply the set on which this construction depends.
 
 *Rules.* There is also a direct logical obstruction. Consider the named-proposition paradox @iris[§3.3]. Suppose receipts are persistent, agree immediately, and can be allocated for an arbitrary assertion chosen as a function of the fresh name. Form
-$ L(gamma) &eqdef exists P. (gamma saved P) sep always(P => fls), \
+$ L(gamma) &eqdef exists P. med (gamma saved P) sep always(P => fls), \
   D(gamma) &eqdef (gamma saved L(gamma)). $
 In the presence of $D(gamma)$, assuming $L(gamma)$ yields a receipt for some $P$ together with a persistent refutation of $P$. Agreement identifies $P$ with $L(gamma)$, contradicting the assumption. Because $D(gamma)$ is persistent we have proved $always(L(gamma) => fls)$ from it. But then $D(gamma)$ itself, together with this refutation, witnesses $L(gamma)$. Hence $D(gamma)$ is impossible. Unrestricted dependent allocation would create just such a receipt.
 

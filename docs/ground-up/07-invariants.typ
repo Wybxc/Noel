@@ -20,7 +20,7 @@ $ en(emptyset) both emp, quad dis(iota) sep dis(iota) tack.r fls, \
 Enabled and disabled tokens for the same name can coexist. The crucial restriction is on *two tokens of the same kind*.
 
 *Location of the body.* World satisfaction is a single assertion
-$ W eqdef exists t. tableauth(t) sep
+$ W eqdef exists t. med tableauth(t) sep
     bigast_((iota,c) in t) (en(\{iota\}) or (dis(iota) sep den(c))). $
 The quantifier ranges over finite partial maps. Equivalently, quantify over lists of entries with distinct keys, as the formalization does. Define $W_msk eqdef pool(msk)$.
 
@@ -47,7 +47,7 @@ Split the input into $W_msk$ and $en(D)$. Frame the latter across the update. It
 
 == From represented rows to semantic invariants <access>
 
-Let $T(ns,c) eqdef exists iota in ns^arrow.t. handle(iota,c)$, the interpretation of $rawinv(ns,c)$ in @representable. The token hides the individual name, so two tokens for the same namespace need not describe the same entry.
+Let $T(ns,c) eqdef exists iota in ns^arrow.t. med handle(iota,c)$, the interpretation of $rawinv(ns,c)$ in @representable. The token hides the individual name, so two tokens for the same namespace need not describe the same entry.
 
 *Installation.* Given $tableauth(t)$ we can choose a fresh $iota in ns^arrow.t$ and update to an authority extended at $iota$ with $c$, a handle for the new entry and $dis(iota)$. To prove this frame-preserving update, fix a compatible frame. The frame cannot contain a second authority. Its handles all agree with the old table. Choose $iota$ outside the domain of the table and the disabled support of the frame. Both sets are finite. The extended table agrees with every old handle and with the new one. The disabled count at the fresh name becomes one. No enabled token has changed.
 
@@ -61,7 +61,7 @@ $ T(ns,c) tack.r fupd(msk,msf) (den(c) sep
 On closing, the handle finds the same code in the current table. The disabled token forces the open alternative. Deposit the body together with that token and recover the enabled singleton. It combines with the reserved tokens and $en(msf)$ to restore $en(msk)$. The disabled token makes this closing argument single-use. Retaining a copy of the handle does not duplicate the token.
 
 *Hiding the representation.* In the formula model of @signatures define the user invariant
-$ inv(P,ns) eqdef always exists c. codec(P,c) sep T(ns,c). $
+$ inv(P,ns) eqdef always exists c. med codec(P,c) sep T(ns,c). $
 The token is persistent and so is the conversion. The following rules are stated entirely in terms of the public body.
 
 #theorem[Invariant rules][
@@ -75,7 +75,7 @@ For the one-shot slot the initial resource proves the occupied branch of a disju
 == Atomic access and initialization <atomic-access>
 
 Call $e$ physically atomic if it is a non-value and every step of $e$ returns a value in the main thread. This property alone says nothing about the existence of a step. The program judgment must establish progress. For $J$ either $wp$ or $twp$, the rule is
-$ fupd(msk,msf) (J_msf e {v. fupd(msf,msk) Phi(v)}) tack.r J_msk e {Phi}. $
+$ fupd(msk,msf) (J_msf e {v. med fupd(msf,msk) Phi(v)}) tack.r J_msk e {Phi}. $
 Unfold at the non-value. The opening update composes with the transition from $msf$ to $emptyset$ in the step clause. After any step, the main residual is a value. Its equation exposes the closing update, so we can compose the return from $emptyset$ to $msf$ with the restoration of $msk$. Frame the new state and the children across that restoration. With a non-value residual the postcondition might still be many steps away.
 
 For a load this permits borrowing a cell and restoring it unchanged. For a store one must justify the new contents. For the slot's compare-and-swap, $a mapsto f$ becomes $a mapsto unit$ on success. That assertion alone suffices for the empty branch, leaving the winner the private permission. If the instruction observed $unit$, it changes nothing and the caller obtains no such permission. The closing update precedes the call through the returned closure. This accounts for the two rows in @slot.

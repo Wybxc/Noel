@@ -27,7 +27,7 @@ The notation $emit_D (o,k)$ means the resource emitted for operation $o$ with ar
 
 The following clauses generate the *least* type $C_Sigma$. The metavariable $k$ supplies the children of an atom, and $b$ supplies the instances of a binder. The equations describe syntax. We give the symbols their logical meaning in @base.
 $ c,d ::= &pure(phi) med bar.v med atom(o,k) med bar.v med c and d med bar.v med c or d med bar.v med c sep d med bar.v med c wand d med bar.v med always c \
-             &bar.v med (forall n. b(n)) med bar.v med (exists n. b(n)) med bar.v med rawinv(ns,c), \
+             &bar.v med (forall n. med b(n)) med bar.v med (exists n. med b(n)) med bar.v med rawinv(ns,c), \
   k : &Arg(o) -> C_Sigma, quad b : NN -> C_Sigma. $
 
 A pure leaf contains a proposition of the ambient mathematics. A binder has one subtree for each natural number. Trees can have infinitely many immediate children. Well-foundedness means one can recurse on the children. In particular, the type of positions is determined before the type of trees. The recursive type occurs only in the codomain of the child functions. There is no requirement to map an arbitrary function $D -> D'$ through $M_Sigma$. Even the agreement graph just discussed is permitted.
@@ -51,7 +51,7 @@ For inclusion into the left component it follows by expanding validity of a pair
 
 For assertions $P$ on $X$ and $Q$ on $Y$, use the following two changes of carrier, quantifying only over valid elements.
 $ (j^* Q)(a) &eqdef Q(j(a)), \
-  (j_! P)(r) &eqdef exists a. j(a) incl r and P(a). $
+  (j_! P)(r) &eqdef exists a. med j(a) incl r and P(a). $
 Restriction tests the larger assertion on the embedded resource. The other direction permits extra resources by upward closure. It is essential that restriction uses $j$ here. The projection $p$ will do a different job in the proof of the update law.
 
 #prop[Transport along a resource embedding][

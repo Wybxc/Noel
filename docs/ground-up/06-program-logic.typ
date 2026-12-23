@@ -47,8 +47,8 @@ Each new thread receives its own proof obligation. Fix once and for all a postco
     res(X,q,e',sigma',fs) &eqdef S(sigma') sep X(msk,e',Phi) sep kids(X,fs) $
   *Step operator* $F : A^query -> A^query$
   $ F(X)(msk,v,Phi) eqdef fupd(msk) Phi(v) quad (v in Val) $
-  $ F(X)(q) eqdef &forall sigma. S(sigma) wand fupd(msk,emptyset) (pure(red(e,sigma)) and \
-    &quad forall e',sigma',fs. pure((e,sigma) step (e',sigma',fs)) => \
+  $ F(X)(q) eqdef &forall sigma. med S(sigma) wand fupd(msk,emptyset) (pure(red(e,sigma)) and \
+    &quad forall e',sigma',fs. med pure((e,sigma) step (e',sigma',fs)) => \
     &quad quad fupd(emptyset,msk) res(X,q,e',sigma',fs)) quad (e in.not Val) $
   *Weakest preconditions*
   $ wp_msk e {Phi} eqdef (nu F)(q) quad quad twp_msk e {Phi} eqdef (mu F)(q) $
@@ -67,11 +67,11 @@ In the pure setting of @pure-programs, take $S=emp$, make every update the ident
 #formal[Rules for $J=wp$ and $J=twp$. In #smallcaps[pure] and #smallcaps[fork], $e$ is a non-value and the indicated transition must be unique. In #smallcaps[bind], $K$ is an evaluation context.][
   #named-rules(
     ("val", $J_msk v {Phi} both fupd(msk) Phi(v)$),
-    ("pure", $forall sigma. (e,sigma) step (e',sigma,[])$, $J_msk e' {Phi} tack.r J_msk e {Phi}$),
-    ("fork", $forall sigma. (e,sigma) step (v,sigma,[a])$, $J_top a {forkpost} tack.r J_msk e {r. pure(r=v)}$),
-    ("post-frame", $forall v. Phi(v) sep R tack.r Psi(v)$, $J_msk e {Phi} sep R tack.r J_msk e {Psi}$),
-    ("wand", $J_msk e {Phi} sep (forall v. Phi(v) wand Psi(v)) tack.r J_msk e {Psi}$),
-    ("bind", $J_msk e {v. J_msk K[v] {Phi}} tack.r J_msk K[e] {Phi}$),
+    ("pure", $forall sigma. med (e,sigma) step (e',sigma,[])$, $J_msk e' {Phi} tack.r J_msk e {Phi}$),
+    ("fork", $forall sigma. med (e,sigma) step (v,sigma,[a])$, $J_top a {forkpost} tack.r J_msk e {r. med pure(r=v)}$),
+    ("post-frame", $forall v. med Phi(v) sep R tack.r Psi(v)$, $J_msk e {Phi} sep R tack.r J_msk e {Psi}$),
+    ("wand", $J_msk e {Phi} sep (forall v. med Phi(v) wand Psi(v)) tack.r J_msk e {Psi}$),
+    ("bind", $J_msk e {v. med J_msk K[v] {Phi}} tack.r J_msk K[e] {Phi}$),
   )
 ] <fig-wp-rules>
 
@@ -79,11 +79,11 @@ In the pure setting of @pure-programs, take $S=emp$, make every update the ident
 
 For a pure step reserve the resources for changing from $msk$ to $emptyset$ and back. Answer the progress test by existence. Uniqueness lets us return the unchanged state interpretation, the given residual and the empty product. For a fork the same argument places the given judgment in the child product. The main residual follows by the value rule.
 
-*Changing postconditions.* The #smallcaps[post-frame] rule in @fig-wp-rules carries a single resource $R$ to the postcondition. Taking $R=emp$ gives monotonicity in $Phi$. Taking $Psi(v)=Phi(v) sep R$ yields the frame rule. Taking $R=forall v. Phi(v) wand Psi(v)$ moves the proof of a postcondition change into the logic. This last version lets the proof spend a resource after it sees the return value.
+*Changing postconditions.* The #smallcaps[post-frame] rule in @fig-wp-rules carries a single resource $R$ to the postcondition. Taking $R=emp$ gives monotonicity in $Phi$. Taking $Psi(v)=Phi(v) sep R$ yields the frame rule. Taking $R=forall v. med Phi(v) wand Psi(v)$ moves the proof of a postcondition change into the logic. This last version lets the proof spend a resource after it sees the return value.
 
 Here is a common argument for the two fixed points. Let $D(i,j,R)$ be a relation on pairs of queries and a frame. Write $X carries Y$ if $X(i) sep R tack.r Y(j)$ whenever $D(i,j,R)$. The two ways to transpose this condition are
-$ I(X)(j) &eqdef exists i,R. pure(D(i,j,R)) sep X(i) sep R, \
-  U(Y)(i) &eqdef forall j,R. pure(D(i,j,R)) => (R wand Y(j)), \
+$ I(X)(j) &eqdef exists i,R. med pure(D(i,j,R)) sep X(i) sep R, \
+  U(Y)(i) &eqdef forall j,R. med pure(D(i,j,R)) => (R wand Y(j)), \
   I(X) <= Y &quad "iff" quad X carries Y quad "iff" quad X <= U(Y). $
 These are the direct and inverse operations of @indexed with a separating product and its right adjoint along each edge.
 
@@ -95,8 +95,8 @@ These are the direct and inverse operations of @indexed with a separating produc
 For the displayed rule, relate queries with the same expression and mask when their postconditions satisfy its premise. At a value frame $R$ into the update and apply the premise. At a non-value carry it past both updates and use it at the main residual. Each child is related to itself with frame $emp$. Giving the children a further copy of $R$ would invalidate the argument. At parameter $g$ the same proof works with $R(g)$ and postconditions $Phi(g,dot)$ and $Psi(g,dot)$, so a caller can retain a different resource at each index.
 
 *What framing adds.* Quantifying over all possible frames is an established way of enforcing locality @fr. For a predicate transformer $V$, at a fixed expression and mask, put
-$ core(V)(Phi) eqdef forall R. R wand V(lambda v. Phi(v) sep R). $
-This is the order-theoretic instance of the frame-preserving core @fsl[§6.1]. Instantiating at $emp$ gives $core(V) <= V$. For the frame law, combine the supplied frame with the frame quantified by the target. If $U <= V$ already satisfies the frame law, then $U(Phi) sep R tack.r V(lambda v. Phi(v) sep R)$ for every $R$, so $U <= core(V)$. Thus the core is the greatest frame-preserving refinement in the pointwise order. Both program judgments are fixed by this operation. The argument here needs only predicate transformers and refinement. The general construction in @fsl[Cor. 6.12] compares liftings of monads.
+$ core(V)(Phi) eqdef forall R. med R wand V(lambda v. med Phi(v) sep R). $
+This is the order-theoretic instance of the frame-preserving core @fsl[§6.1]. Instantiating at $emp$ gives $core(V) <= V$. For the frame law, combine the supplied frame with the frame quantified by the target. If $U <= V$ already satisfies the frame law, then $U(Phi) sep R tack.r V(lambda v. med Phi(v) sep R)$ for every $R$, so $U <= core(V)$. Thus the core is the greatest frame-preserving refinement in the pointwise order. Both program judgments are fixed by this operation. The argument here needs only predicate transformers and refinement. The general construction in @fsl[Cor. 6.12] compares liftings of monads.
 
 *Evaluation contexts.* A context $K$ takes non-values to non-values. It lifts steps at its hole, retaining the state change and all children. While the hole is a non-value every step of the filled expression must also arise this way. The last clause prevents a new, unchecked alternative. These hypotheses justify #smallcaps[bind] in @fig-wp-rules.
 To see the coinductive argument, abbreviate the inner postcondition by $Psi(v)=wp_msk K[v] {Phi}$. Enlarge the family $wp$ by adding, at every query $(msk,K[a],Phi)$, the alternative $wp_msk a {Psi}$. The old alternatives can step by monotonicity. At a value the added alternative is a same-mask update of the target, which can be absorbed by composing updates in the target equation. At a non-value lift a step for progress and reflect each actual step to the hole. The resulting main obligation is one of the added alternatives, and the children use the old ones. The enlarged family is post-fixed.
@@ -114,7 +114,7 @@ $ fupd(msk,msf) P = W_msk wand upd (W_msf sep P). $
 @invariants constructs this family and proves the laws needed for the rules. For adequacy itself the crucial fact is that supplying $W_msk$ to the wand exposes a basic update. A basic update at a valid resource can be realized by a valid resource, and we can keep any compatible frame throughout. An arbitrary abstract operation satisfying introduction and composition alone would give no such observation principle.
 
 For $J$ either program judgment let $init(J,e,sigma,phi)$ mean that there exists a valid resource satisfying
-$ W_top sep S(sigma) sep J_top e {v. pure(phi(v))}. $
+$ W_top sep S(sigma) sep J_top e {v. med pure(phi(v))}. $
 The formula $phi(v)$ here is an ordinary proposition. In particular a client must *initialize* both the model and the judgment.
 
 #theorem[Safety of the pool][
@@ -130,7 +130,7 @@ A proof of full termination must allow the scheduler to select *any* thread afte
   If $init(twp,e,sigma,phi)$, the safety and result conclusions hold and $([e],sigma)$ is accessible under pool steps.
 ]
 #proof Safety follows from $mu F <= nu F$. For termination annotate each thread by its postcondition, retaining the annotation at a step and assigning $forkpost$ to each child. Write $L$ for such a list. On these lists take the auxiliary least fixed point $termpool=mu H$, where
-$ H(X)(L) eqdef &forall sigma,L',sigma'. pure((L,sigma) poolstep (L',sigma')) => \
+$ H(X)(L) eqdef &forall sigma,L',sigma'. med pure((L,sigma) poolstep (L',sigma')) => \
     &quad S(sigma) wand fupd(top,emptyset) fupd(emptyset,top) (S(sigma') sep X(L')). $
 This clause takes the step as a premise. It omits progress and postcondition checks. For example, a stuck pool satisfies this clause vacuously. Those checks were supplied by the first theorem.
 

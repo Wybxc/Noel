@@ -25,9 +25,9 @@ A read can use any positive valid share. Writing or freeing uses a full share. T
 *The machine.* HeapLang uses natural-number locations and values built from unit, numbers, locations, closures and finite trees of values. A closure pairs a numeric label with a captured value. A code table takes the label, capture and argument to an optional body. Successful lookup takes a physical step to the body. A missing entry can get stuck. Sequencing binds a value in its continuation. The remaining instructions allocate, load, store, free, compare-and-swap and fork. The comparison uses structural equality and returns the old value. Allocation may choose *any* absent location.
 
 Interpret $S(h)$ by the heap authority and set $forkpost(v)=emp$. A points-to with a non-address as its left operand is false. The lifting rule of @rules gives, for example,
-$ emp &tack.r twp_msk alloc(v) {a. a mapsto v}, \
-  ell mapsto_q v &tack.r twp_msk load(ell) {r. pure(r=v) sep ell mapsto_q v}, \
-  ell mapsto v &tack.r twp_msk free(ell) {r. pure(r=unit)}. $
+$ emp &tack.r twp_msk alloc(v) {a. med a mapsto v}, \
+  ell mapsto_q v &tack.r twp_msk load(ell) {r. med pure(r=v) sep ell mapsto_q v}, \
+  ell mapsto v &tack.r twp_msk free(ell) {r. med pure(r=unit)}. $
 For allocation use infinitude of locations for progress and the freshness update for the particular location chosen by *each* step. For a load the guard is the binding in the current heap. The share and the authority establish it together. The same proof gives a fractional compare-and-swap rule when mismatch is known. A possible success instead needs full ownership. This is the rule used at the slot.
 
 == The two-worker race <race>

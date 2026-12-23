@@ -83,18 +83,18 @@
 
   #pagebreak()
   #guide-title[3][Representations and fixed points][
-    These entries name the constructions used in Noel. Some are ordinary mathematical operators.
-    Others adapt a convention from Iris. The section numbers refer to _Noel from the Ground Up_.
+    Section numbers refer to _Noel from the Ground Up_. We use the conventions of the cited papers.
   ]
 
   #rows([Representing assertions #h(1fr) §§4–5, 7],
-    [$Sigma, C_Sigma, c$], [A signature, its type of well-founded formulas and a code. The letter $c$ here ranges over codes, independently of the RA variables of §3.],
+    [$Sigma, C_Sigma, c$], [Signature, type of well-founded formulas and formula code.],
     [$U_Sigma, Res, iProp_Sigma$], [User resources instantiated at $C_Sigma$, the full resource algebra including the invariant table, and assertions on its valid elements.],
-    [$den(c) : iProp_Sigma$], [Interpret a formula. Exact representation of $P$ means $exists c. den(c) = P$ in the metalogic.],
+    [$den(c) : iProp_Sigma$], [Interpretation. Exact representation means $exists c. den(c) = P$.],
     [$codec(P,c)$], [A persistent pair of separating implications that convert between $P$ and $den(c)$. Applying a conversion consumes the corresponding input.],
     [$store(P,H)$], [The judgment $H tack.r exists c. codec(P,c)$. Empty support $H=emp$ recovers exact representation. Installation also needs the initial contents.],
-    [$saved(gamma,P)$], [A persistent receipt recording $P$ at $gamma$. Two receipts at the same name establish equality of the recorded assertions. Neither supplies their contents.],
-    [$pool(msk)$], [World satisfaction combined with the enabled tokens for $msk$. The implementation of $fupd(msk,msf)$ exchanges such pools via a basic update.],
+    [$gamma saved P$], [Saving $P$ (#link("https://iris-project.org/pdfs/2016-icfp-iris2-final.pdf#page=11")[Iris 2.0, §4.3]) requires an exact code in Noel. Receipts at one name agree immediately. They do not give $P$.],
+    [$en(msk), dis(iota)$], [Enabled tokens for a mask and a disabled token for one name (#iris-fig(52)[Iris, Fig. 14]). The superscripts label fixed components of the store.],
+    [$pool(msk)$], [World satisfaction together with the enabled tokens. A fancy update consumes this pair and returns the pair for the outgoing mask.],
   )
 
   #rows([Proofs and protocols #h(1fr) §§5–6, 8–9],
@@ -112,7 +112,7 @@
   $ atomic(arrow(x). alpha,e,v. beta,msk) eqdef forall Phi. au(arrow(x). alpha,v. beta,Phi(v),top without msk) wand wp e {Phi}. $
   In Noel (§9), the triple and the update share the same pair of masks. The $wp$ runs at the outer one. For the special case where the output is the return value, the rule reads
   $ atomic(x. alpha,e,v. beta,msk,inner: msf) quad "iff" quad forall Phi. au(x. alpha,v. beta,Phi(v),msk,f: msf) tack.r wp_msk e {Phi}. $
-  The arrow inside a single pair of brackets separates the resource delivered at commit from the continuation. The turnstile in the second line places the triple in the metalogic.
+  The triple is a judgment in Noel. The atomic update is an assertion in both logics.
 ]
 #show: body => format(body, guide: true)
 #guide()

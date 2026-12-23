@@ -57,7 +57,8 @@
 }
 #let codec = math.upright("Codec")
 #let store = math.upright("Storable")
-#let saved = math.upright("saved")
+// Saved propositions use the double points-to of Higher-Order Ghost State, §4.3.
+#let saved = math.class("relation", $⤇$)
 #let sat = math.upright("sat")
 // Mulder and Krebbers, §3.2. The two-mask form exposes Noel's inner mask.
 #let masks(e, f) = if f == none { e } else { $#e,#f$ }
@@ -70,7 +71,12 @@
   $⟨ #pre ⟩ thin #e thin #math.attach(right, br: masks(outer,inner))$
 }
 #let ret = math.upright("ret")
-#let pool = math.upright("pool")
+// Fixed components of Noel's resource, printed as named ownership (JFP, Fig. 14).
+#let en(e) = ghost(e, $gamma_"En"$)
+#let dis(i) = ghost($\{#i\}$, $gamma_"Dis"$)
+#let pool(e) = $W sep #en(e)$
+#let tableauth(t) = ghost($auth #t$, $gamma_"Inv"$)
+#let handle(i, c) = ghost($frag [#i arrow.l #c]$, $gamma_"Inv"$)
 #let iProp = math.upright("iProp")
 #let Res = math.upright("Res")
 #let Val = math.upright("Val")
@@ -98,8 +104,6 @@
 #let mapop = math.upright("map")
 #let agree = math.upright("agree")
 #let rep = math.upright("rep")
-#let En = math.upright("en")
-#let Dis = math.upright("dis")
 #let claim = math.upright("claim")
 #let guard = math.upright("guard")
 #let jh = $J_hyps$

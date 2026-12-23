@@ -226,11 +226,28 @@ example (e : L.Expr) (P : A) :
 
 The same instance scopes over premises before the colon and the conclusion. Lean carries it into the proof. If the assumptions arise from recursion, a callback can use them. In the last open example only the premise is closed. [Carol keeps that choice visible](../Tests/Display.lean). A completed WP can enter a local proof by `Hypotheses.known`. [Scope tests](../Tests/Hypotheses.lean) reject export in the other direction. TWP always describes strong termination in the underlying world.
 
-**How many environments can I use?** Supply one ambient environment per scope. Both `[LogicFor w] [LogicFor u]` and `[c : Logic] [LogicFor c.world]` are errors. This applies even when the worlds differ or a particular application could have picked one unambiguously. The rule keeps named predicates independent of binder order.
+### Comparing two worlds
 
-The [notation](../Noel/Carol/Notation.lean) checks the local instances while elaborating WP, TWP and both triples. To cover hidden callbacks, a small source diagnostic also checks the binders Lean records after elaboration. It rejects a second program parameter without inspecting individual calls. These checks concern the front end. They play no role in soundness or Lean's general instance search.
+Most proofs have one environment. Two environments may coexist in the same declaration. A predicate that names its world, such as `Callback w e P E`, can select the unique instance for that world. For a bare WP, TWP or triple, choose one locally. This example describes both sides of a comparison without assuming a refinement theorem.
 
-For a completed premise, write `closed u => WP e { P }`. The enclosing environment resumes after that term. To compare two open interpretations, pass the second as ordinary data `(σ : Canon.Hypotheses u)`. For a generic predicate `F` whose first parameter is the logic, use `@F (Local.ofWorld u σ) e P`. The [scope tests](../Tests/Modularity/Uniform.lean) exercise all three cases.
+```lean
+import Noel
+open Noel Noel.Carol Iris.BI
+open scoped Noel.Carol.Local
+
+variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable (w u : World L A)
+
+abbrev Returns [LogicFor w] (e : L.Expr) (P : A) : A := WP e { P }
+
+example [a : LogicFor w] [b : LogicFor u] (e : L.Expr) (P : A) :
+    (Returns w e P, Returns u e P) =
+    ((letI := a; WP e { P }), (letI := b; WP e { P })) := rfl
+```
+
+A local selection ends with its term. Write `closed u => WP e { P }` for a completed interpretation. When two instances have the same world, naming just the world leaves the assumptions ambiguous. Use `letI`, a named argument such as `(h := a)` on a predicate declaring `[h : LogicFor w]`, or an explicit `@` application. Lean also treats an ordinary parameter `(b : LogicFor u)` as a local instance. To keep the other assumptions as ordinary data, use `σ : Canon.Hypotheses u` and pass `Local.ofWorld u σ` to a generic law.
+
+The [front end](../Noel/Carol/Notation.lean) resolves unindexed notation before elaborating its arguments. The [printer](../Noel/Carol/Display.lean) uses the same check. It shows the selected instance when the short form would be ambiguous. A named predicate can hide a whole judgment, so an additional diagnostic inspects ordinary identifier and application uses recorded by Lean, only when the scoped bridge is active. This source diagnostic leaves Lean's general instance search unchanged. It cannot certify arbitrary generated meta code. [Regression tests](../Tests/Modularity/Uniform.lean) exercise both binder orders, duplicate indices, hidden callbacks, explicit arguments and nested selections.
 
 **When do I use `closed`?** Use it for a particular completed premise or a result that needs the physical WP, such as a primitive proof that opens an invariant. If the entire statement is closed, `wp_closed` brings its interpretation into a tactic proof. A direct proof term needs no tactic. The [recursive rules](../Noel/Carol/Recursion.lean) accept a body with `[LogicFor w]` and return a completed theorem.
 
@@ -256,7 +273,7 @@ theorem runLoaded (a : Val) (n : Nat) : ⊢ RunLoaded a n := by
   iexact Hread
 ```
 
-Use one environment per section. The two views work together through ordinary calls. A bare world supplies no default, and conflicting choices [fail during elaboration](../Tests/Modularity/Uniform.lean). When passing an entire provider to a future recursive group, quantify over its instance in the [provider interface](ModularLibraries.md#uniform-partial-correctness).
+The two views work together through ordinary calls. A bare world supplies no default, and conflicting choices [fail during elaboration](../Tests/Modularity/Uniform.lean). When passing an entire provider to a future recursive group, quantify over its instance in the [provider interface](ModularLibraries.md#uniform-partial-correctness).
 
 Use `open scoped Noel.Carol.Local` when the language already provides concrete names such as `Expr` and `PropH`. In generic examples, `Assertion` is the local carrier. Inside `namespace Noel` write `Local.Assertion` to distinguish it from the model constructor `Noel.Assertion R`.
 

@@ -139,48 +139,143 @@ example (outer : Hypotheses w) [LogicFor w] (e : L.Expr) (P : A) :
   fail_if_success exact viaFixed w e P
   exact throughField w e P
 
-/- A second ambient parameter is rejected even if a hidden predicate
-would have found a type-correct choice by instance order. -/
+/- Hidden predicates must follow the same implicit selection rules as WP. -/
 abbrev named [c : Local.Logic] (e : Local.Expr) (P : Local.Assertion) : Local.Assertion :=
   □ { P } e { P }
 
 section
 variable (u : World L A) (e : L.Expr) (P : A)
 
-/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+/-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
 #guard_msgs (error, drop info) in
 #check fun [c : Local.Logic] [_h : LogicFor c.world] (x : c.lang.Expr) => WP x { emp }
 
-/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+/-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
 #guard_msgs (error, drop info) in
 #check fun [LogicFor w] [LogicFor u] => WP e { P }
 
-/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+/-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
 #guard_msgs (error, drop info) in
 #check fun [LogicFor u] [LogicFor w] => TWP e { P }
 
-/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+/-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
 #guard_msgs (error, drop info) in
 #check fun [LogicFor w] [LogicFor u] => TOTAL { P } e { P }
 
-/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+/-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
 #guard_msgs (error, drop info) in
 #check fun [LogicFor u] [LogicFor w] => { P } e { P }
 
-/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+/-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
 #guard_msgs in
 theorem cannotChooseByOrder [LogicFor w] [LogicFor u] :
     named e P = callback u e P := rfl
 
-/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+/-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
 #guard_msgs (error, drop info) in
 #check fun [LogicFor u] [LogicFor w] => named e P
 
-/-- error: Ambiguous program environment. Keep one [LogicFor w] or [c : Logic] in scope, or select completed WP with `closed w => …`. -/
+/-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
 #guard_msgs (error, drop info) in
 #check fun [LogicFor w] [LogicFor w] => callback w e P
 
--- Name the second interpretation as ordinary data, without installing it.
+/- Distinct fixed indices, explicit dictionaries and lexical choices
+all work in the same declaration. No ambiguous default is needed. -/
+example [a : LogicFor w] [b : LogicFor u] :
+    (inferInstance : LogicFor w) = a ∧ (inferInstance : LogicFor u) = b := ⟨rfl,rfl⟩
+
+example [a : LogicFor w] [b : LogicFor u] :
+    callback w e P = @callback _ _ _ _ _ w a e P ∧
+    callback u e P = @callback _ _ _ _ _ u b e P := ⟨rfl,rfl⟩
+
+example [a : LogicFor w] [b : LogicFor u] :
+    @named (Local.ofWorld w a.hypotheses) e P = callback w e P ∧
+    named (c := Local.ofWorld u b.hypotheses) e P = callback u e P := ⟨rfl,rfl⟩
+
+example [a : LogicFor w] [b : LogicFor w] :
+    @named (Local.ofWorld w a.hypotheses) e P = @callback _ _ _ _ _ w a e P ∧
+    named (c := Local.ofWorld w b.hypotheses) e P = @callback _ _ _ _ _ w b e P := ⟨rfl,rfl⟩
+
+example [_a : LogicFor w] [_b : LogicFor u] :
+    (closed u => named e P) = @callback _ _ _ _ _ u .closed e P := rfl
+
+example [a : LogicFor w] [_b : LogicFor u] :
+    (letI := a; named e P) = @callback _ _ _ _ _ w a e P := rfl
+
+example [a : LogicFor w] [_b : LogicFor u] :
+    (letI := a; WP e { P }) = a.hypotheses.judges ⊤ e (fun _ => P) := rfl
+
+example [a : LogicFor w] [_b : LogicFor w] :
+    (letI := a; callback w e P) = @callback _ _ _ _ _ w a e P := rfl
+
+example [a : LogicFor u] [b : LogicFor w] :
+    callback w e P = @callback _ _ _ _ _ w b e P ∧
+    callback u e P = @callback _ _ _ _ _ u a e P := ⟨rfl,rfl⟩
+
+/--
+info:
+(letI := Local.ambient (h := a);
+    WP e { P },
+    letI := Local.ambient (h := b);
+    WP e { P }) =
+  (a.hypotheses.judges ⊤ e fun x => P, b.hypotheses.judges ⊤ e fun x => P)
+-/
+#guard_msgs in
+example [a : LogicFor w] [b : LogicFor u] :
+    ((letI := a; WP e { P }), (letI := b; WP e { P })) =
+      (a.hypotheses.judges ⊤ e (fun _ => P), b.hypotheses.judges ⊤ e (fun _ => P)) := by
+  show_library_goal
+  rfl
+
+-- Lean also registers an ordinary class-typed binder. Show both choices
+-- in this case as well, since a bare WP could not be read back here.
+/--
+info:
+(letI := Local.ambient (h := a);
+    WP e { P },
+    letI := Local.ambient (h := b);
+    WP e { P }) =
+  (a.hypotheses.judges ⊤ e fun x => P, b.hypotheses.judges ⊤ e fun x => P)
+-/
+#guard_msgs in
+example [a : LogicFor w] (b : LogicFor u) :
+    ((letI := a; WP e { P }), (letI := b; WP e { P })) =
+      (a.hypotheses.judges ⊤ e (fun _ => P), b.hypotheses.judges ⊤ e (fun _ => P)) := by
+  show_library_goal
+  rfl
+
+-- The instance arguments in the displayed terms also elaborate.
+example [a : LogicFor w] [b : LogicFor u] :
+    (letI := Local.ambient (h := a); WP e { P }) = (letI := a; WP e { P }) ∧
+    (letI := Local.ambient (h := b); WP e { P }) = (letI := b; WP e { P }) := ⟨rfl,rfl⟩
+
+example [c : Local.Logic] [d : Local.Logic] :
+    (c.world, d.world) = (c.world, d.world) := rfl
+
+abbrev inferred {w : World L A} [LogicFor w] (e : L.Expr) (P : A) : A := callback w e P
+
+-- An unconstrained index leaves a stuck class goal. A real declaration
+-- requires a solution, even when #check can display the metavariable.
+example [_a : LogicFor w] [_b : LogicFor u] : inferred (w := w) e P = callback w e P := by
+  fail_if_success have _ : A := inferred e P
+  rfl
+
+/-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
+#guard_msgs (error, drop info) in
+#check fun [c : Local.Logic] [LogicFor c.world] (x : c.lang.Expr) (Q : c.carrier) =>
+  callback c.world x Q
+
+/-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
+#guard_msgs in
+example [LogicFor u] [LogicFor w] : named e P = callback w e P := rfl
+
+-- Closing a different world does not resolve conflicting indexed inputs.
+/-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
+#guard_msgs in
+example [_a : LogicFor w] [b : LogicFor w] :
+    (closed u => callback w e P) = @callback _ _ _ _ _ w b e P := rfl
+
+-- Raw hypotheses remain ordinary data until explicitly selected.
 example [_h : LogicFor w] (σ : Hypotheses u) :
     @named (Local.ofWorld u σ) e P = @callback _ _ _ _ _ u ⟨σ⟩ e P := rfl
 

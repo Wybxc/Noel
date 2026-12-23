@@ -10,12 +10,31 @@ private meta def fromContext (k : MetaM α) : DelabM α := do
   let ctx ← getLCtx
   let locals := ctx.getFVarIds.toList.filterMap fun i =>
     let decl := ctx.get! i
-    if decl.binderInfo.isInstImplicit || decl.isLet then some decl else none
+    -- Lean also uses class-typed ordinary parameters as local instances.
+    if decl.binderInfo.isInstImplicit || decl.isLet || programEnv decl.type then some decl else none
+  -- When printing a theorem's own telescope, its program parameters
+  -- are independent of those in the section surrounding #check.
+  let initial := (← read).lctxInitIndices
+  let locals := if locals.any (fun d => initial ≤ d.index && programEnv d.type) then
+    locals.filter (fun d => initial ≤ d.index || !programEnv d.type)
+  else locals
   withLCtx ctx #[] <| withLocalInstances locals k
 
 private meta def current : DelabM Lean.Expr := do
-  let some inst ← fromContext (synthInstance? (mkConst ``Logic)) | failure
+  let .ok inst ← fromContext resolveLogic | failure
   return inst
+
+/- In a comparison, Lean's default class printer can erase the selected
+world on both sides. Keep the explicit dictionary in the displayed term. -/
+@[scoped delab app.Noel.Carol.Local.ambient, scoped delab app.Noel.Carol.LogicFor.hypotheses]
+meta def printSelection : Delab := do
+  guard !(← getPPOption pp.explicit.get)
+  let t ← getExpr
+  guard ((t.isAppOfArity ``ambient 7 || t.isAppOfArity ``LogicFor.hypotheses 4) &&
+    t.getAppArgs[3]!.isFVar)
+  let h ← withNaryArg 3 delab
+  if t.isAppOf ``ambient then `($(mkIdent `Local.ambient) ($(mkIdent `h) := $h))
+  else `($h.$(mkIdent `hypotheses))
 
 private meta def same (x y : Lean.Expr) : DelabM Unit := do
   guard (← withNewMCtxDepth <| withReducibleAndInstances <| isDefEq x y)

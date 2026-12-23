@@ -38,8 +38,8 @@ def world (ρ : Code) : World (lang ρ) PropS where
   state n := own wordName (Memory.owner n)
   forkPost _ := Connectives.emp
 
-/-- A code table selects a language. Only a library or a closed declaration
-selects how its contracts are proved. -/
+/-- The code table selects a language. A library requests its program
+environment separately, using LogicFor (world p.code). -/
 class Program where
   code : Code
 

@@ -24,20 +24,20 @@ variable (m : MapOp) (w : World (lang m) A)
 
 /-- Both calls use the same hypotheses, including in a recursive proof. -/
 abbrev MapSpec : Prop :=
-  library w => ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
+  ∀ [LogicFor w] (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
     Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
 ```
 
-`Callback f g R` means `□ ∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }`. The box allows reuse of the contract. Each call consumes and returns its own `R`. In the [provider](../Examples/Map/Provider.lean), `wp_library` introduces the local interpretation. The two calls are ordinary Carol commands.
+`Callback f g R` means `□ ∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }`. The box allows reuse of the contract. Each call consumes and returns its own `R`. In the [provider](../Examples/Map/Provider.lean), the first `intro` brings the instance into scope together with the program arguments. The two calls are ordinary Carol commands.
 
 ```lean
     wp_apply Hf using [HR] as y ⟨%hy, HR⟩
     wp_apply ih using [HR] as ys ⟨%hys, HR⟩
 ```
 
-The [recursive caller](../Examples/Map/Client.lean) writes `have call := map_spec Expr.copy id R xs`. A language-independent definition such as `Callback` takes the existing `[c : Local.Logic]`. A contract for a particular machine binds its world’s assumptions with `library w => …`. The caller supplies no list of assumptions or compatibility proof.
+The [recursive caller](../Examples/Map/Client.lean) writes `have call := map_spec Expr.copy id R xs`. A language-independent definition such as `Callback` takes the existing `[c : Local.Logic]`. A contract for a particular machine requests `[LogicFor w]`. The caller supplies no list of assumptions or compatibility proof.
 
-The [display regression](../Tests/Modularity/Uniform.lean) checks the actual proof state under the library binder, including a non-default mask.
+The [display regression](../Tests/Modularity/Uniform.lean) checks the actual proof state with the local instance, including a non-default mask.
 
 ```text
 □Hf : { P } e @ E { P }
@@ -132,26 +132,26 @@ A [counter with an assertion parameter](../Tests/Ownership.lean) checks an updat
 
 ## Uniform partial correctness
 
-In [`library w => J`](../Noel/Carol/Notation.lean), the specification `J` is checked for every choice of [pending hypotheses](../Noel/Canon/Hypotheses.lean) at `w`. In `closed w => J` it is checked with no pending hypotheses. Both forms are terms. Lean handles declarations, parameters, attributes and sections in the usual way.
+Use ordinary Lean instance polymorphism. A generic predicate takes `[c : Logic]`. A library tied to a particular world needs only `[LogicFor w]`. The latter is a [transparent abbreviation](../Noel/Carol/Logic.lean) for that world’s pending assumptions. Neither view stores a second interpretation. Lean can recover the packed context from the indexed one and project the indexed context for the same world from a packed one.
 
-| What you are writing | Where the environment belongs |
+| What you are writing | How Lean gets the environment |
 |---|---|
-| A named proposition such as [`MapSpec`](../Examples/Map/Interface.lean) | `abbrev Law : Prop := library w => ∀ …`. The name refers to the whole reusable law. |
-| A theorem or a field of a class | `run : library w => ∀ …`. A proof can open the law with `wp_library` and then introduce its arguments. |
-| A concrete predicate such as [`ReturnsZero`](../Examples/Landin/Interface.lean) | `abbrev ReturnsZero : library (world p.code) => Nat → PropS := …`. A use of `ReturnsZero f` inherits the current assumptions. |
-| One completed input in an open law | `library w => (closed w => WP e { P }) ⊢ WP e { P }`. Only the first occurrence of WP is fixed. |
-| Several definitions with a common interpretation | Use a native Lean [section with variables and a local instance](Carol.md#supplying-the-environment). A language-independent `[c : Local.Logic]` already supplies this interpretation. |
+| Several predicates and proofs | Declare `variable [LogicFor w]` in a [section](Carol.md#supplying-the-environment). Ordinary arguments can mention contracts before the colon. |
+| A library theorem | Write `theorem run [LogicFor w] (e : L.Expr) …` if the section has no environment yet. Use ordinary proof tactics. |
+| A named predicate such as [`ReturnsZero`](../Examples/Landin/Interface.lean) | Uses such as `ReturnsZero f` in a postcondition inherit the enclosing interpretation. |
+| A library passed to a future caller | A field can bind `[LogicFor w]` directly. A proposition such as [`MapSpec`](../Examples/Map/Interface.lean) uses `∀ [LogicFor w], …` so the caller can choose a fresh context later. |
+| A completed input inside an open theorem | Write `(closed w => WP e { P }) ⊢ WP e { P }`. Only the first occurrence of WP is fixed. |
 
-**Which arguments go inside?** Parameters such as a code table can precede the term. Put every premise that should depend on the caller’s assumptions after `library w =>`, including premises expressed through named predicates. For instance, `library w => ∀ f, CallbackSpec f → ClientSpec f` binds one choice for both specifications. Giving each side its own `library` binder would require a callback that itself works in *every* environment. A recursive client may have the callback only in its current environment.
+**Where does generalization matter?** An ordinary premise `(h : CallbackSpec f)` takes the same instance as the result. A recursive caller may only have that callback in its current environment. Requiring the callback itself to work for *every* instance would make the theorem harder to apply. In contrast, the input to [`recursive_spec`](../Noel/Carol/Recursion.lean) must accept the environment of a group that the provider has yet to see. Lean passes the body theorem directly, and Canon instantiates it with that group.
 
-**What prevents accidental specialization?** There is no default closed instance. An earlier parameter cannot see a binder placed later in the result. Without an enclosing environment such a parameter fails to elaborate. If an enclosing environment exists, the parameter keeps that choice. [Scope tests](../Tests/Modularity/Uniform.lean) cover hidden callbacks, nested worlds, shadowing, native class fields and the rejection of a completed theorem at a recursive input. [Storage tests](../Tests/Storage.lean) reject bare specifications and named calls with no environment. [Integration tests](../Tests/Modularity/Integration.lean) inspect the exported types and the proof dependencies.
+There is no default closed instance. A fixed world participates in unification even when another world shares its language and carrier. Use a single view of the environment in each scope. [Scope tests](../Tests/Modularity/Uniform.lean) cover named callbacks, shadowing, native class fields and conflicting choices. [Storage tests](../Tests/Storage.lean) reject bare specifications and named calls with no environment. [Integration tests](../Tests/Modularity/Integration.lean) inspect the implicit parameters, completed conclusions and proof dependencies.
 
 A completed conclusion lifts to the current proof, while the same move on an input would require converting an unchecked callback into a completed one. The distinction is visible at the boundary where `Canon.recursive` supplies the recursive hypotheses and discharges them after checking progress.
 
 | Operation | Direction available |
 |---|---|
 | Return, pure step, cut, evaluation context, postcondition wand | [Hypotheses](../Noel/Canon/Hypotheses.lean) proves each rule once using the empty closure theorem. |
-| Framing and same-mask update | `frame` derives from the continuation wand. `absorb` uses the update layer. `imod` works directly, including in a `library` proof. |
+| Framing and same-mask update | `frame` derives from the continuation wand. `absorb` uses the update layer. `imod` works directly, including under pending assumptions. |
 | One-step introduction | For the open judgment `J` and `F = stepWP w`, `introduce` proves `F J ≤ J`. |
 | Import a completed judgment | `Hypotheses.known` gives `wp ≤ J`. A completed atomic operation can be imported this way. |
 | Export or unfold under arbitrary assumptions | [Two counterexamples](../Tests/Modularity/Uniform.lean) rule out `J ≤ wp` and `J ≤ F J` uniformly. |

@@ -23,6 +23,9 @@ variable (e : L.Expr) (P : A)
 #check closed w => WP e { P } ∗ P
 end
 
+section
+variable [LogicFor w]
+
 /--
 info:
 □Hf : { P } e @ E { P }
@@ -30,151 +33,129 @@ info:
 ⊢ WP e @ E { P }
 -/
 #guard_msgs in
-theorem applyCallback :
-    library w => ∀ (e : L.Expr) (P : A) (E : CoPset),
-      (□ { P } e @ E { P }) ∗ P ⊢ WP e @ E { P } := by
-  wp_library
-  intro e P E
+theorem applyCallback (e : L.Expr) (P : A) (E : CoPset) :
+    (□ { P } e @ E { P }) ∗ P ⊢ WP e @ E { P } := by
   iintro ⟨#Hf, HP⟩
   show_library_goal
   wp_apply Hf using [HP] as v HP
   iexact HP
 
 /--
-info: Noel.Tests.Uniformity.applyCallback {L : Language} {A : Type} [BI A] [Persistence A] [MaskedUpdate A] (w : World L A) :
-  library w => ∀ (e : L.Expr) (P : A) (E : CoPset), □ { P } e @ E { P } ∗ P ⊢ WP e @ E { P }
+info: Noel.Tests.Uniformity.applyCallback {L : Language} {A : Type} [BI A] [Persistence A] [MaskedUpdate A] (w : World L A)
+  [LogicFor w] (e : L.Expr) (P : A) (E : CoPset) : □ { P } e @ E { P } ∗ P ⊢ WP e @ E { P }
 -/
 #guard_msgs in
 #check applyCallback
 
-abbrev callback : library w => L.Expr → A → A := by
-  wp_library
-  exact fun e P => □ { P } e { P }
+abbrev callback (e : L.Expr) (P : A) : A := □ { P } e { P }
+
+/-- There is no WP or triple to discover in this statement. -/
+theorem hidden (e : L.Expr) (P : A) : callback w e P ⊢ callback w e P := by
+  iintro H
+  iexact H
+
+/-- A premise before the colon uses the same environment as the conclusion. -/
+theorem consume (e : L.Expr) (P : A) (k : P ⊢ WP e { P }) : P ⊢ WP e { P } := k
+
+example {P : A} (e : L.Expr) (h : P ⊢ WP e { P }) : P ⊢ WP e { P } :=
+  consume w e P h
+
+abbrev Law : Prop := ∀ (e : L.Expr) (P : A), callback w e P ∗ P ⊢ WP e { P }
+
+theorem provider : Law w := fun e P => applyCallback w e P ⊤
+
+end
 
 /- Transparent predicate definitions can use the same proof introduction
 as laws. Proof mode must still recognize the box under the abbreviation. -/
 abbrev fixedCallback : closed w => L.Expr → A → A := by
-  wp_library
+  wp_closed
   exact fun e P => □ { P } e { P }
 
 example (e : L.Expr) (P : A) :
     closed w => fixedCallback w e P ∗ P ⊢ WP e { P } := by
-  wp_library
+  wp_closed
   iintro ⟨#H, HP⟩
   wp_apply H using [HP] as v HP
   iexact HP
 
-abbrev Law : Prop :=
-  library w => ∀ (e : L.Expr) (P : A), callback w e P ∗ P ⊢ WP e { P }
-
-/-- The statement contains no explicit WP or triple. -/
-theorem hidden :
-    library w => ∀ (e : L.Expr) (P : A),
-      callback w e P ⊢ callback w e P := by
-  wp_library
-  intro e P
-  iintro H
-  iexact H
-
-/-- A callback in a binder gets the very same hypotheses as the conclusion. -/
-theorem consume :
-    library w => ∀ (e : L.Expr) (P : A),
-      (P ⊢ WP e { P }) → P ⊢ WP e { P } := by
-  wp_library
-  intro e P k
-  exact k
-
-theorem provider : Law w := by
-  wp_library
-  intro e P
-  exact applyCallback w e P ⊤
-
 theorem fixed (e : L.Expr) (P : A) :
     closed w => callback w e P ∗ P ⊢ WP e { P } := by
-  wp_library
+  wp_closed
   exact provider w e P
 
-theorem reuse :
-    library w => ∀ (e : L.Expr) (P : A),
-      callback w e P ∗ P ⊢ WP e { P } := by
-  wp_library
-  intro e P
+theorem reuse [LogicFor w] (e : L.Expr) (P : A) :
+    callback w e P ∗ P ⊢ WP e { P } := by
   fail_if_success exact fixed w e P
   have same : callback w e P ⊢ □ { P } e { P } := hidden w e P
   have call : (□ { P } e { P }) ∗ P ⊢ WP e { P } := provider w e P
   exact Complete.trans (Noel.BI.sep_left same) call
 
-example :
-    library w => ∀ {P : A} (e : L.Expr) (_h : P ⊢ WP e { P }),
-      P ⊢ WP e { P } := by
-  wp_library
-  intro P e h
-  exact consume w e P h
-
-/-- A plain logic parameter is already polymorphic. -/
+/-- Generic and indexed libraries can call each other. -/
 example [c : Local.Logic] (e : Local.Expr) (P : Local.Assertion) (E : CoPset) :
     (□ { P } e @ E { P }) ∗ P ⊢ WP e @ E { P } :=
   applyCallback c.world e P E
 
-/- A proof can select any pending assumptions. Application needs no manual
-selection, even when the environment is introduced by an ordinary letI. -/
 example (σ : Hypotheses w) (e : L.Expr) (P : A) :
     letI := Local.ofWorld w σ
     (□ { P } e { P }) ∗ P ⊢ WP e { P } := by
   letI := Local.ofWorld w σ
   exact reuse w e P
 
-/- An environment outside the binder must not capture either end of a call. -/
-example [Noel.Affine A] (u : World L A) (e : L.Expr) (P : A) (Q : L.Val → A) :
-    letI := Local.ofWorld u .closed
-    library w => (closed u => { P } e { y => Q y }) ∗
+/- A pending proof and a completed premise may use different worlds. -/
+example [Noel.Affine A] [LogicFor w] (u : World L A) (e : L.Expr) (P : A) (Q : L.Val → A) :
+    (closed u => { P } e { y => Q y }) ∗
       ({ P } e { y => Q y }) ∗ P ⊢ WP e { y => Q y } := by
-  letI := Local.ofWorld u .closed
-  wp_library
   iintro ⟨Hforeign,Hcurrent,HP⟩
   fail_if_success wp_apply Hforeign using [HP] as v H
   wp_apply Hcurrent using [HP] as v H
   iexact H
 
-/- A native class field can carry the entire law. The instance is local,
-while both clients below remain usable after the section ends. -/
+/- A provider passed as a field must work for every future caller. -/
 class CallbackLaw (w : World L A) : Prop where
-  run : library w => ∀ (e : L.Expr) (P : A), callback w e P ∗ P ⊢ WP e { P }
+  run [LogicFor w] (e : L.Expr) (P : A) : callback w e P ∗ P ⊢ WP e { P }
 
 abbrev FixedLaw (e : L.Expr) (P : A) : Prop :=
   closed w => callback w e P ∗ P ⊢ WP e { P }
 
 section
 local instance : CallbackLaw w where
-  run := by
-    wp_library
-    intro e P
-    exact provider w e P
+  run e P := provider w e P
 
-theorem throughField (e : L.Expr) (P : A) :
-    library w => callback w e P ∗ P ⊢ WP e { P } := by
-  wp_library
-  exact CallbackLaw.run (w := w) e P
+theorem throughField [LogicFor w] (e : L.Expr) (P : A) :
+    callback w e P ∗ P ⊢ WP e { P } :=
+  CallbackLaw.run (w := w) e P
 
 theorem viaFixed (e : L.Expr) (P : A) : FixedLaw w e P := by
-  wp_library
+  wp_closed
   exact CallbackLaw.run (w := w) e P
 end
 
-example [outer : Hypotheses w] (e : L.Expr) (P : A) :
-    library w => callback w e P ∗ P ⊢ WP e { P } := by
-  wp_library
+example [outer : LogicFor w] (e : L.Expr) (P : A) :
+    ∀ [LogicFor w], callback w e P ∗ P ⊢ WP e { P } := by
+  intro _
   have other := (letI := outer; throughField w e P)
   fail_if_success exact other
   fail_if_success have _ := (inferInstance : CallbackLaw w)
   fail_if_success exact viaFixed w e P
   exact throughField w e P
 
+/- Even when two worlds have the same carrier, a requested world must match. -/
+example (u : World L A) [a : LogicFor w] [_b : LogicFor u] :
+    (inferInstance : LogicFor w) = a := rfl
+
+section
+variable [c : Local.Logic] [h : LogicFor c.world] (e : Local.Expr)
+/-- error: Conflicting program environments. Use one of [c : Logic] and [LogicFor w] in this scope. -/
+#guard_msgs (error, drop info) in
+#check WP e { emp }
+end
+
 /- A closed proof in an open context uses the requested interpretation
 even if its first ordinary argument is another family of assumptions. -/
-example [outer : Hypotheses w] (u : World L A) (e : L.Expr) (P : A) :
+example [outer : LogicFor w] (u : World L A) (e : L.Expr) (P : A) :
     closed w => ∀ (_other : Hypotheses u), callback w e P ∗ P ⊢ WP e { P } := by
-  wp_library
+  wp_closed
   intro _
   have other := (letI := outer; provider w e P)
   fail_if_success exact other
@@ -184,7 +165,7 @@ example [outer : Hypotheses w] (u : World L A) (e : L.Expr) (P : A) :
 #guard_msgs in
 example (u : World L A) (e : L.Expr) (P : A) :
     closed w => (closed u => WP e { P }) ⊢ (closed u => WP e { P }) := by
-  wp_library
+  wp_closed
   show_library_goal
   iintro H
   iexact H
@@ -196,13 +177,13 @@ info:
 -/
 #guard_msgs in
 example (e : L.Expr) (P : A) : closed w => WP e { P } ⊢ WP e { P } := by
-  wp_library
+  wp_closed
   iintro H
   show_library_goal
   iexact H
 
 example : ∀ (_h : Hypotheses w), True := by
-  fail_if_success wp_library
+  fail_if_success wp_closed
   intro _
   trivial
 

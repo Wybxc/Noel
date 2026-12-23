@@ -8,10 +8,8 @@ open scoped Noel.Carol.Local
 
 variable [m : Model] [InG resources Ticket Memory] [p : Program] {tag : Nat}
 
-theorem roundTrip (P : PropS) (code : p.code tag 0 = some (spin tag)) :
-    library (world p.code) =>
-      isLock P ⊢ WP (Expr.seq (.call tag 0) fun _ => .store 0) { emp } := by
-  wp_library
+theorem roundTrip [LogicFor (world p.code)] (P : PropS) (code : p.code tag 0 = some (spin tag)) :
+    isLock P ⊢ WP (Expr.seq (.call tag 0) fun _ => .store 0) { emp } := by
   iintro #HL
   wp_apply (acquire P code) using [] as v ⟨Ht,HP⟩
   wp_apply (release P) using [Ht HP] as v H
@@ -28,19 +26,15 @@ abbrev payload [c : Local.Logic] (P : Local.Assertion) (f : Local.Expr) : Local.
 def withLock (tag : Nat) (f : Expr) : Expr :=
   .seq (.call tag 0) fun _ => .seq f fun _ => .store 0
 
-theorem register :
-    library (world p.code) => ∀ (f : Expr),
-      pt 0 ∗ locked ∗ payload dataWord f ⊢ |={⊤}=> isLock (payload dataWord f) := by
-  wp_library
-  intro f
+variable [LogicFor (world p.code)]
+
+theorem register (f : Expr) :
+    pt 0 ∗ locked ∗ payload dataWord f ⊢ |={⊤}=> isLock (payload dataWord f) := by
   exact make (payload dataWord f)
 
 /-- Acquire and release use completed contracts. Hf uses the caller's assumptions. -/
-theorem invoke (code : p.code tag 0 = some (spin tag)) :
-    library (world p.code) => ∀ f : Expr,
-      isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
-  wp_library
-  intro f
+theorem invoke (code : p.code tag 0 = some (spin tag)) (f : Expr) :
+    isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
   unfold withLock
   iintro #HL
   wp_apply (acquire (payload dataWord f) code) using [] as v ⟨Ht,HR,#Hf⟩

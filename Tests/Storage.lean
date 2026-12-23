@@ -53,18 +53,15 @@ example (N : Namespace) (P Q : iProp s) :
     inv N (P → Q) ⊢ inv N (P → Q) := by iintro H; iexact H
 
 /-- A client needs the same evidence if the initial state is on the right. -/
-theorem installRight :
-    library w => ∀ (E : CoPset) (N : Namespace) (e : L.Expr) (P Q : iProp s) [Storable Q],
-      (□ WP e { P }) ⊢ |={E}=> inv N (Q ∨ □ WP e { P }) := by
-  wp_library
-  intro E N e P Q _
+theorem installRight [LogicFor w]
+    (E : CoPset) (N : Namespace) (e : L.Expr) (P Q : iProp s) [Storable Q] :
+    (□ WP e { P }) ⊢ |={E}=> inv N (Q ∨ □ WP e { P }) := by
   apply inv_alloc_from
   iintro H
   iright
   iexact H
 
-example (_e : L.Expr) (_P Q : iProp s) [Storable Q] : library w => True := by
-  wp_library
+example (_e : L.Expr) (_P Q : iProp s) [Storable Q] [LogicFor w] : True := by
   fail_if_success have _ : Storable (Q ∨ □ WP _e { _P }) Q := inferInstance
   fail_if_success have _ : Storable (Q ∨ □ WP _e { _P }) := inferInstance
   fail_if_success have _ : Storable (□ WP _e { _P } ∨ □ WP _e { Q }) (□ WP _e { _P }) := inferInstance
@@ -82,24 +79,20 @@ theorem families {P : Nat → iProp s} {H : iProp s} [∀ n, Storable (P n) H] :
 
 /-- The initializer has a contract for every allowed replacement. -/
 theorem installFamily (E : CoPset) (N : Namespace) (R : iProp s) [Storable R R]
-    (e : Nat → L.Expr) (P : Nat → iProp s) (first : Nat) :
-    library w =>
-      (∀ n : Nat, R ∗ □ WP (e n) { P n }) ⊢
-        |={E}=> inv N (∃ n : Nat, R ∗ □ WP (e n) { P n }) := by
-  wp_library
+    (e : Nat → L.Expr) (P : Nat → iProp s) (first : Nat) [LogicFor w] :
+    (∀ n : Nat, R ∗ □ WP (e n) { P n }) ⊢
+      |={E}=> inv N (∃ n : Nat, R ∗ □ WP (e n) { P n }) := by
   apply inv_alloc_from
   iintro H
   iexists first
   iapply H
 
 /-- The original linear resource is required again, even when changing the index. -/
-theorem replaceFamily :
-    library w => ∀ (N : Namespace) (R : iProp s) (e : Nat → L.Expr) (P : Nat → iProp s)
-        (next : Nat),
-      inv N (∃ n : Nat, R ∗ □ WP (e n) { P n }) ∗ □ WP (e next) { P next } ⊢
-        |={⊤}=> ∃ n : Nat, □ WP (e n) { P n } := by
-  wp_library
-  intro N R e P next
+theorem replaceFamily [LogicFor w]
+    (N : Namespace) (R : iProp s) (e : Nat → L.Expr) (P : Nat → iProp s)
+    (next : Nat) :
+    inv N (∃ n : Nat, R ∗ □ WP (e n) { P n }) ∗ □ WP (e next) { P next } ⊢
+      |={⊤}=> ∃ n : Nat, □ WP (e n) { P n } := by
   iintro ⟨#Hi,#Hnew⟩
   iinv Hi with ⟨%old,HR,#Hold⟩ Hclose
   fail_if_success
@@ -113,31 +106,22 @@ theorem replaceFamily :
   iexists old
   iexact Hold
 
-example :
-    library w => ∀ (e : Nat → L.Expr) (P : Nat → iProp s),
-      Storable (∀ n : Nat, □ WP (e n) { P n }) (∀ n : Nat, □ WP (e n) { P n }) := by
-  wp_library
-  intro e P
+example [LogicFor w] (e : Nat → L.Expr) (P : Nat → iProp s) :
+    Storable (∀ n : Nat, □ WP (e n) { P n }) (∀ n : Nat, □ WP (e n) { P n }) := by
   exact inferInstance
 
-theorem callback :
-    library w => ∀ (x : M) (f : L.Expr) (Q : L.Val → iProp s),
-      let P : iProp s := own γ x ∗ □ WP f { v => Q v }
-      Storable P P := by
-  wp_library
-  intro x f Q
+theorem callback [LogicFor w] (x : M) (f : L.Expr) (Q : L.Val → iProp s) :
+    let P : iProp s := own γ x ∗ □ WP f { v => Q v }
+    Storable P P := by
   fail_if_success have _ : Storable (own γ x ∗ □ WP f { v => Q v }) := inferInstance
   fail_if_success have _ : Storable (WP f { v => Q v }) (WP f { v => Q v }) := inferInstance
   exact inferInstanceAs (Storable (own γ x ∗ □ WP f { v => Q v })
     (own γ x ∗ □ WP f { v => Q v }))
 
 /- Packing a particular witness does not permit a different callback on release. -/
-example :
-    library w => ∀ (x : Nat → M) (f : Nat → L.Expr) (Q : L.Val → iProp s),
-      ∀ n, let P : iProp s := own γ (x n) ∗ □ WP (f n) { v => Q v }
-           Storable P P := by
-  wp_library
-  intro x f Q
+example [LogicFor w] (x : Nat → M) (f : Nat → L.Expr) (Q : L.Val → iProp s) :
+    ∀ n, let P : iProp s := own γ (x n) ∗ □ WP (f n) { v => Q v }
+         Storable P P := by
   let any : iProp s := ∃ n : Nat, own γ (x n) ∗ □ WP (f n) { v => Q v }
   fail_if_success have _ : Storable any any := inferInstance
   exact fun n => callback γ w (x n) (f n) Q
@@ -151,11 +135,8 @@ section
 open Shared Shared.SpinLock Shared.LockClient Cell
 variable [m : Model] [Ghost.InG resources Ticket Memory] [p : Program]
 
-example :
-    library (world p.code) => ∀ (P : PropS),
-      isLock P ∗ locked ∗ P ⊢ WP (Expr.store 0) { emp } := by
-  wp_library
-  intro P
+example [LogicFor (world p.code)] (P : PropS) :
+    isLock P ∗ locked ∗ P ⊢ WP (Expr.store 0) { emp } := by
   iintro ⟨#HL,Ht,HP⟩
   fail_if_success wp_apply (release P) using [HP] as v Hv
   wp_apply (release P) using [Ht HP] as v Hv
@@ -163,13 +144,10 @@ example :
 
 variable [Ghost.InG resources Payload Memory] {tag : Nat}
 
-example (code : p.code tag 0 = some (spin tag)) :
-    library (world p.code) => ∀ f : Expr,
-      isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
-  wp_library
-  intro f
+example (code : p.code tag 0 = some (spin tag)) [LogicFor (world p.code)] (f : Expr) :
+    isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
   iintro #HL
-  have sealedProof := (letI : Canon.Hypotheses (world p.code) := .closed; invoke code f)
+  have sealedProof := (letI : LogicFor (world p.code) := .closed; invoke code f)
   fail_if_success wp_apply sealedProof using [] as v H
   wp_apply (invoke code f) using [] as v H
   iexact H
@@ -182,25 +160,25 @@ choose the empty hypotheses, even for an entirely named predicate. -/
 open Noel Noel.Carol Noel.Shared Noel.Cell Iris.BI
 open scoped Noel.Carol.Local
 
-/-- error: No program environment. Use `library w => …` for a reusable specification, `closed w => …` for a completed one, or supply `[c : Logic]`. -/
+/-- error: No program environment. Supply [LogicFor w] or [c : Logic], or use `closed w => …` for completed WP. -/
 #guard_msgs (error, drop info) in
 #check WP Expr.load { emp }
 
-/- A binder on the result cannot reach back into an earlier premise. -/
+/- A late instance cannot reach back into an earlier premise. -/
 section
 variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
 variable (w : World L A) (e : L.Expr) (P : A)
 
-/-- error: No program environment. Use `library w => …` for a reusable specification, `closed w => …` for a completed one, or supply `[c : Logic]`. -/
+/-- error: No program environment. Supply [LogicFor w] or [c : Logic], or use `closed w => …` for completed WP. -/
 #guard_msgs (error, drop info) in
-#check (P ⊢ WP e { P }) → (library w => P ⊢ WP e { P })
+#check (P ⊢ WP e { P }) → (∀ [LogicFor w], P ⊢ WP e { P })
 end
 
 example (_ρ : Code) : True := by
   letI : Model := singleWord
   letI : Program := ⟨_ρ⟩
   fail_if_success have _ := (inferInstance : Local.Logic)
-  fail_if_success have _ := (inferInstance : Canon.Hypotheses (world _ρ))
+  fail_if_success have _ := (inferInstance : LogicFor (world _ρ))
   fail_if_success have _ : PropS := WP Expr.load { emp }
   fail_if_success have _ : PropS := Landin.ReturnsZero 0
   fail_if_success have _ := Landin.applyLoaded 0

@@ -38,7 +38,7 @@ def world : World (lang traverse) A where
 
 theorem client (t : Tree) :
     closed world => ready ⊢ WP (Expr.copy t) { y => ⌜y = t⌝ } := by
-  wp_library
+  wp_closed
   iintro ⟨%g,%k,H⟩
   wp_apply (service directory world (traverse_spec world) k (own g (view 1)) t)
     using [H] as y ⟨%eq,_⟩

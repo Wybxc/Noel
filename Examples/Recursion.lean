@@ -17,12 +17,9 @@ variable (w : World (lang ρ) A) (f : Nat) (R : A)
 
 /-- The induction hypothesis is the ordinary callback contract under
 the same binder as the body. Every call still requires R. -/
-theorem nonTailBody :
-    library w => ∀ (i : Nat),
-      (□ ∀ n, { R } (f n) { v => ⌜v = n⌝ ∧ R }) ∗ R ⊢
-        WP (countdown f i) { v => ⌜v = i⌝ ∧ R } := by
-  wp_library
-  intro i
+theorem nonTailBody [LogicFor w] (i : Nat) :
+    (□ ∀ n, { R } (f n) { v => ⌜v = n⌝ ∧ R }) ∗ R ⊢
+      WP (countdown f i) { v => ⌜v = i⌝ ∧ R } := by
   iintro ⟨#IH,HR⟩
   cases i with
   | zero =>

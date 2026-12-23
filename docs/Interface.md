@@ -50,7 +50,7 @@ The comparison uses Rocq Iris for the design of the public operations and [Iris-
 | Name a proposition | [Saved propositions and predicates](https://plv.mpi-sws.org/coqdoc/iris/iris.base_logic.lib.saved_prop.html) | `saved γ P`, `savedPred γ Φ`, `saved_agree` | These are persistent agreement receipts. Iris also exposes fractions and guarded agreement. Noel requires exact representability on publication. |
 | State a program contract | [WP and triple notation](https://plv.mpi-sws.org/coqdoc/iris/iris.bi.weakestpre.html) | `WP e @ E { v => Q v }`, `{ P } e @ E { v => Q v }` | The Noel triple is a wand into WP. The Iris continuation-style triple binds a result pattern and continuation. Reuse is explicit in Noel with `□`. |
 | Focus a call | [HeapLang proof mode](https://plv.mpi-sws.org/coqdoc/iris/iris.heap_lang.proofmode.html) and [generic bind](https://plv.mpi-sws.org/coqdoc/iris/iris.program_logic.weakestpre.html) | `wp_apply Hf using [Hx] as y Hy` | The language supplies certified evaluation positions. Unrelated spatial hypotheses stay framed. |
-| Prove a recursive lock | [Spin lock, including `iLöb` and `iInv`](https://plv.mpi-sws.org/coqdoc/iris/iris.heap_lang.lib.spin_lock.html) | [`spinBody` and `acquire`](../Examples/Shared/SpinLock.lean) | The term `library w => …` shares the caller’s assumptions between the recursive call and the loop body. A physical entry step justifies each recursive use. There is no general Löb rule. |
+| Prove a recursive lock | [Spin lock, including `iLöb` and `iInv`](https://plv.mpi-sws.org/coqdoc/iris/iris.heap_lang.lib.spin_lock.html) | [`spinBody` and `acquire`](../Examples/Shared/SpinLock.lean) | The instance `[LogicFor w]` shares the caller’s assumptions between the recursive call and the loop body. A physical entry step justifies each recursive use. There is no general Löb rule. |
 
 For total correctness use `TWP e { v => Q v }` or `TOTAL { P } e { v => Q v }`. The [machine](../Examples/Shared/Machine.lean) proves a single total specification for each read, write and CAS. `wp_apply` accepts each one in either kind of goal. In the [lock proof](../Examples/Shared/SpinLock.lean) a single attempt terminates and a series of attempts may run forever. A safety proof by a productive cycle does not justify termination. A proof of total correctness must account for every spawned thread. [The roadmap](Roadmap.md) states the execution guarantees separately.
 
@@ -73,7 +73,7 @@ Each check happens at a different point in a proof. For example, the job slot ow
 | A dedicated saved table and a bank for agreement | One [agreement bank](../Noel/Ghost/Agreement.lean) | Single propositions specialize predicates to a singleton input. [Nested publication](../Tests/Modularity/Reorder.lean) survives a layout change. |
 | Exact representation, allocation-time storage, persistent conversion | One [support-dependent judgment](../Noel/Vault/Representation.lean) | `Storable P H` asks what information `H` suffices to choose a reusable conversion for `P`. At `emp` this recovers exact representation. The same [composition rules](../Noel/Vault/Storage.lean) handle initial states with resources. |
 | Resource membership and algebra embeddings | Derive the embedding on selection | [Resource transport](../Noel/Ghost/Transport.lean) also has an independent adjunction between different carriers. Client proofs never need to build its paths. |
-| Open and closed program judgments | Bind the whole law with `library w => …`. Select completed WP for a law or an individual premise with `closed w => …` | [Conservativity](../Noel/Canon/Soundness.lean) gives equality with WP for every query once a group is productive. [Negative tests](../Tests/Modularity/Uniform.lean) prevent unguarded export and unfolding. |
+| Open and closed program judgments | Use `[LogicFor w]` for ordinary libraries. Select completed WP for a law or an individual premise with `closed w => …` | [Conservativity](../Noel/Canon/Soundness.lean) gives equality with WP for every query once a group is productive. [Negative tests](../Tests/Modularity/Uniform.lean) prevent unguarded export and unfolding. |
 | Ordinary and parameterized program rules | Derive [the latter](../Noel/Program/Lifting.lean) by applying the former to each input | Both extrema preserve input-dependent frames and varying evaluation contexts. [Tests](../Tests/Lifting.lean) also rule out a frame chosen by the result. |
 | Scalar and indexed updates | Lift one masked update pointwise | [Swapping two branches](../Tests/Updates.lean) agrees with changing the pool in the family BI. No second update dictionary is required. |
 | Proof-mode operations and semantic connectives | Derive proof-mode views | [Carol](../Noel/Carol/Storage.lean) uses the checked native rules. [The semantic import test](../Tests/Boundary.lean) excludes the proof-mode model. |
@@ -83,7 +83,7 @@ Each check happens at a different point in a proof. For example, the job slot ow
 
 A program author works with predicates and triples. A library author works with the same objects. The extra information at the library boundary records what a client must provide. For example, a lock takes any predicate `P`. Its constructor needs the ability to install the initial state. Acquire and release only need the handle. A callback client can put a triple inside `P` without describing its representation.
 
-Put `library w =>` before the first premise that uses a program specification. A [map provider](../Examples/Map/Interface.lean) names the whole proposition with `abbrev MapSpec : Prop := library w => ∀ …`. Its [recursive caller](../Examples/Map/Client.lean) writes `map_spec Expr.copy id R xs`. [Completed clients](../Tests/Once.lean) use the same calling convention under `closed w => …`. Lean can infer an existing environment but a world alone supplies no default. A completed *conclusion* can enter a local proof. Converting a pending *input* to a completed one could export an unchecked assumption. [The negative transport test](../Tests/Modularity/Fiber.lean) makes this distinction precise.
+Give the library section an instance `[LogicFor w]`. A [map provider](../Examples/Map/Interface.lean) passes its contract across a module boundary as a proposition quantified over that instance. Its [recursive caller](../Examples/Map/Client.lean) writes `map_spec Expr.copy id R xs`. [Completed clients](../Tests/Once.lean) use the same calling convention. A world alone supplies no default. A completed *conclusion* can enter a local proof. Converting a pending *input* to a completed one could export an unchecked assumption. [The negative transport test](../Tests/Modularity/Fiber.lean) makes this distinction precise.
 
 Only a model author describes a new resource algebra or an assertion-valued operation. A language implementer supplies the transition relation and any certified evaluation positions. Those tasks have different proof obligations from using the resulting predicates. Neither adds arguments to `WP` or to `wp_apply`.
 
@@ -120,24 +120,20 @@ variable {s : Ghost.Signature} {L : Language} (w : World L (iProp s))
 
 /-- The initializer has a contract for every allowed replacement. -/
 theorem installFamily (E : CoPset) (N : Namespace) (R : iProp s) [Storable R R]
-    (e : Nat → L.Expr) (P : Nat → iProp s) (first : Nat) :
-    library w =>
-      (∀ n : Nat, R ∗ □ WP (e n) { P n }) ⊢
-        |={E}=> inv N (∃ n : Nat, R ∗ □ WP (e n) { P n }) := by
-  wp_library
+    (e : Nat → L.Expr) (P : Nat → iProp s) (first : Nat) [LogicFor w] :
+    (∀ n : Nat, R ∗ □ WP (e n) { P n }) ⊢
+      |={E}=> inv N (∃ n : Nat, R ∗ □ WP (e n) { P n }) := by
   apply inv_alloc_from
   iintro H
   iexists first
   iapply H
 
 /-- The original linear resource is required again, even when changing the index. -/
-theorem replaceFamily :
-    library w => ∀ (N : Namespace) (R : iProp s) (e : Nat → L.Expr) (P : Nat → iProp s)
-        (next : Nat),
-      inv N (∃ n : Nat, R ∗ □ WP (e n) { P n }) ∗ □ WP (e next) { P next } ⊢
-        |={⊤}=> ∃ n : Nat, □ WP (e n) { P n } := by
-  wp_library
-  intro N R e P next
+theorem replaceFamily [LogicFor w]
+    (N : Namespace) (R : iProp s) (e : Nat → L.Expr) (P : Nat → iProp s)
+    (next : Nat) :
+    inv N (∃ n : Nat, R ∗ □ WP (e n) { P n }) ∗ □ WP (e next) { P next } ⊢
+      |={⊤}=> ∃ n : Nat, □ WP (e n) { P n } := by
   iintro ⟨#Hi,#Hnew⟩
   iinv Hi with ⟨%old,HR,#Hold⟩ Hclose
   imod Hclose $$ [HR] with _

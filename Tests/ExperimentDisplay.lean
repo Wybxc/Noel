@@ -20,10 +20,8 @@ info:
 -/
 #guard_msgs in
 example [Ghost.InG resources Ticket Memory] [Ghost.InG resources Payload Memory]
-    (f : Expr) (code : p.code tag 0 = some (spin tag)) :
-    library (world p.code) =>
-      isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
-  wp_library
+    (f : Expr) (code : p.code tag 0 = some (spin tag)) [LogicFor (world p.code)] :
+    isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
   unfold withLock
   iintro #HL
   wp_apply (acquire (payload dataWord f) code) using [] as v ⟨Ht,HR,#Hf⟩
@@ -38,11 +36,8 @@ info:
 ⊢ WP (g n) { v => ⌜v = 0⌝ }
 -/
 #guard_msgs in
-example :
-    library (world p.code) => ∀ (n : Nat),
-      WP Expr.load { g => Landin.ReturnsZero g } ⊢ WP (Landin.dispatch n) { v => ⌜v = 0⌝ } := by
-  wp_library
-  intro n
+example [LogicFor (world p.code)] (n : Nat) :
+    WP Expr.load { g => Landin.ReturnsZero g } ⊢ WP (Landin.dispatch n) { v => ⌜v = 0⌝ } := by
   unfold Landin.dispatch
   iintro Hread
   wp_apply Hread using [] as g #Hcall
@@ -62,7 +57,7 @@ example [Ghost.InG resources Contribution Memory] (code : p.code tag 0 = some (l
     closed (world p.code) =>
       shared ∗ ticket true ∗ ticket false ⊢
         WP (Counter.race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
-  wp_library
+  wp_closed
   unfold Counter.race
   iintro ⟨#Hs,Ht,Hf⟩
   wp_apply (Counter.child code) using [Ht] as z %hz
@@ -86,11 +81,8 @@ info:
 ⊢ WP (f x) { y => ⌜y = g x⌝ ∗ R }
 -/
 #guard_msgs in
-example :
-    library w => ∀ (f : Tree → Expr) (g : Tree → Tree) (x : Tree),
-      Callback f g R ∗ R ⊢ WP (f x) { y => ⌜y = g x⌝ ∗ R } := by
-  wp_library
-  intro f g x
+example [LogicFor w] (f : Tree → Expr) (g : Tree → Tree) (x : Tree) :
+    Callback f g R ∗ R ⊢ WP (f x) { y => ⌜y = g x⌝ ∗ R } := by
   iintro ⟨#Hf, HR⟩
   show_goal
   iapply Hf

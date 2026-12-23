@@ -73,7 +73,7 @@ variable [p : Program] {tag : Nat}
 
 theorem snapshot (i : Bool) :
     closed (world p.code) => ready i ⊢ WP Expr.load { ready i } := by
-  wp_library
+  wp_closed
   iintro ⟨#Hs,Ht⟩
   iinv Hs with ⟨%a,%b,%h,Hp,Hb⟩ Hclose
   wp_apply (read (a+b)) using [Hp] as v ⟨_,Hp⟩
@@ -95,7 +95,7 @@ theorem casRow (E : CoPset) (i : Bool) (n : Nat) :
     closed (world p.code) =>
       row ∗ ticket i ⊢
         WP (Expr.cas n (n + 1)) @ E { seen => row ∗ exchange i n seen } := by
-  wp_library
+  wp_closed
   iintro ⟨⟨%a,%b,%h,Hp,Hb⟩,Ht⟩
   by_cases he : a + b = n
   · subst n
@@ -130,7 +130,7 @@ theorem casRow (E : CoPset) (i : Bool) (n : Nat) :
 theorem attempt (i : Bool) (n : Nat) :
     closed (world p.code) =>
       ready i ⊢ WP (Expr.cas n (n + 1)) { v => outcome (ready i) (done i) n v } := by
-  wp_library
+  wp_closed
   iintro ⟨#Hs,Ht⟩
   iinv Hs with Hr
   wp_apply (casRow _ i n) using [Hr Ht] as v ⟨Hr,H⟩

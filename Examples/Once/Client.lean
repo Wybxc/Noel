@@ -43,12 +43,9 @@ abbrev post : Request → Nat → A
   | .worker n => outcome b k (echo n)
   | .job n => fun v => ⌜v = n⌝ ∗ P
 
-theorem checkBody :
-    library w => ∀ (i : Request),
-      (□ ∀ j, { pre b k f P j } (call f j) { v => post b k P j v }) ∗ pre b k f P i ⊢
-        WP (body f i) { v => post b k P i v } := by
-  wp_library
-  intro i
+theorem checkBody [LogicFor w] (i : Request) :
+    (□ ∀ j, { pre b k f P j } (call f j) { v => post b k P j v }) ∗ pre b k f P i ⊢
+      WP (body f i) { v => post b k P i v } := by
   cases i with
   | worker n =>
     rw [pre,post,body]

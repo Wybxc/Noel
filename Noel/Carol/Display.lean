@@ -170,11 +170,11 @@ open Lean Meta PrettyPrinter.Delaborator SubExpr
 
 /-- Recreate the lexical environment while printing the entire law. Keep
 foreign judgments explicit, even if the two worlds share a carrier. -/
-@[scoped delab app.Noel.Carol.libraryIn, scoped delab app.Noel.Carol.closedIn]
-meta def printLaw : Delab := do
+@[scoped delab app.Noel.Carol.closedIn]
+meta def printClosed : Delab := do
   guard !(← getPPOption pp.explicit.get)
   let e ← getExpr
-  guard (e.getAppNumArgs == (if e.isAppOf ``closedIn then 5 else 4) && e.appArg!.isLambda)
+  guard (e.getAppNumArgs == 5 && e.appArg!.isLambda)
   let w := e.getAppArgs[2]!
   let name := (← getLCtx).getUnusedName `hyp
   let body ← withAppArg <| withBindingBody' name pure fun h => do
@@ -182,7 +182,6 @@ meta def printLaw : Delab := do
     withLetDecl `this (mkConst ``Local.Logic) c fun _ => delab
   guard (body.raw.find? fun t => t.isIdent && t.getId == name).isNone
   let world ← withNaryArg 2 delab
-  if e.isAppOf ``closedIn then `(closed $world => $(← assertionSyntax body))
-  else `(library $world => $body)
+  `(closed $world => $(← assertionSyntax body))
 
 end Noel.Carol

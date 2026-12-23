@@ -4,7 +4,7 @@ The design separates **what may enter a shared row** from **when a recursive spe
 
 | Boundary | Provider writes | Client receives |
 |---|---|---|
-| [Map](#recursive-callbacks-through-a-separate-map-library) | One theorem uniform in `σ` for both callback and result | A completed result under `closed w => …` or a reusable law under `library w => …` |
+| [Map](#recursive-callbacks-through-a-separate-map-library) | One theorem uniform in `σ` for both callback and result | A completed result under `closed w => …` or a reusable law with `[LogicFor w]` |
 | [Lock](#a-spin-lock-with-an-abstract-payload) | `Storable P P` at creation and a fixed code on the handle | The same assertion `P` on every successful acquire |
 | [Recursive pointer](#a-recursive-pointer-stored-in-a-reference) | A finite descriptor and a guarded realization theorem | The loaded callback specification |
 | [CAS](#two-workers-and-a-retrying-counter) | Read and attempt contracts for a linear resource | A retrying increment and a fork rule with an explicit child obligation |
@@ -15,7 +15,7 @@ The design separates **what may enter a shared row** from **when a recursive spe
 
 Consider `copy (node xs)`. Its only entry step invokes `map copy xs`. To prove the call by a library theorem, the theorem must accept a specification of `copy` before that specification has been exported. Feeding a local recursive assumption to a theorem demanding the final WP would be circular.
 
-The [library interface](../Examples/Map/Interface.lean) puts `library w =>` inside the definition of `MapSpec`. The callback and the result share the same pending specifications. The caller writes `map_spec Expr.copy id R xs` even inside the recursive body.
+The [library interface](../Examples/Map/Interface.lean) quantifies over `[LogicFor w]` in `MapSpec`. The callback and the result share the same pending specifications. The caller writes `map_spec Expr.copy id R xs` even inside the recursive body.
 
 ```lean
 /-- The callback is reusable. Its input R remains linear. -/
@@ -29,7 +29,7 @@ variable (m : MapOp) (w : World (lang m) A)
 
 /-- Both calls use the same hypotheses, including in a recursive proof. -/
 abbrev MapSpec : Prop :=
-  library w => ∀ (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
+  ∀ [LogicFor w] (f : Tree → Expr) (g : Tree → Tree) (R : A) (xs : List Tree),
     Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
 ```
 
@@ -43,7 +43,7 @@ abbrev MapSpec : Prop :=
 
 Every seed belongs to its own closure, even a seed promising safety for an unimplemented call. Only the group theorem checks that the seed makes real progress. There is no conversion from an arbitrary local claim to a completed WP. The [scope tests](../Tests/Hypotheses.lean) apply a completed specification in a local proof and reject the reverse call. The [counterexamples](../Tests/Modularity/Uniform.lean) prove that unrestricted export and unfolding would each contradict adequacy.
 
-A completed theorem about a callback cannot be applied to an unfinished callback on that evidence alone. Putting `library w =>` outside the quantifier over `f` lets the provider prove one theorem for every caller’s assumptions. Completed WP facts can enter any proof by `Hypotheses.known`. Recursive total specifications require a separate decreasing argument.
+A completed theorem about a callback cannot be applied to an unfinished callback on that evidence alone. Quantifying over `[LogicFor w]` lets the provider prove one theorem for every caller’s assumptions. Completed WP facts can enter any proof by `Hypotheses.known`. Recursive total specifications require a separate decreasing argument.
 
 ### Proof status
 
@@ -92,19 +92,15 @@ The data remains linear. After acquisition, `wp_apply Hf using [HR] as x HR` spe
 The [lock client](../Examples/Lock.lean) packages `dataWord ∗ □ { dataWord } f { dataWord }` with `register f`. The types of both `register` and `invoke` bind the caller’s assumptions, so the callback keeps them across storage and retrieval.
 
 ```lean
-theorem register :
-    library (world p.code) => ∀ (f : Expr),
-      pt 0 ∗ locked ∗ payload dataWord f ⊢ |={⊤}=> isLock (payload dataWord f) := by
-  wp_library
-  intro f
+variable [LogicFor (world p.code)]
+
+theorem register (f : Expr) :
+    pt 0 ∗ locked ∗ payload dataWord f ⊢ |={⊤}=> isLock (payload dataWord f) := by
   exact make (payload dataWord f)
 
 /-- Acquire and release use completed contracts. Hf uses the caller's assumptions. -/
-theorem invoke (code : p.code tag 0 = some (spin tag)) :
-    library (world p.code) => ∀ f : Expr,
-      isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
-  wp_library
-  intro f
+theorem invoke (code : p.code tag 0 = some (spin tag)) (f : Expr) :
+    isLock (payload dataWord f) ⊢ WP (withLock tag f) { emp } := by
   unfold withLock
   iintro #HL
   wp_apply (acquire (payload dataWord f) code) using [] as v ⟨Ht,HR,#Hf⟩

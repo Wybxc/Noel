@@ -48,7 +48,7 @@ variable [p : Program]
 theorem take (k : Name Key) (f : Nat) :
     closed (world p.code) =>
       shared k f ⊢ WP (Expr.cas (f+1) 0) { seen => claimed (saved k) f seen } := by
-  wp_library
+  wp_closed
   iintro ⟨%P,H⟩
   iinv H with (⟨Hw,Hk,Hd⟩ | Hw)
   · wp_apply (cas (f+1) (f+1) 0) using [Hw] as seen ⟨%eq,Hw⟩

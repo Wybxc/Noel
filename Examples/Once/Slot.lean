@@ -60,14 +60,11 @@ abbrev offer [c : Local.Logic] [Local.Calls c.lang]
     (Φ : Local.Val → Local.Val → Local.Assertion) : Local.Assertion :=
   ∃ P, □ names P ∗ □ ∀ n, { P } (f n) { v => Φ n v ∗ P }
 
-variable (Φ : Nat → Nat → A)
+variable (Φ : Nat → Nat → A) [LogicFor w]
 
 /-- Neither component discloses its precondition to the caller. -/
-theorem dispatch :
-    library w => ∀ (k : b.Key) (f n : Nat),
-      offer (b.names k) f Φ ∗ grant (b.names k) ⊢ WP (f n) { v => Φ n v ∗ grant (b.names k) } := by
-  wp_library
-  intro k f n
+theorem dispatch (k : b.Key) (f n : Nat) :
+    offer (b.names k) f Φ ∗ grant (b.names k) ⊢ WP (f n) { v => Φ n v ∗ grant (b.names k) } := by
   iintro ⟨⟨%P,#Hname,#Hjob⟩,%Q,Hreceipt,Hdata⟩
   ihave %eq := b.agree k P Q $$ [$Hname $Hreceipt]
   subst Q
@@ -76,11 +73,8 @@ theorem dispatch :
   iexists P
   iframe ∗ #
 
-theorem tryRun_spec :
-    library w => ∀ (k : b.Key) (f n : Nat),
-      b.shared k f ∗ offer (b.names k) f Φ ⊢ WP (tryRun f n) { r => outcome b k (Φ n) r } := by
-  wp_library
-  intro k f n
+theorem tryRun_spec (k : b.Key) (f n : Nat) :
+    b.shared k f ∗ offer (b.names k) f Φ ⊢ WP (tryRun f n) { r => outcome b k (Φ n) r } := by
   unfold tryRun
   iintro ⟨Hs,Hoffer⟩
   wp_apply (b.take k f) using [Hs] as seen H

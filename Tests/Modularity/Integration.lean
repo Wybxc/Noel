@@ -15,26 +15,33 @@ open Noel.Carol Noel.Carol.Local Lean in
 run_cmd Elab.Command.liftTermElabM do
   -- The same notation can describe an open or a completed contract.
   -- Inspect the binder of each public law before reducing abbreviations.
-  for (head, laws) in #[
-      (``Noel.Carol.libraryIn, #[
-        ``Noel.Cell.client, ``Noel.Cell.nonTailBody, ``Noel.Traversal.copyBody,
-        ``Noel.Registry.dispatch, ``Noel.Registry.serviceBody, ``Noel.Shared.SpinLock.spinBody,
-        ``Noel.Shared.LockClient.invoke, ``Noel.Shared.LockClient.register,
-        ``Noel.Shared.Landin.ReturnsZero, ``Noel.Shared.Landin.applyLoaded,
-        ``Noel.Shared.Landin.checkBody, ``Noel.Shared.Counter.checkBody,
-        ``Noel.Tests.Storage.installFamily, ``Noel.Tests.Storage.replaceFamily,
-        ``Noel.Once.dispatch, ``Noel.Once.tryRun_spec, ``Noel.Once.checkBody]),
-      (``Noel.Carol.closedIn, #[
-        ``Noel.Cell.nonTail, ``Noel.Traversal.copy, ``Noel.Registry.service,
-        ``Noel.Shared.SpinLock.acquire, ``Noel.Shared.Landin.call, ``Noel.Once.worker,
-        ``Noel.Carol.loop_spec, ``Noel.Carol.recursive_spec])] do
-    for law in laws do
-      let type := (← getConstInfo law).type
-      Meta.forallTelescope type fun _ result => do
-        unless result.isAppOf head do throwError "{law} lost its {head} boundary"
+  for law in #[
+      ``Noel.Cell.client, ``Noel.Cell.nonTailBody, ``Noel.Traversal.copyBody,
+      ``Noel.Registry.dispatch, ``Noel.Registry.serviceBody, ``Noel.Shared.SpinLock.spinBody,
+      ``Noel.Shared.LockClient.invoke, ``Noel.Shared.LockClient.register,
+      ``Noel.Shared.Landin.ReturnsZero, ``Noel.Shared.Landin.applyLoaded,
+      ``Noel.Shared.Landin.checkBody, ``Noel.Shared.Counter.checkBody,
+      ``Noel.Tests.Storage.installFamily, ``Noel.Tests.Storage.replaceFamily,
+      ``Noel.Once.dispatch, ``Noel.Once.tryRun_spec, ``Noel.Once.checkBody] do
+    Meta.forallTelescope (← getConstInfo law).type fun xs result => do
+      let envs ← xs.filterM fun x => do
+        return (← x.fvarId!.getDecl).binderInfo.isInstImplicit &&
+          (← Meta.inferType x).isAppOf ``Noel.Carol.LogicFor
+      unless envs.size == 1 && !result.isAppOf ``Noel.Carol.closedIn do
+        throwError "{law} must take exactly one implicit program environment"
+  for law in #[
+      ``Noel.Cell.nonTail, ``Noel.Traversal.copy, ``Noel.Registry.service,
+      ``Noel.Shared.SpinLock.acquire, ``Noel.Shared.Landin.call, ``Noel.Once.worker,
+      ``Noel.Carol.loop_spec, ``Noel.Carol.recursive_spec] do
+    Meta.forallTelescope (← getConstInfo law).type fun xs result => do
+      unless result.isAppOf ``Noel.Carol.closedIn do throwError "{law} lost its closed boundary"
+      for x in xs do
+        if (← Meta.inferType x).isAppOf ``Noel.Carol.LogicFor then
+          throwError "{law} captured an outer environment"
   let some spec := (← getConstInfo ``Noel.Traversal.MapSpec).value? | throwError "Missing MapSpec"
   Meta.lambdaTelescope spec fun _ body => do
-    unless body.isAppOf ``Noel.Carol.libraryIn do
+    unless body.isForall && body.binderInfo.isInstImplicit &&
+        body.bindingDomain!.isAppOf ``Noel.Carol.LogicFor do
       throwError "MapSpec must quantify over the caller's assumptions"
 
   -- Check the visible type. Synthesized BI instances legitimately refer to
@@ -61,7 +68,7 @@ run_cmd Elab.Command.liftTermElabM do
     for dep in #[``Noel.Vault.Formula, ``Noel.Vault.Res, ``Noel.Vault.denote, ``Noel.Vault.codeOf,
         ``Noel.Vault.codec, ``Noel.Vault.Store, ``Noel.Ghost.SubG, ``Noel.Ghost.component,
         ``Noel.Canon.sat, ``Noel.Canon.seed, ``Noel.FP.greatest, ``Noel.FP.least,
-        ``Noel.Canon.Hypotheses, ``Noel.Carol.Local.ofWorld, ``Noel.Carol.libraryIn, ``Noel.Carol.closedIn,
+        ``Noel.Canon.Hypotheses, ``Noel.Carol.Local.ofWorld, ``Noel.Carol.closedIn,
         ``Noel.OrderOps.entails, ``Noel.MaskedUpdate.shift, ``Noel.BasicUpdate.upd] do
       if uses dep then throwError "The type of {root} exposes {dep}"
 

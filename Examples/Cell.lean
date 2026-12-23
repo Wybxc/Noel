@@ -96,12 +96,9 @@ variable (w : World (lang ρ) A) (f : Nat) (P : Nat → A)
 open scoped Noel.Carol.Local
 
 /-- The client uses just an assumption. It never unfolds the code environment. -/
-theorem client :
-    library w => ∀ (x : Nat),
-      Examples.Preserves (Expr.call f) P ∗ P x ⊢
-        WP (f (f x)) { y => P y } := by
-  wp_library
-  intro x
+theorem client [LogicFor w] (x : Nat) :
+    Examples.Preserves (Expr.call f) P ∗ P x ⊢
+      WP (f (f x)) { y => P y } := by
   iintro ⟨#Hf, Hx⟩
   wp_apply Hf using [Hx] as y Hy
   iapply Hf
@@ -110,7 +107,7 @@ theorem client :
 /-- A provider can discharge the assumption by inspecting its entry steps. -/
 theorem identity (code : ∀ x, ρ f x = some (.ret x)) :
     closed w => (⊢ Examples.Preserves (Expr.call f) P) := by
-  wp_library
+  wp_closed
   istart
   imodintro
   iintro %x Hx
@@ -121,7 +118,7 @@ theorem identity (code : ∀ x, ρ f x = some (.ret x)) :
 /-- The same entry proof works under the least fixed point. -/
 theorem identityTotal (code : ∀ x, ρ f x = some (.ret x)) (x : Nat) :
     closed w => P x ⊢ TWP (f x) { y => P y } := by
-  wp_library
+  wp_closed
   iintro HP
   iapply (twp_pure_step w (entry (code x)))
   wp_ret
@@ -130,7 +127,7 @@ theorem identityTotal (code : ∀ x, ρ f x = some (.ret x)) (x : Nat) :
 /-- Composition eliminates the contract assumption at the same world. -/
 theorem linked (x : Nat) (code : ∀ y, ρ f y = some (.ret y)) :
     closed w => P x ⊢ WP (f (f x)) { v => P v } := by
-  wp_library
+  wp_closed
   exact BI.entails_trans BI.emp_sep.mpr
     (BI.entails_trans (BI.sep_mono (identity w f P code) BI.entails_refl)
       (client w f P x))

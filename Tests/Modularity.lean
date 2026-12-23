@@ -15,7 +15,7 @@ example (code : p.code tag 0 = some (loop tag)) :
     closed (world p.code) =>
       shared ∗ ticket true ∗ ticket false ⊢
         WP (race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
-  wp_library
+  wp_closed
   unfold race
   iintro ⟨#Hs,Ht,Hf⟩
   fail_if_success wp_apply (child code) using [Hf] as z _

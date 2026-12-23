@@ -39,12 +39,10 @@ abbrev package [c : Local.Logic] (b : Directory Local.Assertion)
 variable {m : MapOp} {w : World (lang m) A} (b : Directory A)
 
 /-- Without agreement, the callback would require an unrelated Q. -/
-theorem dispatch (law : MapSpec m w) :
-    library w => ∀ (k : b.Key) (f : Tree → Expr) (g : Tree → Tree) (P : A) (xs : List Tree),
-      package b k f g ∗ permit b k P ⊢
-        WP (m f xs) { y => ⌜y = Tree.node (xs.map g)⌝ ∗ permit b k P } := by
-  wp_library
-  intro k f g P xs
+theorem dispatch (law : MapSpec m w) [LogicFor w]
+    (k : b.Key) (f : Tree → Expr) (g : Tree → Tree) (P : A) (xs : List Tree) :
+    package b k f g ∗ permit b k P ⊢
+      WP (m f xs) { y => ⌜y = Tree.node (xs.map g)⌝ ∗ permit b k P } := by
   iintro ⟨⟨%Q,Hpacked⟩,#HP,Hdata⟩
   imod (b.read k Q _) $$ Hpacked with ⟨HQ,#Hf⟩
   ihave %eq := b.agree k Q P $$ [$HQ $HP]
@@ -58,12 +56,9 @@ section
 variable (law : MapSpec m w) (k : b.Key) (P : A)
 include law
 
-theorem serviceBody :
-    library w => ∀ (t : Tree),
-      Callback Expr.copy id (permit b k P) ∗ permit b k P ⊢
-        WP (m Expr.copy t.children) { y => ⌜y = t⌝ ∗ permit b k P } := by
-  wp_library
-  intro t
+theorem serviceBody [LogicFor w] (t : Tree) :
+    Callback Expr.copy id (permit b k P) ∗ permit b k P ⊢
+      WP (m Expr.copy t.children) { y => ⌜y = t⌝ ∗ permit b k P } := by
   cases t with
   | node xs =>
     have call := dispatch b law k Expr.copy id P xs

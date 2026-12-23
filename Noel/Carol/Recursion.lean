@@ -12,7 +12,7 @@ theorem recursive_spec {L : Language} {A I : Type} [Noel.BI A] [Persistence A]
     [MaskedUpdate A] (w : World L A) (E : CoPset)
     (f body : I → L.Expr) (P : I → A) (Q : I → L.Val → A)
     (progress : ∀ i, L.PureStep (f i) (body i))
-    (check : library w => ∀ i, (□ ∀ j, { P j } (f j) @ E { v => Q j v }) ∗ P i ⊢
+    (check : ∀ [LogicFor w] i, (□ ∀ j, { P j } (f j) @ E { v => Q j v }) ∗ P i ⊢
       WP (body i) @ E { v => Q i v })
     (i : I) :
     closed w => P i ⊢ WP (f i) @ E { v => Q i v } :=
@@ -23,7 +23,7 @@ argument or binder appears in the specification seen by the loop body. -/
 theorem loop_spec {L : Language} {A : Type} [Noel.BI A] [Persistence A]
     [MaskedUpdate A] (w : World L A) (E : CoPset) (e body : L.Expr)
     (P : A) (Q : L.Val → A) (progress : L.PureStep e body)
-    (check : library w => (□ { P } e @ E { v => Q v }) ∗ P ⊢
+    (check : ∀ [LogicFor w], (□ { P } e @ E { v => Q v }) ∗ P ⊢
       WP body @ E { v => Q v }) :
     closed w => P ⊢ WP e @ E { v => Q v } := by
   refine recursive_spec w E (fun _ : Unit => e) (fun _ => body)

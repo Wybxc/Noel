@@ -35,7 +35,7 @@ variable [p : Program]
 
 theorem tryAcquire :
     closed (world p.code) => isLock P ⊢ TWP (Expr.cas 0 1) { v => acquired P v } := by
-  wp_library
+  wp_closed
   iintro #HL
   iinv HL with (⟨Hw,Ht,HP⟩ | Hw)
   · wp_apply (cas 0 0 1) using [Hw] as v ⟨%eq,Hw⟩
@@ -61,11 +61,9 @@ def spin (tag : Nat) : Expr :=
 section
 variable (tag : Nat)
 
-theorem spinBody :
-    library (world p.code) =>
-      (□ { isLock P } (tag 0) { locked ∗ P }) ∗ isLock P ⊢
-        WP (spin tag) { locked ∗ P } := by
-  wp_library
+theorem spinBody [LogicFor (world p.code)] :
+    (□ { isLock P } (tag 0) { locked ∗ P }) ∗ isLock P ⊢
+      WP (spin tag) { locked ∗ P } := by
   unfold spin
   iintro ⟨#IH,#HL⟩
   wp_apply (tryAcquire P) using [] as v Hv
@@ -87,7 +85,7 @@ theorem acquire {tag : Nat} (code : p.code tag 0 = some (spin tag)) :
 /-- The holder's ticket rules out a second ticket in the free state. -/
 theorem release :
     closed (world p.code) => isLock P ∗ locked ∗ P ⊢ WP (Expr.store 0) { emp } := by
-  wp_library
+  wp_closed
   iintro ⟨#HL,Ht,HP⟩
   iinv HL with (⟨_,Ht',_⟩ | Hw)
   · ihave %bad := Memory.exclusive ticketName 1 1 $$ [$Ht $Ht']

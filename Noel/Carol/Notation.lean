@@ -92,7 +92,18 @@ outer types of e and p can force the previous assumptions inside a nested letI. 
 open Lean in
 scoped elab "noel_logic%" : term => do
   let some c ← Meta.synthInstance? (mkConst ``Logic) |
-    throwError "No program environment. Use `library w => …` for a reusable specification, `closed w => …` for a completed one, or supply `[c : Logic]`."
+    throwError "No program environment. Supply [LogicFor w] or [c : Logic], or use `closed w => …` for completed WP."
+  -- A local packed instance wins over a derived one in Lean. Reject a
+  -- competing section parameter instead of splitting calls and notation.
+  if c.isFVar then
+    for inst in (← Meta.getLocalInstances).reverse do
+      unless inst.className == ``Canon.Hypotheses do continue
+      let decl ← inst.fvar.fvarId!.getDecl
+      unless decl.binderInfo.isInstImplicit || decl.isLet do continue
+      let h := mkApp (mkConst ``Logic.hypotheses) c
+      unless ← Meta.withNewMCtxDepth <| Meta.isDefEq h inst.fvar do
+        throwError "Conflicting program environments. Use one of [c : Logic] and [LogicFor w] in this scope."
+      break
   return c
 
 scoped macro_rules
@@ -105,23 +116,14 @@ end Noel.Carol.Local
 
 namespace Noel.Carol
 
-/-- A library law binds the hypotheses once around its entire telescope.
-The abbreviation keeps the binder visible when Lean prints declarations. -/
-abbrev libraryIn {L : Language} {A : Type} (w : World L A)
-    (goal : [Canon.Hypotheses w] → Sort u) : Sort u :=
-  ∀ [h : Canon.Hypotheses w], @goal h
-
 /-- Select completed WP for a whole law or for one assertion in a
 larger specification. Calls inside the expression use that same choice. -/
 abbrev closedIn {L : Language} {A : Type} (w : World L A) {α : Sort u}
-    (goal : [Canon.Hypotheses w] → α) : α :=
-  let h : Canon.Hypotheses w := .closed
+    (goal : [LogicFor w] → α) : α :=
+  let h : LogicFor w := .closed
   @goal h
 
-scoped macro "library " w:term:max " => " goal:term : term =>
-  `(libraryIn $w (fun [h : Canon.Hypotheses $w] => letI := Local.ofWorld $w h; $goal))
-
 scoped macro "closed " w:term:max " => " goal:term : term =>
-  `(closedIn $w (fun [h : Canon.Hypotheses $w] => letI := Local.ofWorld $w h; $goal))
+  `(closedIn $w (fun [h : LogicFor $w] => letI := Local.ofWorld $w h; $goal))
 
 end Noel.Carol

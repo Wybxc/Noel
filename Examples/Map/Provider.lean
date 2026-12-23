@@ -13,8 +13,7 @@ def traverse (f : Tree → Expr) : List Tree → Expr
 variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.Affine A]
 
 theorem traverse_spec (w : World (lang traverse) A) : MapSpec traverse w := by
-  wp_library
-  intro f g R xs
+  intro _ f g R xs
   induction xs with
   | nil =>
     rw [traverse]

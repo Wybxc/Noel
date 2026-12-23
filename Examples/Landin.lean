@@ -30,7 +30,7 @@ variable [p : Program] {f : Nat}
 /-- Restore the same row before any recursive use. -/
 theorem fetch (f : Nat) :
     closed (world p.code) => ref f ⊢ TWP Expr.load { g => ⌜g = f⌝ } := by
-  wp_library
+  wp_closed
   iintro #Hr
   iinv Hr with ⟨%g,Hg,%hg⟩
   wp_apply (read g) using [Hg] as v ⟨%hv,Hg⟩
@@ -52,12 +52,9 @@ def rhs (next : Nat → Nat) : Nat → Expr
 section
 variable (next : Nat → Nat) (f : Nat)
 
-theorem checkBody :
-    library (world p.code) => ∀ (x : Nat),
-      (□ ∀ n, { ref f } (f n) { v => ⌜v = 0⌝ }) ∗ ref f ⊢
-        WP (rhs next x) { v => ⌜v = 0⌝ } := by
-  wp_library
-  intro x
+theorem checkBody [LogicFor (world p.code)] (x : Nat) :
+    (□ ∀ n, { ref f } (f n) { v => ⌜v = 0⌝ }) ∗ ref f ⊢
+      WP (rhs next x) { v => ⌜v = 0⌝ } := by
   iintro ⟨#IH,#Hr⟩
   cases x with
   | zero =>
@@ -84,7 +81,7 @@ theorem call (code : ∀ n, p.code f n = some (rhs next n)) (n : Nat) :
 /-- Only the closed entry theorem can realize a descriptor as a contract. -/
 theorem realize (code : ∀ n, p.code f n = some (rhs next n)) (g : Nat) :
     closed (world p.code) => loaded f g ⊢ ReturnsZero g := by
-  wp_library
+  wp_closed
   iintro ⟨%hg,#Hr⟩
   subst g
   imodintro
@@ -94,7 +91,7 @@ theorem realize (code : ∀ n, p.code f n = some (rhs next n)) (g : Nat) :
 
 theorem loadCallback (code : ∀ n, p.code f n = some (rhs next n)) :
     closed (world p.code) => ref f ⊢ WP Expr.load { g => ReturnsZero g } := by
-  wp_library
+  wp_closed
   iintro #Hr
   wp_apply (fetch f) using [] as g %hg
   iapply (realize code g)
@@ -107,7 +104,7 @@ def knot (f n : Nat) : Expr := .seq (.store f) fun _ => dispatch n
 
 theorem run (code : ∀ n, p.code f n = some (rhs next n)) (s n : Nat) :
     closed (world p.code) => pt s ⊢ WP (knot f n) { v => ⌜v = 0⌝ } := by
-  wp_library
+  wp_closed
   unfold knot
   iintro Hs
   wp_apply (write s f) using [Hs] as v ⟨_,Hf⟩

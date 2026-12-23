@@ -15,7 +15,7 @@ variable [m : Model] [InG resources Contribution Memory] [p : Program] {tag : Na
 theorem child (code : p.code tag 0 = some (loop tag)) :
     closed (world p.code) =>
       shared ∗ ticket true ⊢ WP (Expr.fork (.call tag 0)) { v => ⌜v = 0⌝ } := by
-  wp_library
+  wp_closed
   iintro ⟨#Hs,Ht⟩
   iapply (spawn (.call tag 0))
   wp_apply (worker true code) using [Ht] as v _
@@ -25,7 +25,7 @@ theorem parallel (code : p.code tag 0 = some (loop tag)) :
     closed (world p.code) =>
       shared ∗ ticket true ∗ ticket false ⊢
         WP (race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
-  wp_library
+  wp_closed
   unfold race
   iintro ⟨#Hs,Ht,Hf⟩
   wp_apply (child code) using [Ht] as z _
@@ -58,7 +58,7 @@ theorem splitInitial :
 theorem run (code : p.code tag 0 = some (loop tag)) :
     closed (world p.code) =>
       Vault.userOwn (s := resources) initial ⊢ WP (race tag) { v => ⌜1 ≤ v ∧ v ≤ 2⌝ } := by
-  wp_library
+  wp_closed
   iintro H
   icases splitInitial $$ H with ⟨Hp,Hb,Ht,Hf⟩
   imod make $$ [Hp Hb] with Hs

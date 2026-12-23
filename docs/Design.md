@@ -143,7 +143,7 @@ This single choice also fixes the role of Program Logics à la Carte. Use its di
 
 ### A small public vocabulary
 
-The [client guide](Carol.md) gives executable examples. Use ordinary Lean declarations in the scope `Noel.Carol.Local`. The terms `library w => J` and `closed w => J` select the interpretation of `J`. Their scope follows the term, so any arguments that need the same interpretation belong inside `J`. A [local interpretation](../Noel/Carol/Logic.lean) supplies the world `w` and pending specifications. `w` fixes the language, the state interpretation and the postcondition for forked threads. With no hypotheses the judgment reduces to `wp w`. Under hypotheses it uses the local closure. Total correctness always uses the least fixed point at `w`.
+The [client guide](Carol.md) gives executable examples. Use ordinary Lean declarations in the scope `Noel.Carol.Local`. Use `[LogicFor w]` to share a concrete program environment with all parameters, premises and results. Use `closed w => J` to fix one judgment to the completed interpretation. A [local interpretation](../Noel/Carol/Logic.lean) supplies the world `w` and pending specifications. `w` fixes the language, the state interpretation and the postcondition for forked threads. With no hypotheses the judgment reduces to `wp w`. Under hypotheses it uses the local closure. Total correctness always uses the least fixed point at `w`.
 
 | User form | Meaning | Purpose |
 |---|---|---|
@@ -744,21 +744,21 @@ Each row links to the defining module. For a shorter route from a specification 
 | [Canon/Soundness](../Noel/Canon/Soundness.lean) | Productivity of the concrete closure | Export checked groups as completed WP |
 | [Canon/Hypotheses](../Noel/Canon/Hypotheses.lean) | Judgments under pending specifications | Shared rules for closed and open proofs |
 | [Carol/Logic](../Noel/Carol/Logic.lean) | Local specification environment | World, assumptions and language types |
-| [Carol/Notation](../Noel/Carol/Notation.lean) | Surface grammar | WP, TWP, triples, masks, connectives, `library` and `closed` |
+| [Carol/Notation](../Noel/Carol/Notation.lean) | Surface grammar | WP, TWP, triples, masks, connectives and `closed` |
 | [Carol/Application](../Noel/Carol/Application.lean) | Program expressions | Language-specific calls and nested evaluation |
 | [Carol/Display](../Noel/Carol/Display.lean) | Proof-state printer | Reconstruct client syntax in the current environment |
 | [Carol/Bridge](../Noel/Carol/Bridge.lean) | Proof mode adapter | Native BI and modalities |
 | [Carol/Updates](../Noel/Carol/Updates.lean) | Updates in program proofs | Same-mask elimination and atomic access in both modes |
 | [Carol/Storage](../Noel/Carol/Storage.lean) | Storage inference, persistence and `iinv` | Adapters for native rules |
 | [Carol/Focus](../Noel/Carol/Focus.lean) | Evaluation-position search | Try certified subcomputations from the inside out |
-| [Carol/Tactics](../Noel/Carol/Tactics.lean) | Client commands | `wp_apply`, `wp_ret` and `wp_library` |
+| [Carol/Tactics](../Noel/Carol/Tactics.lean) | Client commands | `wp_apply`, `wp_ret` and `wp_closed` |
 | [Carol/Recursion](../Noel/Carol/Recursion.lean) | Recursive proof interface | `recursive_spec` for groups and `loop_spec` for one entry |
 
 ### Sequence of work
 
 1. **Keep the foundation checked.** The strict audit covers the store, the two bind proofs, recursive closure and both adequacy theorems.
 2. **Select resources by role.** The [lock](../Examples/Shared/LinkedLock.lean), [counter](../Examples/Counter.lean) and [job slot](Once.md) share a language and use distinct layouts built from [named banks](ModularLibraries.md#selecting-a-named-resource).
-3. **Prove a library contract once.** The [`library w => …` term](ModularLibraries.md#uniform-partial-correctness) binds the same assumptions for callback premises and the conclusion. The [map](../Examples/Map/Client.lean) and [mutually recursive job](../Examples/Once/Client.lean) discharge physical entry steps at their recursive boundaries.
+3. **Prove a library contract once.** A [program environment](ModularLibraries.md#uniform-partial-correctness) supplies the same assumptions to callback premises and the conclusion. The [map](../Examples/Map/Client.lean) and [mutually recursive job](../Examples/Once/Client.lean) discharge physical entry steps at their recursive boundaries.
 4. **Assemble stored protocols.** One [signature](ModularLibraries.md#extensible-ownership-of-formulas) supports the [reordered assembly](../Tests/Modularity/Reorder.lean), the [directory](../Examples/Directory/Link.lean) and the [concurrent slot](../Examples/Once.lean).
 5. **Next, scale the data model.** Retain the one-cell example and add a finite heap language including allocation, load, store, CAS, named closure values and threads. Give values a countable encoding. Reuse the same `Language`, `World` and `wp`. Port the existing cyclic descriptor, shared callback and retrying counter to that language.
 

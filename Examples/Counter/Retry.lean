@@ -26,11 +26,9 @@ section
 variable (p : Protocol w R Q) (tag : Nat)
 include p
 
-theorem checkBody :
-    library w =>
-      (□ { R } (tag 0) { r => Q r }) ∗ R ⊢
-        WP (loop tag) { v => Q v } := by
-  wp_library
+theorem checkBody [LogicFor w] :
+    (□ { R } (tag 0) { r => Q r }) ∗ R ⊢
+      WP (loop tag) { v => Q v } := by
   unfold loop
   iintro ⟨#IH, H⟩
   wp_apply p.snapshot using [H] as n H

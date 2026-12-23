@@ -13,11 +13,8 @@ section
 variable (map_spec : MapSpec m w)
 include map_spec
 
-theorem copyBody :
-    library w => ∀ (t : Tree),
-      Callback Expr.copy id R ∗ R ⊢ WP (m Expr.copy t.children) { y => ⌜y = t⌝ ∗ R } := by
-  wp_library
-  intro t
+theorem copyBody [LogicFor w] (t : Tree) :
+    Callback Expr.copy id R ∗ R ⊢ WP (m Expr.copy t.children) { y => ⌜y = t⌝ ∗ R } := by
   cases t with
   | node xs =>
     have call := map_spec Expr.copy id R xs

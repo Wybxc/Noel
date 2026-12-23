@@ -17,12 +17,12 @@ def race (tag : Nat) (f : Expr) : Expr :=
 theorem child (f : Expr) (code : p.code tag 0 = some (spin tag)) :
     closed (world p.code) =>
       isLock (payload dataWord f) ⊢ WP (Expr.fork (withLock tag f)) { v => ⌜v = 0⌝ } := by
-  wp_library
+  wp_closed
   exact Complete.trans (invoke code f) (spawn (withLock tag f))
 
 theorem parallel (f : Expr) (code : p.code tag 0 = some (spin tag)) :
     closed (world p.code) => isLock (payload dataWord f) ⊢ WP (race tag f) { ⌜True⌝ } := by
-  wp_library
+  wp_closed
   unfold race
   iintro #HL
   wp_apply (child f code) using [] as v _
@@ -37,7 +37,7 @@ theorem run (f : Expr) (code : p.code tag 0 = some (spin tag)) :
     closed (world p.code) =>
       (dataWord ⊢ WP f { dataWord }) →
       Vault.userOwn (s := resources) initial ⊢ WP (race tag f) { ⌜True⌝ } := by
-  wp_library
+  wp_closed
   intro callback
   have split : Vault.userOwn (s := resources) initial ⊢ pt 0 ∗ locked ∗ dataWord := by
     simp only [pt, locked, dataWord, own_plain]
@@ -86,7 +86,7 @@ theorem valid : RA.valid (RA.op (authority 0) initial) := by
 
 theorem callback (n : Nat) :
     closed (world table) => dataWord ⊢ WP (Expr.call 1 n) { dataWord } := by
-  wp_library
+  wp_closed
   iintro Hd
   wp_apply (nonTail (world table) 1 dataWord (fun _ => rfl) n) using [Hd] as y ⟨_,Hd⟩
   iexact Hd

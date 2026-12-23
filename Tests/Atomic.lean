@@ -21,7 +21,7 @@ info:
 #guard_msgs in
 theorem totalRead :
     closed (world p.code) => inv N (pt n) ⊢ TWP Expr.load { v => ⌜v = n⌝ } := by
-  wp_library
+  wp_closed
   iintro #Hi
   iinv Hi with Hw Hclose
   show_atomic_goal
@@ -42,7 +42,7 @@ info:
 #guard_msgs in
 theorem readWithin (E : CoPset) (h : nclose N ⊆ E) :
     closed (world p.code) => inv N (pt n) ⊢ WP Expr.load @ E { v => ⌜v = n⌝ } := by
-  wp_library
+  wp_closed
   iintro #Hi
   iinv Hi with Hw
   show_atomic_goal
@@ -55,27 +55,23 @@ example (e : Expr) :
     closed (world p.code) =>
       inv N (pt n) ∗ WP (Expr.seq .load fun _ => e) { emp } ⊢
         WP (Expr.seq .load fun _ => e) { emp } := by
-  wp_library
+  wp_closed
   iintro ⟨#Hi,Hwp⟩
   fail_if_success iinv Hi with Hw
   fail_if_success iinv Hi with Hw Hclose
   iexact Hwp
 
 /-- A local assumption for an atomic expression need not pay for its step. -/
-example :
-    library (world p.code) => inv N (pt n) ∗ WP Expr.load { emp } ⊢ WP Expr.load { emp } := by
-  wp_library
+example [LogicFor (world p.code)] :
+    inv N (pt n) ∗ WP Expr.load { emp } ⊢ WP Expr.load { emp } := by
   iintro ⟨#Hi,Hwp⟩
   fail_if_success iinv Hi with Hw
   fail_if_success iinv Hi with Hw Hclose
   iexact Hwp
 
 /-- Same-mask update on a total goal does not change the result mode. -/
-example :
-    library (world p.code) => ∀ (e : Expr) (P : PropS) (E : CoPset),
-      (|={E}=> TWP e @ E { P }) ⊢ TWP e @ E { P } := by
-  wp_library
-  intro e P E
+example [LogicFor (world p.code)] (e : Expr) (P : PropS) (E : CoPset) :
+    (|={E}=> TWP e @ E { P }) ⊢ TWP e @ E { P } := by
   iintro H
   imod H with H
   iexact H

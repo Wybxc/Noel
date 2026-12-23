@@ -89,15 +89,13 @@ end
 section
 open Noel.Cell
 variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
-variable (w : World (lang ρ) A) (f x : Nat) (P : Nat → A)
+variable (w : World (lang ρ) A) (f x : Nat) (P : Nat → A) [LogicFor w]
 
 /- A registered address, an ordinary function and a value expression
 can be mixed in one proof without introducing a coercion on Nat. -/
 example :
-    library w =>
-      WP Expr.load { y => P y } ∗ (∀ y, { P y } (f y) { v => P v }) ∗
-        (∀ v, { P v } (Expr.store v) { emp }) ⊢ WP (Expr.store (f Expr.load)) { emp } := by
-  wp_library
+    WP Expr.load { y => P y } ∗ (∀ y, { P y } (f y) { v => P v }) ∗
+      (∀ v, { P v } (Expr.store v) { emp }) ⊢ WP (Expr.store (f Expr.load)) { emp } := by
   fail_if_success have _ := f x
   iintro ⟨Hload,Hcall,Hstore⟩
   wp_apply Hload using [] as y Hy
@@ -106,8 +104,7 @@ example :
   iexact Hv
 
 example :
-    library w => (□ ∀ z, { P z } (f z) { y => P y }) ∗ P x ⊢ WP (f (f (f x))) { z => P z } := by
-  wp_library
+    (□ ∀ z, { P z } (f z) { y => P y }) ∗ P x ⊢ WP (f (f (f x))) { z => P z } := by
   iintro ⟨#Hf,Hx⟩
   wp_apply Hf using [Hx] as v Hv
   wp_apply Hf using [Hv] as y Hy
@@ -116,22 +113,16 @@ example :
 
 /- A child and an alternative are subterms, but neither is an evaluation
 position in the parent. Failure leaves the original proof state intact. -/
-example :
-    library w => ∀ [Noel.Affine A],
-      WP (f x) { z => P z } ∗ WP (Expr.fork (.call f x)) { z => P z } ⊢
-        WP (Expr.fork (.call f x)) { z => P z } := by
-  wp_library
-  intro _
+example [Noel.Affine A] :
+    WP (f x) { z => P z } ∗ WP (Expr.fork (.call f x)) { z => P z } ⊢
+      WP (Expr.fork (.call f x)) { z => P z } := by
   iintro ⟨Hchild, H⟩
   fail_if_success wp_apply Hchild using [] as v Hv
   iexact H
 
-example :
-    library w => ∀ [Noel.Affine A],
-      WP (f x) { z => P z } ∗ WP (Expr.choose (.call f x) .load) { z => P z } ⊢
-        WP (Expr.choose (.call f x) .load) { z => P z } := by
-  wp_library
-  intro _
+example [Noel.Affine A] :
+    WP (f x) { z => P z } ∗ WP (Expr.choose (.call f x) .load) { z => P z } ⊢
+      WP (Expr.choose (.call f x) .load) { z => P z } := by
   iintro ⟨Hleft, H⟩
   fail_if_success wp_apply Hleft using [] as v Hv
   iexact H

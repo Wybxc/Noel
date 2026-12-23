@@ -12,7 +12,7 @@ variable {ρ : Code} {w : World (lang ρ) A} (b : Slot w) (Φ : Nat → Nat → 
 example (k : b.Key) (f n : Nat) :
     closed w =>
       b.shared k f ∗ offer (b.names k) f Φ ⊢ WP (tryRun f n) { r => outcome b k (Φ n) r } := by
-  wp_library
+  wp_closed
   exact tryRun_spec b Φ k f n
 
 open Lean Elab Tactic in
@@ -28,11 +28,8 @@ info:
 ⊢ WP (f n) { v => Φ n v }
 -/
 #guard_msgs in
-theorem callback :
-    library w => ∀ (k : b.Key) (f n : Nat),
-      offer (b.names k) f Φ ∗ grant (b.names k) ⊢ WP (f n) { v => Φ n v } := by
-  wp_library
-  intro k f n
+theorem callback [LogicFor w] (k : b.Key) (f n : Nat) :
+    offer (b.names k) f Φ ∗ grant (b.names k) ⊢ WP (f n) { v => Φ n v } := by
   iintro ⟨⟨%P,#Hname,#Hjob⟩,%Q,Hreceipt,Hdata⟩
   fail_if_success wp_apply Hjob using [Hdata] as v H
   ihave %eq := b.agree k P Q $$ [$Hname $Hreceipt]
@@ -45,10 +42,8 @@ theorem callback :
 
 /-- A different key, a missing offer or a different callback address
 cannot discharge this call. Each failure must restore the local context. -/
-theorem keys (k _other : b.Key) (f _g n : Nat) :
-    library w =>
-      b.shared k f ∗ offer (b.names k) f Φ ⊢ WP (tryRun f n) { r => outcome b k (Φ n) r } := by
-  wp_library
+theorem keys (k _other : b.Key) (f _g n : Nat) [LogicFor w] :
+    b.shared k f ∗ offer (b.names k) f Φ ⊢ WP (tryRun f n) { r => outcome b k (Φ n) r } := by
   iintro ⟨Hs,Hoffer⟩
   fail_if_success wp_apply (tryRun_spec b Φ _other f n) using [Hs Hoffer] as v H
   fail_if_success wp_apply (tryRun_spec b Φ k f n) using [Hs] as v H

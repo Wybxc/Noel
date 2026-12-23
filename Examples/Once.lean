@@ -39,7 +39,7 @@ theorem child (k : Name Key) (P : PropS) :
     closed (world (table f)) =>
       handle (slot (table f)) k f P ⊢
         WP (Expr.fork (call f (.worker n))) { v => ⌜v = 0⌝ } := by
-  wp_library
+  wp_closed
   iintro ⟨#Hs,#Hk⟩
   iapply (spawn (call f (.worker n)))
   wp_apply (worker (slot (table f)) k P n) using [] as r _
@@ -50,7 +50,7 @@ worker can return the exclusive resource. -/
 theorem parallel (k : Name Key) (P : PropS) :
     closed (world (table f)) =>
       handle (slot (table f)) k f P ⊢ WP (race f n) { r => outcome (slot (table f)) k (echo n) r } := by
-  wp_library
+  wp_closed
   unfold race
   iintro ⟨#Hs,#Hk⟩
   wp_apply (child f n k P) using [] as z _
@@ -59,7 +59,7 @@ theorem parallel (k : Name Key) (P : PropS) :
 
 theorem run :
     closed (world (table f)) => pt (f+1) ⊢ WP (race f n) { r => ⌜r = 0 ∨ r = n+1⌝ } := by
-  wp_library
+  wp_closed
   have valid : RA.valid (Memory.fragment 1) := ⟨1,Or.inl rfl,Or.inr rfl⟩
   iintro Hw
   imod (own_alloc resources Job _ valid) $$ [] with ⟨%g,Hd⟩

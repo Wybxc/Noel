@@ -24,14 +24,11 @@ abbrev offer [c : Local.Logic] [Local.Calls c.lang]
   ∃ P, □ names P ∗ □ ∀ n, { P } (f n) { v => Φ n v ∗ P }
 ```
 
-The caller supplies an assertion family `Φ n v` for the input and decoded result. It can include resources. The callback must also return the private input `P`. A zero result from `tryRun` yields `emp`. A result of `v+1` yields `Φ n v` and the grant. The same `offer` works in a closed contract and inside a recursive group. It needs only the local logic and the language's call operation. The [slot library](../Examples/Once/Slot.lean) gives both `dispatch` and `tryRun_spec` a type of the form `library w => ∀ …`. In the proof of `tryRun_spec` the call to `dispatch` inherits the same assumptions.
+The caller supplies an assertion family `Φ n v` for the input and decoded result. It can include resources. The callback must also return the private input `P`. A zero result from `tryRun` yields `emp`. A result of `v+1` yields `Φ n v` and the grant. The same `offer` works in a closed contract and inside a recursive group. It needs only the local logic and the language's call operation. The [slot library](../Examples/Once/Slot.lean) defines `dispatch` and `tryRun_spec` in the same section with `[LogicFor w]`. The call to `dispatch` inherits those assumptions.
 
 ```lean
-theorem tryRun_spec :
-    library w => ∀ (k : b.Key) (f n : Nat),
-      b.shared k f ∗ offer (b.names k) f Φ ⊢ WP (tryRun f n) { r => outcome b k (Φ n) r } := by
-  wp_library
-  intro k f n
+theorem tryRun_spec (k : b.Key) (f n : Nat) :
+    b.shared k f ∗ offer (b.names k) f Φ ⊢ WP (tryRun f n) { r => outcome b k (Φ n) r } := by
   unfold tryRun
   iintro ⟨Hs,Hoffer⟩
   wp_apply (b.take k f) using [Hs] as seen H

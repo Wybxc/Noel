@@ -15,7 +15,7 @@ theorem returns (E : CoPset) (x : Val) :
 /-- Test the ordinary frame rule directly, independently of sequencing under hypotheses. -/
 theorem framed (e : Expr) (R : Local.Assertion) :
     closed c.world => WP e { v => P v } ∗ R ⊢ WP e { v => P v ∗ R } := by
-  wp_library
+  wp_closed
   iintro ⟨H, HR⟩
   iapply wp_frame
   iframe

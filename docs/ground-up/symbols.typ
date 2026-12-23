@@ -9,7 +9,7 @@
 #let Valid = $overline(cal(V))$
 #let eps = $epsilon$
 #let incl = $≼$
-#let leadsto = $↝$
+#let leadsto = math.class("relation", $⇝$)
 #let sep = math.class("binary", $∗$)
 #let bigast = math.limits(math.op(text(1.40em, baseline: 0.07em, $∗$)))
 #let wand = math.class("relation", $#math.class("normal", $−$)#h(-0.125em)#math.class("normal", $∗$)$)
@@ -25,9 +25,12 @@
 #let auth = math.class("normal", $circle.filled.small$)
 #let frag = math.class("normal", $circle.stroked.small$)
 #let namebox(a, g, dashed: false) = {
-  let edge = if dashed { (thickness: 0.055em, dash: (0.22em, 0.14em)) } else { 0.055em }
-  let body = box(inset: (x: 0.14em, y: 0.095em), stroke: edge, $#a$)
-  math.attach(body, tr: g)
+  let edge = if dashed { (thickness: 0.052em, dash: (0.22em, 0.14em)) } else { 0.052em }
+  let body = box(inset: (x: 0.23em, y: 0.14em), stroke: edge)[
+    #set text(top-edge: "bounds", bottom-edge: "bounds")
+    $#a$
+  ]
+  math.attach(body, tr: $thin #g$)
 }
 #let ghost(a, g) = namebox(a, g, dashed: true)
 #let inv(p, n) = namebox(p, n)

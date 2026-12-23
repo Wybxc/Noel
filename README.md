@@ -140,4 +140,6 @@ The [module index](docs/Design.md#repository-map) links definitions to their fil
 
 The [source map](docs/Design.md#15-source-map) links individual implementation decisions to their sources.
 
-The project does not yet declare a license for its original files. Dependencies retain their own licenses.
+## License
+
+Noel is licensed under the [Apache License, Version 2.0](LICENSE). Dependencies retain their own licenses.

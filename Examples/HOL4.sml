@@ -1,5 +1,5 @@
 (* Optional HOL4 probe. EVAL checks closed finite examples in the kernel.
-   Run from the project root with hol --noconfig -q scripts/hol4.sml </dev/null. *)
+   Run from the project root with hol --noconfig -q Examples/HOL4.sml </dev/null. *)
 local
   open HolKernel Parse boolLib bossLib
   fun check label formula =

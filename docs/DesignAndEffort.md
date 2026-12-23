@@ -1,6 +1,6 @@
 # Design and effort
 
-This document separates the model decisions from their implementation. The [design](Design.md) gives the constructions. The [proof ledger](ProofStatus.md) records what Lean has checked.
+This document separates the model decisions from their implementation. The [design](Design.md) gives the constructions. The [proof overview](ProofStatus.md) records what Lean has checked.
 
 **Design** determines the meaning of a specification, the admissible resources, the progress argument or the statement that relates proofs to execution. **Effort** includes finding intermediate lemmas, organizing proofs, implementing the chosen constructions, extending examples and improving tactics. Choosing a useful induction invariant inside an already specified simulation counts as effort.
 
@@ -67,10 +67,10 @@ The [heap library](../Noel/Ghost/Heap.lean) relates a finite state authority to 
 | Language engineering | Use the existing [HeapLang primitive laws](../Noel/HeapLang/PrimitiveLaws.lean) as a template for additional instructions. Each rule discharges progress and the resource change for every physical successor. |
 | User experience | Improve contract elaboration and context selection as concrete libraries motivate them. The names and heuristics of future tactics are not semantic commitments. |
 
-The [integration checks](ModularLibraries.md#integration-checks) distinguish these engineering steps from research on more general presentations and stronger recursive rules. Run `lake build` and `python3 scripts/check.py --strict` for the library and all examples. Existing client statements must keep the same logical premises.
+The [integration checks](ModularLibraries.md#integration-checks) distinguish these engineering steps from research on more general presentations and stronger recursive rules. Run `lake build` and `lake test` for the library and all examples. Existing client statements must keep the same logical premises.
 
 ## Scope of the decision
 
-The proof ledger covers concurrent safety and the strong-termination theorem. The [longer-term research program](Roadmap.md) extends total correctness and addresses fairness, liveness and weak memory. They share the assertion language and the small-step interface. Each requires a precise execution property and a separate soundness argument. Arbitrary same-world semantic storage and unrestricted negative recursion remain outside the design. [Section 13](Design.md#comparison-with-iris) records the trade-offs for library authors.
+The verified results include concurrent safety and the strong-termination theorem. The [longer-term research program](Roadmap.md) extends total correctness and addresses fairness, liveness and weak memory. They share the assertion language and the small-step interface. Each requires a precise execution property and a separate soundness argument. Arbitrary same-world semantic storage and unrestricted negative recursion remain outside the design. [Section 13](Design.md#comparison-with-iris) records the trade-offs for library authors.
 
 Portability means that the specified constructions can be expressed with higher-order predicates, well-founded code trees and external fixed points. [The HOL exploration](HOL.md) records the proposed representation and the first executable checks. The generic equality used by `Rep.transport` is replayed in HOL4. The complete port remains future work.

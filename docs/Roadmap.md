@@ -2,7 +2,7 @@
 
 A client should be able to strengthen the guarantee of a contract without learning a different assertion language. Noel keeps one resource model, one open one-step transformer and one program semantics for each language. A theorem about executions must specify **what finishes**, **which runs count** and **what the machine can observe**. These choices are independent.
 
-[Design](Design.md) describes the common foundation. [Proof status](ProofStatus.md) distinguishes checked proofs from the obligations below. [The finite experiments](../scripts/progress.py) are executable examples of the distinctions in this document. The [modular library work](ModularLibraries.md#integration-checks) runs alongside this roadmap. It changes how a program selects resources and proves reusable rules while retaining the execution semantics.
+[Design](Design.md) describes the common foundation. [Proof status](ProofStatus.md) distinguishes checked proofs from the obligations below. The [finite experiments](../Tests/Progress.lean) exercise these distinctions with `lake test`. The [modular library work](ModularLibraries.md#integration-checks) runs alongside this roadmap. It changes how a program selects resources and proves reusable rules while retaining the execution semantics.
 
 ## The guarantees
 
@@ -30,7 +30,7 @@ A total claim in this roadmap always names its observation. A main that returns 
 
 ## Strong total correctness
 
-The fixed-point choice is local. For a monotone `F`, the least fixed point is contained in every pre-fixed family, including its greatest fixed point. Hence `twp_implies_wp`. Both extremal solutions satisfy the same unfolding equation. A safe loop illustrates why choosing the equation alone cannot specify the result. In the [finite language](../scripts/decision.py), 1,408 of 2,304 queries satisfy the greatest solution and 360 satisfy the least.
+The fixed-point choice is local. For a monotone `F`, the least fixed point is contained in every pre-fixed family, including its greatest fixed point. Hence `twp_implies_wp`. Both extremal solutions satisfy the same unfolding equation. A safe loop illustrates why choosing the equation alone cannot specify the result. In the [finite language](../Tests/Decision.lean), 1,408 of 2,304 queries satisfy the greatest solution and 360 satisfy the least.
 
 [Total](../Noel/Program/Adequacy.lean) combines `Safe` with `Acc L.Descends ([e],s)`. The relation places the successor first. The theorem establishes accessibility for every scheduler choice. No finite uniform bound or finite branching hypothesis is part of the statement.
 

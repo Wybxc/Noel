@@ -2,7 +2,7 @@
 
 **Target.** Express Noel in ordinary classical higher-order logic. Use HOL4 for the first experiments. Borrow the distinction between data and typing obligations from dependently typed higher-order logic (DHOL). Keep dependent notation in the front end and discharge the resulting obligations with the existing HOL kernel.
 
-**Status.** The [Lean representation interface](../Noel/Vault/Representation.lean) now supports transport without changing a stored code. An [optional HOL4 script](../scripts/hol4.sml) replays the generic equality rule and checks five finite examples. The proposed port is a direct formalization in HOL. No DHOL elaborator or Lean translator is assumed. No HOL installation is required to build the Lean project.
+**Status.** The [Lean representation interface](../Noel/Vault/Representation.lean) now supports transport without changing a stored code. An [optional HOL4 script](../Examples/HOL4.sml) replays the generic equality rule and checks five finite examples. The proposed port is a direct formalization in HOL. No DHOL elaborator or Lean translator is assumed. No HOL installation is required to build the Lean project.
 
 ## Start with a handle
 
@@ -113,7 +113,7 @@ Let `Fam X` assert canonicality over the query domain and let `≤` be pointwise
 μ F = meet { X | Fam X ∧ F X ≤ X }
 ```
 
-The join and meet have the domain and validity guards above. At an invalid resource the identity operator admits an unconstrained post-fixed candidate that is true there. Taking the raw join would yield a noncanonical result. The [HOL4 example](../scripts/hol4.sml) isolates this one coordinate.
+The join and meet have the domain and validity guards above. At an invalid resource the identity operator admits an unconstrained post-fixed candidate that is true there. Taking the raw join would yield a noncanonical result. The [HOL4 example](../Examples/HOL4.sml) isolates this one coordinate.
 
 Instantiate the expression, value and state types for one language. Pass `ofVal`, `toVal`, `step` and the language laws as data and premises over these types. Use the [HeapLang transition relation](../Noel/HeapLang/Semantics.lean) with an extensional finite map for the physical state. The three program carriers are inhabited there. Generalizations to empty program carriers require explicit domains throughout the transition and value relations.
 
@@ -135,10 +135,10 @@ This separates discovery from checking. The [current Lean proof mode](../Noel/Ca
 With HOL4's `bin` directory on the path, run this command from the project root.
 
 ```sh
-hol --noconfig -q scripts/hol4.sml </dev/null
+hol --noconfig -q Examples/HOL4.sml </dev/null
 ```
 
-The script runs in a fresh session without exporting a theory. It was tested with [HOL4 Trindemossen 2](https://github.com/HOL-Theorem-Prover/HOL/tree/61058e3f0d4c7ad6b4e5ea0211c2b635b1b22b80). This optional experiment is separate from the Lean build and proof ledger.
+The script runs in a fresh session without exporting a theory. It was tested with [HOL4 Trindemossen 2](https://github.com/HOL-Theorem-Prover/HOL/tree/61058e3f0d4c7ad6b4e5ea0211c2b635b1b22b80). This optional experiment is separate from the Lean build and axiom audit.
 
 First, kernel equality transitivity and discharge reconstruct an implication for arbitrary `denote`, `c`, `P` and `Q`. The script checks the unchanged argument and the absence of open hypotheses.
 
@@ -168,4 +168,4 @@ The list example models just one aspect of code identity. The full formula gramm
 | 4 | Vault representations | Implement a stored predicate family with two distinct encodings. Rewriting must preserve the allocated handle. An arbitrary semantic WP must still require independent representation evidence. |
 | 5 | Contract and proof front end | Replay the [two-call client](../Examples/Twice.lean) with the same logical premises. Compare the generated goals, including failure on an unproved conversion. |
 
-Record any assumed provider or simulation laws as named theorem premises. Compare against the [Lean proof ledger](ProofStatus.md) after each milestone. Claim a closed safety or termination result only after the corresponding HOL obligations are discharged.
+Record any assumed provider or simulation laws as named theorem premises. Compare against the [Lean proof overview](ProofStatus.md) after each milestone. Claim a closed safety or termination result only after the corresponding HOL obligations are discharged.

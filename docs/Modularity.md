@@ -145,10 +145,10 @@ Here `result v` means `v = .nat n` for some `1 ≤ n ≤ 2`. The child may still
 
 ```sh
 lake build
-lake env lean --run scripts/Modularity.lean
+lake test
 ```
 
-The [scheduler](../Tests/Execution.lean) constructs a proof of each physical step and each scheduled pool transition. It uses one fresh allocation policy, assigning addresses in increasing order from zero. The [script](../scripts/Modularity.lean) explores every scheduling choice for the bounded examples, and uses an alternating schedule for two larger runs. A cutoff means an unfinished execution prefix. A blocked child is an error even after the main thread has returned.
+The [scheduler](../Tests/Execution.lean) constructs a proof of each physical step and each scheduled pool transition. It uses one fresh allocation policy, assigning addresses in increasing order from zero. The [execution test](../Tests/Execution/Programs.lean) explores every scheduling choice for the bounded examples, and uses an alternating schedule for two larger runs. A cutoff means an unfinished execution prefix. A blocked child is an error even after the main thread has returned.
 
 | Check | Observation and failure control |
 |---|---|

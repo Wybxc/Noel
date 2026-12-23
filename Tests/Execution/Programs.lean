@@ -1,7 +1,8 @@
 import Tests.Execution
 
 /-! Run the linked programs and deliberately broken variants. A change in
-the examples changes the computations exercised by this script. -/
+the examples changes the computations exercised by these tests. -/
+namespace Noel.Tests.Programs
 open Noel Noel.HeapLang Noel.Tests.Execution
 
 private def check (p : Bool) (msg : String) : IO Unit :=
@@ -246,7 +247,7 @@ private def checkHeap : IO Unit := do
     "a linked child used the wrong payload or slot"
   IO.println "heap  two cells freed, dangling load blocked, linked run on five fresh addresses"
 
-def main : IO Unit := do
+#eval show IO Unit from do
   checkMap
   checkLandin
   checkLock
@@ -254,4 +255,5 @@ def main : IO Unit := do
   checkOnce
   checkStack
   checkHeap
-  IO.println "all seven modularity checks passed"
+
+end Noel.Tests.Programs

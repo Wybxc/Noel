@@ -1,4 +1,4 @@
-name: Lean and design checks
+name: Lean
 
 on:
   push:
@@ -20,15 +20,23 @@ jobs:
         with:
           auto-config: "false"
           build: "true"
-          test: "false"
+          build-args: "--wfail"
+          test: "true"
+          test-args: "--wfail"
           lint: "false"
-      - name: Check proof ledger and transitive dependencies
-        run: python3 scripts/check.py
-      - name: Check the isolated strict positivity counterexample
-        run: lake env lean -DwarningAsError=true scripts/Positivity.lean
-      - name: Run heap, closure, concurrency and atomic operation checks
-        run: lake env lean --run scripts/Modularity.lean
-      - name: Check finite programs and open contracts
-        run: python3 scripts/decision.py
-      - name: Check scheduling and visibility examples
-        run: python3 scripts/progress.py
+          leanchecker: "true"
+          leanchecker-args: "Noel Examples Tests"
+      # lean-action's single-root audit omits separate libraries and optional imports.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: leanprover-community/axiom-audit
+          ref: 46024e005996495c65ef609368e11ab39c4222e3 # v0.1.2
+          path: .lake/axiom-audit
+          persist-credentials: false
+      - name: Build axiom-audit with the project toolchain
+        run: lake -d .lake/axiom-audit build
+      - name: Check transitive axioms
+        run: |
+          lake env .lake/axiom-audit/.lake/build/bin/axiom-audit --root Noel --modules-from Noel
+          lake env .lake/axiom-audit/.lake/build/bin/axiom-audit --root Examples --modules-from Examples
+          lake env .lake/axiom-audit/.lake/build/bin/axiom-audit --root Tests --modules-from Tests

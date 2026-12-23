@@ -103,4 +103,4 @@ A [heap counterexample](../Tests/Fiber.lean) adapts Example 5.14 of the paper. `
 
 For both of Noel's fixed points the opposite conclusion holds. The [one-step proof](Design.md#one-framing-argument-for-both-fixed-points) preserves a linear resource through mask changes while giving it only to the main residual. Existential image and right residual lift this fact to the two fixed points. As a result `wp_frame_core` and `twp_frame_core` prove the frame quantifier redundant. No client has to introduce or eliminate it.
 
-The generic results, the application to Noel's WP and the counterexample are [audited](../scripts/Audit.lean) independently of the program examples. The [proof ledger](ProofStatus.md) also covers bind, recursion, the concrete provider and physical adequacy.
+The [fiber tests](../Tests/Fiber.lean) and [lifting tests](../Tests/Lifting.lean) run with `lake test`. The [axiom audit](ProofStatus.md#reproduce-the-audit) covers the generic results and the counterexample as well as bind, recursion, the concrete provider and physical adequacy.

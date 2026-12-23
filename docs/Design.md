@@ -6,7 +6,7 @@ The primary test is whether a library author can write a contract once and a cli
 
 The initial safety target is partial correctness of higher-order, concurrent programs with sequentially consistent memory. The semantics is expressible in classical higher-order logic. Lean supplies the implementation, notation and interactive tooling. The first release has no step index in resources or assertions, no later obligations, no global contract-registration phase and no general Löb rule.
 
-**Status.** The [proof ledger](ProofStatus.md) covers the concrete Vault, both fixed points, derived program rules, recursive closure, concurrent safety, strong termination and the linked examples. All current checkpoints pass the strict audit. [Modular libraries](ModularLibraries.md) describes the integrated library interfaces and Lean examples. Full expressive equivalence with Iris remains an open question.
+**Status.** The [proof overview](ProofStatus.md) covers the concrete Vault, both fixed points, derived program rules, recursive closure, concurrent safety, strong termination and the linked examples. [Modular libraries](ModularLibraries.md) describes the integrated library interfaces and Lean examples. Full expressive equivalence with Iris remains an open question.
 
 The companion [design and implementation boundary](DesignAndEffort.md) distinguishes the fixed mathematical choices from work that can proceed within those choices. The latter includes designing intermediate lemmas.
 
@@ -100,7 +100,7 @@ The decision was between requiring a registered specification at every call and 
 
 ### Finite semantic comparison
 
-[decision.py](../scripts/decision.py) enumerates two code positions, each with twelve possible bodies, a cell containing a function identifier, and a Boolean return value. The bodies include return, fault, direct and indirect calls, a write followed by a call, demonic choice and a return through Boolean negation. The negating continuation makes one family of calls non-tail-recursive. Every program is queried at both entries, both initial cell values and all four sets of acceptable results.
+[The finite Lean model](../Tests/Decision.lean) enumerates two code positions, each with twelve possible bodies, a cell containing a function identifier, and a Boolean return value. The bodies include return, fault, direct and indirect calls, a write followed by a call, demonic choice and a return through Boolean negation. The negating continuation makes one family of calls non-tail-recursive. Every program is queried at both entries, both initial cell values and all four sets of acceptable results.
 
 The direct calculation starts from all queries and iterates a monotone one-step transformer downwards. An independent forward search rejects any finite path to a fault or disallowed return. The forward search records the parity of suspended negations. This is exact for this toy language because all return continuations compose to identity or negation.
 
@@ -471,7 +471,7 @@ For a sum, information from whichever branch is initially present may pay for it
 
 ### Extensible ghost cells
 
-The [same declaration](ModularLibraries.md#extensible-ownership-of-formulas) supplies a bank and an atom of the one grammar. A library may introduce an operation with any small type of argument positions. Its payload may use those arguments negatively after syntax formation. The kernel [rejects](../scripts/Positivity.lean) direct recursion through such an algebra. An ordinary algebra has no recursive positions. [The same ownership predicate](../Noel/Ghost/Ownership.lean) covers both cases. `own_plain` removes the vacuous interpretation check. Allocation and updates specialize the same proofs as the assertion-valued operations.
+The [same declaration](ModularLibraries.md#extensible-ownership-of-formulas) supplies a bank and an atom of the one grammar. A library may introduce an operation with any small type of argument positions. Its payload may use those arguments negatively after syntax formation. The kernel [rejects](../Tests/Positivity.lean) direct recursion through such an algebra. An ordinary algebra has no recursive positions. [The same ownership predicate](../Noel/Ghost/Ownership.lean) covers both cases. `own_plain` removes the vacuous interpretation check. Allocation and updates specialize the same proofs as the assertion-valued operations.
 
 To use a semantic predicate as an argument, `own` selects a code by classical choice and asserts that it denotes that predicate. The fallback for an unrepresentable argument makes this check false. The selection depends on the predicate, independently of the proof of representability. This gives [extensional rewriting](../Tests/Indirection.lean) without assuming injectivity of denotation. The selection is logical and has no executable serialization guarantee. When changing a resource, quantify over one encoding of semantic arguments in both the source and target. This preserves sharing of unchanged arguments and requires no client reference to the internal syntax. [A counter with an assertion argument](../Tests/Ownership.lean) exercises this case.
 
@@ -792,7 +792,7 @@ Each row links to the defining module. For a shorter route from a specification 
 
 ### Sequence of work
 
-1. **Keep the foundation checked.** The strict audit covers the store, the two bind proofs, recursive closure and both adequacy theorems.
+1. **Keep the foundation checked.** The axiom audit covers the store, the two bind proofs, recursive closure and both adequacy theorems.
 2. **Select resources by role.** The [lock](../Examples/HeapLang/Lock.lean), [counter](../Examples/HeapLang/Atomic/Counter.lean) and [job slot](Once.md) share a language and use distinct layouts built from [named banks](ModularLibraries.md#selecting-a-named-resource).
 3. **Prove a library contract once.** A [program environment](ModularLibraries.md#uniform-partial-correctness) supplies the same assumptions to callback premises and the conclusion. The [map](../Examples/Map/Client.lean) and [mutually recursive job](../Examples/HeapLang/Once/Client.lean) discharge physical entry steps at their recursive boundaries.
 4. **Assemble stored protocols.** One [signature](ModularLibraries.md#extensible-ownership-of-formulas) supports the [reordered assembly](../Tests/Modularity/Reorder.lean), the [directory](../Examples/Directory/Link.lean) and the [concurrent slot](../Examples/HeapLang/Once.lean).
@@ -834,18 +834,16 @@ For a serious comparison port one higher-order library and one concurrent algori
 
 ## 14. Reproduction
 
-Install Lean through [elan](https://github.com/leanprover/elan) and use Python 3.10 or newer. The repository pins Lean 4.34.1 and the [Jingle](https://github.com/Wybxc/Jingle) package. The manifest fixes the transitive revisions. The first build needs network access to fetch the toolchain and packages.
+Install Lean through [elan](https://github.com/leanprover/elan) and install Git. The repository pins Lean 4.34.1 and the [Jingle](https://github.com/Wybxc/Jingle) package. The manifest fixes the transitive revisions. The first build needs network access to fetch the toolchain and packages.
 
 ```sh
 git clone https://github.com/Wybxc/Noel.git
 cd Noel
 lake build
-python3 scripts/decision.py
-python3 scripts/progress.py
-python3 scripts/check.py
+lake test
 ```
 
-Run `lake env lean Noel/HeapLang/Semantics.lean` to check the concrete client or `lake env lean scripts/Audit.lean` to inspect dependencies. `python3 scripts/check.py --strict` passes on this snapshot. See [Proof status](ProofStatus.md) for the independent study checks.
+Run `lake env lean Noel/HeapLang/Semantics.lean` to check the concrete client. [Proof status](ProofStatus.md#reproduce-the-audit) explains how CI replays declarations and audits their axioms. The [finite WP](../Tests/Decision.lean) and [progress](../Tests/Progress.lean) experiments run with the Lean tests.
 
 To inspect progress interactively, open `Examples/Twice.lean` and place the cursor after `wp_apply`. The consumed spatial input should be absent and the new value binder should be a Lean local. In `Tests/Carol.lean` the failure checks use Lean's `fail_if_success`. Removing that wrapper from a negative example reveals the current diagnostic.
 

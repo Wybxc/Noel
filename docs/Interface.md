@@ -34,7 +34,7 @@ theorem read : record N k P X ⊢ |={⊤}=> saved k P ∗ □ X := by
 end Service
 ```
 
-The example is compiled as a standalone file by [the documentation check](../scripts/check.py). The declaration of `record` contains no storage evidence. The first line of `read` names the handle. The next line opens the invariant, splits the body and marks the two reusable facts. `Hclose` is spatial. The final two frames restore the body and return its reusable facts. If the body also contained an exclusive resource, the same script could not both restore it and return it.
+The [callback registry](../Examples/Directory/Registry.lean) uses the same pattern with a concrete namespace. The declaration of `record` contains no storage evidence. The first line of `read` names the handle. The next line opens the invariant, splits the body and marks the two reusable facts. `Hclose` is spatial. The final two frames restore the body and return its reusable facts. If the body also contained an exclusive resource, the same script could not both restore it and return it.
 
 [The directory client](../Examples/Directory/Client.lean) and [the slot client](../Examples/HeapLang/Once/Slot.lean) are more abstract. They share the [naming law](../Noel/Ghost/Naming.lean) and can be compiled without importing the model. This is a difference in the laws available to a proof. Both clients still use ordinary assertions and the same proof commands.
 

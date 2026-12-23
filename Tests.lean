@@ -1,3 +1,4 @@
+import Examples
 import Tests.Atomic
 import Tests.BI
 import Tests.Carol
@@ -22,6 +23,10 @@ import Tests.Modularity.Environment
 import Tests.Modularity.Fiber
 import Tests.Modularity.Integration
 import Tests.Execution
+import Tests.Execution.Programs
+import Tests.Decision
+import Tests.Progress
+import Tests.Positivity
 import Tests.ExperimentDisplay
 import Tests.Once
 import Tests.HeapLang.Frontend

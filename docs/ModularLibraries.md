@@ -2,7 +2,7 @@
 
 A library states what it needs in terms of semantic assertions. A linker chooses one resource signature. The same membership evidence controls allocation, ordinary ownership and any assertion-valued arguments. A recursive library can take a callback proved under the current hypotheses.
 
-The implementation builds on [checked pool adequacy](https://github.com/Wybxc/Noel/commit/cdff41d). All three interfaces ship with `import Noel`. The [proof ledger](ProofStatus.md) and default tests include their linked examples.
+The implementation builds on [checked pool adequacy](https://github.com/Wybxc/Noel/commit/cdff41d). All three interfaces ship with `import Noel`. The [axiom audit](ProofStatus.md#reproduce-the-audit) and `lake test` include their linked examples.
 
 | Question | Decision | Test that can refute the design |
 |---|---|---|
@@ -190,8 +190,7 @@ Routine work includes derived lemmas, library assembly and proof-mode improvemen
 
 ```sh
 lake build
-python3 scripts/check.py --strict
-lake env lean -DwarningAsError=true scripts/Positivity.lean
+lake test
 ```
 
-The default build checks the proof dependencies and imports of the integrated examples. The script runs the kernel rejection in an isolated process. For individual results, use `#print axioms Noel.Registry.Catalog.linked` after `import Examples.Directory.Link`.
+The [dependency tests](../Tests/Boundary.lean) check the imports and proof dependencies. The [positivity test](../Tests/Positivity.lean) checks the expected kernel rejection inside a temporary Lean environment. For individual results, use `#print axioms Noel.Registry.Catalog.linked` after `import Examples.Directory.Link`.

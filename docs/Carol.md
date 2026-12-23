@@ -335,4 +335,4 @@ The [printer](../Noel/Carol/Display.lean) shows nested calls in program position
 | `recursive_spec` and `loop_spec` | [Recursion](../Noel/Carol/Recursion.lean) |
 | BI operations, laws and extensionality | [Noel's exports and complete order](../Noel/Core/BI/Base.lean) and [Jingle's BI library](https://github.com/Wybxc/Jingle/tree/main/Jingle/BI) |
 
-[Scope tests](../Tests/Notation.lean) and [proof-state snapshots](../Tests/ExperimentDisplay.lean) run in the default build. The documentation check compiles each Lean block in this guide as a separate file.
+[Scope tests](../Tests/Notation.lean) and [proof-state snapshots](../Tests/ExperimentDisplay.lean) run with `lake test`. Each complete example in this guide can be tried in its own Lean file.

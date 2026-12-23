@@ -1,12 +1,12 @@
 # Noel
 
-[![Lean and design checks](https://github.com/Wybxc/Noel/actions/workflows/ci.yml/badge.svg)](https://github.com/Wybxc/Noel/actions/workflows/ci.yml)
+[![Lean](https://github.com/Wybxc/Noel/actions/workflows/ci.yml/badge.svg)](https://github.com/Wybxc/Noel/actions/workflows/ci.yml)
 
 Noel is a **later-free separation logic in Lean 4** for higher-order concurrent programs. You can specify a callback, store its contract behind a lock, and prove that two threads racing to run a job cannot both take its input. [Carol](docs/Carol.md) adds program verification commands to [Jingle](https://github.com/Wybxc/Jingle), an independent BI proof mode for Lean.
 
 [Write a specification](docs/Carol.md) · [Verify heap programs](docs/HeapLang.md) · [Compare with Iris](docs/Interface.md) · [Explore the concurrent job slot](docs/Once.md) · [Read the design](docs/Design.md)
 
-Lean checks the [safety and strong termination theorems](Noel/Program/Adequacy.lean) for an open, language-independent WP and TWP. The project includes 0 tracked `sorry` terms. The [proof audit](docs/ProofStatus.md) checks the axioms used by the main results, including their dependencies.
+Lean checks the [safety and strong termination theorems](Noel/Program/Adequacy.lean) for an open, language-independent WP and TWP. [CI](.github/workflows/ci.yml) replays the compiled declarations and [checks their transitive axioms](docs/ProofStatus.md#reproduce-the-audit) across the library, examples and tests.
 
 ## A contract you can use twice
 
@@ -67,27 +67,18 @@ Two forms of circularity get separate proofs. [Vault](Noel/Vault/Invariant.lean)
 
 ## Run the project
 
-Install [elan](https://github.com/leanprover/elan), Git and Python 3.10 or newer. The repository pins Lean 4.34.1 and a [Jingle](https://github.com/Wybxc/Jingle) commit. The first build downloads the dependencies.
+Install [elan](https://github.com/leanprover/elan) and Git. The repository pins Lean 4.34.1 and a [Jingle](https://github.com/Wybxc/Jingle) commit. The first build downloads the dependencies.
 
 ```sh
 git clone https://github.com/Wybxc/Noel.git
 cd Noel
 lake build
-python3 scripts/check.py --strict
+lake test
 ```
 
-The default build checks the library, examples and negative tests. The strict audit also compiles the complete examples in this README and the guides. [Proof status](docs/ProofStatus.md#reproduce-the-audit) explains how to inspect individual theorem dependencies.
+`lake build` builds the library. `lake test` checks the examples, expected failures and proof-state snapshots. It also runs [seven program experiments](Tests/Execution/Programs.lean), compares [finite WP with reachability](Tests/Decision.lean) and tests [scheduling and memory visibility](Tests/Progress.lean). These finite checks complement the general proofs.
 
-### Run the experiments
-
-```sh
-lake env lean --run scripts/Modularity.lean
-lake env lean -DwarningAsError=true scripts/Positivity.lean
-python3 scripts/decision.py
-python3 scripts/progress.py
-```
-
-The first command runs seven checks on the [higher-order and concurrent examples](docs/Modularity.md#running-the-programs). The remaining commands check a rejected recursive type, compare WP with reachability on finite programs, and explore scheduling and visibility assumptions. These finite checks complement the Lean proofs.
+See [Proof status](docs/ProofStatus.md#reproduce-the-audit) for the CI commands and instructions for inspecting a single theorem.
 
 ## Examples
 

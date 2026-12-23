@@ -7,8 +7,8 @@
 #let edition() = link(project + "tree/" + revision)[Noel #raw(revision.slice(0, 7))]
 #let source(file, body) = link(repo + file, body)
 #let iris-fig(page, body) = link(iris-pdf + "#page=" + str(page), body)
-#let format(body, guide: false) = {
-  set document(title: if guide { title + " — Notation" } else { title },
+#let format(body) = {
+  set document(title: title,
     description: "Representations for higher-order state and fixed points for recursion in a later-free concurrent separation logic.",
     keywords: ("separation logic", "higher-order ghost state", "fixed points", "Lean", "Noel"))
   set page(paper: "iso-b5", margin: (x: 67pt, top: 61pt, bottom: 59pt),
@@ -16,7 +16,7 @@
       let n = counter(page).get().first()
       let number = counter(page).display("1")
       let marks = query(heading.where(level: 1)).filter(x => x.location().page() <= n)
-      let running = if guide { [#title] } else if n == 1 { [] } else if calc.odd(n) or marks.len() == 0 { [#title] } else { marks.last().body }
+      let running = if n == 1 { [] } else if calc.odd(n) or marks.len() == 0 { [#title] } else { marks.last().body }
       set text(size: 10pt)
       grid(columns: (1fr,auto,1fr),
         if calc.even(n) { number }, emph(running), if calc.odd(n) { align(right,number) })

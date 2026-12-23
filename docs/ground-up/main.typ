@@ -1,6 +1,5 @@
 #import "layout.typ": *
 #import "symbols.typ": *
-#import "notation.typ": guide
 #show: format
 
 #front(draft: true)[
@@ -15,11 +14,13 @@
 
 #include "04-formulas.typ"
 
+#include "05-base-logic.typ"
+
 #counter(heading).update(8)
 #include "09-atomicity.typ"
 
 #pagebreak(weak: true)
-#guide()
+#include "notation.typ"
 
 #pagebreak(weak: true)
 #bibliography("references.bib", title: [References], style: "chicago-author-date")

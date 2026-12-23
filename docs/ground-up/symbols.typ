@@ -15,7 +15,8 @@
 #let wand = math.class("relation", $#math.class("normal", $−$)#h(-0.125em)#math.class("normal", $∗$)$)
 #let both = math.class("relation", $⊣#h(-0.09em)⊢$)
 #let eqdef = math.class("relation", $≜$)
-#let always = math.class("normal", $square.stroked.small$)
+#let always = math.class("normal", $#text(baseline: -0.05em)[$square.stroked.small$]#h(0.065em)$)
+#let later = math.class("normal", $#text(size: 0.86em, baseline: 0.015em)[$triangle.stroked.small.r$]#h(0.035em)$)
 #let pure(p) = $⌜#p⌝$
 #let den(c) = $⟦#c⟧$
 #let emp = math.upright("emp")
@@ -111,3 +112,23 @@
 #let guard = math.upright("guard")
 #let jh = $J_hyps$
 #let maps = math.class("relation", $↦$)
+
+#let ex = math.upright("ex")
+#let dom = math.upright("dom")
+#let fmap = math.class("relation", math.attach($⇀$, t: [#text(size: 6.5pt)[fin]]))
+#let put = math.upright("put")
+#let get = math.upright("get")
+#let emit = math.upright("emit")
+#let Arg = math.upright("Arg")
+#let Op = math.upright("Op")
+#let atom = math.upright("atom")
+#let keeps = math.upright("keep")
+#let pred = math.upright("Pred")
+#let asrt = math.upright("Assertion")
+#let mask = math.upright("Mask")
+#let rawinv = math.upright("inv")
+#let bank = math.upright("Bank")
+#let core = math.upright("core")
+#let init = math.upright("Init")
+#let allwp = math.upright("All")
+#let ctx = math.upright("Ctx")

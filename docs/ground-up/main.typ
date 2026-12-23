@@ -11,6 +11,8 @@
 
 #include "02-tour.typ"
 
+#include "03-ghost-state.typ"
+
 #counter(heading).update(8)
 #include "09-atomicity.typ"
 

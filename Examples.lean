@@ -11,3 +11,4 @@ import Examples.Directory.Link
 import Examples.Once
 import Examples.HeapLang.Cells
 import Examples.HeapLang.Linked
+import Examples.HeapLang.Atomic

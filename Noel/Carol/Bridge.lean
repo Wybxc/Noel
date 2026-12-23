@@ -160,6 +160,17 @@ scoped instance (priority := default + 20) takeBox (p : Bool) (P Q : A)
 scoped instance takeSep (P Q : A) : IntoSep (Connectives.sep P Q) P Q :=
   ⟨Complete.refl⟩
 
+/-- A linear additive conjunction offers a choice. Selecting one branch
+with `icases` does not split the resource between both branches. -/
+scoped instance takeAnd (p : Bool) (P Q : A) : IntoAnd p (Connectives.and P Q) P Q :=
+  ⟨Complete.refl⟩
+
+scoped instance giveAnd (P Q : A) : FromAnd (Connectives.and P Q) P Q :=
+  ⟨Complete.refl⟩
+
+scoped instance takeAll {ι : Sort _} (P : ι → A) : IntoForall (all P) P :=
+  ⟨Complete.refl⟩
+
 scoped instance takePure (p : Prop) : IntoPure (Connectives.pure p : A) p :=
   ⟨Complete.refl⟩
 
@@ -188,6 +199,12 @@ scoped instance takeShift [MaskedUpdate A] (φ : Prop) (p : Bool) io (p' : Bool)
     (E F : CoPset) (P P' Q Q' : A)
     [h : ElimModal φ p io p' iprop(|={E,F}=> P) P' Q Q'] :
     ElimModal φ p io p' (MaskedUpdate.shift E F P) P' Q Q' := h
+
+/-- The same mask checks when the target is a native update. -/
+scoped instance giveShift [MaskedUpdate A] (φ : Prop) (p : Bool) io (p' : Bool)
+    (E F : CoPset) (P P' Q Q' : A)
+    [h : ElimModal φ p io p' P P' iprop(|={E,F}=> Q) Q'] :
+    ElimModal φ p io p' P P' (MaskedUpdate.shift E F Q) Q' := h
 
 scoped instance applyWand (p q : Bool) (P Q P' Q' : A) (m : WandMode)
     [h : IntoWand p q iprop(P -∗ Q) m P' Q'] :

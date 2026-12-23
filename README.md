@@ -94,6 +94,7 @@ The first command runs the five [higher-order and concurrent examples](docs/Modu
 | Program | Property to look for |
 |---|---|
 | [Dynamic references](Examples/HeapLang/Cells.lean) | Allocate two cells and frame a write, or fork readers with half a share each. Both programs terminate on every schedule. |
+| [Logically atomic operations](docs/LogicalAtomicity.md) | Verify one CAS loop, then use its abstract contracts to reason about two concurrent increments and a stack. |
 | [Four libraries, one heap](Examples/HeapLang/Linked.lean) | Compose a spin lock protecting a recursive map, a self-referential closure and a race for one reentrant job. [Read the linked proof](docs/HeapLang.md#four-libraries-on-one-heap). |
 | [Two calls on one physical cell](Examples/Closed.lean) | Both safety and termination follow from an actual initial resource. |
 | [Non-tail recursion](Examples/Recursion.lean) | The caller uses a recursive result in its continuation. |

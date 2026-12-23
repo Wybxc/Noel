@@ -1,5 +1,5 @@
 import Noel.Canon.Hypotheses
-import Noel.Program.Invariant
+import Noel.Program.Atomic
 import Noel.Carol.Bridge
 
 /-! Use IPM's own `imod` and `iinv` with program goals. Preserving the mask
@@ -20,11 +20,13 @@ scoped instance (priority := low) elimBasicViaShift [BasicUpdate A] [Iris.BIUpda
     refine Complete.trans (Noel.BI.sep_left ?_) (h.elim_modal hφ)
     exact intuitionisticallyIf_mono (p := p) (Iris.BIUpdateFUpdate.fupd_of_bupd (P := P) (E := E))
 
-private theorem useShift {E F : CoPset} (p : Bool) (io : InOut) (P : A) {Q R : A}
+private theorem useOpening {E F : CoPset} (p : Bool) (io : InOut) {U P Q R : A}
+    (opening : U ⊢ₙ MaskedUpdate.shift E F P)
     (h : MaskedUpdate.shift E F R ⊢ₙ Q) :
-    ElimModal True p io false (Iris.fupd E F P) P Q R where
+    ElimModal True p io false U P Q R where
   elim_modal _ := by
-    refine Complete.trans (Noel.BI.sep_left (intuitionisticallyIf_elim (p := p) (P := Iris.fupd E F P))) ?_
+    refine Complete.trans (Noel.BI.sep_left
+      (Complete.trans (intuitionisticallyIf_elim (p := p) (P := U)) opening)) ?_
     refine Complete.trans MaskedUpdate.frame_right ?_
     exact Complete.trans (MaskedUpdate.mono (Complete.trans Noel.BI.sep_symm
       (Noel.BI.wand_elim Complete.refl))) h
@@ -35,15 +37,15 @@ variable (p : Bool) (io : InOut) (P : A)
 
 scoped instance (priority := high) elimUpdateWP :
     ElimModal True p io false (Iris.fupd E E P) P (wp w E e Q) (wp w E e Q) :=
-  useShift p io P (fupd_wp w)
+  useOpening p io Complete.refl (fupd_wp w)
 
 scoped instance (priority := high) elimUpdateTWP :
     ElimModal True p io false (Iris.fupd E E P) P (twp w E e Q) (twp w E e Q) :=
-  useShift p io P (fupd_twp w)
+  useOpening p io Complete.refl (fupd_twp w)
 
 scoped instance (priority := high) elimUpdateOpen (σ : Canon.Hypotheses w) :
     ElimModal True p io false (Iris.fupd E E P) P (σ.judges E e Q) (σ.judges E e Q) :=
-  useShift p io P (σ.absorb)
+  useOpening p io Complete.refl (σ.absorb)
 
 end
 
@@ -51,13 +53,34 @@ scoped instance elimAtomicWP (w : World L A) E F (e : L.Expr) (Q : L.Val → A)
     (p : Bool) io (P : A) [ha : L.Atomic e] :
     ElimModal True p io false (Iris.fupd E F P) P (wp w E e Q)
       (wp w F e (fun v => Iris.fupd F E (Q v))) :=
-  useShift p io P (wp_atomic w ha)
+  useOpening p io Complete.refl (wp_atomic w ha)
 
 scoped instance elimAtomicTWP (w : World L A) E F (e : L.Expr) (Q : L.Val → A)
     (p : Bool) io (P : A) [ha : L.Atomic e] :
     ElimModal True p io false (Iris.fupd E F P) P (twp w E e Q)
       (twp w F e (fun v => Iris.fupd F E (Q v))) :=
-  useShift p io P (twp_atomic w ha)
+  useOpening p io Complete.refl (twp_atomic w ha)
+
+/- A bare atomic update opens through the same mask-change rules as an
+ordinary update. Fixed points are never unfolded by generic typeclass search.
+The continuation always owes the closing mask, even if E and F coincide. -/
+section
+variable {X Y : Type} (E F : CoPset) (α : X → A) (β Φ : X → Y → A)
+variable (p : Bool) (io : InOut)
+
+scoped instance openUpdateWP (w : World L A) (e : L.Expr) (Q : L.Val → A) [ha : L.Atomic e] :
+    ElimModal True p io false (Atomic.update E F α β Φ)
+      (Atomic.offer E F α β Φ (Atomic.update E F α β Φ)) (wp w E e Q)
+      (wp w F e (fun v => Iris.fupd F E (Q v))) :=
+  useOpening p io (Atomic.open_update E F α β Φ) (wp_atomic w ha)
+
+scoped instance openUpdateTWP (w : World L A) (e : L.Expr) (Q : L.Val → A) [ha : L.Atomic e] :
+    ElimModal True p io false (Atomic.update E F α β Φ)
+      (Atomic.offer E F α β Φ (Atomic.update E F α β Φ)) (twp w E e Q)
+      (twp w F e (fun v => Iris.fupd F E (Q v))) :=
+  useOpening p io (Atomic.open_update E F α β Φ) (twp_atomic w ha)
+
+end
 
 private theorem accessorRule {X B : Type} {E F : CoPset} (α β : X → A)
     (Q : B → A) {goal : A} (W : Noel.Frame.Transformer B A)

@@ -490,7 +490,7 @@ P           ⊢ U(E, E, inv N P)       given Storable P P
 
 `Enabled.combine` gives both directions of the split law together with disjointness. To lower a mask to a subset, reserve the difference for the reverse update. For strong mask framing, split off the extra mask on entry. The basic update preserves it. Validity of the output forces disjointness with the new mask. Feed this fact to the conditional result before recombining. Prove transitivity by passing the intermediate pool directly to the next wand. The identity interpretation of the compatibility later makes `except0` elimination a case split with an impossible branch.
 
-Use [the `iinv` proof rule](Carol.md#opening-an-invariant-at-an-atomic-operation) for physically atomic operations. `wp_atomic` and `twp_atomic` share one argument for every fixed point of the physical step operator. A pending judgment has no general elimination rule, so a local claim cannot justify mask change. For a logically atomic specification use the abstract [atomic accessor](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/BI/Lib/Atomic.lean) with an abort and a commit branch under additive conjunction.
+Use [the `iinv` proof rule](Carol.md#opening-an-invariant-at-an-atomic-operation) for physically atomic operations. `wp_atomic` and `twp_atomic` share one argument for every fixed point of the physical step operator. A pending judgment has no general elimination rule, so a local claim cannot justify mask change. The [native logical atomicity rules](LogicalAtomicity.md) follow the abstract [atomic accessor](https://github.com/leanprover-community/iris-lean/blob/04b7689c294bb1dd6401e2dd53b337871934ea47/Iris/Iris/BI/Lib/Atomic.lean) with an abort and a commit branch under additive conjunction.
 
 ```text
 U(Eo,Ei, ∃ x, α x ∗
@@ -498,7 +498,7 @@ U(Eo,Ei, ∃ x, α x ∗
      (∀ y, β x y -∗ U(Ei,Eo,Φ x y))))
 ```
 
-The implementation chooses one branch. An unsuccessful CAS restores `α x` and the retry obligation. A successful CAS establishes `β x y` and the client's postcondition. The external recursive proof justifies another attempt after a physical step. Establish the proof-mode instances for this accessor and a CAS counter benchmark before claiming support for a logically atomic library. Merely importing the abstract definitions is insufficient.
+The greatest fixed point of the displayed body supplies `Retry`. The implementation chooses one branch. An unsuccessful CAS restores `α x` and the retry obligation. A successful CAS establishes `β x y` and the client’s postcondition. The external recursive proof justifies another attempt after a physical step. [The CAS loop](../Noel/HeapLang/Modify.lean) implements this contract for both an increment and two stack operations. The [clients](../Examples/HeapLang/Atomic) use sequential and invariant-based rules without access to the loop.
 
 
 ## 9. Open WP
@@ -765,6 +765,9 @@ Each row links to the defining module. For a shorter route from a specification 
 | [HeapLang/PrimitiveLaws](../Noel/HeapLang/PrimitiveLaws.lean) | Instruction rules | Every fresh allocation choice, shared reads, CAS, writes and release |
 | [HeapLang/Adequacy](../Noel/HeapLang/Adequacy.lean) | Initialize the concrete pool | Safety and strong termination from any finite heap |
 | [HeapLang/Tactics](../Noel/HeapLang/Tactics.lean) | Heap proof commands | Certified focus with named spatial inputs |
+| [Program/Atomic](../Noel/Program/Atomic.lean) | Logically atomic triples and updates | Coinduction, abort, commit and sequential use |
+| [Carol/Atomic](../Noel/Carol/Atomic.lean) | Use an operation under a client invariant | Restore private resources on retry and allow ghost changes on commit |
+| [HeapLang/Modify](../Noel/HeapLang/Modify.lean) | Read, compute and retry CAS | One abstract state change across any number of physical attempts |
 
 ### Sequence of work
 

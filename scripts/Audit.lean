@@ -9,6 +9,17 @@ open Lean in
 run_cmd do
   let env ← getEnv
   let checkpoints := #[
+    ``Noel.Atomic.offer, ``Noel.Atomic.update, ``Noel.Atomic.open_update,
+    ``Noel.Atomic.close_update, ``Noel.Atomic.introduce, ``Noel.Atomic.Triple,
+    ``Noel.Atomic.Triple.apply, ``Noel.Atomic.Triple.sequential, ``Noel.Atomic.Triple.invariant,
+    ``Noel.Carol.openUpdateWP, ``Noel.Carol.openUpdateTWP, ``Noel.HeapLang.Modify.sample,
+    ``Noel.HeapLang.Modify.attempt, ``Noel.HeapLang.Modify.checkBody, ``Noel.HeapLang.Modify.atomic,
+    ``Noel.HeapLang.Stack.roundtrip, ``Noel.HeapLang.Stack.make, ``Noel.HeapLang.Stack.producer,
+    ``Noel.HeapLang.Stack.consumer, ``Noel.HeapLang.Stack.run, ``Noel.HeapLang.Counter.allocate,
+    ``Noel.HeapLang.Counter.spend, ``Noel.HeapLang.Counter.mark, ``Noel.HeapLang.Counter.make,
+    ``Noel.HeapLang.Counter.worker, ``Noel.HeapLang.Counter.parallel, ``Noel.HeapLang.Counter.run,
+    ``Noel.HeapLang.CAS.counter, ``Noel.HeapLang.CAS.stack, ``Noel.HeapLang.CAS.counter_safe,
+    ``Noel.HeapLang.CAS.stack_safe, ``Noel.HeapLang.Tests.cancel, ``Noel.HeapLang.Tests.separateTickets,
     ``Noel.Once.invoke, ``Noel.Ghost.Heap.storePointsTo, ``Noel.HeapLang.Copy.traverse_spec,
     ``Noel.HeapLang.Copy.checkBody, ``Noel.HeapLang.Copy.copy, ``Noel.HeapLang.Copy.spec,
     ``Noel.HeapLang.Landin.applyLoaded, ``Noel.HeapLang.Landin.fetch, ``Noel.HeapLang.Landin.checkBody,

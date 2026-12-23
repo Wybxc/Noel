@@ -10,9 +10,9 @@ This repository contains a buildable research mechanization. A successful build 
 | Clean with an explicit client premise | A conditional proof is complete. A caller must provide the premise. | `fromStoredData` with its realization premise |
 | Direct gap | One or more proof bodies in the declaration are `sorry`. All fields that determine computation have definitions. | None in this snapshot |
 | Indirect gap | The proof body is present and uses incomplete rules or instances. | None in this snapshot |
-| Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | Logical atomicity and richer tactics |
+| Planned | The artifact has no implementation yet. No successful build or axiom check exercises it. | General history refinement and richer tactics |
 
-There are 0 proof holes in 0 declarations. The 471 named audit checkpoints comprise 471 clean declarations and 0 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
+There are 0 proof holes in 0 declarations. The 504 named audit checkpoints comprise 504 clean declarations and 0 with a direct or indirect dependency on `sorryAx`. Checkpoints are a selection of public definitions, theorems and tests. They are **not** a percentage of the work completed.
 
 ## What already has proofs
 
@@ -31,6 +31,7 @@ There are 0 proof holes in 0 declarations. The 471 named audit checkpoints compr
 * [Finite heaps](../Noel/Ghost/Heap.lean) support arbitrary location and value types, an exclusive authority and rational read shares. Splitting, joining, agreement, distinct addresses, fresh allocation, replacement and release hold under arbitrary compatible frames. [Tests](../Tests/Heap.lean) exhibit a frame that blocks a write through a half share and prove that an address can be reused after release.
 * [HeapLang](HeapLang.md) instantiates the open logic with first-class closures, a finite heap and threads. All memory operations have total rules, including nondeterministic allocation. [Dynamic clients](../Examples/HeapLang/Cells.lean) prove strong termination for two independent cells and parallel readers under arbitrary scheduling. [Tests](../Tests/HeapLang/Semantics.lean) rule out dereferencing freed addresses and calling numbers.
 * [Four linked HeapLang libraries](HeapLang.md#four-libraries-on-one-heap) share a code table and resource layout. The [combined safety theorem](../Examples/HeapLang/Linked.lean) covers the whole pool from any finite heap. The spin lock's exclusive ticket and the slot's two-outcome exclusion theorem are separate resource results.
+* [Logical atomicity](LogicalAtomicity.md) has a native update, sequential and shared rules, a verified CAS retry loop and two [closed clients](../Examples/HeapLang/Atomic.lean). A separate ghost map tracks counter contributions. Stack clients reason about lists through the public contract.
 * [One-cell language](../Examples/Cell.lean) supplies concrete evaluation-context, sequencing and entry proofs. The theorem `unresolved` proves that a missing implementation is stuck. The identity provider is checked, and so are the ordinary client and its composition with that provider. The exported recursion and total execution are checked.
 * [Concrete resources](../Noel/Vault/Resource.lean) prove the invariant table, mask, lookup, copying and fresh allocation laws for any interpreted code type. [Saved families](../Noel/Ghost/Agreement.lean) use the same [membership path](../Noel/Ghost/Signature.lean) as ordinary ownership.
 * [Non-tail recursion](../Examples/Recursion.lean) proves `nonTailBody` without `sorryAx`. It builds the group premise for a concrete recursive function with a continuation. The physical lifting rules `step_pure` and `wp_pure_step`, same-mask absorption (`fupd_wp`, `fupd_twp`), atomic access (`wp_atomic`, `twp_atomic`), and the fork rules `wp_fork` and `twp_fork` are also checked. The original gap label R3 is retired.
@@ -59,7 +60,7 @@ No selected checkpoint depends transitively on a hole in this snapshot. If a dir
 
 ## What has no implementation yet
 
-The [design and effort boundary](DesignAndEffort.md) classifies the open work. The [implementation order](Design.md#12-implementation-order) covers general finite-heap support, heap lifting rules and forked heap programs, client benchmarks and possible future proof-mode extensions. There is no theorem lifting an arbitrary semantic predicate into storage. The design rules out that operation. Future work on storage consists of representations for specific data and proofs of their elimination lemmas.
+The [design and effort boundary](DesignAndEffort.md) classifies the open work. The [implementation order](Design.md#12-implementation-order) records the verified heap, its clients and possible future proof-mode extensions. There is no theorem lifting an arbitrary semantic predicate into storage. The design rules out that operation. Future work on storage consists of representations for specific data and proofs of their elimination lemmas.
 
 ## Separate HOL4 experiment
 

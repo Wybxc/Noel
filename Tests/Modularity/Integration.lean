@@ -6,6 +6,7 @@ import Examples.Landin
 import Examples.Map.Client
 import Examples.Once
 import Examples.HeapLang.Linked
+import Examples.HeapLang.Atomic
 import Examples.HeapLang.Cells
 import Tests.Modularity.Fiber
 import Tests.Modularity.Reorder
@@ -18,7 +19,7 @@ run_cmd Elab.Command.liftTermElabM do
   -- The same notation can describe an open or a completed contract.
   -- Inspect the binder of each public law before reducing abbreviations.
   for law in #[
-      ``Noel.HeapLang.Copy.checkBody, ``Noel.HeapLang.Landin.applyLoaded,
+      ``Noel.HeapLang.Modify.checkBody, ``Noel.HeapLang.Copy.checkBody, ``Noel.HeapLang.Landin.applyLoaded,
       ``Noel.HeapLang.Landin.checkBody, ``Noel.HeapLang.SpinLock.spinBody,
       ``Noel.HeapLang.Lock.invoke, ``Noel.HeapLang.Once.tryRun_spec,
       ``Noel.HeapLang.Once.checkBody, ``Noel.Cell.client, ``Noel.Cell.nonTailBody, ``Noel.Traversal.copyBody,
@@ -35,6 +36,7 @@ run_cmd Elab.Command.liftTermElabM do
       unless envs.size == 1 && !result.isAppOf ``Noel.Carol.closedIn do
         throwError "{law} must take exactly one implicit program environment"
   for law in #[
+      ``Noel.HeapLang.Stack.run, ``Noel.HeapLang.Counter.worker,
       ``Noel.HeapLang.Copy.copy, ``Noel.HeapLang.Landin.call, ``Noel.HeapLang.SpinLock.acquire,
       ``Noel.HeapLang.Once.worker, ``Noel.Cell.nonTail, ``Noel.Traversal.copy, ``Noel.Registry.service,
       ``Noel.Shared.SpinLock.acquire, ``Noel.Shared.Landin.call, ``Noel.Once.worker,
@@ -83,6 +85,19 @@ run_cmd do
   let env ← getEnv
   -- Traverse proof bodies only. Mentioning a dependency in a type is insufficient.
   for (root, required) in #[
+      (``Noel.HeapLang.CAS.counter_safe, #[
+        ``Noel.HeapLang.Counter.worker, ``Noel.HeapLang.Counter.mark,
+        ``Noel.HeapLang.Counter.spend, ``Noel.Ghost.Heap.store, ``Noel.Ghost.Heap.lookup,
+        ``Noel.Atomic.Triple.invariant, ``Noel.Atomic.introduce, ``Noel.HeapLang.Modify.atomic,
+        ``Noel.HeapLang.spawn, ``Noel.adequacy]),
+      (``Noel.HeapLang.CAS.stack_safe, #[
+        ``Noel.HeapLang.Stack.producer, ``Noel.HeapLang.Stack.consumer, ``Noel.Atomic.Triple.invariant,
+        ``Noel.HeapLang.Modify.atomic, ``Noel.inv_open, ``Noel.HeapLang.spawn, ``Noel.adequacy]),
+      (``Noel.HeapLang.Stack.roundtrip, #[``Noel.Atomic.Triple.sequential]),
+      (``Noel.HeapLang.Modify.atomic, #[
+        ``Noel.HeapLang.Modify.sample, ``Noel.HeapLang.Modify.attempt, ``Noel.Atomic.open_update,
+        ``Noel.twp_atomic, ``Noel.HeapLang.cas, ``Noel.HeapLang.cas_fail,
+        ``Noel.Carol.loop_spec, ``Noel.Canon.sound]),
       (``Noel.HeapLang.Linked.combined_safe, #[
         ``Noel.HeapLang.Copy.copy, ``Noel.HeapLang.Copy.traverse_spec,
         ``Noel.HeapLang.Landin.applyLoaded, ``Noel.HeapLang.Landin.realize,

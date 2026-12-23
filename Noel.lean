@@ -25,6 +25,7 @@ import Noel.Program.WP
 import Noel.Program.Rules
 import Noel.Program.Lifting
 import Noel.Program.Invariant
+import Noel.Program.Atomic
 import Noel.Program.Adequacy
 import Noel.Program.Progress
 import Noel.Canon.Closure
@@ -34,6 +35,7 @@ import Noel.Canon.Hypotheses
 import Noel.Carol.Bridge
 import Noel.Carol.Storage
 import Noel.Carol.Updates
+import Noel.Carol.Atomic
 import Noel.Carol.Logic
 import Noel.Carol.Application
 import Noel.Carol.Notation

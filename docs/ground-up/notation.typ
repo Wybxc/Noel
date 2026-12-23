@@ -104,13 +104,15 @@
     [$wp = nu F, twp = mu F$], [Closed judgments. In $wp^S_msk e {Phi}$ the optional superscript $S$ names the state interpretation, as in Iris.],
     [$B, sat(B)$], [The family of proposed entry specifications and the least family containing them and closed under the admissible rules.],
     [$J_hyps (msk,e,Phi)$], [Safety judgment under hypotheses $hyps$. It is $wp$ when closed and $sat(B)$ under a seed $B$. Both sides of a callback rule use the same $hyps$.],
-    [$AU_(msk,msf)(alpha,beta,Phi)$], [An abortable atomic update. It is a greatest fixed point on assertions. Aborting restores the update, committing delivers $Phi(x,y)$.],
-    [$AT_(msk,msf)(e,alpha,beta,r)$], [A logically atomic specification. The client chooses the final postcondition, and $r(x,y)$ gives the value delivered by a commit.],
+    [$au(x. alpha,y. beta,Q,msk,f: msf)$], [An atomic update. Open from $msk$ to $msf$, obtaining $alpha$. Give it back to retry, or supply $beta$ for a chosen $y$ to obtain $Q$. Both paths restore $msk$.],
+    [$atomic(x. alpha,e,y. beta,msk,inner: msf)$], [A logically atomic triple. The implementation uses the update to meet the caller’s postcondition. In the general form the right bracket also specifies $ret thin r(x,y)$.],
   )
 
-  *Two uses of progress.* A recursive entry proof must justify the next physical observation. An atomic update can be returned unchanged on abort, with no promise of a future commit.
-
-  *Where to look in Lean.* #source("Noel/Vault/Representation.lean")[§5, `Storable.exact_iff`] #h(0.65em) #source("Noel/Program/Step.lean")[§6, `stepWP`] #h(0.65em) #source("Noel/Canon/Soundness.lean")[§8, `Canon.sound`] #h(0.65em) #source("Noel/Program/Atomic.lean")[§9, `Atomic.update`].
+  *One mask in Iris, two in Noel.* In #link("https://iris-project.org/pdfs/2023-oopsla-diaframe2-final.pdf#page=15")[Mulder and Krebbers, §3.2], the update’s inner mask is $emptyset$. A triple names the mask reserved by the implementation. Its update uses the complement.
+  $ atomic(arrow(x). alpha,e,v. beta,msk) eqdef forall Phi. au(arrow(x). alpha,v. beta,Phi(v),top without msk) wand wp e {Phi}. $
+  In Noel (§9), the triple and the update share the same pair of masks. The $wp$ runs at the outer one. For the special case where the output is the return value, the rule reads
+  $ atomic(x. alpha,e,v. beta,msk,inner: msf) quad "iff" quad forall Phi. au(x. alpha,v. beta,Phi(v),msk,f: msf) tack.r wp_msk e {Phi}. $
+  The arrow inside a single pair of brackets separates the resource delivered at commit from the continuation. The turnstile in the second line places the triple in the metalogic.
 ]
 #show: body => format(body, guide: true)
 #guide()

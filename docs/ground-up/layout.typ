@@ -24,7 +24,7 @@
       let n = counter(page).get().first()
       if n > 1 or guide {
         set text(size: 9.5pt, fill: dim)
-        let marks = query(heading.where(level: 1).before(here()))
+        let marks = query(heading.where(level: 1)).filter(x => x.location().page() <= n)
         let running = if guide or marks.len() == 0 { [Mathematical notation] } else { marks.last().body }
         grid(columns: (auto, 1fr), [#emph(title)], align(right, running))
         v(3.5pt)

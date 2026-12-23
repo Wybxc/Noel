@@ -59,8 +59,17 @@
 #let store = math.upright("Storable")
 #let saved = math.upright("saved")
 #let sat = math.upright("sat")
-#let AU = math.upright("AU")
-#let AT = math.upright("AT")
+// Mulder and Krebbers, §3.2. The two-mask form exposes Noel's inner mask.
+#let masks(e, f) = if f == none { e } else { $#e,#f$ }
+#let au(pre, post, cont, e, f: none) = {
+  let body = $⟨ #pre med bar.v med #post ⇛ #cont ⟩$
+  math.attach(body, br: masks(e,f))
+}
+#let atomic(pre, e, post, outer, inner: none) = {
+  let right = $⟨ #post ⟩$
+  $⟨ #pre ⟩ thin #e thin #math.attach(right, br: masks(outer,inner))$
+}
+#let ret = math.upright("ret")
 #let pool = math.upright("pool")
 #let iProp = math.upright("iProp")
 #let Res = math.upright("Res")
@@ -73,3 +82,25 @@
 #let Auth = math.upright("Auth")
 #let val = math.upright("val")
 #let CAS = math.upright("CAS")
+
+// Names for the operations and predicates of the running examples.
+#let unit = math.upright("unit")
+#let node = math.upright("node")
+#let job = math.upright("job")
+#let worker = math.upright("worker")
+#let grant = math.upright("grant")
+#let offer = math.upright("offer")
+#let outcome = math.upright("outcome")
+#let shared = math.upright("shared")
+#let row = math.upright("row")
+#let copy = math.upright("copy")
+#let load = math.upright("load")
+#let mapop = math.upright("map")
+#let agree = math.upright("agree")
+#let rep = math.upright("rep")
+#let En = math.upright("en")
+#let Dis = math.upright("dis")
+#let claim = math.upright("claim")
+#let guard = math.upright("guard")
+#let jh = $J_hyps$
+#let maps = math.class("relation", $↦$)

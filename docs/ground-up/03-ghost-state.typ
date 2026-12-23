@@ -5,7 +5,7 @@
 
 A worker can copy its receipt and cannot copy its full permission to a cell. At the level of the machine both capabilities are invisible. What makes one duplicable and the other exclusive? We answer this first for ordinary data, following the presentation of resource algebras in Iris @iris[§3].
 
-== Resource algebras
+== Resource algebras <algebras>
 
 A discrete unital resource algebra consists of a commutative monoid $(M,dot,eps)$, a validity predicate $Valid$ and a total core operation $a mapsto abs(a)$. We use the extension preorder $a incl b$ if $b=a dot c$ for some $c$. In addition to the monoid laws we require
 $ &Valid(eps), quad Valid(a dot b) ==> Valid(a), \
@@ -28,7 +28,7 @@ These facts explain the value of receipts. They also explain why $ag(x) leadsto 
 
 *Authority and fragments.* To relate a global fact to distributed claims, combine an exclusive authoritative component $auth a$ with a monoidal fragment $frag b$. In the standard inclusion construction a combined state is valid when $Valid(a)$ and $b incl a$. Without an authority one checks $Valid(b)$. Multiplying two authorities always fails validity. A valid authority can therefore constrain arbitrarily many separately owned fragments. We use this pattern with concrete compatibility predicates. For example, in §10 a fragment asserts both a value *and* a quantitative bound on access to a location. To change the cell one must rule out all positive shares of its old value in the frame.
 
-== Global ghost state
+== Global ghost state <banks>
 
 As in the global resource construction of Iris @iris[§3.2], two libraries can request the very same algebra and still need independent state. Let $M_i$ describe the kind of resource requested by role $i$. For a finite layout take
 $ U = product_i (NN fmap M_i). $
@@ -41,11 +41,11 @@ A present entry containing $eps$ differs from absence. Presence persists even wh
 ]
 #proof Fix a compatible global frame. Its projection into this bank is valid, hence has finite domain. Choose a natural number outside that domain. At the new coordinate validity follows from the hypothesis on $g$. All old coordinates and all other banks are unchanged. Adding one entry preserves finite support. This is the witness required by the update relation. #qed
 
-The corresponding assertion rule is $tack.r upd exists gamma. ghost(g(gamma),gamma)$. It illustrates the division of work. A library requests a bank and proves a local validity or update fact. The program that links the libraries chooses a product and a path to the bank. The proof that the local fact survives arbitrary frames of the product is shared. Section 4 generalizes both the path and the payload to resources with assertion arguments.
+The corresponding assertion rule is $tack.r upd exists gamma. ghost(g(gamma),gamma)$. It illustrates the division of work. A library requests a bank and proves a local validity or update fact. The program that links the libraries chooses a product and a path to the bank. The proof that the local fact survives arbitrary frames of the product is shared. @signatures generalizes both the path and the payload to resources with assertion arguments.
 
-== Higher-order ghost state
+== Higher-order ghost state <paradox>
 
-Can we obtain the receipts of §2 by choosing $M_i=Agree(A)$, where $A$ is the space of assertions? Two difficulties arise. One concerns the size of a candidate domain, the other concerns what could be deduced from its rules.
+Can we obtain the receipts of @tour by choosing $M_i=Agree(A)$, where $A$ is the space of assertions? Two difficulties arise. One concerns the size of a candidate domain, the other concerns what could be deduced from its rules.
 
 *Size.* For a fixed $M$, consider the upward-closed predicates on valid elements, written $asrt(M)$. Suppose we could choose a set $A=asrt(M(A))$ with an independent agreement component containing arbitrary elements of $A$. At a fixed name let $r_P$ be the valid singleton for $ag(P)$ with all other components empty. For each subset $D subset.eq A$ form the upward-closed predicate
 $ T_D (r) quad "iff" quad exists P in D. r_P incl r. $

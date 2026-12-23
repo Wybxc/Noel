@@ -8,13 +8,13 @@
 #let modify = math.upright("modify")
 #let op = math.upright("op")
 
-== Why physical atomicity is insufficient
+== Why physical atomicity is insufficient <atomic-vs-physical>
 
 Consider an increment that returns the new value. It reads $7$, computes $8$ and executes a compare-and-swap. Another thread may have changed the cell to $9$. In that case the instruction leaves $9$ in memory, and our increment starts over. We cannot give the first read the abstract effect of changing $7$ to $8$. We also cannot keep a client's invariant open from the read to the compare-and-swap. Between the two instructions the scheduler may run the entire competing increment.
 
 TaDA @tada introduced abstract atomic triples for specifying a multi-step operation by an atomic change of abstract state. In our example the client needs the right to choose a condition on the *successful* transition. For example, it might record that this thread has contributed one increment. The implementation must have access to that right on every attempt. The proof must account for exactly one expenditure on the path that returns.
 
-== Abortable atomic updates
+== Abortable atomic updates <updates>
 
 We follow the angle-bracket notation used in proofs of linearizability in Iris @linear[§3.2]. An update is one assertion, written inside a single pair of brackets. We display both masks of the underlying accessor @ia.
 $ U eqdef au(x. alpha(x), y. beta(x,y), Phi(x,y), msk, f: msf). $
@@ -36,7 +36,7 @@ For example, the update needed by the increment is
 $ au(n. a mapsto n, a mapsto (n+1), Q(n+1), msk, f: msf). $
 Here $y$ ranges over a singleton, so the binder disappears. Opening at $n=7$ gives $a mapsto 7$. If we immediately hand $a mapsto 7$ back, the next opening is free to yield $a mapsto 9$. Returning $a mapsto 10$ at that second opening gives $Q(10)$. The first opening left us no way to demand $Q(8)$.
 
-== Logically atomic specifications
+== Logically atomic specifications <triples>
 
 A logically atomic triple puts the *program* between two pairs of brackets. With a vector of inputs and the return value as output, the single-mask convention in Iris @linear[§3.2] gives
 $ atomic(arrow(x). alpha,e,v. beta,msk) eqdef
@@ -54,7 +54,7 @@ A client fixes $Q$ before applying the triple. To use the result with resource $
 #prop[Direct ownership][
   Suppose $msf subset.eq msk$. Given the triple and $beta(x,y) tack.r Q(r(x,y))$ for every $y$, we have $alpha(x) tack.r wp_msk e {Q}$.
 ]
-#proof Choose $R=alpha(x)$. Reserve the difference between the masks (§7) and exhibit $x$. The reserve restores $msk$ with whatever resource is handed back. On abort that resource is exactly $R$. On commit the premise turns it into the requested postcondition. #qed
+#proof Choose $R=alpha(x)$. Reserve the difference between the masks (@invariants) and exhibit $x$. The reserve restores $msk$ with whatever resource is handed back. On abort that resource is exactly $R$. On commit the premise turns it into the requested postcondition. #qed
 
 #prop[Shared ownership][
   Put $I eqdef exists z. alpha(h(z)) sep B(z)$ and $msf = rest$, with $ns^arrow.t subset.eq msk$. Suppose for all $z,y$ we can establish
@@ -67,7 +67,7 @@ The representation requirement falls on $I$ when allocating the invariant. The p
 
 Consider a client with a single-use ghost ticket. During a failed attempt it is still owed the ticket, even if the invariant is already closed again. In the shared rule one places the ticket in $C$. Putting it in the postcondition alone would leave no argument for where it came from. Putting it in $I$ would give the other threads access to it.
 
-== The generic compare-and-swap loop
+== The generic compare-and-swap loop <cas-loop>
 
 Let $a$ contain an encoded state. A pure function $op$ computes both the replacement and the result. For every abstract input $x$, assume
 $ op(enc(x)) = (enc(next(x)), out(x)). $
@@ -78,7 +78,7 @@ modify(a, op) =
     (new, result) := op(old)
     seen := CAS(a, old, new)
     if seen = old then return result else modify(a, op)
-```, [A read, a local computation and a conditional write.])
+```, [A read, a local computation and a conditional write.]) <fig-cas>
 #theorem[One abstract transition][
   Under the code equation above, the loop has the following specification, where the unique auxiliary output is suppressed.
   $ atomic(x. a mapsto enc(x),modify(a,op),a mapsto enc(next(x)) med bar.v med ret thin out(x),msk,inner: msf). $
@@ -91,7 +91,7 @@ modify(a, op) =
 
 This proof never infers $x=x_0$. Even a change away from and back to the sampled value is harmless here. It suffices for the operation equation to hold at the witness supplied for the successful instruction. Physical atomicity is used twice, for the two primitive instructions. Each admits a total specification. The recursive loop has only the partial one.
 
-== What clients can conclude
+== What clients can conclude <clients>
 
 A counter client allocates a ghost entry for each of two workers. A worker changes its contribution from zero to one at commit. Abort must return its unspent fragment. The main thread can observe either $1$ or $2$, since it does not join its sibling. A stack client races one push against one pop. The pop returns empty or a singleton containing the pushed value. Its invariant can quantify over a length $n$ and use the list of $n$ copies of this value as $h(n)$.
 

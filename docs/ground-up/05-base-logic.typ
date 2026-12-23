@@ -3,7 +3,7 @@
 
 = The base logic and representability <base>
 
-== A complete BI of assertions
+== A complete BI of assertions <assertions>
 
 The logic of bunched implications (BI) distinguishes sharing a resource between two tests from splitting it between two owners @bi. Fix an algebra $M$ and let $A=asrt(M)$. An element of $A$ is a predicate on valid resources, closed upwards under $incl$ between valid resources. Write $r ⊨ P$ when the predicate holds. Entailment is inclusion of predicates and mutual entailment gives equality. This last property will let us use agreement about a *description* to rewrite a *semantic* assertion.
 
@@ -38,7 +38,7 @@ Here $<=$ is entailment, pointwise for families. If $m$ is the displayed meet th
 $ F(X) <= X ==> mu F <= X, quad X <= F(X) ==> X <= nu F. $
 No finitary approximation or continuity assumption enters these arguments.
 
-== Predicates in context
+== Predicates in context <indexed>
 
 We use the function-space model of _Fibered Separation Logic_ @fsl[§§3–4]. For a context $Gamma$, use $A^Gamma$ for families of assertions, with pointwise order and connectives. A postcondition is the case $Gamma=Val$. For $f : Delta -> Gamma$, substitution $f^* P=P ∘ f$ has both adjoints. This is the adjoint interpretation of quantification @fo. Here the two operations take a join or a meet over each inverse image,
 $ (exists_f X)(g) = ⋁_(f(d)=g) X(d), quad
@@ -55,22 +55,22 @@ This accounts for a useful property of recursive definitions. A change of variab
 $ Y=G(Y) <= G(f^* exists_f Y) = f^* F(exists_f Y). $
 By adjunction $exists_f Y$ is post-fixed for $F$. Apply coinduction and the adjunction once more. The least-point argument uses $f^* forall_f Y <= Y$ at $Y=mu G$ and induction. #qed
 
-The commuting equation is a genuine premise. In §6 a spawned thread receives a different mask and postcondition from its parent. Substitution that changes the parent alone must still account for this recursive call. Monotonicity by itself does not establish the equation.
+The commuting equation is a genuine premise. In @program a spawned thread receives a different mask and postcondition from its parent. Substitution that changes the parent alone must still account for this recursive call. Monotonicity by itself does not establish the equation.
 
-== The representable fragment
+== The representable fragment <representable>
 
 Return to $A=iProp_Sigma$. A formula has a denotation by recursion on its tree. Pure leaves, additive conjunction and disjunction, separating conjunction, wand and the box are interpreted by the corresponding operations just defined. The binder clauses take the meet or join of the denotations of all children. For instance
 $ den(c wand d) = den(c) wand den(d), quad
   den(forall n. b(n)) = forall n. den(b(n)). $
 
-Two clauses refer to the resource model. Write $j$ for the inclusion of the user component into $R_Sigma$. Let $handle(iota,c)$ denote a persistent claim about a single entry of the registry, explained in §7. We use
+Two clauses refer to the resource model. Write $j$ for the inclusion of the user component into $R_Sigma$. Let $handle(iota,c)$ denote a persistent claim about a single entry of the registry, explained in @invariants. We use
 $ den(atom(o,k)) &= Own(j(emit_(C_Sigma) (o,k))), \
   den(rawinv(ns,c)) &= exists iota in ns^arrow.t. handle(iota,c). $
 The atom consumes the actual *codes* of the children as arguments to $emit$. Likewise the second clause refers to an entry at code $c$. Looking up the entry and temporarily borrowing its contents will require a protocol. Structural interpretation alone gives no rule for taking $den(c)$ out of a handle.
 
 An assertion $P$ is *exactly representable* if $den(c)=P$ for some $c$. This is a statement in the metalogic. To represent, for example, a natural-number existential, it suffices to have an exact representation of every instance. Choice gives a family of codes and the binder clause gives the desired equality. One may build formulas with arbitrary pure facts, but a pure fact tests no resource. It cannot in general implement a semantic predicate that inspects the current resource. There is no general operation for quoting arbitrary wands over semantic families, quantifiers over assertions or weakest preconditions. A particular such assertion can still be equivalent to a representable one.
 
-== Storage with a supporting resource
+== Storage with a supporting resource <storage>
 
 Imagine having proved a reusable callback specification $always P$. A library wants to put $always P$ and a cell in an invariant. The cell has a code, but the callback might quantify over arbitrary postconditions. Does a table entry really have to describe the callback on every resource, including worlds where the provider never supplied this specification?
 
@@ -91,7 +91,7 @@ The distinction disappears if the premise is weakened to $emp$ without justifica
   If $store(P,H)$ and $H tack.r P$, then
   $ H tack.r exists c. codec(P,c) sep den(c). $
 ]
-#proof At a resource satisfying $H$ we have both $P$ and a witness $c$ for the conversion. This is initially an additive conjunction. Separate off the boxed conversion using the core equation of §5.1, keep a copy and apply the forward wand to $P$. This leaves precisely the conversion and the table contents. #qed
+#proof At a resource satisfying $H$ we have both $P$ and a witness $c$ for the conversion. This is initially an additive conjunction. Separate off the boxed conversion using the core equation of @assertions, keep a copy and apply the forward wand to $P$. This leaves precisely the conversion and the table contents. #qed
 
 The two premises are independent. The first describes how to move back and forth. The second pays for the first deposit. A linear $P$ with an exact code satisfies both with $H=P$. Nothing in the proof duplicates $H$.
 
@@ -99,7 +99,7 @@ The two premises are independent. The first describes how to move back and forth
 
 For natural-number binders one sufficient premise is $store(P(n),H)$ for every $n$. At the given resource, choose the entire family of codes. Their persistent conversions hold at the same core. Both quantifiers can now be converted in either direction. If each instance instead needs $H(n)$, then $forall n. H(n)$ suffices. Merely possessing $exists n. H(n)$ generally equips us for one index. A client who changes a counter from $7$ to $8$ must eventually be able to close at $8$, even if it was allocated at $7$.
 
-== Naming propositions
+== Naming propositions <receipts>
 
 A receipt serves a different purpose from a conversion. Two clients meeting at the same name need an equality they can use in *any* surrounding assertion. If each had a conversion valid only with its private support, equality of the physical codes alone would not imply that conclusion.
 
@@ -111,6 +111,6 @@ The pure conjunct ensures that a fallback confers no rights. The receipt itself 
   From $store(P,emp)$ one obtains $tack.r upd exists gamma. gamma saved P$. For every $gamma$,
   $ (gamma saved P) sep (gamma saved Q) tack.r pure(P=Q). $
 ]
-#proof The empty-support theorem justifies the chosen code. Allocate a fresh singleton agreement entry by §3.2. For agreement, validity at a shared name yields $c_P=c_Q$. Apply denotation and use the two pure conjuncts. #qed
+#proof The empty-support theorem justifies the chosen code. Allocate a fresh singleton agreement entry by @banks. For agreement, validity at a shared name yields $c_P=c_Q$. Apply denotation and use the two pure conjuncts. #qed
 
 The generalization to an $I$-indexed predicate saves an element of $Agree(I -> C_Sigma)$ and requires exactness at each index. Equality of functions yields pointwise equality of the represented family. In particular the slot's provider can derive exactness from a receipt and install the full row. Later the worker rewrites the input from its grant using the equation above. The grant contains the actual resource, which agreement alone could never supply.

@@ -11,7 +11,7 @@
 #let res = math.upright("res")
 #let termpool = $cal(T)$
 
-== Pure computation
+== Pure computation <pure-programs>
 
 What must hold now to ensure that a program meets a given postcondition? In Dijkstra's predicate-transformer semantics @fixed, a weakest precondition includes termination. For an indefinitely running server we might instead ask that every finite execution be safe, with the postcondition required whenever the server returns. We will construct both predicates.
 
@@ -19,15 +19,15 @@ Start with a deterministic machine, one state, no fork and no logical updates. A
 $ J(v,Phi)=Phi(v), quad J(e,Phi)=J(e',Phi), quad J(e_"stuck",Phi)=fls, $
 where the middle equation applies to a step from $e$ to $e'$. For an expression that takes two steps to return $v$ the equations determine the answer uniquely. For a loop $ell$ with the sole step $ell -> ell$, the equation is $J(ell,Phi)=J(ell,Phi)$. Every assertion solves this component. The greatest solution gives $tru$ and the least gives $fls$. Neither accepts a stuck instruction.
 
-This use of two fixed points of one equation has a direct precedent in the treatment of partial and total weakest preconditions for non-step-indexed separation logic @matsushita[ch. 1, eq. (1.10)]. We next find the equation appropriate to a machine with shared state, thread creation and the invariant rule of §2.
+This use of two fixed points of one equation has a direct precedent in the treatment of partial and total weakest preconditions for non-step-indexed separation logic @matsushita[ch. 1, eq. (1.10)]. We next find the equation appropriate to a machine with shared state, thread creation and the invariant rule of @tour.
 
-== State and nondeterminism
+== State and nondeterminism <state>
 
 Fix types $Expr$, $Val$ and $State$. There is an injection of values into expressions with a partial inverse defined exactly on its image. We suppress the injection. Values do not step. Write $red(e,sigma)$ if there is at least one machine step from $e$ in state $sigma$. For a non-value there are two demands. There must be such a step, and *each* possible step must have a suitable continuation. A universal quantifier over successors alone accepts a stuck load. An existential quantifier alone accepts a coin toss with a stuck branch.
 
 The proof of a call owns only a local resource. When the scheduler gives the call a turn, it supplies a shared assertion $S(sigma)$, the *state interpretation*. The caller must return $S(sigma')$ for the state the machine actually reaches. For example, an ownership assertion for a single cell can justify reading it because, together with $S(sigma)$, it determines a fact about $sigma$. The state interpretation can then go to a different thread. The proof of the call may retain the cell but cannot count on another turn in the same global state.
 
-== Fork and shared state
+== Fork and shared state <fork>
 
 A thread step $(e,sigma) step (e',sigma',fs)$ produces a residual expression, a new state and a finite list of new threads. Empty lists account for ordinary instructions. With $cat$ denoting list concatenation, the scheduling rule is
 $ frac((e,sigma) step (e',sigma',fs),
@@ -39,11 +39,11 @@ $ kids(X,fs) eqdef bigast_(i=1)^n X(top,e_i,forkpost)
     quad "when" quad fs=[e_1,dots,e_n]. $
 The empty product is $emp$. The use of positions counts two spawns of the same expression twice. If a worker needs a private cell, its parent must supply that permission at the fork. The parent has no claim to the worker's final result. In the absence of a join mechanism the main thread can return first.
 
-== A single one-step transformer
+== A single one-step transformer <transformer>
 
 A query $q=(msk,e,Phi)$ fixes the parameters of one judgment. We work with a complete BI $A$ and order $A^query$ pointwise, where
 $ query = mask times Expr times (Val -> A). $
-Assume the masked updates of §2, with same-mask introduction, monotonicity, composition, framing and the mask laws given in §7. The following clauses adapt the state, mask and fork protocol of Iris @iris[Fig. 14 and §7.3]. The recursive calls are arguments to an ordinary monotone operation $F : A^query -> A^query$.
+Assume the masked updates of @tour, with same-mask introduction, monotonicity, composition, framing and the mask laws given in @invariants. The following clauses adapt the state, mask and fork protocol of Iris @iris[Fig. 14 and §7.3]. The recursive calls are arguments to an ordinary monotone operation $F : A^query -> A^query$.
 
 For a value, $F(X)(msk,v,Phi) eqdef fupd(msk) Phi(v)$. For a non-value, abbreviate the resources to be returned after a step by
 $ res(X,q,e',sigma',fs) eqdef
@@ -60,9 +60,9 @@ $ wp_msk e {Phi} eqdef (nu F)(q), quad
   twp_msk e {Phi} eqdef (mu F)(q). $
 Both unfold to the same clause with themselves substituted for $X$, and $twp_msk e {Phi} tack.r wp_msk e {Phi}$. The choice also governs *every descendant* of a fork. A terminating main thread that immediately forks a divergent child would fail the total judgment. A definition that recurred into partial correctness on children could miss this distinction.
 
-In the pure setting of §6.1, take $S=emp$, make every update the identity and restrict the language to steps with no children. These substitutions give exactly the three elementary equations. In general a same-mask update at a value can perform a genuine ghost transition, so the equation for a value retains the update.
+In the pure setting of @pure-programs, take $S=emp$, make every update the identity and restrict the language to steps with no children. These substitutions give exactly the three elementary equations. In general a same-mask update at a value can perform a genuine ghost transition, so the equation for a value retains the update.
 
-== Deriving rules and framing
+== Deriving rules and framing <rules>
 
 Write $J_msk e {Phi}$ for either fixed point, consistently throughout a rule. Unfolding at a value gives $J_msk v {Phi} both fupd(msk) Phi(v)$, hence the return rule. A pure step must exist at every state and have the unique outcome $(e',sigma,[])$ from $(e,sigma)$. For a fork require the same property with outcome $(v,sigma,[a])$. We obtain
 $ Phi(v) &tack.r J_msk v {Phi}, \
@@ -79,7 +79,7 @@ Here is a common argument for the two fixed points. Let $D(i,j,R)$ be a relation
 $ I(X)(j) &eqdef exists i,R. pure(D(i,j,R)) sep X(i) sep R, \
   U(Y)(i) &eqdef forall j,R. pure(D(i,j,R)) => (R wand Y(j)), \
   I(X) <= Y &quad "iff" quad X carries Y quad "iff" quad X <= U(Y). $
-These are the direct and inverse operations of §5.2 with a separating product and its right adjoint along each edge.
+These are the direct and inverse operations of @indexed with a separating product and its right adjoint along each edge.
 
 #lemma[Carrying a frame][
   Suppose $X carries Y$ implies $F(X) carries F(Y)$. Then $nu F carries nu F$ and $mu F carries mu F$.
@@ -100,13 +100,13 @@ For the inductive argument define $Psi$ using $twp$. Restrict the total family a
 
 *Primitive instructions.* A convenient instance of lifting starts with an owned assertion $R$ and a non-value $e$. Suppose $S(sigma) sep R$ entails a pure guard $G(sigma)$ ensuring reducibility. Under the guard require that every step returns a value $v$ with no children and satisfies
 $ S(sigma) sep R tack.r fupd(msk) (S(sigma') sep Phi(v)). $
-Then $R tack.r twp_msk e {Phi}$. Indeed, reserve the mask round trip, use the guard to answer progress and discharge each case by the displayed update and the value rule. The partial specification follows by weakening. Section 10 uses this rule for heap instructions.
+Then $R tack.r twp_msk e {Phi}$. Indeed, reserve the mask round trip, use the guard to answer progress and discharge each case by the displayed update and the value rule. The partial specification follows by weakening. §10 uses this rule for heap instructions.
 
-== Adequacy
+== Adequacy <adequacy>
 
 What justifies reading a logical judgment as a prediction about an actual machine? This step uses a model. Take $A=asrt(M)$ and suppose there is an assertion $W_msk$ for the shared resources available at mask $msk$. The masked update must be interpreted by
 $ fupd(msk,msf) P = W_msk wand upd (W_msf sep P). $
-Section 7 constructs this family and proves the laws needed for the rules. For adequacy itself the crucial fact is that supplying $W_msk$ to the wand exposes a basic update. A basic update at a valid resource can be realized by a valid resource, and we can keep any compatible frame throughout. An arbitrary abstract operation satisfying introduction and composition alone would give no such observation principle.
+@invariants constructs this family and proves the laws needed for the rules. For adequacy itself the crucial fact is that supplying $W_msk$ to the wand exposes a basic update. A basic update at a valid resource can be realized by a valid resource, and we can keep any compatible frame throughout. An arbitrary abstract operation satisfying introduction and composition alone would give no such observation principle.
 
 For $J$ either program judgment let $init(J,e,sigma,phi)$ mean that there exists a valid resource satisfying
 $ W_top sep S(sigma) sep J_top e {v. pure(phi(v))}. $
@@ -135,4 +135,4 @@ First, permutation preserves $termpool$ by induction. A scheduled position can b
 
 Induction on $twp$ at the full mask now gives $twp_top e {Phi} tack.r termpool([(e,Phi)])$. A singleton value cannot step. For a non-value the residual and each child supply the induction hypotheses for singleton pools. Combine them by the append law. Finally induct on $termpool$ to obtain accessibility in the presence of $W_top sep S(sigma)$. Every step of the unannotated list lifts to an annotated step. Realize the two updates and apply the induction hypothesis to its successor. This is precisely the accessibility constructor. #qed
 
-This result concerns all schedules, including unfair ones. A retry loop can be perfectly safe while failing the accessibility condition. Section 9 gives such a use of partial correctness.
+This result concerns all schedules, including unfair ones. A retry loop can be perfectly safe while failing the accessibility condition. @atomicity gives such a use of partial correctness.

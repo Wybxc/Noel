@@ -35,7 +35,14 @@
   set figure(supplement: [Fig.], gap: 0.83em)
   show figure: set block(above: 1.1em, below: 1.1em)
   set figure.caption(separator: [. ])
-  show bibliography: set text(size: 10pt)
+  show bibliography: set text(size: 9.5pt)
+  body
+}
+#let appendix(body) = {
+  set heading(numbering: "A.", supplement: [Appendix])
+  show heading.where(level: 1): it => context [
+    Appendix #counter(heading).display("A"). #it.body
+  ]
   body
 }
 #let front(abstract, draft: false) = {

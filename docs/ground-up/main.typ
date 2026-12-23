@@ -24,6 +24,7 @@
 #include "09-atomicity.typ"
 
 #pagebreak(weak: true)
+#counter(heading).update(0)
 #include "notation.typ"
 
 #pagebreak(weak: true)

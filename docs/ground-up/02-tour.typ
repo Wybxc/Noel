@@ -6,9 +6,9 @@
 #let xs = $arrow(x)$
 #let callback = math.upright("Callback")
 
-== A shared one-shot slot
+== A shared one-shot slot <slot>
 
-A producer fills cell $a$ with a closure $f$, where $f != unit$, and gives two workers the pair $(a,f)$. Each runs the code in Fig. 1 with its own argument $x$. The machine returns the *old value* from a compare-and-swap.
+A producer fills cell $a$ with a closure $f$, where $f != unit$, and gives two workers the pair $(a,f)$. Each runs the code in @fig-slot with its own argument $x$. The machine returns the *old value* from a compare-and-swap.
 #program(```text
 tryRun(a, f, x) =
     seen := CAS(a, f, unit)
@@ -16,7 +16,7 @@ tryRun(a, f, x) =
         y := seen(x)
         return [y]
     else return unit
-```, [Claiming a job from the shared slot.])
+```, [Claiming a job from the shared slot.]) <fig-slot>
 The singleton $[y]$ is a tagged result. In particular, $[unit]$ records a successful invocation of a job that returned $unit$. A bare $unit$ reports that the worker failed to acquire the job. Neither the address nor the closure value is secret.
 
 Suppose the job needs full ownership of another cell $d$ containing $v$. Write $P$ for $d mapsto v$. The producer installs a shared invariant with body
@@ -37,7 +37,7 @@ Read the outside arrow as permission to change the mask and obtain what follows.
 
 The winner can now spend $P$ on the call. The loser has no call to justify. Closing took the right disjunct in *both* rows. In the first row this change of disjunct is exactly what released the resource. By the time control enters user code the slot is empty and the invariant is already closed.
 
-== From a job to an unknown callback
+== From a job to an unknown callback <callback>
 
 The question also arises for embedded code pointers. In XCAP @xcap the logic must describe the behavior of code reached indirectly through data. Here the code is a closure supplied to a library. One client might install a job reading a single cell, another a job that requires an entire data structure. Can the library invoke either one without inspecting the representation? For an input assertion $P$ and a result relation $Phi$, a provider offers
 $ always forall x. triple(P, f(x), y. Phi(x,y) sep P). $
@@ -47,7 +47,7 @@ $ (always forall z. triple(P,f(z),y. Phi(z,y) sep P)) sep P
    tack.r wp f(x) {y. Phi(x,y) sep P}. $
 After the call $P$ is available because the postcondition returned it. The box on its own could never have furnished it. The original Iris triple @iris[Fig. 14] includes this box in its definition. In Noel the client writes it explicitly. In particular two clients may share the boxed rule even if only one of them owns the input.
 
-== Hiding and naming the input
+== Hiding and naming the input <naming>
 
 There is a gap in this argument if the proof of the shared slot hides its input behind $exists P$ and the supplier of the rule independently hides its input behind $exists Q$. These binders need not choose the same witness. Even two proofs about the same physical closure can describe different preconditions.
 
@@ -62,9 +62,9 @@ $ row(P) &eqdef (a mapsto f sep (gamma saved P) sep P) or a mapsto unit, \
     always forall x. triple(P,f(x),y. Phi(x,y) sep P), \
   grant &eqdef exists Q. (gamma saved Q) sep Q. $
 
-The shared row stores one input with a receipt. The supplier passes the callback specification through $offer(Phi)$. Only the former must fit the invariant store. A client can change its account of what the job computes without reinstalling the invariant. To issue a receipt it needs a representation of the input. We defer that condition to §5.
+The shared row stores one input with a receipt. The supplier passes the callback specification through $offer(Phi)$. Only the former must fit the invariant store. A client can change its account of what the job computes without reinstalling the invariant. To issue a receipt it needs a representation of the input. We defer that condition to @base.
 
-A single successful invocation now has a short proof. First open the row, perform the compare-and-swap and close as in §2.1. Take both the receipt and its payload in the winning branch and hide them together as $grant$. The closed specification of the primitive is independent of the provider's account of the callback.
+A single successful invocation now has a short proof. First open the row, perform the compare-and-swap and close as in @slot. Take both the receipt and its payload in the winning branch and hide them together as $grant$. The closed specification of the primitive is independent of the provider's account of the callback.
 
 Next unpack $offer(Phi) sep grant$. In addition to the boxed rule, we have
 $ always (gamma saved P) sep (gamma saved Q) sep Q. $
@@ -76,15 +76,15 @@ $ shared sep offer(Phi) tack.r wp run(a,f,x) {r. outcome(Phi,x,r)}. $
 
 This derivation has two useful points of abstraction. A different slot representation need only provide the primitive specification and agreement. A different job needs a provider for the offer. The public proof can be checked without choosing either implementation.
 
-== Reentrant callbacks
+== Reentrant callbacks <reentry>
 
 Make the following two closures capture $a$ and $d$. The worker runs the slot with the job closure as $f$. On a positive natural number the job recurs on its predecessor. All other inputs use the second clause.
 #program(```text
 worker(x) = tryRun(a, job, x)
 job(n+1)  = 1 + job(n)
 job(x)    = load(d) ; worker(x) ; return x
-```, [The two mutually recursive closures. The second clause of the job is the fallback.])
-Put $H eqdef always shared sep always(gamma saved P)$ and $Phi(x,y) eqdef pure(y=x)$. The two proposed contracts are
+```, [The two mutually recursive closures. The second clause of the job is the fallback.]) <fig-jobs>
+Put $H eqdef always shared sep always(gamma saved P)$ and $Phi(x,y) eqdef pure(y=x)$. The two proposed contracts for @fig-jobs are
 $ &triple(H, worker(x),r. outcome(Phi,x,r)), \
   &triple(H sep P, job(x),y. pure(y=x) sep P). $
 
@@ -92,7 +92,7 @@ Assume the group temporarily while checking the bodies. The worker uses a copy o
 
 How can the assumptions be discharged? For each call the machine takes one actual step to enter the specified body. The recursive rule of §8 checks every entry against such a step. Copying a receipt, changing a mask or opening an invariant cannot supply that evidence.
 
-== Through an independently verified library
+== Through an independently verified library <traversal>
 
 One might try to keep an ordinary collection of recursive hypotheses next to each program proof. A higher-order library exposes a difficulty. Imagine that a tree copier uses a traversal function that takes the copier itself as a callback. For $t=node(xs)$ the machine has an entry step
 $ (copy(t),sigma) step (mapop(copy,xs),sigma,[]). $
@@ -110,8 +110,8 @@ For the copier choose $f=copy$ and $g$ the identity. The entry hypothesis suppli
 
 In Lean this parameter is implicit. A library fixes a world and abstracts over one `[LogicFor w]`. Both a named callback predicate and the conclusion use ordinary `WP` notation. This single choice in the statement determines which applications the theorem supports. A theorem proved only for the completed judgment does not in general give a theorem about arbitrary pending callbacks.
 
-== What remains to be explained?
+== What remains to be explained? <questions>
 
-*Where can a receipt live?* If an assertion is a predicate on resources, putting it in a resource appears to require the assertion space already to exist. Sections 3–5 construct the space and derive the receipt rules.
+*Where can a receipt live?* If an assertion is a predicate on resources, putting it in a resource appears to require the assertion space already to exist. @resources identifies the problem, @signatures constructs the space and @base derives the receipt rules.
 
-*When can a contract depend on itself?* Sections 6–8 define a semantics of execution, recover the invariant rule used at the slot and prove that the proposed contracts are safe. Section 9 examines a protocol that allows a failed compare-and-swap to be retried. The slot itself never retries. In §10 we put the workers on a finite heap and state exactly what the completed proof says about their race.
+*When can a contract depend on itself?* @program defines a semantics of execution, @invariants recovers the invariant rule used at the slot and §8 proves the rule that discharges the pending contracts. @atomicity examines a protocol that allows a failed compare-and-swap to be retried. The slot itself never retries. In §10 we put the workers on a finite heap and state exactly what the completed proof says about their race.

@@ -1,16 +1,11 @@
 #import "layout.typ": *
 #import "symbols.typ": *
 
-#heading(numbering: none)[Appendix A. Notation] <notation>
+#show: appendix
+= Notation <notation>
 
-// Section references in the article are live links. A local extract can
-// also be typeset with no surrounding section counters.
-#let notation(..entries) = context {
-  let sections = (:)
-  for h in query(heading.where(level: 2)) {
-    let n = numbering("1.1", ..counter(heading).at(h.location()))
-    sections.insert(n, h.location())
-  }
+#let notation(..entries) = {
+  set ref(supplement: none)
   let cells = ()
   for entry in entries.pos() {
     if type(entry) == str {
@@ -18,8 +13,7 @@
         emph(entry)))
     } else {
       let (term, meaning, sect) = entry
-      let target = sections.at(sect, default: none)
-      cells += (term, meaning, if target == none { sect } else { link(target,sect) })
+      cells += (term, meaning, sect)
     }
   }
   set par(first-line-indent: 0pt, justify: false)
@@ -35,67 +29,67 @@
 
 #notation(
   "Resource algebras",
-  ([$M, a, b, c, eps$], [Algebra, elements and unit], "3.1"),
-  ([$a dot b, Valid(a), abs(a)$], [Composition, validity and core], "3.1"),
-  ([$a incl b$], [Extension, $exists c. b=a dot c$], "3.1"),
-  ([$a leadsto B, a leadsto b$], [Frame-preserving update into a set or to a single element], "3.1"),
-  ([$ex(x), ag(x)$], [Exclusive and agreement elements], "3.1"),
-  ([$auth a, frag b$], [Authority and fragment], "3.1"),
-  ([$K fmap M$], [Finite partial maps], "3.1"),
-  ([$ghost(a,gamma)$], [Ownership at ghost name $gamma$], "3.2"),
-  ([$ell mapsto v, ell mapsto_q v$], [Full and fractional heap ownership], "10.1"),
+  ([$M, a, b, c, eps$], [Algebra, elements and unit], [@algebras]),
+  ([$a dot b, Valid(a), abs(a)$], [Composition, validity and core], [@algebras]),
+  ([$a incl b$], [Extension, $exists c. b=a dot c$], [@algebras]),
+  ([$a leadsto B, a leadsto b$], [Frame-preserving update into a set or to a single element], [@algebras]),
+  ([$ex(x), ag(x)$], [Exclusive and agreement elements], [@algebras]),
+  ([$auth a, frag b$], [Authority and fragment], [@algebras]),
+  ([$K fmap M$], [Finite partial maps], [@algebras]),
+  ([$ghost(a,gamma)$], [Ownership at ghost name $gamma$], [@banks]),
+  ([$ell mapsto v, ell mapsto_q v$], [Full and fractional heap ownership], [10.1]),
   "Assertions and entailment",
-  ([$A, iProp_Sigma$], [Assertion space for signature $Sigma$], "4.3"),
-  ([$P tack.r Q, P both Q$], [Entailment and mutual entailment], "5.1"),
-  ([$tack.r P, r ⊨ P$], [$emp tack.r P$ and satisfaction at a valid resource], "5.1"),
-  ([$pure(phi), emp, tru, fls$], [Pure assertion, unit, truth and falsity], "5.1"),
-  ([$P and Q, P or Q, P => Q$], [Additive connectives], "5.1"),
-  ([$P sep Q, P wand Q$], [Separating conjunction and implication], "5.1"),
-  ([$Own(a), always P$], [Global ownership and reusable assertion], "5.1"),
-  ([$upd P$], [Basic update], "5.1"),
-  ([$mu F, nu F$], [Least and greatest fixed points], "5.1"),
-  ([$A^Gamma, X <= Y$], [Families and pointwise entailment], "5.2"),
-  ([$exists_f, f^*, forall_f$], [Left adjoint, substitution, right adjoint], "5.2"),
+  ([$A, iProp_Sigma$], [Assertion space for signature $Sigma$], [@signature]),
+  ([$P tack.r Q, P both Q$], [Entailment and mutual entailment], [@assertions]),
+  ([$tack.r P, r ⊨ P$], [$emp tack.r P$ and satisfaction at a valid resource], [@assertions]),
+  ([$pure(phi), emp, tru, fls$], [Pure assertion, unit, truth and falsity], [@assertions]),
+  ([$P and Q, P or Q, P => Q$], [Additive connectives], [@assertions]),
+  ([$P sep Q, P wand Q$], [Separating conjunction and implication], [@assertions]),
+  ([$Own(a), always P$], [Global ownership and reusable assertion], [@assertions]),
+  ([$upd P$], [Basic update], [@assertions]),
+  ([$mu F, nu F$], [Least and greatest fixed points], [@assertions]),
+  ([$A^Gamma, X <= Y$], [Families and pointwise entailment], [@indexed]),
+  ([$exists_f, f^*, forall_f$], [Left adjoint, substitution, right adjoint], [@indexed]),
   "Representations",
-  ([$Op, Arg(o), emit_D$], [Operations, argument positions and resource interpretation at $D$], "4.3"),
-  ([$C_Sigma, U_Sigma, R_Sigma$], [Codes, user resources and full resources], "4.3"),
-  ([$j_!, j^*$], [Extension and restriction of assertions along a resource embedding], "4.4"),
-  ([$den(c)$], [Denotation of code $c$], "5.3"),
-  ([$codec(P,c)$], [Reusable conversion between $P$ and $den(c)$], "5.4"),
-  ([$store(P,H)$], [$H tack.r exists c. codec(P,c)$], "5.4"),
-  ([$gamma saved P$], [Receipt naming $P$ at $gamma$], "5.5"),
+  ([$Op, Arg(o), emit_D$], [Operations, argument positions and resource interpretation at $D$], [@signature]),
+  ([$C_Sigma, U_Sigma, R_Sigma$], [Codes, user resources and full resources], [@signature]),
+  ([$j_!, j^*$], [Extension and restriction of assertions along a resource embedding], [@embeddings]),
+  ([$den(c)$], [Denotation of code $c$], [@representable]),
+  ([$codec(P,c)$], [Reusable conversion between $P$ and $den(c)$], [@storage]),
+  ([$store(P,H)$], [$H tack.r exists c. codec(P,c)$], [@storage]),
+  ([$gamma saved P$], [Receipt naming $P$ at $gamma$], [@receipts]),
 )
 
 #pagebreak(weak: true)
 #notation(
   "Invariants and updates",
-  ([$iota, ns, ns^arrow.t$], [Invariant name, namespace and set of names in the namespace], "7.1"),
-  ([$msk, msf, top, emptyset$], [Masks, full mask and empty mask], "7.1"),
-  ([$en(msk), dis(iota)$], [Enabled and disabled tokens], "7.1"),
-  ([$tableauth(t), handle(iota,c)$], [Table authority and receipt for an entry], "7.1"),
-  ([$W, W_msk=pool(msk)$], [World satisfaction alone and with the tokens for $msk$], "7.1"),
-  ([$fupd(msk,msf) P, fupd(msk) P$], [Fancy update from $msk$ to $msf$, or from $msk$ to itself], "7.2"),
-  ([$P shift(msk,msf) Q$], [Reusable view shift $always(P wand fupd(msk,msf) Q)$], "7.2"),
-  ([$inv(P,ns)$], [Invariant with body $P$ in namespace $ns$], "7.3"),
+  ([$iota, ns, ns^arrow.t$], [Invariant name, namespace and set of names in the namespace], [@satisfaction]),
+  ([$msk, msf, top, emptyset$], [Masks, full mask and empty mask], [@satisfaction]),
+  ([$en(msk), dis(iota)$], [Enabled and disabled tokens], [@satisfaction]),
+  ([$tableauth(t), handle(iota,c)$], [Table authority and receipt for an entry], [@satisfaction]),
+  ([$W, W_msk=pool(msk)$], [World satisfaction alone and with the tokens for $msk$], [@satisfaction]),
+  ([$fupd(msk,msf) P, fupd(msk) P$], [Fancy update from $msk$ to $msf$, or from $msk$ to itself], [@masks]),
+  ([$P shift(msk,msf) Q$], [Reusable view shift $always(P wand fupd(msk,msf) Q)$], [@masks]),
+  ([$inv(P,ns)$], [Invariant with body $P$ in namespace $ns$], [@access]),
   "Programs and specifications",
-  ([$e, v, sigma, S(sigma)$], [Expression, value, state and its interpretation], "6.2"),
-  ([$red(e,sigma)$], [Reducibility of expression $e$ at $sigma$], "6.2"),
-  ([$(e,sigma) step (e',sigma',arrow(e)_"f")$], [Thread step with spawned list $arrow(e)_"f"$], "6.3"),
-  ([$(T,sigma) poolstep (T',sigma')$], [Step of a thread pool], "6.3"),
-  ([$Phi,Psi,Phi_"f"$], [Postconditions, including that for children], "6.3"),
-  ([$bigast_(i in I) P_i$], [Finite separating product, with unit $emp$], "6.3"),
-  ([$q=(msk,e,Phi)$], [A query to a program judgment], "6.4"),
-  ([$F(X)(q)$], [One physical observation with residual $X$], "6.4"),
-  ([$wp_msk e {Phi}$], [Partial weakest precondition, $nu F$], "6.4"),
-  ([$twp_msk e {Phi}$], [Total weakest precondition, $mu F$], "6.4"),
-  ([$triple(P,e,Phi,msk)$], [Single-use contract $P wand wp_msk e {Phi}$], "2.2"),
-  ([$K[e]$], [Evaluation context filled by $e$], "6.5"),
+  ([$e, v, sigma, S(sigma)$], [Expression, value, state and its interpretation], [@state]),
+  ([$red(e,sigma)$], [Reducibility of expression $e$ at $sigma$], [@state]),
+  ([$(e,sigma) step (e',sigma',arrow(e)_"f")$], [Thread step with spawned list $arrow(e)_"f"$], [@fork]),
+  ([$(T,sigma) poolstep (T',sigma')$], [Step of a thread pool], [@fork]),
+  ([$Phi,Psi,Phi_"f"$], [Postconditions, including that for children], [@fork]),
+  ([$bigast_(i in I) P_i$], [Finite separating product, with unit $emp$], [@fork]),
+  ([$q=(msk,e,Phi)$], [A query to a program judgment], [@transformer]),
+  ([$F(X)(q)$], [One physical observation with residual $X$], [@transformer]),
+  ([$wp_msk e {Phi}$], [Partial weakest precondition, $nu F$], [@transformer]),
+  ([$twp_msk e {Phi}$], [Total weakest precondition, $mu F$], [@transformer]),
+  ([$triple(P,e,Phi,msk)$], [Single-use contract $P wand wp_msk e {Phi}$], [@callback]),
+  ([$K[e]$], [Evaluation context filled by $e$], [@rules]),
   "Recursive specifications and atomicity",
-  ([$B, sat(B)$], [Entry specifications and their closure], "8.2"),
-  ([$J_hyps (msk,e,Phi)$], [Program judgment under hypotheses $hyps$], "8.4"),
-  ([$au(x. alpha,y. beta,Q,msk,f: msf)$], [Abortable atomic update], "9.2"),
-  ([$atomic(x. alpha,e,y. beta,msk,inner: msf)$], [Logically atomic triple returning $y$], "9.3"),
+  ([$B, sat(B)$], [Entry specifications and their closure], [8.2]),
+  ([$J_hyps (msk,e,Phi)$], [Program judgment under hypotheses $hyps$], [8.4]),
+  ([$au(x. alpha,y. beta,Q,msk,f: msf)$], [Abortable atomic update], [@updates]),
+  ([$atomic(x. alpha,e,y. beta,msk,inner: msf)$], [Logically atomic triple returning $y$], [@triples]),
 )
 
 #v(6pt)
-An omitted program mask denotes $top$. Section 9 compares the explicit pair of masks to the single-mask convention in Iris @linear[§3.2].
+An omitted program mask denotes $top$. @atomicity compares the explicit pair of masks to the single-mask convention in Iris @linear[§3.2].

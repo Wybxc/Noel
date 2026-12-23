@@ -3,7 +3,7 @@
 
 = Formula-indexed resource models <signatures>
 
-== Indirection through formulas
+== Indirection through formulas <codes>
 
 The key ordering of the definitions comes from work on non-step-indexed invariants @matsushita and the design of Nola @nola[§§2.2 and 3]. Choose a type $C$ of well-founded descriptions before forming the resource algebra. A receipt can then record an element of $C$ by ordinary agreement. The order of construction is
 $ C, quad M(C), quad A=asrt(M(C)), quad den(dot) : C -> A. $
@@ -11,7 +11,7 @@ The last step interprets a code as an upward-closed predicate on *the resources 
 
 A closed grammar chosen once for the entire project would leave a difficulty. A library for saved predicates would need a constructor for predicates. A library for a pair of saved propositions might ask for a second constructor. A global enumeration would force the libraries to know about one another. We want to determine the grammar from independently given resource descriptions.
 
-== One argument, two arguments, a family
+== One argument, two arguments, a family <arities>
 
 An assertion can describe one object, two related objects, or every element of an interface indexed by $I$. The corresponding payload algebras are
 $ Agree(C), quad Agree(C times C), quad Agree(I -> C). $
@@ -19,13 +19,13 @@ The last includes the first two by taking $I$ to be a singleton or a two-element
 
 The syntax of the general construction only needs to know that an operation has one child per $i in I$. Its semantics needs to know that the children form one agreement element. This distinction is particularly useful here. Our concrete carrier for $Agree(D)$ is a predicate $D -> "Prop"$, which puts $D$ to the left of an arrow. Directly making this carrier a field of a recursive constructor would defeat the simple positivity argument.
 
-== Extensible signatures
+== Extensible signatures <signature>
 
 A signature $Sigma$ consists of a type of operations $Op$, a type $Arg(o)$ of positions for each $o in Op$, and a resource algebra $M_Sigma (D)$ for each possible code type $D$. It also gives, for each $D$, a function
 $ emit_D : product_(o in Op) ((Arg(o) -> D) -> M_Sigma (D)). $
 The notation $emit_D (o,k)$ means the resource emitted for operation $o$ with arguments $k$. A first-order algebra $M$ takes $Op=M$, no argument positions, constant carrier $M$, and returns the operation itself. The family above takes one operation with $I$ positions and emits $ag(k)$. Both use the same grammar.
 
-The following clauses generate the *least* type $C_Sigma$. The metavariable $k$ supplies the children of an atom, and $b$ supplies the instances of a binder. The equations describe syntax. We give the symbols their logical meaning in §5.
+The following clauses generate the *least* type $C_Sigma$. The metavariable $k$ supplies the children of an atom, and $b$ supplies the instances of a binder. The equations describe syntax. We give the symbols their logical meaning in @base.
 $ c,d ::= &pure(phi) med bar.v med atom(o,k) med bar.v med c and d med bar.v med c or d med bar.v med c sep d med bar.v med c wand d med bar.v med always c \
              &bar.v med (forall n. b(n)) med bar.v med (exists n. b(n)) med bar.v med rawinv(ns,c), \
   k : &Arg(o) -> C_Sigma, quad b : NN -> C_Sigma. $
@@ -35,9 +35,9 @@ A pure leaf contains a proposition of the ambient mathematics. A binder has one 
 We can now complete the construction. Put
 $ U_Sigma = M_Sigma (C_Sigma), quad R_Sigma=Res(U_Sigma,C_Sigma), quad
   iProp_Sigma=asrt(R_Sigma). $
-Here $Res(U,C)$ extends the user component $U$ by a finite table of codes, duplicable claims about entries, and tokens controlling access to them. Section 7 gives the validity condition. For now observe that even the invariant constructor $rawinv(ns,c)$ can denote a claim that *an entry containing $c$ exists*. Its meaning uses the table algebra. It need not unfold the stored assertion to explain a reference to the entry.
+Here $Res(U,C)$ extends the user component $U$ by a finite table of codes, duplicable claims about entries, and tokens controlling access to them. @invariants gives the validity condition. For now observe that even the invariant constructor $rawinv(ns,c)$ can denote a claim that *an entry containing $c$ exists*. Its meaning uses the table algebra. It need not unfold the stored assertion to explain a reference to the entry.
 
-== Composition and embedding
+== Composition and embedding <embeddings>
 
 A sum of signatures uses tagged operations and the corresponding positions. Its resource algebra at $D$ is a product. Emission goes to the chosen side with the other component set to the unit. A bank adds a role-indexed name $gamma$ to the operation and emits a singleton map at that name. For example, a heap library and a library for receipts can occupy the left and right components of a single sum.
 

@@ -125,27 +125,27 @@ The comparison in the worker uses #rule-name[open-known]. The job contract comes
 
 The two memory rules used in @reentry follow from a resource algebra representing heap ownership and the physical transition rules of HeapLang. As in the generic heap library of Iris @genheap and its state interpretation @iris[§7.3], the algebra accounts for the agreement between the physical heap and the fragments held by individual threads.
 
-#formal(<fig-heap>)[HeapLang rules for $J = wp$ or $J = twp$, with $0 < q <= 1$. A lookup $rho(k,z,x)=e$ enters the body $e$ of the closure with label $k$ and capture $z$. Spawned threads have postcondition $emp$.][
+#formal(<fig-heap>)[HeapLang rules for $0 < q <= 1$. Read $bothwp$ uniformly as $wp$ or $twp$. A lookup $rho(k,z,x)=e$ enters the body $e$ of the closure with label $k$ and capture $z$. Spawned threads have postcondition $emp$.][
   #named-rules(
     [*Calls and threads*],
     ("heap-call", $rho(k,z,x)=e$,
-      $J_msk thin e post(Phi) tack.r J_msk thin call(closure(k,z),x) post(Phi)$),
-    ("heap-fork", $J_top thin e post(v. med emp) sep Phi(unit)
-      tack.r J_msk thin fork(e) post(Phi)$),
+      $bothwp_msk e post(Phi) tack.r bothwp_msk call(closure(k,z),x) post(Phi)$),
+    ("heap-fork", $bothwp_top e post(v. med emp) sep Phi(unit)
+      tack.r bothwp_msk fork(e) post(Phi)$),
     [*Allocation, access and deallocation*],
     ("heap-alloc", $(forall ell. med ell mapsto v wand Phi(ell))
-      tack.r J_msk thin alloc(v) post(Phi)$),
+      tack.r bothwp_msk alloc(v) post(Phi)$),
     ("heap-load", $ell mapsto_q v sep (ell mapsto_q v wand Phi(v))
-      tack.r J_msk thin load(ell) post(Phi)$),
+      tack.r bothwp_msk load(ell) post(Phi)$),
     ("heap-store", $ell mapsto v sep (ell mapsto u wand Phi(unit))
-      tack.r J_msk thin write(ell,u) post(Phi)$),
-    ("heap-free", $ell mapsto v sep Phi(unit) tack.r J_msk thin free(ell) post(Phi)$),
+      tack.r bothwp_msk write(ell,u) post(Phi)$),
+    ("heap-free", $ell mapsto v sep Phi(unit) tack.r bothwp_msk free(ell) post(Phi)$),
     [*Compare-and-swap*],
     ("heap-cas-suc", $ell mapsto v sep (ell mapsto u wand Phi(v))
-      tack.r J_msk thin CAS(ell,v,u) post(Phi)$),
+      tack.r bothwp_msk CAS(ell,v,u) post(Phi)$),
     ("heap-cas-fail", $v != w$,
       $ell mapsto_q v sep (ell mapsto_q v wand Phi(v))
-      tack.r J_msk thin CAS(ell,w,u) post(Phi)$),
+      tack.r bothwp_msk CAS(ell,w,u) post(Phi)$),
   )
 ]
 
@@ -154,7 +154,7 @@ $ forall ell,v. quad s(ell,v) <= 1 quad "and" quad
   (s(ell,v)>0 ==> h(ell)=v). $
 Even in the absence of an authority, all positive shares must be compatible with a single finite map. This ensures finite support in the locations and agreement on the value associated with each location.
 
-Write $ell mapsto_q v$ for a fragment carrying share $q$ at $(ell,v)$ in a designated bank, omitting $q$ when $q=1$ and treating nonpositive $q$ as invalid. For $p,q > 0$, composition and validity give the usual fractional permission laws @frac @bornat.
+Fix a ghost name $gamma$ for the heap. Write $ell mapsto_q v$ for ownership at $gamma$ of a fragment carrying share $q$ at $(ell,v)$. We omit $q$ when $q=1$ and treat nonpositive $q$ as invalid. In particular, the cell of @assertions now has the form $d mapsto v = ghost(a_v,gamma)$. For $p,q > 0$, composition and validity give the usual fractional permission laws @frac @bornat.
 $ ell mapsto_(p+q) v both (ell mapsto_p v) sep (ell mapsto_q v), \
   (ell mapsto_p v) sep (ell mapsto_q u) tack.r pure(v=u and p+q <= 1). $
 Any positive share determines the value at the corresponding location in the authoritative heap. With a full share at $ell$, every compatible frame must lack positive shares at that location. Agreement excludes other values, and the upper bound of $1$ excludes further ownership of the same value. We can therefore update or delete the binding together with its fragment without violating compatibility with the frame. For allocation, the absence of the location from the authority already rules out any compatible shares at that location. These algebraic properties are independent of the execution semantics, so the same algebra can also serve as a ghost-state bank, as in @clients.

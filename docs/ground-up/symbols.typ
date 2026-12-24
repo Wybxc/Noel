@@ -38,10 +38,15 @@
   ]
   math.attach(body, tr: $thin #g$)
 }
-#let ghost(a, g) = namebox(a, g, dashed: true)
+#let ghost(a, g, ra: none) = {
+  let payload = if ra == none { a } else { $#a : #ra$ }
+  namebox(payload, g, dashed: true)
+}
 #let inv(p, n) = namebox(p, n)
 #let wp = math.op(logic("wp"))
 #let twp = math.op(logic("twp"))
+// One choice of mode for an entire rule.
+#let bothwp = math.op(logic("(t)wp"))
 #let red = math.upright("red")
 #let step = math.class("relation", math.attach($arrow.r$, br: $logic("t")$))
 #let poolstep = math.class("relation", math.attach($arrow.r$, br: $logic("tp")$))
@@ -94,7 +99,7 @@
 #let dis(i) = ghost($\{#i\}$, $gamma_(algebra("Dis"))$)
 #let pool(e) = $W sep #en(e)$
 #let tableauth(t) = ghost($auth #t$, $gamma_(algebra("Inv"))$)
-#let handle(i, c) = ghost($frag [#i arrow.l #c]$, $gamma_(algebra("Inv"))$)
+#let handle(i, c) = ghost($frag [#i mapsto #c]$, $gamma_(algebra("Inv"))$)
 #let iProp = logic("iProp")
 #let Res = logic("Res")
 #let Val = meta("Val")

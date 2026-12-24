@@ -27,8 +27,8 @@ Having fixed the type $C$ of formulas, we extend the heap algebra $U$ to a full 
 
 == Assertions over resources <assertions>
 
-Write $r ⊨ P$ when an assertion $P$ holds at a valid resource $r$. Ownership of a resource $a$, written $Own(a)$, holds whenever $a incl r$. To interpret ownership of the shared cell, we embed the heap fragment $a_v$ in $R$ by placing units in all other components. Writing $j$ for this embedding, we obtain
-$ d mapsto v eqdef Own(j(a_v)). $
+Write $r ⊨ P$ when an assertion $P$ holds at a valid resource $r$. Ownership of a resource $a$, written $Own(a)$, holds whenever $a incl r$. In the full model $R=Res(U,C)$, a heap fragment $a in U$ pairs with the unit of the invariant registry. We leave this unit implicit in $Own(a)$. For example,
+$ d mapsto v eqdef Own(a_v) = Own((a_v,eps)). $
 The two alternatives in $I$ are the cases $v=0$ and $v=1$.
 
 The semantic clauses in @fig-bi work over any resource algebra $M$. In $A=asrt(M)$ entailment is inclusion. We write $tack.r P$ for $emp tack.r P$ and $P both Q$ for mutual entailment, which in this model coincides with equality. Unions and intersections give arbitrary joins and meets, including existential and universal quantification. Families $A^Gamma$ inherit the order pointwise (@indexed).
@@ -141,7 +141,7 @@ $ den(c wand d) = den(c) wand den(d), quad
 The wand illustrates why the distinction between formulas and assertions is useful. As an operation on assertions, it is antitone in its first argument, reversing the direction of entailment. A fixed-point construction relying on monotonicity would have to account for this reversal. Syntactically both arguments are simply smaller trees. We can interpret them by structural recursion and then apply the semantic wand to their denotations. Quantifiers are interpreted in the same way, by first interpreting all the child trees and then taking the meet or join of their denotations.
 
 Ownership leaves and invariant handles refer directly to components of the resource algebra. Write $handle(iota,c)$ for ownership of a persistent claim that row $iota$ records the tree $c$, and $ns^arrow.t$ for the set of names belonging to the namespace $ns$. The corresponding interpretation clauses are
-$ den(atom(a)) &= Own(j(a)), \
+$ den(atom(a)) &= Own(a), \
   den(rawinv(ns,c)) &= exists iota in ns^arrow.t. med handle(iota,c). $
 The first clause gives the formula for the shared bit its intended meaning, as displayed in @fig-bit. In the second clause, the child formula $c$ itself is the payload of the claim. A thread that holds this claim knows which tree the invariant table records, but does not thereby obtain ownership of the resources described by that tree. Hence two threads may both hold $den(rawinv(ns,c_"bit"))$ even though neither owns the cell. Replacing the handle by $den(c_"bit")$ would give both threads full ownership.
 

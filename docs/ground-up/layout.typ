@@ -37,7 +37,7 @@
   }
   show raw.where(block: true): it => block(above: 0.92em, below: 0.92em, inset: (left: 2.2em), it)
   show math.equation: set text(font: "New Computer Modern Math", size: 0.96em)
-  show math.equation.where(block: true): set block(above: 0.78em, below: 0.78em)
+  show math.equation.where(block: true): set block(breakable: false, above: 0.78em, below: 0.78em)
   show figure.caption: set text(size: 9.8pt)
   set figure(supplement: [Fig.], gap: 1.13em)
   show figure: set block(above: 1.1em, below: 1.1em)
@@ -102,10 +102,13 @@
 )
 // A derivation has the same math size above and below its rule.
 #let display(eq) = math.equation(block: true, eq.body)
-#let infer(premises, conclusion) = grid(
-  columns: (auto,), align: center,
-  inset: (x: 0.33em, y: 0.38em),
-  display(premises), grid.hline(stroke: 0.45pt), display(conclusion),
+// A page break between grid rows would detach the conclusion from its premises.
+#let infer(premises, conclusion) = block(breakable: false,
+  grid(
+    columns: (auto,), align: center,
+    inset: (x: 0.33em, y: 0.38em),
+    display(premises), grid.hline(stroke: 0.45pt), display(conclusion),
+  ),
 )
 #let rule-tag(name, parens: true) = [
   #box(smallcaps(if parens { "(" + name + ")" } else { name }))#label("rule-" + name)

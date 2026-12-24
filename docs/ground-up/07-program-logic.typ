@@ -12,11 +12,11 @@ A loop $ell$ steps back to itself. A load from an unallocated cell gets stuck. N
 
 == Two fixed points for a deterministic single-state machine <pure-programs>
 
-Consider a deterministic machine with one state, no forks and no ghost updates. Every expression is a value, has a unique successor, or is stuck. Given a postcondition $Phi$, we would like the precondition $J(e,Phi)$ to satisfy the corresponding equation, writing $e'$ for the successor when it exists.
-$ J(v,Phi)=Phi(v), quad J(e,Phi)=J(e',Phi), quad J(e_"stuck",Phi)=fls. $
-These equations determine $J$ uniquely for every expression whose execution reaches a value or gets stuck after finitely many steps.
+Consider a deterministic machine with one state, no forks and no ghost updates. Every expression is a value, has a unique successor, or is stuck. Given a postcondition $Phi$, we would like the precondition $X(e,Phi)$ to satisfy the corresponding equation, writing $e'$ for the successor when it exists.
+$ X(v,Phi)=Phi(v), quad X(e,Phi)=X(e',Phi), quad X(e_"stuck",Phi)=fls. $
+These equations determine $X$ uniquely for every expression whose execution reaches a value or gets stuck after finitely many steps.
 
-At the loop the equation reduces to $J(ell,Phi)=J(ell,Phi)$. Any assertion satisfies it. The greatest fixed point chooses $tru$, allowing safe divergence, while the least chooses $fls$, as in Dijkstra's terminating weakest precondition @fixed.
+At the loop the equation reduces to $X(ell,Phi)=X(ell,Phi)$. Any assertion satisfies it. The greatest fixed point chooses $tru$, allowing safe divergence, while the least chooses $fls$, as in Dijkstra's terminating weakest precondition @fixed.
 
 The choice depends on what the client of a specification needs to establish. A proof of *partial correctness* must guarantee that execution remains safe and that any returned value satisfies $Phi$. A proof of *total correctness* must additionally guarantee that execution terminates. With nondeterminism, both judgments must account for every possible successor. Merely imposing a condition on all successors would accept a stuck expression vacuously. For a non-value, we must therefore require both the existence of a step and a proof covering every possible transition.
 
@@ -37,14 +37,14 @@ The physical state may change between two successive steps of the same thread. A
 
 == Obligations for forked threads <fork>
 
-A thread step $(e,sigma) step (e',sigma',fs)$ yields the residual expression $e'$, the new state $sigma'$, and a finite list $fs$ of newly created threads, empty for ordinary steps. The thread-pool transition relation advances one existing thread in place and appends its children to the pool.
+A thread step $(e,sigma) step (e',sigma',fs)$ yields the residual expression $e'$, the new state $sigma'$, and a finite list $fs$ of newly created threads, empty for ordinary steps. We lift it to a step of the thread pool as follows.
 
 #align(center, infer(
   $(e,sigma) step (e',sigma',fs)$,
   $(T_1 cat [e] cat T_2,sigma) poolstep (T_1 cat [e'] cat T_2 cat fs,sigma').$,
 ))
 
-The head of the pool remains the main thread even after it returns. A parent may fork two children and finish before either child has taken a step. Although its own postcondition need not mention the results of its children, their behavior still matters to the correctness of the program as a whole. A stuck child violates safety, and a diverging child violates total correctness. We assign every newly created thread a common postcondition $forkpost$ and require a separate precondition for each child. For a candidate precondition $X(msk,e,Phi)$, the obligations for the children combine as
+The active thread keeps its position between $T_1$ and $T_2$. Its children join the end of the pool. The head of the pool remains the main thread even after it returns. A parent may fork two children and finish before either child has taken a step. Although its own postcondition need not mention the results of its children, their behavior still matters to the correctness of the program as a whole. A stuck child violates safety, and a diverging child violates total correctness. We assign every newly created thread a common postcondition $forkpost$ and require a separate precondition for each child. For a candidate precondition $X(msk,e,Phi)$, the obligations for the children combine as
 $ bigast_(a in fs) X(top,a,forkpost) = bigast_(i=1)^n X(top,e_i,forkpost)
   quad "for" quad fs=[e_1,dots,e_n]. $
 Each child starts with the full mask, independently of the mask at which its parent performs the fork. The separating product counts occurrences in the list. Even if two children have identical expressions, each requires its own share of the resources needed for execution.
@@ -83,27 +83,27 @@ The wand captures the cell. If the client could duplicate this promise, two read
 
 == Common rules for partial and total weakest preconditions <rules>
 
-The order of the fixed points gives #rule-name[twp-wp] in @fig-wp-rules. The remaining rules apply to either fixed point. In particular, #rule-name[wp-unfold] lets us move in both directions between a closed judgment and the one-step condition. We give the derivations in @ordinary. Framing illustrates how an argument about a single step can yield a rule for both judgments.
+The order of the fixed points gives #rule-name[twp-wp] in @fig-wp-rules. The other rules hold for both fixed points. In particular, #rule-name[wp-unfold] lets us move in both directions between a closed judgment and the one-step condition. We give the derivations in @ordinary. Framing illustrates how an argument about a single step can yield a rule for both judgments.
 
-#formal(<fig-wp-rules>)[Closed weakest preconditions. The parameter $J$ stands for either $wp$ or $twp$ throughout a rule. In #rule-name[wp-pure] and #rule-name[wp-fork], the non-value $e$ has exactly the indicated transition in each state. The context $K$ lifts and reflects steps. In #rule-name[wp-atomic], every step of the non-value $e$ returns a value in its own thread.][
+#formal(<fig-wp-rules>)[Closed weakest preconditions. Use either $wp$ or $twp$ for all occurrences of $bothwp$ in a rule. In #rule-name[wp-pure] and #rule-name[wp-fork], the non-value $e$ has exactly the indicated transition in each state. The context $K$ lifts and reflects steps. In #rule-name[wp-atomic], every step of the non-value $e$ returns a value in its own thread.][
   #named-rules(
     [*Closed judgments*],
     ("twp-wp", $twp_msk e post(Phi) tack.r wp_msk e post(Phi)$),
-    ("wp-unfold", $J_msk thin e post(Phi) both F(J)(msk,e,Phi)$),
+    ("wp-unfold", $bothwp_msk e post(Phi) both F(bothwp)(msk,e,Phi)$),
     [*Values and logical updates*],
-    ("wp-val", $J_msk thin v post(Phi) both fupd(msk) Phi(v)$),
-    ("wp-update", $fupd(msk) (J_msk thin e post(Phi)) tack.r J_msk thin e post(Phi)$),
+    ("wp-val", $bothwp_msk v post(Phi) both fupd(msk) Phi(v)$),
+    ("wp-update", $fupd(msk) (bothwp_msk e post(Phi)) tack.r bothwp_msk e post(Phi)$),
     [*State-preserving steps*],
-    ("wp-pure", $forall sigma. med (e,sigma) step (e',sigma,[])$, $J_msk thin e' post(Phi) tack.r J_msk thin e post(Phi)$),
-    ("wp-fork", $forall sigma. med (e,sigma) step (v,sigma,[a])$, $J_top thin a post(forkpost) tack.r J_msk thin e post(r. med pure(r=v))$),
+    ("wp-pure", $forall sigma. med (e,sigma) step (e',sigma,[])$, $bothwp_msk e' post(Phi) tack.r bothwp_msk e post(Phi)$),
+    ("wp-fork", $forall sigma. med (e,sigma) step (v,sigma,[a])$, $bothwp_top a post(forkpost) tack.r bothwp_msk e post(r. med pure(r=v))$),
     [*Postconditions and sequencing*],
-    ("wp-post-frame", $forall v. med Phi(v) sep R tack.r Psi(v)$, $J_msk thin e post(Phi) sep R tack.r J_msk thin e post(Psi)$),
-    ("wp-wand", $J_msk thin e post(Phi) sep (forall v. med Phi(v) wand Psi(v)) tack.r J_msk thin e post(Psi)$),
-    ("wp-cut", $J_msk thin e post(Psi) sep (forall v. med Psi(v) wand J_msk thin K[v] post(Phi))
-       tack.r J_msk thin K[e] post(Phi)$),
-    ("wp-bind", $J_msk thin e post(v. med J_msk thin K[v] post(Phi)) tack.r J_msk thin K[e] post(Phi)$),
+    ("wp-post-frame", $forall v. med Phi(v) sep R tack.r Psi(v)$, $bothwp_msk e post(Phi) sep R tack.r bothwp_msk e post(Psi)$),
+    ("wp-wand", $bothwp_msk e post(Phi) sep (forall v. med Phi(v) wand Psi(v)) tack.r bothwp_msk e post(Psi)$),
+    ("wp-cut", $ &bothwp_msk e post(Psi) sep (forall v. med Psi(v) wand bothwp_msk K[v] post(Phi)) \
+        &quad tack.r bothwp_msk K[e] post(Phi) $),
+    ("wp-bind", $bothwp_msk e post(v. med bothwp_msk K[v] post(Phi)) tack.r bothwp_msk K[e] post(Phi)$),
     [*Atomic steps*],
-    ("wp-atomic", $e med "is physically atomic"$, $fupd(msk,msf) (J_msf thin e post(v. med fupd(msf,msk) Phi(v))) tack.r J_msk thin e post(Phi)$),
+    ("wp-atomic", $e med "is physically atomic"$, $fupd(msk,msf) (bothwp_msf e post(v. med fupd(msf,msk) Phi(v))) tack.r bothwp_msk e post(Phi)$),
   )
 ]
 
@@ -138,8 +138,8 @@ $ fupd(msk,msf) P = W_msk wand upd (W_msf sep P). $
 By supplying world satisfaction and the permissions for the initial mask, we obtain a basic update. The semantics in @fig-bi provides a valid resource satisfying the result of this update, while retaining compatibility with the resources held in its frame.
 
 Both adequacy theorems start with a single valid resource that supplies world satisfaction at the full mask, the initial state interpretation and the main thread's closed specification. For a predicate $phi$ on results, write
-$ init(J,e,sigma,phi) quad "iff" quad exists r. med Valid(r) and
-    r ⊨ (W_top sep S(sigma) sep J_top thin e post(v. med pure(phi(v)))). $
+$ init(bothwp,e,sigma,phi) quad "iff" quad exists r. med Valid(r) and
+    r ⊨ (W_top sep S(sigma) sep bothwp_top e post(v. med pure(phi(v)))). $
 
 #theorem[Safety of the pool][
   If $init(wp,e,sigma,phi)$ holds, every thread in every configuration reachable from $([e],sigma)$ in finitely many pool steps is either a value or reducible in the current state. Whenever the head is a value $v$, we have $phi(v)$.

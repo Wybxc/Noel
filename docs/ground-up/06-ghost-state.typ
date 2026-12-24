@@ -26,10 +26,17 @@ Two different contracts $always Q_1$ and $always Q_2$ can each be represented by
 
 == Ghost name allocation <banks>
 
-A resource algebra $M$ lets us maintain many independent instances of the same kind of resource by using a finite map $NN fmap M$ @iris[§3.2]. At a key common to two maps we combine the payloads using the operation of $M$. An absent key contributes nothing. The core keeps every key and takes the core of its payload, so even a key containing the unit differs from an absent key. Write $ghost(a,gamma)$ for ownership of the singleton map with $a$ at $gamma$, with units in the remaining components of the resource algebra.
+A finite map $NN fmap M$ gives us many independent instances of a resource algebra $M$. At a shared key we combine the two payloads using the operation of $M$. An absent key contributes nothing. The core keeps every key and takes the core of its payload, so even a key containing the unit differs from an absent key.
+
+For a family of algebras $(M_i)_(i in I)$, take $U=product_(i in I) (NN fmap M_i)$. Following Iris @iris[§3.2], we write ownership of $a in M_i$ at name $gamma$ as
+$ ghost(a,gamma,ra: M_i) eqdef Own(lambda j. med cases(
+  [gamma mapsto a] & "if" i=j,
+  emptyset & "otherwise"
+)). $
+The index $i$ selects a map and $gamma$ an entry in it. When $i$ is clear, we write $ghost(a,gamma)$. The registry unit remains implicit (@assertions).
 
 #lemma[Allocation][
-  Suppose $g(gamma)$ is a valid element of $M$ for every $gamma$. There is a frame-preserving update from the unit to the set of singleton maps $[gamma arrow.l g(gamma)]$.
+  Suppose $g(gamma)$ is a valid element of $M$ for every $gamma$. There is a frame-preserving update from the unit to the set of singleton maps $[gamma mapsto g(gamma)]$.
 ]
 #proof Fix a compatible frame. Since its map occupies only finitely many keys, we can choose $gamma$ outside its domain. Adding the valid element $g(gamma)$ at this key leaves every entry of the frame unchanged and produces a valid finite map.
 #qed
@@ -98,7 +105,7 @@ A formula for a saved family only needs to describe the singleton $ag(k)$. We ca
 
 It would be inconvenient to change the definition of formulas with every new library. The example of $ag(k)$ suggests what a library must contribute. On the syntactic side, the library determines which kinds of nodes it needs and the positions of their children, independently of the eventual type of formulas. On the semantic side, it supplies a resource algebra parameterized by the type of codes and an interpretation that constructs a resource from a node and its children. We collect these choices in a *signature* $Sigma$.
 
-#formal(<fig-codes>)[Formulas over a signature $Sigma$ with a resource algebra $M_Sigma(D)$ for each code type $D$.][
+#formal(<fig-codes>)[Formulas over a signature $Sigma$ with a resource algebra $M_Sigma (D)$ for each code type $D$.][
   *Operations, child positions and interpretation*
   $ o in Op quad quad i in Arg(o) quad quad k : Arg(o) -> D $
   $ emit_D : product_(o in Op) ((Arg(o) -> D) -> M_Sigma (D)) $
@@ -113,8 +120,8 @@ It would be inconvenient to change the definition of formulas with every new lib
 
 A signature (@fig-codes) specifies a collection of operations $Op$, each with a type $Arg(o)$ of child positions. An atom records an operation together with a subtree at every position prescribed by that operation. For the saved families of @arities, a single operation $o$ with $Arg(o)=I$ suffices. At any type $D$ of codes, the corresponding resource algebra is $M_Sigma (D)=Agree(I -> D)$, and the interpretation constructs a singleton agreement element by setting $emit_D (o,k)=ag(k)$. For an ordinary resource algebra $U$ that does not depend on codes, we take its elements as operations with no child positions, set $M_Sigma (D)=U$, and define $emit_D (a,k)=a$. This recovers the fixed grammar of @codes.
 
-After constructing the trees we take $D=C_Sigma$ and combine the resulting user algebra with the same registry as before. If $j$ embeds user resources in $R_Sigma$, the clauses for ownership and invariant handles are
-$ den(atom(o,k)) &= Own(j(emit_(C_Sigma) (o,k))), \
+After constructing the trees we take $D=C_Sigma$ and combine the resulting user algebra with the same registry as before. As in @assertions, we leave the registry unit implicit in the ownership clause.
+$ den(atom(o,k)) &= Own(emit_(C_Sigma) (o,k)), \
   den(rawinv(ns,c)) &= exists iota in ns^arrow.t. med handle(iota,c). $
 Both read their children as data. The remaining clauses interpret the children recursively, exactly as in @representable. Quantifiers still branch over $NN$. Other fixed small index types would work as well.
 
@@ -122,21 +129,23 @@ Since we use $M_Sigma$ at one code type at a time, we impose no functoriality re
 
 == Signature composition and resource embeddings <embeddings>
 
-A program that uses both ordinary heap ownership and saved propositions needs a single assertion space in which the resources of these libraries coexist. The libraries must nevertheless be able to define their operations and prove their resource laws without knowing every other component of the model.
+A program may use a heap and saved propositions in the same assertion. Each library should still be able to prove its laws independently. We combine their signatures using the product of maps from @banks. In Lean we call each map a *bank*.
 
-We first equip each library with a finite map of named instances as in @banks, called a *bank* in the Lean development. Pairing an operation with a name $gamma$ places its emitted resource at the corresponding key in the bank. To combine libraries, we form the tagged sum of their operation types, leaving the child positions of each operation unchanged. For any fixed $D$, their combined resource algebra is the product of the constituent algebras. An operation's tag determines the component into which its emitted resource is placed, with all other components receiving their units. This also permits different libraries to use independent banks of the same algebra.
+At code type $D$, library $i$ has a resource algebra $M_i (D)$ and an interpretation $emit_D^i$. In the combined signature, an operation $(i,gamma,o)$ selects library $i$, name $gamma$ and local operation $o$. Its child positions are those of $o$. We interpret it pointwise.
+$ M_Sigma (D) &= product_(i in I) (NN fmap M_i (D)), \
+  emit_D ((i,gamma,o),k) &= lambda j. med cases(
+    [gamma mapsto emit_D^i (o,k)] & "if" i=j,
+    emptyset & "otherwise"
+  ). $
+Thus at $D=C_Sigma$ the ownership clause of @signature gives
+$ den(atom((i,gamma,o),k)) = ghost(emit_D^i (o,k),gamma,ra: M_i (D)). $
+In Lean, a single membership proof `InG` selects both the operation tag and the resource component. The equation follows by induction on this path. At the selected bank we obtain the singleton map. Each enclosing sum inserts it on the chosen side of a product and puts the unit on the other. The path distinguishes banks even when their algebras coincide.
 
-Ownership formulas must target the same global component as the resources a library allocates. In Lean, a single membership path `InG` determines both the injection $j_"op"$ of the library's operations into the global signature and the embedding $j$ of its resources into the global algebra. Including the allocated name in the operation $o$, these two mappings agree on the interpretation of every ownership node.
-$ emit_D^"global" (j_"op" (o), k) = j(emit_D^"bank" (o, k)). $
-The equation follows by induction on the membership path. At the bank itself, both constructions produce the same named resource. Each enclosing sum then directs the operation to precisely the component targeted by the resource embedding. Distinct membership roles keep otherwise identical banks separate.
-
-A library also proves updates in its own algebra $X$, without access to the other components of the global algebra $Y$. The difficulty in reusing an update is that the frame can now contain resources from any of the other libraries.
-
-We use an embedding $j : X -> Y$ together with a projection $p$ that satisfies the frame condition
-$ Valid_Y (j(a) dot f) <==> Valid_Y (f) and Valid_X (a dot p(f)). $
-The forward implication extracts a compatible local frame $p(f)$ from a global frame $f$, so that the original update proof in $X$ applies. The reverse implication establishes that the updated local resource, embedded back into $Y$, is compatible with the entire original frame. The induced assertion map $j_!$ preserves ownership and separating conjunction, and the corresponding update law is
-$ j_!(upd P) tack.r upd (j_! P). $
-@transport gives the construction, its properties and the adjunction characterizing $j_!$.
+An update proved in the library's algebra $X$ must also preserve frames in the full algebra $Y$. For an embedding $f : X -> Y$ we require a projection $p : Y -> X$ satisfying
+$ Valid_Y (f(a) dot z) <==> Valid_Y (z) and Valid_X (a dot p(z)). $
+The forward implication gives the local frame $p(z)$ against which we run the update. The reverse implication shows that the result remains compatible with the entire frame $z$. Extending assertions along $f$ preserves ownership and separating conjunction and gives the update rule
+$ f_!(upd P) tack.r upd (f_! P). $
+@transport constructs $f_!$ as the left adjoint of restriction $f^*$ and proves these laws.
 
 Throughout this transport, the code type $D$ stays fixed. A library parameterized by its membership path works in any larger signature containing its bank. Moving an existing handle into that model would be a different operation. The type of formulas can change, and we would have to relate the two interpretations.
 

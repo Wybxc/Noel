@@ -36,32 +36,32 @@ The label $m(c)$ makes the test for each formula observable on a valid resource.
 
 The embeddings of @embeddings let a library prove its resource laws before it knows which other libraries will share the model. A local update in $X$ accounts for every compatible frame in $X$. After embedding $X$ into $Y$ we have to account for arbitrary global frames. Projecting such a frame back into $X$ recovers the part to which the library's proof applies. We show how to carry out the update while preserving the entire frame.
 
-Let $j : X -> Y$ preserve the unit, composition, and the algebraic core. Let $p : Y -> X$ preserve validity and satisfy $p(j(a))=a$ for all $a$. We require that every $a$ in $X$ and every $f$ in $Y$ satisfy the frame condition
-$ Valid_Y (j(a) dot f) <==> Valid_Y (f) and Valid_X (a dot p(f)). $
-For the product inclusion $a mapsto (a,eps)$, this equivalence follows directly from componentwise validity. The condition is also stable under composition. Given two successive embeddings, apply the outer equivalence to the global frame and then apply the inner equivalence to its projection. That second step is justified because the outer projection preserves validity, turning a valid global frame into a valid intermediate one. Finally, combining $p(j(eps))=eps$ with $j(eps)=eps$ gives $p(eps)=eps$. Setting $f=eps$ in the displayed equivalence then shows that $j$ both preserves and reflects validity.
+Let $f : X -> Y$ preserve the unit, composition, and the algebraic core. Let $p : Y -> X$ preserve validity and satisfy $p(f(a))=a$ for all $a$. We require that every $a$ in $X$ and every $z$ in $Y$ satisfy the frame condition
+$ Valid_Y (f(a) dot z) <==> Valid_Y (z) and Valid_X (a dot p(z)). $
+For the product inclusion $a mapsto (a,eps)$, this equivalence follows directly from componentwise validity. The condition is also stable under composition. Given two successive embeddings, apply the outer equivalence to the global frame and then apply the inner equivalence to its projection. That second step is justified because the outer projection preserves validity, turning a valid global frame into a valid intermediate one. Finally, combining $p(f(eps))=eps$ with $f(eps)=eps$ gives $p(eps)=eps$. Setting $z=eps$ in the displayed equivalence then shows that $f$ both preserves and reflects validity.
 
-With $j$ in hand, we pull assertions back from $Y$ to $X$ and push them forward from $X$ to $Y$. Quantifying over valid elements, we define for $P$ on $X$ and $Q$ on $Y$
-$ (j^* Q)(a) &eqdef Q(j(a)), \
-  (j_! P)(r) &eqdef exists a. med j(a) incl r and P(a). $
-Restriction preserves upward closure because $j$ preserves extension. The existential in the pushforward builds in upward closure by allowing $r$ to extend $j(a)$. Neither definition mentions the projection $p$.
+With $f$ in hand, we pull assertions back from $Y$ to $X$ and push them forward from $X$ to $Y$. Quantifying over valid elements, we define for $P$ on $X$ and $Q$ on $Y$
+$ (f^* Q)(a) &eqdef Q(f(a)), \
+  (f_! P)(r) &eqdef exists a. med f(a) incl r and P(a). $
+Restriction preserves upward closure because $f$ preserves extension. The existential in the pushforward builds in upward closure by allowing $r$ to extend $f(a)$. Neither definition mentions the projection $p$.
 
 #prop[Transport along a resource embedding][
   For assertions $P,P'$ on $X$ and $Q$ on $Y$, we have
-  $ j_! P tack.r Q &quad "iff" quad P tack.r j^* Q, \
-    j_! Own(a) &= Own(j(a)), \
-    j_!(P sep P') &= j_! P sep j_! P', \
-    j_!(upd P) &tack.r upd (j_! P). $
+  $ f_! P tack.r Q &quad "iff" quad P tack.r f^* Q, \
+    f_! Own(a) &= Own(f(a)), \
+    f_!(P sep P') &= f_! P sep f_! P', \
+    f_!(upd P) &tack.r upd (f_! P). $
 ]
 
 #proof Once we have preservation and reflection of validity, only the update law uses $p$ to transport a frame.
 
-For the adjunction, suppose first that $j_! P tack.r Q$. Given a valid $a$ with $P(a)$, $a$ itself witnesses $j_! P$ at $j(a)$, so testing the entailment at $j(a)$ yields $Q(j(a))$. Thus $P tack.r j^* Q$. Conversely, suppose $P tack.r j^* Q$ and let $a$ witness $j_! P$ at $r$, so $j(a) incl r$ and $P(a)$. The hypothesis gives $Q(j(a))$, and upward closure of $Q$ yields $Q(r)$.
+For the adjunction, suppose first that $f_! P tack.r Q$. Given a valid $a$ with $P(a)$, $a$ itself witnesses $f_! P$ at $f(a)$, so testing the entailment at $f(a)$ yields $Q(f(a))$. Thus $P tack.r f^* Q$. Conversely, suppose $P tack.r f^* Q$ and let $a$ witness $f_! P$ at $r$, so $f(a) incl r$ and $P(a)$. The hypothesis gives $Q(f(a))$, and upward closure of $Q$ yields $Q(r)$.
 
-For ownership, a witness $b$ for $j_! Own(a)$ at $r$ satisfies $a incl b$ and $j(b) incl r$, which yields $j(a) incl r$ because $j$ preserves extension. In the reverse direction, assume $j(a) incl r$ for a valid $r$. Downward closure of validity makes $j(a)$ valid, and reflection of validity makes $a$ valid in $X$. Thus $a$ is itself an admissible witness.
+For ownership, a witness $b$ for $f_! Own(a)$ at $r$ satisfies $a incl b$ and $f(b) incl r$, which yields $f(a) incl r$ because $f$ preserves extension. In the reverse direction, assume $f(a) incl r$ for a valid $r$. Downward closure of validity makes $f(a)$ valid, and reflection of validity makes $a$ valid in $X$. Thus $a$ is itself an admissible witness.
 
-For separating conjunction, let $a$ witness $j_!(P sep P')$ at $r$. Choose $x,y$ with $x dot y incl a$ satisfying $P$ and $P'$ respectively. Because $j$ preserves composition and extension, $j(x) dot j(y)=j(x dot y) incl j(a) incl r$, splitting $r$ in $Y$ into pieces that satisfy $j_! P$ and $j_! P'$. Conversely, suppose $r$ splits in $Y$ into two parts satisfying $j_! P$ and $j_! P'$. Choose witnesses $x$ for $P$ and $y$ for $P'$ in $X$ whose images $j(x)$ and $j(y)$ lie below those two parts. Then $j(x dot y)=j(x) dot j(y) incl r$. Since $r$ is valid, $j(x dot y)$ is valid in $Y$, so reflection of validity makes $x dot y$ valid in $X$. That product witnesses $j_!(P sep P')$ at $r$.
+For separating conjunction, let $a$ witness $f_!(P sep P')$ at $r$. Choose $x,y$ with $x dot y incl a$ satisfying $P$ and $P'$ respectively. Because $f$ preserves composition and extension, $f(x) dot f(y)=f(x dot y) incl f(a) incl r$, splitting $r$ in $Y$ into pieces that satisfy $f_! P$ and $f_! P'$. Conversely, suppose $r$ splits in $Y$ into two parts satisfying $f_! P$ and $f_! P'$. Choose witnesses $x$ for $P$ and $y$ for $P'$ in $X$ whose images $f(x)$ and $f(y)$ lie below those two parts. Then $f(x dot y)=f(x) dot f(y) incl r$. Since $r$ is valid, $f(x dot y)$ is valid in $Y$, so reflection of validity makes $x dot y$ valid in $X$. That product witnesses $f_!(P sep P')$ at $r$.
 
-Finally, let $a$ witness $j_!(upd P)$ at $r$, and let $f$ be any frame compatible with $r$ in $Y$. Since $j(a) incl r$, we have $Valid_Y (j(a) dot f)$. The frame condition extracts both $Valid_Y (f)$ and $Valid_X (a dot p(f))$. Running the update in $X$ at $a$ against the projected frame $p(f)$ produces a witness $b$ for $P$ with $Valid_X (b dot p(f))$. Applying the frame condition in the opposite direction combines $Valid_Y (f)$ and $Valid_X (b dot p(f))$ into $Valid_Y (j(b) dot f)$. The image $j(b)$ satisfies $j_! P$ and supplies the required result. #qed
+Finally, let $a$ witness $f_!(upd P)$ at $r$, and let $z$ be any frame compatible with $r$ in $Y$. Since $f(a) incl r$, we have $Valid_Y (f(a) dot z)$. The frame condition extracts both $Valid_Y (z)$ and $Valid_X (a dot p(z))$. Running the update in $X$ at $a$ against the projected frame $p(z)$ produces a witness $b$ for $P$ with $Valid_X (b dot p(z))$. Applying the frame condition in the opposite direction combines $Valid_Y (z)$ and $Valid_X (b dot p(z))$ into $Valid_Y (f(b) dot z)$. The image $f(b)$ satisfies $f_! P$ and supplies the required result. #qed
 
 == Commutation of substitution with fixed points <indexed>
 
@@ -200,7 +200,7 @@ Forward, suppose $r ⊨ P$, $s ⊨ Q$, and $r dot s incl t$. Then $t$ witnesses 
 *Fixed points and induction.* For completeness we justify the Knaster–Tarski construction @tarski in @pure-programs. Let $m$ be the meet of all $X$ such that $F(X) <= X$. For each such $X$, monotonicity gives $F(m) <= F(X) <= X$, whence $F(m) <= m$. Applying monotonicity again yields $F(F(m)) <= F(m)$. Thus $F(m)$ itself belongs to the defining set, so $m <= F(m)$. This proves that $m=mu F$. The dual argument identifies the join of all $X$ satisfying $X <= F(X)$ with $nu F$. The two bounds we use below follow directly from the meet and join.
 $ F(X) <= X ==> mu F <= X, quad X <= F(X) ==> X <= nu F. $
 
-*Weakest precondition rules.* The following derivations apply to both $J=wp$ and $J=twp$, using the same judgment throughout each rule of @fig-wp-rules. At a value, #rule-name[wp-unfold] gives #rule-name[wp-val]. Introducing the update proves the return rule. To derive #rule-name[wp-update], compose the additional update with the one on the postcondition of a value. At a non-value, frame the state interpretation through the additional update and compose it with the opening update.
+*Weakest precondition rules.* In @fig-wp-rules, the same derivation works for both readings of $bothwp$. At a value, #rule-name[wp-unfold] gives #rule-name[wp-val]. Introducing the update proves the return rule. To derive #rule-name[wp-update], compose the additional update with the one on the postcondition of a value. At a non-value, frame the state interpretation through the additional update and compose it with the opening update.
 
 Rules #rule-name[wp-pure] and #rule-name[wp-fork] follow by unfolding once. A pure step has the unique physical outcome $(e',sigma,[])$ from $(e,sigma)$ in every state $sigma$. Lowering the mask from $msk$ to $emptyset$ leaves permission to restore $msk$. Existence of the transition gives reducibility, uniqueness leaves one outcome, and we return the unchanged state interpretation with the residual judgment. For a fork with unique physical outcome $(v,sigma,[a])$, the same argument hands the given judgment to the child and discharges the parent by the value rule.
 

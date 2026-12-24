@@ -42,7 +42,7 @@ Now try to apply the first entailment to the traversal theorem. We can take a pr
 
 == Specifications with a shared hypothesis environment
 
-#formal(<fig-map>)[The callback and the traversal share the hypotheses $hyps$. Under the proposed contracts $B$, each call to $copy$ that returns yields its input tree and restores $R$.][
+#formal(<fig-map>)[The traversal theorem and its use in the tree copier. Under $B$, each terminating call to $copy$ returns its input tree and restores $R$.][
   *Library theorem for arbitrary $hyps,f,g,R,xs$*
   $ &(always forall x. med R wand wp^hyps f(x) post(y. med pure(y=g(x)) sep R)) sep R \
     &quad tack.r wp^hyps mapop(f,xs) post(t. med pure(t=node(upright("map")(g,xs))) sep R) $

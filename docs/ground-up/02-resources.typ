@@ -19,16 +19,16 @@ For a library of shared bits, the table need not record much information. It wou
 
 == Resource algebras for ownership and agreement <algebras>
 
-#formal(<fig-ra>)[A discrete unital resource algebra. In an update to $B subset.eq M$, the choice of $b in B$ may depend on the frame $f$.][
+#formal(<fig-ra>)[A discrete unital resource algebra with frame-preserving updates to sets $B subset.eq M$.][
   *Structure and extension*
   $ (M,dot,eps) med "is a commutative monoid" $
-  $ Valid : M -> "Prop" med "(validity)" quad quad abs(dot) : M -> M med "(core)" $
-  $ b med "extends" med a quad (a incl b) quad "iff" quad exists c. med b=a dot c $
+  $ Valid : M -> "Prop" quad quad abs(dot) : M -> M $
+  $ a incl b quad "iff" quad exists c. med b=a dot c $
   *Validity and core laws*
   $ Valid(eps) quad quad Valid(a dot b) ==> Valid(a) $
   $ abs(a) dot a = a quad quad abs(abs(a))=abs(a) quad quad a incl b ==> abs(a) incl abs(b) $
   *Frame-preserving update*
-  $ a med "can be updated to an element of" med B med (a leadsto B) quad "iff" quad
+  $ a leadsto B quad "iff" quad
     forall f. med Valid(a dot f) ==> exists b in B. med Valid(b dot f) $
 ]
 

@@ -10,12 +10,12 @@ We can store the syntax of a program long before we have defined a semantics for
 For now, let $U$ be a fixed algebra of heap resources, and let $a_v in U$ be the fragment for full ownership of $d$ with contents $v$. The formula for the shared bit is a tree with a disjunction at its root and two leaves carrying $a_0$ and $a_1$, respectively. Both leaves refer to elements of an algebra we already have. The tree itself remains unchanged when a thread writes $1$ to a cell containing $0$. Only the alternative that describes the current contents changes.
 
 #formal(<fig-bit>)[Formulas over a fixed heap algebra $U$. Each $a_v$ represents full ownership of the cell at $d$ with value $v$.][
-  *Formulas* $c in C$ *with* $a in U$ *and* $b : NN -> C$
+  *Formulas* $(c,c' in C, a in U, b : NN -> C)$
   $ c,c' ::= &pure(phi) med bar.v med atom(a) med bar.v med c and c' med bar.v med c or c' med bar.v med c sep c' med bar.v med c wand c' med bar.v med always c \
              &bar.v med (forall n. med b(n)) med bar.v med (exists n. med b(n)) med bar.v med rawinv(ns,c) $
-  *From formulas to resources, assertions and denotation*
-  $ C, quad R=Res(U,C), quad A=asrt(R), quad den(dot) : C -> A $
-  *Formulas for a shared bit and their meanings*
+  *Resources, assertions and denotation*
+  $ R=Res(U,C), quad A=asrt(R), quad den(dot) : C -> A $
+  *A shared bit*
   $ c_0 &= atom(a_0) quad quad &den(c_0) &= d mapsto 0 \
     c_1 &= atom(a_1) quad quad &den(c_1) &= d mapsto 1 \
     c_"bit" &= c_0 or c_1 quad quad &den(c_"bit") &= (d mapsto 0) or (d mapsto 1) $
@@ -33,14 +33,14 @@ The two alternatives in $I$ are the cases $v=0$ and $v=1$.
 
 The semantic clauses in @fig-bi work over any resource algebra $M$. In $A=asrt(M)$ entailment is inclusion. We write $tack.r P$ for $emp tack.r P$ and $P both Q$ for mutual entailment, which in this model coincides with equality. Unions and intersections give arbitrary joins and meets, including existential and universal quantification. Families $A^Gamma$ inherit the order pointwise (@indexed).
 
-The logic of bunched implications (BI) @bi gives us two ways to combine assertions. The additive conjunction $P and Q$ tests both assertions on the same resource. The separating conjunction $P sep Q$ asks for compatible parts satisfying them separately. Upward closure lets us discard either part, so $P sep Q tack.r P$ and $emp$ holds everywhere. One consequence of this property, called *affineness*, is that ownership alone carries no obligation to free the cell on exit. In @race we will use it to discard the resources returned by a forked thread. The separating implication $Q wand S$, often called the *magic wand*, describes what we must hold to establish $S$ when given an additional resource satisfying $Q$. This gives the adjunction
+The logic of bunched implications (BI) @bi gives us two ways to combine assertions. The additive conjunction $P and Q$ tests both assertions on the same resource. The separating conjunction $P sep Q$ asks for compatible parts satisfying them separately. Upward closure lets us discard either part, so $P sep Q tack.r P$. Every resource extends the unit $eps$, so $emp$ holds everywhere. One consequence of this property, called *affineness*, is that ownership alone carries no obligation to free the cell on exit. In @race we will use it to discard the resources returned by a forked thread. The separating implication $Q wand S$, often called the *magic wand*, describes what we must hold to establish $S$ when given an additional resource satisfying $Q$. This gives the adjunction
 $ P sep Q tack.r S quad "iff" quad P tack.r Q wand S. $
 In particular, separating conjunction preserves arbitrary joins in either argument.
 
-#formal(<fig-bi>)[Satisfaction in the affine model. We write $r ⊨ P$ when $P$ holds at $r$. The resources $r,s,t$ are valid. A frame $f$ ranges over all of $M$.][
+#formal(<fig-bi>)[Satisfaction in the affine model. The resources $r,s,t$ are valid. The frame $f$ ranges over all of $M$.][
   *Entailment and basic assertions*
   $ P tack.r Q &quad "iff" quad forall r. med r ⊨ P ==> r ⊨ Q \
-    r ⊨ emp &quad "always" \
+    r ⊨ emp &quad "iff" quad eps incl r \
     r ⊨ pure(phi) &quad "iff" quad phi \
     r ⊨ Own(a) &quad "iff" quad a incl r $
   *Implication, separation and persistence*
@@ -55,7 +55,7 @@ In particular, separating conjunction preserves arbitrary joins in either argume
 
 In general, $P and Q$ need not entail $P sep Q$. Both assertions might describe full ownership of the same cell. The situation is different when one assertion depends only on the core of the resource. The box $always P$ tests $P$ at the core. If $r ⊨ always P and Q$, then $abs(r) ⊨ always P$ by idempotence of the core. Since $abs(r) dot r=r$, we may use the core to establish the boxed assertion while retaining the whole resource for $Q$. We thus obtain
 $ always P and Q tack.r always P sep Q. $
-An assertion is *persistent* if it entails its own boxed form. The law explains how we can retain persistent evidence about an invariant while returning the ownership described by its body.
+An assertion $P$ is *persistent* if $P tack.r always P$. For instance, $d mapsto 0$ holds at a resource consisting of just the full share of the cell, but its core contains no share at all. Full ownership therefore fails this test. Every boxed assertion passes it, since taking the core twice gives the same result as taking it once. Together with the law above, this explains how a thread can keep the handle of an invariant while returning ownership of the cell.
 
 The *basic update* $upd P$ takes the frame condition of @fig-ra into the logic. For every compatible frame we can change the resources we own so as to establish $P$ while leaving the frame intact.
 

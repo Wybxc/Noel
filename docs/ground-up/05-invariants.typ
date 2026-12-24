@@ -16,7 +16,7 @@ $ handle(iota,c) tack.r always handle(iota,c), quad
   tableauth(t) sep handle(iota,c) tack.r pure(t(iota)=c). $
 The table describes what to put back. We need a way to tell whether it has already been put back, without having to change the table or any of its outstanding fragments.
 
-#formal(<fig-world>)[Opening row $(iota,c)$ exchanges an enabled token for the body $den(c)$ and a closing wand. The table $t$ and the handle stay fixed.][
+#formal(<fig-world>)[World satisfaction and invariant handles. Opening a row leaves the table $t$ and the handle unchanged.][
   *World satisfaction and the tokens for mask* $msk$
   $ W eqdef exists t. med tableauth(t) sep
     bigast_((iota,c) in t) (en(\{iota\}) or (dis(iota) sep den(c))) $
@@ -58,7 +58,7 @@ When the caller restores the invariant, the disabled token in the closing wand r
 
 Opening and closing an invariant are logical operations. They redistribute resources without changing the physical state of the program. We express this redistribution through a *fancy update* $fupd(msk,msf) P$. Given world satisfaction together with the permissions for $msk$, the update establishes $P$ and returns world satisfaction with the permissions for $msf$. @fig-world defines it using the basic update of @assertions. When the initial and final masks coincide, we abbreviate the update as $fupd(msk) P$. A boxed wand from a precondition into a fancy update gives a reusable *view shift* @iris[§7.2].
 
-#formal(<fig-masks>)[Fancy updates change the mask from $msk$ to $msf$. We write $fupd(msk) P$ for $fupd(msk,msk) P$. In #rule-name[fup-mask-frame], the framed tokens ensure that $D$ remains disjoint from $msf$.][
+#formal(<fig-masks>)[Fancy update rules. We write $fupd(msk) P$ for $fupd(msk,msk) P$.][
   #named-rules(
     ("fup-upd", $upd P tack.r fupd(msk) P$),
     ("fup-mono", $P tack.r Q$, $fupd(msk,msf) P tack.r fupd(msk,msf) Q$),
@@ -92,7 +92,7 @@ The client can thus recover the entire mask without learning which name the thre
 
 It remains to hide the formula. A client of $inv(P,ns)$ may have no way of knowing which formula the installer chose. We package the claim about the row together with a persistent conversion, as in @fig-world. On every opening the client receives $P$ and promises to return $P$. On both occasions the table deals only in $den(c)$.
 
-#formal(<fig-inv-rules>)[Invariant rules. In #rule-name[inv-alloc], $H$ supports a representation of $P$ (@fig-storage) and supplies the initial body. In #rule-name[inv-access], the closing wand restores $msk$ from $msf=rest$.][
+#formal(<fig-inv-rules>)[Invariant rules with supported allocation (@fig-storage). In #rule-name[inv-access], $msf=rest$.][
   #named-rules(
     ("inv-alloc", $store(P,H) quad quad H tack.r P$, $H tack.r fupd(msk) inv(P,ns)$),
     ("inv-persist", $inv(P,ns) tack.r always inv(P,ns)$),
@@ -104,7 +104,7 @@ It remains to hide the formula. A client of $inv(P,ns)$ may have no way of knowi
   The assertion $inv(P,ns)$ satisfies #rule-name[inv-alloc], #rule-name[inv-persist] and #rule-name[inv-access] in @fig-inv-rules.
 ]
 #proof
-For #rule-name[inv-alloc], the packing lemma of @storage supplies a formula $c$, its persistent conversion $codec(P,c)$ and the resources satisfying $den(c)$. We allocate an entry for $c$ using these resources, retaining the conversion. Both the resulting handle and the conversion are persistent, so their separating conjunction can be packaged under an existential and boxed. The idempotence of the box gives #rule-name[inv-persist].
+For #rule-name[inv-alloc], the packing lemma of @storage supplies a formula $c$, its persistent conversion $codec(P,c)$ and the resources satisfying $den(c)$. We allocate an entry for $c$ using these resources, retaining the conversion. Both the resulting handle and the conversion are persistent, so their separating conjunction can be packaged under an existential and boxed. For #rule-name[inv-persist], the handle in @fig-world already has the form $always A$. Thus the claim reduces to $always A tack.r always always A$, independently of whether the body $P$ is persistent.
 
 For #rule-name[inv-access], unpack the handle to obtain $c$ and its conversion, and open the corresponding entry. One copy of the conversion turns the denotation $den(c)$ into the promised assertion $P$. We retain a second copy in the closing wand, allowing a returned resource satisfying $P$ to be converted back into $den(c)$ for the very same formula. The closing wand for the entry then restores the original mask.
 #qed

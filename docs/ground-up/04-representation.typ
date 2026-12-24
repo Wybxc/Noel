@@ -17,8 +17,8 @@ The *separating equivalence* of Iris @ibi expresses the availability of conversi
 $ (P wandboth S) eqdef (P wand S) and (S wand P). $
 Mutual entailment $P both S$ says that two assertions agree on every resource. A separating equivalence is itself an assertion. Its validity can depend on additional resources that enable the conversions. The persistent contract in the lock, for instance, justifies the wand from $d mapsto v$ to $P$. The wand still requires a separate input, so evidence that the conversion is possible gives no thread access to the cell on its own.
 
-#formal(<fig-storage>)[Supported representations. In #rule-name[pack], the same code appears in the reusable conversion and in the initial invariant body.][
-  *Separating equivalence and supported representation*
+#formal(<fig-storage>)[Supported representations and the initial invariant body.][
+  *Definitions*
   $ (P wandboth Q) eqdef (P wand Q) and (Q wand P) $
   $ P med "is representable under support" med H quad "iff" quad store(P,H) $
   *Consequences*

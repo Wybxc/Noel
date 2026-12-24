@@ -8,7 +8,7 @@ Iris uses step-indexing to model resources that refer to logical assertions and 
 
 ## Reading the article
 
-The [introduction](01-introduction.typ) follows two Iris proofs of the same atomic read. Both establish that the result is a bit. Comparing them shows where a later credit enters the proof. The introduction then traces Noel's origins to an effort to reimplement Rattle's program logic in Lean. It explains how treating contracts as assertions affects both the installation of invariants and the use of recursive callbacks.
+The [introduction](01-introduction.typ) shows how the later modality affects both proofs and specifications in Iris. Two proofs of the same atomic read illustrate where a later credit enters a proof. Two libraries exchanging a resource illustrate why the timing of agreement matters to their clients. The introduction traces Noel's origins to an effort to reimplement Rattle's program logic in Lean and explains how treating procedure specifications as assertions led to a language-independent logic.
 
 * **Invariant registries and assertion storage.** Two threads can share a handle to [a single bit](02-resources.typ) even though only one can own the cell. The section on [formulas and semantic assertions](03-formulas.typ) explains how to describe the bit before constructing the space of assertions.
 * **Supported and exact representations.** A [lock](04-representation.typ) separates the ownership it must transfer from a contract that all its clients can share. [Invariant access](05-invariants.typ) puts the two back together. [Saved propositions](06-ghost-state.typ) show why recognizing the same assertion across two independent interfaces requires a more precise representation.

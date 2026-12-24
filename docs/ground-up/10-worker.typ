@@ -62,7 +62,7 @@ This interface suffices for the worker. After unpacking the existential, it can 
   $ shared eqdef pure(f != unit) sep exists P. med inv((a mapsto f sep (gamma saved P) sep P) or a mapsto unit,ns) $
   $ offer(Phi) eqdef &exists P. med always (gamma saved P) sep \
       &always forall x. med triple(P,f(x),y. med Phi(x,y) sep P) $
-  *Failure returns* $unit$ *and success returns* $[y]$
+  *Postcondition*
   $ outcome(Phi,x,r) eqdef &pure(r = unit) or \
     &(exists y. med pure(r=[y]) sep Phi(x,y) sep (exists Q. med (gamma saved Q) sep Q)) $
   *Worker rule*
@@ -116,7 +116,7 @@ The closed comparison rule is available in the open judgment. The job specificat
 
 The two memory rules used in @reentry follow from a resource algebra representing heap ownership and the physical transition rules of HeapLang. As in the generic heap library of Iris @genheap and its state interpretation @iris[§7.3], the algebra accounts for the agreement between the physical heap and the fragments held by individual threads.
 
-#formal(<fig-heap>)[HeapLang rules for $0 < q <= 1$. The comparison returns the old value $v$. In #rule-name[twp-cas], $v'=u$ if $v=w$ and $v'=v$ otherwise.][
+#formal(<fig-heap>)[HeapLang rules for $0 < q <= 1$. In #rule-name[twp-cas], $v'=u$ if $v=w$ and $v'=v$ otherwise.][
   #named-rules(
     ("twp-alloc", $emp tack.r twp_msk alloc(v) post(a. med a mapsto v)$),
     ("twp-load", $ell mapsto_q v tack.r twp_msk load(ell) post(r. med pure(r=v) sep ell mapsto_q v)$),

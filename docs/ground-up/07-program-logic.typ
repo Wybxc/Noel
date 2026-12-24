@@ -53,7 +53,7 @@ Each child starts with the full mask, independently of the mask at which its par
 
 Fix $S$, $forkpost$ and a complete BI $A$ equipped with same-mask introduction and the update laws in @fig-masks. At each triple $q=(msk,e,Phi)$ of a mask, an expression and a postcondition, $F(X)(q)$ specifies what must be established about the present computation if its residuals and newly created threads may subsequently be justified by $X$. The state, mask and fork clauses follow Iris @iris[Fig. 14 and §7.3]. We need only the laws of fancy updates here. Their concrete interpretation will matter for adequacy.
 
-#formal(<fig-step>)[The one-step transformer $F$. Here $S$ interprets the state and $red(e,sigma)$ means that a step is possible. $X$ supplies the obligations for the residual thread and for each child in $fs$, counting repeated occurrences. Each child has postcondition $forkpost$.][
+#formal(<fig-step>)[The one-step transformer $F$ with state interpretation $S$ and fork postcondition $forkpost$. Here $red(e,sigma)$ means that a step is possible. The separating product over $fs$ counts repeated occurrences.][
   $ X, F(X) : mask times Expr times (Val -> A) -> A $
   *Values* $(v in Val)$
   $ F(X)(msk,v,Phi) eqdef fupd(msk) Phi(v) $

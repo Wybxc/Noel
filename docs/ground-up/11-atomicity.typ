@@ -24,7 +24,7 @@ Opening $U$ changes the available mask from $msk$ to $msf$ and gives the impleme
 
 In the execution described above, the first load opens the update at $7$ and aborts after reading the cell. The failed comparison opens it again, this time at $9$, and also aborts. The next load opens at $9$ and restores the update once more. Only the successful comparison supplies $a mapsto 10$ and commits, establishing $Q(10)$. Between openings the witness can change. Within a single opening, however, an abort must restore the resources associated with the very same witness. Otherwise the implementation could change the counter without accounting for the change as a successful increment.
 
-#formal(<fig-au>)[Return $alpha(x)$ to abort and recover the update, or supply $beta(x,y)$ to commit and obtain $Phi(x,y)$. Reopening may give a different witness $x'$.][
+#formal(<fig-au>)[Atomic updates. After an abort, reopening the update may yield a different witness $x'$.][
   *Atomic update and its two closing wands*
   $ &au(x. med alpha(x),y. med beta(x,y),Phi(x,y),msk,f: msf) eqdef \
     &quad nu R. med fupd(msk,msf) exists x. med alpha(x) sep \
@@ -65,10 +65,10 @@ We can therefore recover $U$ on abort without a physical step. It remains to jus
 Different clients of the increment may seek different guarantees from its successful transition. One may want only a fact about the returned number, while another may use the transition to record its contribution to the counter in ghost state. By quantifying over the final postcondition, we can give the implementation one specification that accommodates both clients.
 
 #formal(<fig-triples>)[Logically atomic triples. Iris @linear[§3.2] uses masks $top without msk$ and $emptyset$ for the update. In Noel, $y$ is the logical output and $r(x,y)$ is the return value.][
-  *Iris* (an assertion with a separating implication)
+  *Iris*
   $ atomic(arrow(x). med alpha,e,v. med beta,msk) eqdef
   forall Phi. med au(arrow(x). med alpha,v. med beta,Phi(v),top without msk) wand wp e post(Phi) $
-  *Noel* (a family of entailments indexed by the postcondition $Q$)
+  *Noel*
   $ &atomic(x. med alpha(x),e,y. med beta(x,y) med bar.v med ret thin r(x,y),msk,inner: msf) \
     &quad "iff" quad forall Q. med au(x. med alpha(x),y. med beta(x,y),Q(r(x,y)),msk,f: msf)
        tack.r wp_msk e post(Q) $

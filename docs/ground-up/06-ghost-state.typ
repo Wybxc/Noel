@@ -87,7 +87,7 @@ A formula for a saved family only needs to describe the singleton $ag(k)$. We ca
 
 It would be inconvenient to change the definition of formulas with every new library. The example of $ag(k)$ suggests what a library must contribute. On the syntactic side, the library determines which kinds of nodes it needs and the positions of their children, independently of the eventual type of formulas. On the semantic side, it supplies a resource algebra parameterized by the type of codes and an interpretation that constructs a resource from a node and its children. We collect these choices in a *signature* $Sigma$.
 
-#formal(<fig-codes>)[A signature $Sigma$ supplies a resource algebra $M_Sigma(D)$ for each code type $D$. The interpreter $emit_D$ takes an operation $o$ and one code $k(i)$ for each child position $i$.][
+#formal(<fig-codes>)[Formulas over a signature $Sigma$ with a resource algebra $M_Sigma(D)$ for each code type $D$.][
   *Operations, child positions and interpretation*
   $ o in Op quad quad i in Arg(o) quad quad k : Arg(o) -> D $
   $ emit_D : product_(o in Op) ((Arg(o) -> D) -> M_Sigma (D)) $

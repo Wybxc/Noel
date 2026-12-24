@@ -1,7 +1,8 @@
 import Noel.Carol.Application
+import Noel.Program.Atomic
 
-/-! Client notation in ordinary Lean declarations. A postcondition without
-a binder ignores the result. All four forms use the same mask and post syntax. -/
+/-! Client notation in ordinary Lean declarations. WP, TWP and Hoare triples
+share postcondition syntax. Atomic triples bind the abstract states separately. -/
 namespace Noel.Carol
 /- The empty assertion is also useful in ordinary Lean terms, outside a
 judgment or triple. Expose the operation itself in the client namespace. -/
@@ -66,11 +67,44 @@ abbrev safety (E : CoPset) (e : Expr) (q : Val → Assertion) : Assertion :=
 abbrev total (E : CoPset) (e : Expr) (q : Val → Assertion) : Assertion :=
   twp c.world E e q
 
+/-- Hoare triples are reusable. Write a wand into WP or TWP for a one-shot
+contract that can capture spatial resources. -/
 abbrev triple (p : Assertion) (E : CoPset) (e : Expr) (q : Val → Assertion) : Assertion :=
-  iprop(p -∗ safety E e q)
+  iprop(□ (p -∗ safety E e q))
 
 abbrev totalTriple (p : Assertion) (E : CoPset) (e : Expr) (q : Val → Assertion) : Assertion :=
-  iprop(p -∗ total E e q)
+  iprop(□ (p -∗ total E e q))
+
+/- Keep the head symbol in the persistent context. The default box instance
+would replace an introduced triple by its underlying wand. -/
+open Jingle.ProofMode in
+scoped instance (priority := high) keepTriple (P : Assertion) (E : CoPset)
+    (e : Expr) (Q : Val → Assertion) :
+    IntoPersistently false (triple P E e Q) (triple P E e Q) :=
+  ⟨Jingle.BI.persistent (P := triple P E e Q)⟩
+
+open Jingle.ProofMode in
+scoped instance (priority := high) keepTotalTriple (P : Assertion) (E : CoPset)
+    (e : Expr) (Q : Val → Assertion) :
+    IntoPersistently false (totalTriple P E e Q) (totalTriple P E e Q) :=
+  ⟨Jingle.BI.persistent (P := totalTriple P E e Q)⟩
+
+/- With a fixed world the assertion carrier reduces to A before instance
+lookup. Index the same rules on this form as well. -/
+section
+open Jingle.ProofMode
+variable {L : Language} {A : Type} [AssertionLogic A]
+variable {w : World L A} (σ : Canon.Hypotheses w) (P : A) (E : CoPset)
+    (e : L.Expr) (Q : L.Val → A)
+
+scoped instance (priority := high) keepWorldTriple :
+    IntoPersistently false (@triple (ofWorld w σ) P E e Q) (@triple (ofWorld w σ) P E e Q) :=
+  @keepTriple (ofWorld w σ) P E e Q
+
+scoped instance (priority := high) keepWorldTotalTriple :
+    IntoPersistently false (@totalTriple (ofWorld w σ) P E e Q) (@totalTriple (ofWorld w σ) P E e Q) :=
+  @keepTotalTriple (ofWorld w σ) P E e Q
+end
 
 /- An application argument has higher priority. In particular, the
 three arguments in k {1} 2 {3} keep their ordinary Lean reading. -/
@@ -104,6 +138,36 @@ scoped macro_rules
   | `(TWP $e $[@ $m]? $q:noelPost) => do specArgs (← `(@total noel_logic%)) e m q
   | `({ $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@triple noel_logic% iprop($p))) e m q
   | `(TOTAL { $p } $e $[@ $m]? $q:noelPost) => do specArgs (← `(@totalTriple noel_logic% iprop($p))) e m q
+
+/- Atomic triples refer to the completed WP of the selected world. The
+one-mask form reserves E for the implementation. An explicit pair describes
+the client's opening E → F and runs the program at E. -/
+abbrev atomicTriple {X Y : Type} (e : Expr) (E : CoPset) (inner : Option CoPset)
+    (pre : X → Assertion) (post : X → Y → Assertion) (ret : X → Y → Val) : Assertion :=
+  match inner with
+  | none => Atomic.Triple.single c.world E e pre post ret
+  | some F => Atomic.Triple c.world E F e pre post ret
+
+declare_syntax_cat noelAtomicPost
+syntax "⟨ " ident " => " term " | " term " ⟩" : noelAtomicPost
+syntax "⟨ " term " | " term " ⟩" : noelAtomicPost
+scoped syntax:90 "ATOMIC " "⟨ " ident " => " term " ⟩ " term:max
+    " @ " term:max (", " term:max)? ppSpace noelAtomicPost : term
+
+open Lean in
+scoped macro_rules
+  | `(ATOMIC ⟨ $x:ident => $P ⟩ $e @ $E $[, $F]? $post:noelAtomicPost) => do
+    let inner ← match F with
+      | none => `(none)
+      | some f => `(some $f)
+    match post with
+    | `(noelAtomicPost| ⟨ $y:ident => $B | $r ⟩) =>
+      `(@atomicTriple noel_logic% _ _ program($e) $E $inner
+        (fun $x => iprop($P)) (fun $x $y => iprop($B)) (fun $x $y => $r))
+    | `(noelAtomicPost| ⟨ $B | $r ⟩) =>
+      `(@atomicTriple noel_logic% _ Unit program($e) $E $inner
+        (fun $x => iprop($P)) (fun $x _ => iprop($B)) (fun $x _ => $r))
+    | _ => Macro.throwUnsupported
 
 end Noel.Carol.Local
 

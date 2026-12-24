@@ -5,6 +5,26 @@ import Jingle.ProofMode
 logic. A language with a known world only needs its local assumptions. -/
 namespace Noel.Carol
 
+/-- The laws Carol uses to manipulate program specifications. Affinity
+and persistence of universal families are properties of the model.
+They do not change the assumptions of the WP construction. -/
+class AssertionLogic (A : Type) where
+  [bi : Noel.BI A]
+  [persist : Persistence A]
+  [updates : MaskedUpdate A]
+  [affine : BIAffine A]
+  [families : Jingle.BI.BIPersistentlyForall A]
+
+namespace AssertionLogic
+attribute [instance_reducible] bi persist updates
+attribute [instance] bi persist updates affine families
+
+/- A model that already exports the five instances needs no adapter.
+Prefer a supplied dictionary or the one carried by a local logic. -/
+instance (priority := low) ofInstances {A : Type} [Noel.BI A] [Persistence A]
+    [MaskedUpdate A] [BIAffine A] [Jingle.BI.BIPersistentlyForall A] : AssertionLogic A := {}
+end AssertionLogic
+
 /-- Select a program environment explicitly. Raw Canon hypotheses remain
 ordinary data. Semi-output indices let Lean recover the packed view, while
 a concrete request still has to match its specified world. -/
@@ -23,26 +43,24 @@ namespace Local
 class Logic where
   lang : Language
   carrier : Type
-  [bi : Noel.BI carrier]
-  [persist : Persistence carrier]
-  [updates : MaskedUpdate carrier]
+  [laws : AssertionLogic carrier]
   world : World lang carrier
   context : LogicFor world
 
 abbrev Logic.hypotheses (c : Logic) := c.context.hypotheses
 
 attribute [reducible] Logic.lang Logic.carrier Logic.world Logic.context
-attribute [instance_reducible] Logic.bi Logic.persist Logic.updates
-attribute [scoped instance] Logic.bi Logic.persist Logic.updates
+attribute [instance_reducible] Logic.laws
+attribute [scoped instance] Logic.laws
 
-abbrev ofWorld {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+abbrev ofWorld {L : Language} {A : Type} [AssertionLogic A]
     (w : World L A) (σ : Canon.Hypotheses w) : Logic :=
   { lang := L, carrier := A, world := w, context := ⟨σ⟩ }
 
 /-- Recover the packed view from the chosen world. The hypotheses determine
 the language and carrier before the resource instances are resolved. -/
 scoped instance ambient {L : Language} {A : Type} {w : World L A}
-    [h : LogicFor w] [Noel.BI A] [Persistence A] [MaskedUpdate A] : Logic :=
+    [h : LogicFor w] [AssertionLogic A] : Logic :=
   ofWorld w h.hypotheses
 
 variable [c : Logic]

@@ -14,13 +14,13 @@ def countdown (f : Val) : Nat → Expr
   | 0 => .ret 0
   | n + 1 => .seq (.call f (.nat n)) increment
 
-variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable {ρ : Code} {A : Type} [AssertionLogic A]
 variable (w : World (lang ρ) A) {tag : Nat} {env : Val} (R : A)
 
 /-- The induction hypothesis is the ordinary callback contract under
 the same binder as the body. Every call still requires R. -/
 theorem nonTailBody [LogicFor w] (f : Val) (i : Nat) :
-    (□ ∀ n : Nat, { R } (f (Val.nat n)) { v => ⌜v = Val.nat n⌝ ∧ R }) ∗ R ⊢
+    (∀ n : Nat, { R } (f (Val.nat n)) { v => ⌜v = Val.nat n⌝ ∧ R }) ∗ R ⊢
       WP (countdown f i) { v => ⌜v = Val.nat i⌝ ∧ R } := by
   iintro ⟨#IH,HR⟩
   cases i with

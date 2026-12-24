@@ -29,7 +29,7 @@ world on both sides. Keep the explicit dictionary in the displayed term. -/
 meta def printSelection : Delab := do
   guard !(← getPPOption pp.explicit.get)
   let t ← getExpr
-  guard ((t.isAppOfArity ``ambient 7 || t.isAppOfArity ``LogicFor.hypotheses 4) &&
+  guard ((t.isAppOfArity ``ambient 5 || t.isAppOfArity ``LogicFor.hypotheses 4) &&
     t.getAppArgs[3]!.isFVar)
   let h ← withNaryArg 3 delab
   if t.isAppOf ``ambient then `($(mkIdent `Local.ambient) ($(mkIdent `h) := $h))
@@ -64,7 +64,7 @@ private meta def underSelection (i : Nat) (body : Delab) : Delab := do
     withLetDecl `this (← inferType inst) inst fun _ => do
       if check then same env (← current)
       `(letI := $choice; $(← body))
-  (do guard (env.isAppOfArity ``ambient 7)
+  (do guard (env.isAppOfArity ``ambient 5)
       let h := env.getAppArgs[3]!
       guard h.isFVar
       bind h (withNaryArg i <| withNaryArg 3 delab) true) <|>
@@ -159,6 +159,42 @@ private meta def printBody (isTriple isTotal : Bool) : Delab := do
   else
     if isTotal then `(TWP $e $[@ $m]? $q:noelPost)
     else `(WP $e $[@ $m]? $q:noelPost)
+
+/- The pre-state binds across three separate lambdas. Use one fresh name
+in all three positions, and omit only an unused unit post-state. -/
+private meta def atomicBinder (fallback : Name) : DelabM Name := do
+  let fn ← getExpr
+  guard fn.isLambda
+  let n := fn.bindingName!.eraseMacroScopes
+  return (← getLCtx).getUnusedName (if n.isAnonymous || n.isInternal then fallback else n)
+
+private meta def printAtomicBody : Delab := do
+  let xs := (← getExpr).getAppArgs
+  let e ← withNaryArg 3 printProgram
+  let E ← withNaryArg 4 delab
+  let F ← if xs[5]!.isAppOf ``Option.none then pure none else do
+    guard (xs[5]!.isAppOf ``Option.some)
+    some <$> withNaryArg 5 (withAppArg delab)
+  let x ← withNaryArg 6 (atomicBinder `x)
+  let pre ← assertionSyntax (← withNaryArg 6 (withBindingBody x delab))
+  for i in [7, 8] do
+    guard (xs[i]!.isLambda && xs[i]!.bindingBody!.isLambda)
+  let y ← withNaryArg 7 (withBindingBody x (atomicBinder `y))
+  let body := fun i => withNaryArg i (withBindingBody x (withBindingBody y delab))
+  let post ← assertionSyntax (← body 7)
+  let ret ← body 8
+  let omitY := xs[2]!.isConstOf ``Unit && [7, 8].all fun i =>
+    !(xs[i]!.bindingBody!.bindingBody!.hasLooseBVar 0)
+  let rhs ← if omitY then `(noelAtomicPost| ⟨ $post | $ret ⟩)
+    else `(noelAtomicPost| ⟨ $(mkIdent y) => $post | $ret ⟩)
+  `(ATOMIC ⟨ $(mkIdent x) => $pre ⟩ $e @ $E $[, $F]? $rhs:noelAtomicPost)
+
+@[scoped delab app.Noel.Carol.Local.atomicTriple]
+meta def printAtomic : Delab := whenPPOption getPPNotation do
+  let t ← getExpr
+  guard (t.getAppNumArgs == 9 && !(← getPPOption pp.explicit.get))
+  let active ← (do same t.getAppArgs[0]! (← current); pure true) <|> pure false
+  if active then printAtomicBody else underSelection 0 printAtomicBody
 
 @[scoped delab app.Noel.Carol.Local.triple, scoped delab app.Noel.Carol.Local.totalTriple,
   scoped delab app.Noel.Carol.Local.safety, scoped delab app.Noel.Carol.Local.total,

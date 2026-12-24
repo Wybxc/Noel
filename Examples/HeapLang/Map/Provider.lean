@@ -15,7 +15,7 @@ def traverse (f : Val → Expr) : List Val → Expr
   | x :: xs => .seq (f x) fun y =>
       .seq (traverse f xs) fun ys => .ret (.node (y :: (children ys)))
 
-variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.BIAffine A]
+variable {A : Type} [AssertionLogic A]
 
 theorem traverse_spec {ρ : Code} (w : World (lang ρ) A) : MapSpec traverse w := by
   intro _ f g R xs

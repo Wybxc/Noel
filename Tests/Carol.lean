@@ -27,7 +27,7 @@ theorem totalFramed (e : Expr) (R : Local.Assertion) :
   iframe
 
 variable [c.lang.HasSeq]
-example [Noel.BIAffine Local.Assertion] (R : Local.Assertion) (x : Val) :
+example (R : Local.Assertion) (x : Val) :
     Preserves f P ∗ P x ∗ R ⊢ WP (seq (f x) f) { y => P y } := by
   iintro ⟨#Hf, Hx, HR⟩
   fail_if_success wp_apply Hf using [Hx Hx] as y Hy
@@ -39,7 +39,7 @@ example [Noel.BIAffine Local.Assertion] (R : Local.Assertion) (x : Val) :
   iexact Hy
 
 example (R : Local.Assertion) (x : Val) :
-    ({ P x ∗ R } (f x) { v => P v ∗ R }) ∗ P x ∗ R ⊢
+    (P x ∗ R -∗ WP (f x) { v => P v ∗ R }) ∗ P x ∗ R ⊢
         WP (f x) { y => P y ∗ R } := by
   iintro ⟨Honce, Hx, HR⟩
   wp_apply Honce using [Hx HR] as y ⟨Hy, HR⟩
@@ -55,7 +55,7 @@ abbrev indexed (Q R : Local.Assertion) : Bool → Local.Assertion
 def packaged (Q R : Local.Assertion) : Local.Assertion := Q ∗ R
 
 /- A case split can expose a second bundle. The caller chooses the inputs. -/
-example [Noel.BIAffine Local.Assertion] (R : Local.Assertion) (x : Val) (E : CoPset) :
+example (R : Local.Assertion) (x : Val) (E : CoPset) :
     (TOTAL { packaged (P x) R } (f x) @ E { y => P y }) ∗
     (TOTAL { indexed (P x) R true } (f x) @ E { y => P y }) ∗ P x ∗ R ⊢
       TWP (f x) @ E { y => P y } := by

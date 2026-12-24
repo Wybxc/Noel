@@ -16,19 +16,19 @@ variable [c : Logic] [c.lang.HasSeq] (P : Val → Assertion) (x : Val)
 /- The framed client in the README, including both continuations. -/
 /--
 info:
-□Hf : ∀ x, { P x } (f x) { y => P y }
+□Hf : Examples.Preserves f P
 ∗Hx : P x
 ∗HR : R
 ⊢ WP (f (f x)) { r => P r ∗ R }
 ---
 info:
-□Hf : ∀ x, { P x } (f x) { y => P y }
+□Hf : Examples.Preserves f P
 ∗HR : R
 ∗Hy : P y
 ⊢ WP (f y) { r => P r ∗ R }
 ---
 info:
-□Hf : ∀ x, { P x } (f x) { y => P y }
+□Hf : Examples.Preserves f P
 ∗HR : R
 ∗Hr : P r
 ⊢ P r ∗ R
@@ -55,7 +55,7 @@ info:
 ⊢ WP (f y) { y => P y }
 -/
 #guard_msgs in
-example : (□ ∀ x, { P x } (f x) { y => P y }) ∗ P x ⊢ WP (f (f x)) { y => P y } := by
+example : (∀ x, { P x } (f x) { y => P y }) ∗ P x ⊢ WP (f (f x)) { y => P y } := by
   iintro ⟨#Hf, Hx⟩
   show_goal
   wp_apply Hf using [Hx] as y Hy
@@ -75,7 +75,7 @@ info:
 ⊢ TWP (f y) @ E { y => P y }
 -/
 #guard_msgs in
-example : (□ ∀ x, TOTAL { P x } (f x) @ E { y => P y }) ∗ P x ⊢
+example : (∀ x, TOTAL { P x } (f x) @ E { y => P y }) ∗ P x ⊢
     TWP (f (f x)) @ E { y => P y } := by
   iintro ⟨#Hf, Hx⟩
   show_goal
@@ -151,18 +151,18 @@ example :
 
 /--
 info:
-∗H : { P } make { k => □ { P } (use k) { P } }
+∗H : { P } make { k => { P } (use k) { P } }
 ∗HP : P
-⊢ WP make { k => □ { P } (use k) { P } }
+⊢ WP make { k => { P } (use k) { P } }
 ---
 info:
 □Hcall : { P } (use k) { P }
-⊢ □ { P } (use k) { P }
+⊢ { P } (use k) { P }
 -/
 #guard_msgs in
 example (make : Expr) (use : Val → Expr) :
-    ({ P } make { k => □ { P } (use k) { P } }) ∗ P ⊢
-      WP make { k => □ { P } (use k) { P } } := by
+    ({ P } make { k => { P } (use k) { P } }) ∗ P ⊢
+      WP make { k => { P } (use k) { P } } := by
   iintro ⟨H,HP⟩
   show_goal
   wp_apply H using [HP] as k #Hcall

@@ -29,20 +29,20 @@ abbrev counter : Counter (code rest) where
   inc := Modify.call 5
   value a n := a ↦ Val.nat n
   init _ := Complete.refl
-  increment a E F := by
+  increment a D := by
     letI : Program := ⟨code rest⟩
-    exact Modify.atomic a E F Val.nat Nat.succ (fun n => .nat (n+1)) bump (fun _ => rfl) rfl
+    exact Modify.atomicSingle a D Val.nat Nat.succ (fun n => .nat (n+1)) bump (fun _ => rfl) rfl
 
 abbrev stack : Stack (code rest) where
   push a v := Modify.call 6 (.node [a,v])
   pop := Modify.call 7
   contents a xs := a ↦ Val.node xs
   init _ := Complete.refl
-  push_spec a v E F := by
+  push_spec a v D := by
     letI : Program := ⟨code rest⟩
-    exact Modify.atomic a E F Val.node (v :: ·) (fun _ => .unit) (put v) (fun _ => rfl) rfl
-  pop_spec a E F := by
+    exact Modify.atomicSingle a D Val.node (v :: ·) (fun _ => .unit) (put v) (fun _ => rfl) rfl
+  pop_spec a D := by
     letI : Program := ⟨code rest⟩
-    exact Modify.atomic a E F Val.node List.tail popped take (fun _ => rfl) rfl
+    exact Modify.atomicSingle a D Val.node List.tail popped take (fun _ => rfl) rfl
 
 end Noel.HeapLang.CAS

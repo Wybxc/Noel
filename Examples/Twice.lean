@@ -8,7 +8,7 @@ variable [c : Logic]
 
 /-- If a call returns, its result satisfies the predicate. -/
 abbrev Preserves (f : Val → Expr) (P : Val → Local.Assertion) : Local.Assertion :=
-  □ ∀ x, { P x } (f x) { y => P y }
+  ∀ x, { P x } (f x) { y => P y }
 
 variable (f : Val → Expr) (P : Val → Local.Assertion) [c.lang.HasSeq]
 
@@ -28,7 +28,7 @@ theorem twice_frame (x : Val) (R : Local.Assertion) :
   wp_apply Hf using [Hy] as r Hr
   iframe
 
-theorem fromStoredData [Noel.BIAffine Local.Assertion] (R : Local.Assertion)
+theorem fromStoredData (R : Local.Assertion)
     (realize : R ⊢ Preserves f P) (x : Val) :
     R ∗ P x ⊢ WP (f (f x)) { y => P y } := by
   iintro ⟨HR, Hx⟩

@@ -32,7 +32,7 @@ example [LogicFor (world p.code)] (P : PropH)
 
 /--
 info:
-□Hcall : ∀ n, { emp } (g (Val.nat n)) { v => ⌜v = 0⌝ }
+□Hcall : Landin.ReturnsZero g
 ⊢ WP (g (Val.nat n)) { v => ⌜v = 0⌝ }
 -/
 #guard_msgs in
@@ -70,7 +70,7 @@ example [InG resources Contribution (Heap.Resource Bool Nat)] (γ : Name Contrib
 open Traversal in
 /--
 info:
-□Hf : ∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }
+□Hf : Callback f g R
 ∗HR : R
 ⊢ WP (f x) { y => ⌜y = g x⌝ ∗ R }
 -/

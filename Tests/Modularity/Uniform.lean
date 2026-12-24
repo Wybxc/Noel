@@ -13,7 +13,7 @@ open Lean Elab Tactic in
 local elab "show_library_goal" : tactic => withMainContext do
   logInfo (← getMainTarget)
 
-variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable {L : Language} {A : Type} [AssertionLogic A]
 variable (w : World L A)
 
 section
@@ -34,20 +34,20 @@ info:
 -/
 #guard_msgs in
 theorem applyCallback (e : L.Expr) (P : A) (E : CoPset) :
-    (□ { P } e @ E { P }) ∗ P ⊢ WP e @ E { P } := by
+    ({ P } e @ E { P }) ∗ P ⊢ WP e @ E { P } := by
   iintro ⟨#Hf, HP⟩
   show_library_goal
   wp_apply Hf using [HP] as v HP
   iexact HP
 
 /--
-info: Noel.Tests.Uniformity.applyCallback {L : Language} {A : Type} [BI A] [Persistence A] [MaskedUpdate A] (w : World L A)
-  [LogicFor w] (e : L.Expr) (P : A) (E : CoPset) : □ { P } e @ E { P } ∗ P ⊢ WP e @ E { P }
+info: Noel.Tests.Uniformity.applyCallback {L : Language} {A : Type} [AssertionLogic A] (w : World L A) [LogicFor w]
+  (e : L.Expr) (P : A) (E : CoPset) : { P } e @ E { P } ∗ P ⊢ WP e @ E { P }
 -/
 #guard_msgs in
 #check applyCallback
 
-abbrev callback (e : L.Expr) (P : A) : A := □ { P } e { P }
+abbrev callback (e : L.Expr) (P : A) : A := { P } e { P }
 
 /-- There is no WP or triple to discover in this statement. -/
 theorem hidden (e : L.Expr) (P : A) : callback w e P ⊢ callback w e P := by
@@ -70,7 +70,7 @@ end
 as laws. Proof mode must still recognize the box under the abbreviation. -/
 abbrev fixedCallback : closed w => L.Expr → A → A := by
   wp_closed
-  exact fun e P => □ { P } e { P }
+  exact fun e P => { P } e { P }
 
 example (e : L.Expr) (P : A) :
     closed w => fixedCallback w e P ∗ P ⊢ WP e { P } := by
@@ -87,23 +87,23 @@ theorem fixed (e : L.Expr) (P : A) :
 theorem reuse [LogicFor w] (e : L.Expr) (P : A) :
     callback w e P ∗ P ⊢ WP e { P } := by
   fail_if_success exact fixed w e P
-  have same : callback w e P ⊢ □ { P } e { P } := hidden w e P
-  have call : (□ { P } e { P }) ∗ P ⊢ WP e { P } := provider w e P
+  have same : callback w e P ⊢ { P } e { P } := hidden w e P
+  have call : ({ P } e { P }) ∗ P ⊢ WP e { P } := provider w e P
   exact Complete.trans (Noel.BI.sep_mono_left same) call
 
 /-- Generic and indexed libraries can call each other. -/
 example [c : Local.Logic] (e : Local.Expr) (P : Local.Assertion) (E : CoPset) :
-    (□ { P } e @ E { P }) ∗ P ⊢ WP e @ E { P } :=
+    ({ P } e @ E { P }) ∗ P ⊢ WP e @ E { P } :=
   applyCallback c.world e P E
 
 example (σ : Hypotheses w) (e : L.Expr) (P : A) :
     letI : LogicFor w := ⟨σ⟩
-    (□ { P } e { P }) ∗ P ⊢ WP e { P } := by
+    ({ P } e { P }) ∗ P ⊢ WP e { P } := by
   letI : LogicFor w := ⟨σ⟩
   exact reuse w e P
 
 /- A pending proof and a completed premise may use different worlds. -/
-example [Noel.BIAffine A] [LogicFor w] (u : World L A) (e : L.Expr) (P : A) (Q : L.Val → A) :
+example [LogicFor w] (u : World L A) (e : L.Expr) (P : A) (Q : L.Val → A) :
     (closed u => { P } e { y => Q y }) ∗
       ({ P } e { y => Q y }) ∗ P ⊢ WP e { y => Q y } := by
   iintro ⟨Hforeign,Hcurrent,HP⟩
@@ -141,7 +141,7 @@ example (outer : Hypotheses w) [LogicFor w] (e : L.Expr) (P : A) :
 
 /- Hidden predicates must follow the same implicit selection rules as WP. -/
 abbrev named [c : Local.Logic] (e : Local.Expr) (P : Local.Assertion) : Local.Assertion :=
-  □ { P } e { P }
+  { P } e { P }
 
 section
 variable (u : World L A) (e : L.Expr) (P : A)
@@ -187,32 +187,32 @@ example [a : LogicFor w] [b : LogicFor u] :
     (inferInstance : LogicFor w) = a ∧ (inferInstance : LogicFor u) = b := ⟨rfl,rfl⟩
 
 example [a : LogicFor w] [b : LogicFor u] :
-    callback w e P = @callback _ _ _ _ _ w a e P ∧
-    callback u e P = @callback _ _ _ _ _ u b e P := ⟨rfl,rfl⟩
+    callback w e P = @callback _ _ _ w a e P ∧
+    callback u e P = @callback _ _ _ u b e P := ⟨rfl,rfl⟩
 
 example [a : LogicFor w] [b : LogicFor u] :
     @named (Local.ofWorld w a.hypotheses) e P = callback w e P ∧
     named (c := Local.ofWorld u b.hypotheses) e P = callback u e P := ⟨rfl,rfl⟩
 
 example [a : LogicFor w] [b : LogicFor w] :
-    @named (Local.ofWorld w a.hypotheses) e P = @callback _ _ _ _ _ w a e P ∧
-    named (c := Local.ofWorld w b.hypotheses) e P = @callback _ _ _ _ _ w b e P := ⟨rfl,rfl⟩
+    @named (Local.ofWorld w a.hypotheses) e P = @callback _ _ _ w a e P ∧
+    named (c := Local.ofWorld w b.hypotheses) e P = @callback _ _ _ w b e P := ⟨rfl,rfl⟩
 
 example [_a : LogicFor w] [_b : LogicFor u] :
-    (closed u => named e P) = @callback _ _ _ _ _ u .closed e P := rfl
+    (closed u => named e P) = @callback _ _ _ u .closed e P := rfl
 
 example [a : LogicFor w] [_b : LogicFor u] :
-    (letI := a; named e P) = @callback _ _ _ _ _ w a e P := rfl
+    (letI := a; named e P) = @callback _ _ _ w a e P := rfl
 
 example [a : LogicFor w] [_b : LogicFor u] :
     (letI := a; WP e { P }) = a.hypotheses.judges ⊤ e (fun _ => P) := rfl
 
 example [a : LogicFor w] [_b : LogicFor w] :
-    (letI := a; callback w e P) = @callback _ _ _ _ _ w a e P := rfl
+    (letI := a; callback w e P) = @callback _ _ _ w a e P := rfl
 
 example [a : LogicFor u] [b : LogicFor w] :
-    callback w e P = @callback _ _ _ _ _ w b e P ∧
-    callback u e P = @callback _ _ _ _ _ u a e P := ⟨rfl,rfl⟩
+    callback w e P = @callback _ _ _ w b e P ∧
+    callback u e P = @callback _ _ _ u a e P := ⟨rfl,rfl⟩
 
 /--
 info: (letI := a;
@@ -272,14 +272,14 @@ example [LogicFor u] [LogicFor w] : named e P = callback w e P := rfl
 /-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
 #guard_msgs in
 example [_a : LogicFor w] [b : LogicFor w] :
-    (closed u => callback w e P) = @callback _ _ _ _ _ w b e P := rfl
+    (closed u => callback w e P) = @callback _ _ _ w b e P := rfl
 
 -- Raw hypotheses remain ordinary data until explicitly selected.
 example [_h : LogicFor w] (σ : Hypotheses u) :
-    @named (Local.ofWorld u σ) e P = @callback _ _ _ _ _ u ⟨σ⟩ e P := rfl
+    @named (Local.ofWorld u σ) e P = @callback _ _ _ u ⟨σ⟩ e P := rfl
 
 example [LogicFor w] :
-    (closed u => named e P) = (@callback _ _ _ _ _ u .closed e P) := rfl
+    (closed u => named e P) = (@callback _ _ _ u .closed e P) := rfl
 
 example [a : LogicFor w] (_other : Hypotheses u) :
     (inferInstance : LogicFor w) = a := rfl

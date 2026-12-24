@@ -17,14 +17,15 @@ abbrev sharedState (α : X → iProp s) (view : Z → X) (R : Z → iProp s) : i
 
 /-- A retry restores both the invariant and the client's private resource.
 Only a commit may spend that resource or update the client's ghost state. -/
-theorem Triple.invariant
-    (spec : Triple w E (E \ nclose N) e α β result)
-    (sub : nclose N ⊆ E) (view : Z → X) (R : Z → iProp s)
+theorem Triple.invariant {F run : CoPset}
+    (spec : emp ⊢ Triple w E F e α β result run)
+    (sub : nclose N ⊆ E) (inner : F ⊆ E \ nclose N)
+    (view : Z → X) (R : Z → iProp s)
     {C : iProp s} {Q : L.Val → iProp s}
     (commit : ∀ z y, β (view z) y ∗ R z ∗ C ⊢
       |={E \ nclose N}=> sharedState α view R ∗ Q (result (view z) y)) :
-    inv N (sharedState α view R) ∗ C ⊢ wp w E e Q := by
-  apply spec.apply
+    inv N (sharedState α view R) ∗ C ⊢ wp w run e Q := by
+  apply Triple.apply (Complete.trans spec (Triple.weakenInner inner))
   iintro ⟨#Hi,HC⟩
   imod (inv_open sub (sharedState α view R)) $$ Hi with ⟨⟨%z,Ha,HR⟩,Hclose⟩
   imodintro

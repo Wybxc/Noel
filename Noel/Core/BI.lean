@@ -108,6 +108,14 @@ instance persistence : Persistence (Assertion R) where
     rw [RA.core_left]
     exact extends_refl _,h.1,h.2⟩
 
+/-- All members of a family are tested at the same core. This lets Carol
+retain a universally quantified family of boxed contracts. -/
+instance persistentlyForall : Jingle.BI.BIPersistentlyForall (Assertion R) where
+  persistently_sForall_2 S := by
+    intro r h p hp
+    obtain ⟨_, inc, use⟩ := h _ ⟨p, rfl⟩
+    exact use r inc hp
+
 instance affine : BIAffine (Assertion R) := ⟨fun _ _ => trivial⟩
 
 instance basic : BasicUpdate (Assertion R) where

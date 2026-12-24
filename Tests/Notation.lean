@@ -16,13 +16,25 @@ example (P : Nat → A) (i : Nat) : family P ⊢ P i ∨ P (i + 1) := by
   iintro H
   iunfold family at H
   iapply H
+
+/- A plain BI continues to support assertion notation. The adapter
+cannot infer a missing law just by projecting it from itself. -/
+example [MaskedUpdate A] [Noel.BIAffine A] (P : A) : P ⊢ P := by
+  fail_if_success have _ : Jingle.BI.BIPersistentlyForall A := inferInstance
+  fail_if_success have _ : AssertionLogic A := inferInstance
+  exact BI.entails_refl
+
+example [MaskedUpdate A] [Jingle.BI.BIPersistentlyForall A] (P : A) : P ⊢ P := by
+  fail_if_success have _ : Noel.BIAffine A := inferInstance
+  fail_if_success have _ : AssertionLogic A := inferInstance
+  exact BI.entails_refl
 end Resources
 
 namespace Checks
 open Noel.Carol.Local
 variable [c : Logic]
 def keep (R : Assertion) (f : Expr) : Assertion :=
-  R ∗ □ { R } f { R }
+  R ∗ { R } f { R }
 def outer (P : Val → Assertion) : Assertion := ∀ x, P x
 def choose (P : Val → Assertion) : Assertion := ∃ x, P x
 def both (P Q : Assertion) : Assertion := P ∧ Q
@@ -79,23 +91,26 @@ open Noel.Carol.Local
 section
 variable [c : Logic] (P R : Assertion) (e : Expr) (E F : CoPset)
 
+example : ({ P } e @ E { R }) = (□ (P -∗ WP e @ E { R })) := rfl
+example : (TOTAL { P } e @ E { R }) = (□ (P -∗ TWP e @ E { R })) := rfl
+
 /-- The innermost interpretation is used by a named higher-order contract. -/
 example (t : Canon.Hypotheses c.world) (f : Val → Expr) (P : Val → Assertion) (x : Val) :
     letI := ofWorld c.world t
     (Examples.Preserves f P : Assertion) ∗ P x ⊢ WP (f x) { y => P y } := by
   letI := ofWorld c.world t
-  iintro ⟨#H,Hx⟩
+  iintro ⟨H,Hx⟩
   iapply H
   iexact Hx
 
-example [Noel.BIAffine Assertion] :
+example :
     ({ P } e @ F { R }) ∗ (TOTAL { P } e @ F { R }) ∗ P ⊢ TWP e @ F { R } := by
   iintro ⟨Hsafe, Htotal, HP⟩
   fail_if_success wp_apply Hsafe using [HP] as y Hy
   wp_apply Htotal using [HP] as y Hy
   iexact Hy
 
-example [Noel.BIAffine Assertion] :
+example :
     (TOTAL { P } e @ E { R }) ∗ (TOTAL { P } e @ F { R }) ∗ P ⊢ TWP e @ F { R } := by
   iintro ⟨Hwrong, Hright, HP⟩
   fail_if_success wp_apply Hwrong using [HP] as y Hy
@@ -104,9 +119,9 @@ example [Noel.BIAffine Assertion] :
 end
 
 section
-variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable {L : Language} {A : Type} [AssertionLogic A]
 /-- Both worlds share a language and carrier. Switching is lexical. -/
-example [Noel.BIAffine A] (w₁ w₂ : World L A) (e : L.Expr) (R : A) :
+example (w₁ w₂ : World L A) (e : L.Expr) (R : A) :
     letI := ofWorld w₁ .closed
     (closed w₂ => { R } e { R }) ∗ ({ R } e { R }) ∗ R ⊢ WP e { R } := by
   letI := ofWorld w₁ .closed

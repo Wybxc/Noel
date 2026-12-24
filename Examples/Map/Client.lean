@@ -6,7 +6,7 @@ namespace Noel.Traversal
 open Jingle.BI Jingle.Std Noel.Carol Noel.Canon
 open scoped Noel.Carol.Local
 
-variable {m : MapOp} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable {m : MapOp} {A : Type} [AssertionLogic A]
 variable (w : World (lang m) A) (R : A)
 
 section

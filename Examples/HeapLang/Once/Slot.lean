@@ -13,7 +13,7 @@ def tryRun (a f x : Val) : Expr :=
     if seen = f then .seq (.call seen x) fun y => .ret (.node [y])
     else .ret .unit
 
-variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.BIAffine A]
+variable {A : Type} [AssertionLogic A]
 variable {ρ : Code} {w : World (lang ρ) A}
 
 abbrev claimed (names : A → A) (f seen : Val) : A :=

@@ -16,10 +16,10 @@ theorem roundtrip (xs : List Val) :
         { r => ⌜r = .node [x]⌝ ∗ s.contents a xs } := by
   wp_closed
   have put : s.contents a xs ⊢ WP (s.push a x) { s.contents a (x :: xs) } :=
-    (s.push_spec a x ⊤ ⊤).sequential CoPset.subseteq_refl xs (fun _ => Complete.refl)
+    Atomic.Triple.sequential (s.push_spec a x ∅) LawfulSet.empty_subset xs (fun _ => Complete.refl)
   iintro H
   wp_apply put using [H] as v H
-  iapply ((s.pop_spec a ⊤ ⊤).sequential CoPset.subseteq_refl (x :: xs))
+  iapply (Atomic.Triple.sequential (s.pop_spec a ∅) LawfulSet.empty_subset (x :: xs))
   · intro _
     iintro H
     isimp only [List.tail_cons] at H
@@ -50,7 +50,7 @@ theorem producer :
     closed (world p.code) => shared s a x ⊢ WP (s.push a x) { emp } := by
   wp_closed
   refine Complete.trans Noel.BI.sep_emp.mpr ?_
-  apply (s.push_spec a x ⊤ (⊤ \ nclose ns)).invariant CoPset.subseteq_top
+  apply Atomic.Triple.invariant (s.push_spec a x ∅) CoPset.subseteq_top LawfulSet.empty_subset
     (fun n => List.replicate n x) (fun _ => emp)
   intro n _
   iintro ⟨H,_,_⟩
@@ -66,7 +66,7 @@ theorem consumer :
       { r => ⌜r = .unit ∨ r = .node [x]⌝ } := by
   wp_closed
   refine Complete.trans Noel.BI.sep_emp.mpr ?_
-  apply (s.pop_spec a ⊤ (⊤ \ nclose ns)).invariant CoPset.subseteq_top
+  apply Atomic.Triple.invariant (s.pop_spec a ∅) CoPset.subseteq_top LawfulSet.empty_subset
     (fun n => List.replicate n x) (fun _ => emp)
   intro n _
   iintro ⟨H,_,_⟩

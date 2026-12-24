@@ -3,12 +3,12 @@ import Tests.Modularity.Uniform
 /-! Implicit choices are checked where a term is elaborated. -/
 namespace Noel.Tests.Environment
 open Noel.Carol Noel.Tests.Uniformity Jingle.BI
-variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable {L : Language} {A : Type} [AssertionLogic A]
 variable (w u : World L A) (e : L.Expr) (P : A)
 
 -- Ordinary Lean instance search is unchanged outside Carol's local scope.
 example [_a : LogicFor w] [b : LogicFor w] :
-    callback w e P = @callback _ _ _ _ _ w b e P := rfl
+    callback w e P = @callback _ _ _ w b e P := rfl
 
 -- The guard composes with independent term elaborators in both scope orders.
 namespace Client
@@ -47,10 +47,10 @@ local elab "unrecorded% " t:term : term <= expected =>
 
 /-- error: Ambiguous program environment. Specify the world or instance, select one with `letI`, or use `closed w => …` for completed WP. -/
 #guard_msgs (error, drop info) in
-#check fun [LogicFor w] [LogicFor w] => unrecorded% @callback _ _ _ _ _ w _ e P
+#check fun [LogicFor w] [LogicFor w] => unrecorded% @callback _ _ _ w _ e P
 
 example [a : LogicFor w] [_b : LogicFor u] :
-    (unrecorded% callback w e P) = @callback _ _ _ _ _ w a e P := rfl
+    (unrecorded% callback w e P) = @callback _ _ _ w a e P := rfl
 
 abbrev Env := LogicFor w
 abbrev takes [env : Env w] : A := callback w e P
@@ -63,10 +63,10 @@ example [_a : LogicFor w] (f : Laws w) : Laws w := f
 -- A failed elaboration can be caught inside a tactic. An underscore in an
 -- instance argument still requests synthesis, even under @.
 example [a : LogicFor w] [b : LogicFor w] :
-    (letI := a; callback w e P) = @callback _ _ _ _ _ w a e P ∧
-    takes w e P (env := b) = @callback _ _ _ _ _ w b e P := by
+    (letI := a; callback w e P) = @callback _ _ _ w a e P ∧
+    takes w e P (env := b) = @callback _ _ _ w b e P := by
   fail_if_success have _ : A := callback w e P
-  fail_if_success have _ : A := @callback _ _ _ _ _ w _ e P
+  fail_if_success have _ : A := @callback _ _ _ w _ e P
   fail_if_success have _ : A := takes w e P
   fail_if_success have _ : LogicFor w := inferInstance
   fail_if_success have _ : A := named e P
@@ -80,7 +80,7 @@ example [c : Local.Logic] [d : Local.Logic] :
 -- A direct packed instance has priority over an indirect one in Lean.
 -- A nested selection must never silently use an older interpretation.
 example [a : LogicFor w] [b : LogicFor u] :
-    (closed u => callback w e P) = @callback _ _ _ _ _ w a e P ∧
+    (closed u => callback w e P) = @callback _ _ _ w a e P ∧
     (letI := b; named e P) = callback u e P := by
   fail_if_success have _ : A := (closed u => letI := a; named e P)
   fail_if_success have _ : A := (closed u => letI := a; WP e { P })
@@ -118,8 +118,8 @@ letI := b;
 callback w e P
 -/
 #guard_msgs in
-example [Noel.BIAffine A] [a : LogicFor w] [b : LogicFor w] :
-    @callback _ _ _ _ _ w a e P ∗ @callback _ _ _ _ _ w b e P ⊢
+example [a : LogicFor w] [b : LogicFor w] :
+    @callback _ _ _ w a e P ∗ @callback _ _ _ w b e P ⊢
       (letI := b; callback w e P) := by
   iintro ⟨Ha,Hb⟩
   show_env_goal
@@ -173,8 +173,8 @@ example [a : LogicFor w] (b : Env w) :
   exact fun _ => trivial
 
 example [a : LogicFor w] [b : LogicFor w] (other : Canon.Hypotheses w) :
-    (@callback _ _ _ _ _ w a e P, @callback _ _ _ _ _ w b e P) =
-      (@callback _ _ _ _ _ w .closed e P, @callback _ _ _ _ _ w ⟨other⟩ e P) → True := by
+    (@callback _ _ _ w a e P, @callback _ _ _ w b e P) =
+      (@callback _ _ _ w .closed e P, @callback _ _ _ w ⟨other⟩ e P) → True := by
   check_readback
   exact fun _ => trivial
 

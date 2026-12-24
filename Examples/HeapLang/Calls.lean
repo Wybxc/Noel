@@ -7,7 +7,7 @@ namespace Noel.HeapLang.Calls
 open Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
-variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable {ρ : Code} {A : Type} [AssertionLogic A]
 variable (w : World (lang ρ) A) {tag : Nat} {capture : Val}
 variable (P : Val → A) (code : ∀ x, ρ tag capture x = some (.ret x))
 include code
@@ -16,8 +16,9 @@ theorem identity :
     closed w => (⊢ Examples.Preserves (Expr.call (.closure tag capture)) P) := by
   wp_closed
   istart
+  iintro %x
   imodintro
-  iintro %x Hx
+  iintro Hx
   iapply (wp_pure_step w (entry (code x)))
   wp_ret
   iexact Hx

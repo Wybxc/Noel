@@ -12,7 +12,7 @@ Lean checks the [safety and strong termination theorems](Noel/Program/Adequacy.l
 
 ## A contract you can use twice
 
-Suppose `f` consumes `P x` and, if it returns `y`, gives back `P y`. The box `□` lets the caller use that contract twice. The proof below keeps a separate resource `R` throughout.
+Suppose `f` consumes `P x` and, if it returns `y`, gives back `P y`. Each Hoare triple is reusable. Both calls must still supply their own input. The proof below keeps a separate resource `R` throughout.
 
 ```lean
 import Noel
@@ -22,7 +22,7 @@ open Noel.Carol Noel.Carol.Local
 variable [c : Logic]
 
 abbrev Preserves (f : Val → Expr) (P : Val → Assertion) : Assertion :=
-  □ ∀ x, { P x } (f x) { y => P y }
+  ∀ x, { P x } (f x) { y => P y }
 
 theorem twice_frame [c.lang.HasSeq] (f : Val → Expr) (P : Val → Assertion)
     (x : Val) (R : Assertion) :
@@ -33,7 +33,7 @@ theorem twice_frame [c.lang.HasSeq] (f : Val → Expr) (P : Val → Assertion)
   iframe
 ```
 
-The first `wp_apply` finds the inner call in `f (f x)`. It consumes `Hx` and names the result `y`. [Carol shows](Tests/Display.lean) the remaining resources and goal.
+The `#` in `#Hf` keeps the entire family of triples available for both calls. The first `wp_apply` finds the inner call in `f (f x)`. It consumes `Hx` and names the result `y`. [Carol shows](Tests/Display.lean) the remaining resources and goal.
 
 ```text
 □Hf : ∀ x, { P x } (f x) { y => P y }
@@ -54,6 +54,14 @@ With `[c : Logic]` the same definition works across languages. For a particular 
 | Goal with a mask | `WP e @ E { v => Q v }` | `TWP e @ E { v => Q v }` |
 
 Omit `@ E` for the full mask `⊤`. Use `{ R }` when the result is irrelevant. [Writing specifications with Carol](docs/Carol.md) includes a callback returned by another program.
+
+Ordinary triples include a box around the whole contract. For a one-shot callback that captures a resource, write `P -∗ WP e { v => Q v }`. A [logically atomic contract](docs/LogicalAtomicity.md) is also an assertion. For example, the [counter interface](Examples/HeapLang/Atomic/Interface.lean) exposes the old value only at the atomic step.
+
+```lean
+ATOMIC ⟨ n => value a n ⟩ (inc a) @ D ⟨ value a (n+1) | .nat (n+1) ⟩
+```
+
+The mask `D` reserves permissions for the implementation. The client can use the complementary permissions at the atomic step. A library exports a proved contract with `⊢ ATOMIC …`.
 
 ## How Noel handles recursion and storage
 

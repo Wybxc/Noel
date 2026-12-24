@@ -45,7 +45,7 @@ theorem fetch (a f : Val) :
   rfl
 
 theorem checkBody [LogicFor (world p.code)] (next : Nat → Nat) (a f : Val) (x : Nat) :
-    (□ ∀ n : Nat, { ref a f } (f (Val.nat n)) { v => ⌜v = 0⌝ }) ∗ ref a f ⊢
+    (∀ n : Nat, { ref a f } (f (Val.nat n)) { v => ⌜v = 0⌝ }) ∗ ref a f ⊢
       WP (rhs next a x) { v => ⌜v = 0⌝ } := by
   iintro ⟨#IH,#Hr⟩
   cases x with
@@ -77,8 +77,9 @@ theorem realize (a g : Val) :
   wp_closed
   iintro ⟨%hg,#Hr⟩
   subst g
+  iintro %n
   imodintro
-  iintro %n _
+  iintro _
   iapply (call code a n)
   iframe #
 

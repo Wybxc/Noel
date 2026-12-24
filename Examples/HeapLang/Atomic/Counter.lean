@@ -106,7 +106,8 @@ theorem make : a ↦ 0 ∗ contributions γ 0 ⊢ |={⊤}=> shared γ b a := by
 theorem worker (i : Bool) :
     closed (world p.code) => shared γ b a ∗ ticket γ i ⊢ WP (b.inc a) { r => done γ i r } := by
   wp_closed
-  apply (b.increment a ⊤ (⊤ \ nclose ns)).invariant CoPset.subseteq_top id (contributions γ)
+  apply Atomic.Triple.invariant (b.increment a ∅) CoPset.subseteq_top LawfulSet.empty_subset
+    id (contributions γ)
   intro n _
   iintro ⟨Ha,Hg,Ht⟩
   imod (mark γ i n _) $$ [Hg Ht] with ⟨%h,Hg,Hr⟩

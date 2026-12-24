@@ -71,10 +71,10 @@ info:
 ⊢ TWP (f (f y)) @ E { r => P r }
 -/
 #guard_msgs in
-example [Noel.BIAffine Assertion] :
+example :
     ({ P x } (f x) @ E { y => P y }) ∗
     (TOTAL { P x } (f x) @ F { y => P y }) ∗
-    (□ ∀ y, TOTAL { P y } (f y) @ E { r => P r }) ∗ P x ⊢
+    (∀ y, TOTAL { P y } (f y) @ E { r => P r }) ∗ P x ⊢
       TWP (f (f (f x))) @ E { r => P r } := by
   iintro ⟨Hmode, Hmask, #Hf, Hx⟩
   fail_if_success wp_apply Hmode using [Hx] as a Ha
@@ -88,7 +88,7 @@ end
 
 section
 open Noel.HeapLang
-variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable {ρ : Code} {A : Type} [AssertionLogic A]
 variable (w : World (lang ρ) A) (a f x : HeapLang.Val) (P : HeapLang.Val → A) [LogicFor w]
 
 /- A registered address, an ordinary function and a value expression
@@ -104,7 +104,7 @@ example :
   iexact Hv
 
 example :
-    (□ ∀ z, { P z } (f z) { y => P y }) ∗ P x ⊢ WP (f (f (f x))) { z => P z } := by
+    (∀ z, { P z } (f z) { y => P y }) ∗ P x ⊢ WP (f (f (f x))) { z => P z } := by
   iintro ⟨#Hf,Hx⟩
   wp_apply Hf using [Hx] as v Hv
   wp_apply Hf using [Hv] as y Hy
@@ -113,14 +113,14 @@ example :
 
 /- A child and an alternative are subterms, but neither is an evaluation
 position in the parent. Failure leaves the original proof state intact. -/
-example [Noel.BIAffine A] :
+example :
     WP (f x) { z => P z } ∗ WP (Expr.fork (.call f x)) { z => P z } ⊢
       WP (Expr.fork (.call f x)) { z => P z } := by
   iintro ⟨Hchild, H⟩
   fail_if_success wp_apply Hchild using [] as v Hv
   iexact H
 
-example [Noel.BIAffine A] (flag : Bool) :
+example (flag : Bool) :
     WP (f x) { z => P z } ∗ WP (if flag then Expr.call f x else Expr.load a) { z => P z } ⊢
       WP (if flag then Expr.call f x else Expr.load a) { z => P z } := by
   iintro ⟨Hleft, H⟩

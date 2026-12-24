@@ -12,7 +12,7 @@ def dispatch (a : Val) (n : Nat) : Expr :=
 variable [m : Model] [p : Program] [LogicFor (world p.code)]
 
 abbrev ReturnsZero (g : Val) : PropH :=
-  □ ∀ n : Nat, { emp } (g (Val.nat n)) { v => ⌜v = 0⌝ }
+  ∀ n : Nat, { emp } (g (Val.nat n)) { v => ⌜v = 0⌝ }
 
 theorem applyLoaded (a : Val) (n : Nat) :
     WP (Expr.load a) { g => ReturnsZero g } ⊢ WP (dispatch a n) { v => ⌜v = 0⌝ } := by

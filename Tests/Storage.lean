@@ -165,7 +165,7 @@ open scoped Noel.Carol.Local
 
 /- A late instance cannot reach back into an earlier premise. -/
 section
-variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable {L : Language} {A : Type} [AssertionLogic A]
 variable (w : World L A) (e : L.Expr) (P : A)
 
 /-- error: No program environment. Supply [LogicFor w] or [c : Logic], or use `closed w => …` for completed WP. -/

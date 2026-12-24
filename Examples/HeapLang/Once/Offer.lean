@@ -16,9 +16,9 @@ family describes the result and any additional resources returned. -/
 abbrev offer [c : Local.Logic] [Local.Calls c.lang]
     (names : Local.Assertion → Local.Assertion) (f : Local.Val)
     (Φ : Local.Val → Local.Val → Local.Assertion) : Local.Assertion :=
-  ∃ P, □ names P ∗ □ ∀ n, { P } (f n) { v => Φ n v ∗ P }
+  ∃ P, □ names P ∗ ∀ n, { P } (f n) { v => Φ n v ∗ P }
 
-theorem invoke [c : Local.Logic] [Local.Calls c.lang] [Noel.BIAffine Local.Assertion]
+theorem invoke [c : Local.Logic] [Local.Calls c.lang]
     (b : Ghost.Naming Local.Assertion) (Φ : Local.Val → Local.Val → Local.Assertion)
     (k : b.Key) (f n : Local.Val) :
     offer (b.names k) f Φ ∗ grant (b.names k) ⊢ WP (f n) { v => Φ n v ∗ grant (b.names k) } := by

@@ -90,6 +90,9 @@ run_cmd do
         ``Noel.HeapLang.Stack.producer, ``Noel.HeapLang.Stack.consumer, ``Noel.Atomic.Triple.invariant,
         ``Noel.HeapLang.Modify.atomic, ``Noel.inv_open, ``Noel.HeapLang.spawn, ``Noel.adequacy]),
       (``Noel.HeapLang.Stack.roundtrip, #[``Noel.Atomic.Triple.sequential]),
+      (``Noel.HeapLang.Modify.atomicSingle, #[
+        ``Noel.HeapLang.Modify.atomic, ``Noel.Atomic.Triple.reserve, ``Noel.Atomic.update_frame]),
+      (``Noel.Atomic.Triple.invariant, #[``Noel.Atomic.Triple.weakenInner, ``Noel.Atomic.update_inner]),
       (``Noel.HeapLang.Modify.atomic, #[
         ``Noel.HeapLang.Modify.sample, ``Noel.HeapLang.Modify.attempt, ``Noel.Atomic.open_update,
         ``Noel.twp_atomic, ``Noel.HeapLang.cas, ``Noel.HeapLang.cas_fail,

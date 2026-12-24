@@ -78,7 +78,7 @@ theorem entry (m : MapOp) (t : Tree) :
 
 open scoped Noel.Carol.Local
 
-variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable {A : Type} [AssertionLogic A]
 
 variable (m : MapOp) (w : World (lang m) A)
 

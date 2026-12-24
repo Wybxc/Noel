@@ -29,7 +29,7 @@ def body (tag : Nat) (a d : Val) : Request → Expr
   | .worker x => tryRun a (target tag a d) x
   | .job x => job tag a d x
 
-variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.BIAffine A]
+variable {A : Type} [AssertionLogic A]
 variable {ρ : Code} {w : World (lang ρ) A} (b : Slot w) (k : b.Key)
 variable (tag : Nat) (a d : Val) (P : A)
 
@@ -49,7 +49,7 @@ variable (read : closed w => P ⊢ WP (Expr.load d) { P })
 include read
 
 theorem checkBody [LogicFor w] (i : Request) :
-    (□ ∀ j, { pre b k tag a d P j } (call tag a d j) { v => post b k P j v }) ∗
+    (∀ j, { pre b k tag a d P j } (call tag a d j) { v => post b k P j v }) ∗
       pre b k tag a d P i ⊢ WP (body tag a d i) { v => post b k P i v } := by
   cases i with
   | worker x =>
@@ -59,8 +59,9 @@ theorem checkBody [LogicFor w] (i : Request) :
     iframe #
     iexists P
     iframe #
+    iintro %y
     imodintro
-    iintro %y HP
+    iintro HP
     wp_apply IH $$ %(Request.job y) using [HP] as v H
     iexact H
   | job x =>

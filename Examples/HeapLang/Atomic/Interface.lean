@@ -18,8 +18,8 @@ structure Counter (ρ : Code) where
   value : Val → Nat → PropH
   init : ∀ a, a ↦ 0 ⊢ value a 0
   [store : ∀ a n, Storable (value a n)]
-  increment : ∀ a E F, Atomic.Triple (world ρ) E F (inc a)
-    (value a) (fun n (_ : Unit) => value a (n+1)) (fun n _ => .nat (n+1))
+  increment : ∀ a D, closed (world ρ) =>
+    ⊢ ATOMIC ⟨ n => value a n ⟩ (inc a) @ D ⟨ value a (n+1) | .nat (n+1) ⟩
 
 structure Stack (ρ : Code) where
   push : Val → Val → Expr
@@ -27,9 +27,9 @@ structure Stack (ρ : Code) where
   contents : Val → List Val → PropH
   init : ∀ a, a ↦ Val.node [] ⊢ contents a []
   [store : ∀ a xs, Storable (contents a xs)]
-  push_spec : ∀ a v E F, Atomic.Triple (world ρ) E F (push a v)
-    (contents a) (fun xs (_ : Unit) => contents a (v :: xs)) (fun _ _ => .unit)
-  pop_spec : ∀ a E F, Atomic.Triple (world ρ) E F (pop a)
-    (contents a) (fun xs (_ : Unit) => contents a xs.tail) (fun xs _ => popped xs)
+  push_spec : ∀ a v D, closed (world ρ) =>
+    ⊢ ATOMIC ⟨ xs => contents a xs ⟩ (push a v) @ D ⟨ contents a (v :: xs) | .unit ⟩
+  pop_spec : ∀ a D, closed (world ρ) =>
+    ⊢ ATOMIC ⟨ xs => contents a xs ⟩ (pop a) @ D ⟨ contents a xs.tail | popped xs ⟩
 
 end Noel.HeapLang

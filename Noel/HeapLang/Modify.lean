@@ -64,7 +64,7 @@ theorem attempt (old : Val) :
     iexact Ha
 
 theorem checkBody [LogicFor (world p.code)] (tag : Nat) (env : Val) :
-    (□ { pending a E F encode next out Q } (call tag env) @ E { v => Q v }) ∗
+    ({ pending a E F encode next out Q } (call tag env) @ E { v => Q v }) ∗
       pending a E F encode next out Q ⊢ WP (body tag env a op) @ E { v => Q v } := by
   unfold body
   iintro ⟨#IH,H⟩
@@ -83,11 +83,20 @@ theorem checkBody [LogicFor (world p.code)] (tag : Nat) (env : Val) :
 /-- A multi-step operation with a single abstract state change. The
 physical call entry validates each retry through Canon. -/
 theorem atomic {tag : Nat} {env : Val} (code : p.code tag env .unit = some (body tag env a op)) :
-    Atomic.Triple (world p.code) E F (call tag env)
+    ⊢ Atomic.Triple (world p.code) E F (call tag env)
       (fun x => a ↦ encode x) (fun x (_ : Unit) => a ↦ encode (next x)) (fun x _ => out x) := by
+  apply Atomic.Triple.valid_iff.mpr
   intro post
   exact loop_spec (world p.code) E (call tag env) (body tag env a op)
     (pending a E F encode next out post) post (entry code)
     (fun [_] => checkBody a E F encode next out post op implements tag env)
+
+/-- Keep E private to the implementation throughout the client protocol. -/
+theorem atomicSingle {tag : Nat} {env : Val}
+    (code : p.code tag env .unit = some (body tag env a op)) :
+    closed (world p.code) =>
+      ⊢ ATOMIC ⟨ x => a ↦ encode x ⟩ (call tag env) @ E
+        ⟨ a ↦ encode (next x) | out x ⟩ :=
+  Complete.trans (atomic a ⊤ E encode next out op implements code) (Atomic.Triple.reserve E)
 
 end Noel.HeapLang.Modify

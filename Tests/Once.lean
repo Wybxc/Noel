@@ -5,7 +5,7 @@ namespace Noel.Tests.Once
 open HeapLang HeapLang.Once Jingle.BI Jingle.Std Carol
 open scoped Carol.Local
 
-variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.BIAffine A]
+variable {A : Type} [AssertionLogic A]
 variable {ρ : Code} {w : World (lang ρ) A} (b : Slot w) (Φ : Val → Val → A)
 
 /- Clients can mention the offer in a closed contract without repeating the world selection. -/

@@ -70,7 +70,7 @@ theorem tryAcquire :
     iempintro
 
 theorem spinBody [LogicFor (world p.code)] (tag : Nat) :
-    (□ { isLock a P } (Expr.call (.closure tag a) .unit) { locked a ∗ P }) ∗ isLock a P ⊢
+    ({ isLock a P } (Expr.call (.closure tag a) .unit) { locked a ∗ P }) ∗ isLock a P ⊢
       WP (spin tag a) { locked a ∗ P } := by
   unfold spin
   iintro ⟨#IH,#HL⟩

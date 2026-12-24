@@ -24,7 +24,7 @@ def program (tag copyTag : Nat) (x : Val) : Expr :=
   race tag a (copyInPlace copyTag d)
 
 abbrev payload [c : Local.Logic] (P : Local.Assertion) (e : Local.Expr) : Local.Assertion :=
-  P ∗ □ { P } e { P }
+  P ∗ { P } e { P }
 
 variable [m : Model] [p : Program] {tag copyTag : Nat}
 

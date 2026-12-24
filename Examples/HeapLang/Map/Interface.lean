@@ -9,7 +9,7 @@ open scoped Noel.Carol.Local
 
 abbrev MapOp := (Val → Expr) → List Val → Expr
 
-variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable {ρ : Code} {A : Type} [AssertionLogic A]
 
 abbrev MapSpec (m : MapOp) (w : World (lang ρ) A) : Prop :=
   ∀ [LogicFor w] (f : Val → Expr) (g : Val → Val) (R : A) (xs : List Val),

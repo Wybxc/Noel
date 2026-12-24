@@ -11,7 +11,7 @@ def body (m : MapOp) (self : Val) (x : Val) : Expr :=
   | .node xs => m (.call self) xs
   | _ => .ret x
 
-variable {m : MapOp} {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable {m : MapOp} {ρ : Code} {A : Type} [AssertionLogic A]
 variable (w : World (lang ρ) A) (R : A)
 
 theorem checkBody [LogicFor w] (map_spec : MapSpec m w) (self x : Val) :

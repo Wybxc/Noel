@@ -21,20 +21,16 @@ structure Directory (A : Type) [Noel.BI A] [Persistence A] [MaskedUpdate A] exte
   save : ∀ k P X, names k P ∗ □ X ⊢ |={⊤}=> record k P X
   read : ∀ k P X, record k P X ⊢ |={⊤}=> names k P ∗ □ X
 
-variable {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A] [Noel.BIAffine A]
+variable {A : Type} [AssertionLogic A]
 
 abbrev permit (b : Directory A) (k : b.Key) (P : A) : A :=
   □ b.names k P ∗ P
-
-abbrev contract [c : Local.Logic] (f : Local.Val → Local.Expr)
-    (g : Local.Val → Local.Val) (R : Local.Assertion) : Local.Assertion :=
-  ∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }
 
 /-- Only the issuer chooses P. The operation receives an existential package. -/
 abbrev package [c : Local.Logic] (b : Directory Local.Assertion)
     (k : b.Key) (f : Local.Val → Local.Expr) (g : Local.Val → Local.Val) :
     Local.Assertion :=
-  ∃ P, b.record k P (contract f g (permit b k P))
+  ∃ P, b.record k P (Callback f g (permit b k P))
 
 variable {m : MapOp} {w : World (lang m) A} (b : Directory A)
 
@@ -64,8 +60,8 @@ theorem serviceBody [LogicFor w] (t : Tree) :
     have call := dispatch b law k Expr.copy id P xs
     rw [List.map_id] at call
     rw [Tree.children]
-    iintro ⟨Hf,#HP,Hdata⟩
-    imod (b.save k P (contract Expr.copy id (permit b k P))) $$ [Hf] with Hrecord
+    iintro ⟨#Hf,#HP,Hdata⟩
+    imod (b.save k P (Callback Expr.copy id (permit b k P))) $$ [] with Hrecord
     · iframe ∗ #
     iapply call
     isplitr [Hdata]

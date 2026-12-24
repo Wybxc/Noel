@@ -22,11 +22,28 @@ example (a x : Val) (xs : List Val) :
 
 The client proof uses `s.push_spec` and `s.pop_spec` through `Atomic.Triple.sequential`. Given ownership of the abstract state, the only remaining proof obligation describes the continuation after the transition. With a shared object, another thread may pop the value between these calls. The [concurrent client](../Examples/HeapLang/Atomic/Stack.lean) starts from an empty stack and races one push against one pop. The result is either empty or exactly the value the other thread pushed.
 
+## Atomic contracts as assertions
+
+Consider the [counter specification](../Examples/HeapLang/Atomic/Interface.lean).
+
+```lean
+ATOMIC ⟨ n => value a n ⟩ (inc a) @ D ⟨ value a (n+1) | .nat (n+1) ⟩
+```
+
+The abstract pre-state `n` is available on both sides of the bar. The client learns that the operation returned the new count. For a post-state chosen by the implementation, use `⟨ k => β n k | result n k ⟩`. The short form takes the second witness to be a unit value.
+
+For each final postcondition `Q`, the [definition](../Noel/Program/Atomic.lean) is a separating implication from an atomic update to the completed WP with postcondition `Q`. An update supplies `α x` and makes a commitment to accept `β x y` in exchange for `Q (result x y)`. The implementation may also return `α x` and retry. The [proof-mode test](../Tests/HeapLang/Atomic.lean) uses the contract as a spatial hypothesis. A library exports its validity as `⊢ ATOMIC …`. By `Triple.valid_iff` this amounts to proving the update-to-WP entailment for every `Q`.
+
+The mask syntax determines which permissions are available during the call.
+
+* With `@ D`, the implementation reserves `D`. The client opens from `⊤ \ D` to `∅`. The operation runs at `⊤`.
+* With `@ E, F`, the client opens from `E` to `F`. The operation runs at `E`.
+
+`Triple.reserve D` converts a proof at `@ ⊤, D` to a proof at `@ D`. It frames the reserved permissions around the client's opening and both ways of closing it. This is a derived implication. Simply erasing the outer mask would change the update.
+
 ## Sharing an object
 
-An `Atomic.Triple w E F e α β result` specifies pre-state ownership `α x`, post-state ownership `β x y` and return value `result x y`. The implementation works for every final postcondition. The client offers an update with outer mask `E` and inner mask `F`.
-
-Use [`Triple.invariant`](../Noel/Carol/Atomic.lean) for an invariant of the form `∃ z, α (view z) ∗ R z`. Here `F = E ∖ ↑N`. The client keeps private ownership `C` until commit. For each possible `z` and `y`, show that `β (view z) y ∗ R z ∗ C` permits a same-mask update at `F` restoring the invariant body and proving the requested postcondition. The rule supplies all retries.
+Use [`Triple.invariant`](../Noel/Carol/Atomic.lean) for an invariant of the form `∃ z, α (view z) ∗ R z`. The namespace must satisfy `↑N ⊆ E` and the inner mask must satisfy `F ⊆ E ∖ ↑N`. The rule uses `Triple.weakenInner` to set aside any remaining permissions. The client keeps private ownership `C` until commit. For each possible `z` and `y`, show that `β (view z) y ∗ R z ∗ C` permits a same-mask update at `E ∖ ↑N` restoring the invariant body and proving the requested postcondition. The rule supplies all retries.
 
 * The stack chooses `view n = List.replicate n x`. The client stores a natural number as its witness and can use the interface for arbitrary lists. No encoding of arbitrary lists as formula syntax is needed.
 * The [counter](../Examples/HeapLang/Atomic/Counter.lean) uses the identity view on natural numbers. A separate ghost map indexed by `Bool` records two contributions. Each worker owns one fragment with value zero. Commit changes just its entry to one and returns a receipt. The rule restores the unspent fragment on every retry. The main result lies in {1, 2}. The fork has no join.

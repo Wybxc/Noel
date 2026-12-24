@@ -28,7 +28,7 @@ abbrev MapSpec : Prop :=
     Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Tree.node (xs.map g)⌝ ∗ R }
 ```
 
-`Callback f g R` means `□ ∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }`. The box allows reuse of the contract. Each call consumes and returns its own `R`. In the [provider](../Examples/Map/Provider.lean), the first `intro` brings the instance into scope together with the program arguments. The two calls are ordinary Carol commands.
+`Callback f g R` means `∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }`. Each triple already includes a box. The provider can keep the whole family with `#Hf`. Each call consumes and returns its own `R`. In the [provider](../Examples/Map/Provider.lean), the first `intro` brings the instance into scope together with the program arguments. The two calls are ordinary Carol commands.
 
 ```lean
     wp_apply Hf using [HR] as y ⟨%hy, HR⟩

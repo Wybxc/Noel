@@ -116,6 +116,13 @@ instance persistentlyForall : Jingle.BI.BIPersistentlyForall (Assertion R) where
     obtain ⟨_, inc, use⟩ := h _ ⟨p, rfl⟩
     exact use r inc hp
 
+/-- A witness at the resource core also witnesses the existential of the
+persistent family. No choice of witnesses across distinct resources is needed. -/
+instance persistentlyExist : Jingle.BI.BIPersistentlyExist (Assertion R) where
+  persistently_sExists_1 S := by
+    rintro r ⟨p, hp, use⟩
+    exact ⟨_, ⟨p, rfl⟩, hp, use⟩
+
 instance affine : BIAffine (Assertion R) := ⟨fun _ _ => trivial⟩
 
 instance basic : BasicUpdate (Assertion R) where

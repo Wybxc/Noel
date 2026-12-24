@@ -16,6 +16,8 @@ theorem basic_to_shift {P : iProp s} {E : CoPset} :
     BasicUpdate.upd P ⊢ₙ shift E E P :=
   worldShift.basic (model s).pool
 
+instance combineUpdates : Jingle.BIUpdateFUpdate (iProp s) := ⟨basic_to_shift⟩
+
 def inv (N : Namespace) (P : iProp s) : iProp s :=
   box (someOf fun c => codec P c ∗ₙ (model s).token N c)
 

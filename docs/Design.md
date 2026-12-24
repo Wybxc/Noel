@@ -40,7 +40,7 @@ open Noel.Carol Noel.Carol.Local
 variable [c : Logic]
 
 abbrev Preserves (f : Val → Expr) (P : Val → Assertion) : Assertion :=
-  □ ∀ x, { P x } (f x) { y => P y }
+  ∀ x, { P x } (f x) { y => P y }
 
 variable (f : Val → Expr) (P : Val → Assertion) [c.lang.HasSeq]
 
@@ -71,7 +71,7 @@ After `wp_apply` the [proof-state regression](../Tests/Display.lean) checks exac
 The library that installs a callback provides a *representation predicate* `R` and a proved elimination lemma `realize : R ⊢ Preserves f P`. Once the client has obtained `R`, the only extra step is the ordinary application of that lemma. The script takes `realize` as a premise and uses the checked context rule for sequencing.
 
 ```lean
-theorem fromStoredData [Noel.BIAffine Assertion] (R : Assertion)
+theorem fromStoredData (R : Assertion)
     (realize : R ⊢ Preserves f P) (x : Val) :
     R ∗ P x ⊢ WP (f (f x)) { y => P y } := by
   iintro ⟨HR, Hx⟩
@@ -150,9 +150,11 @@ The [client guide](Carol.md) gives executable examples. Use ordinary Lean declar
 | `WP e { v => Q v }` | `σ.judges ⊤ e Q` | A first-class safety assertion |
 | `WP e @ E { R }` | `σ.judges E e (fun _ => R)` | An explicit mask and an ignored result |
 | `TWP e @ E { v => Q v }` | `twp w E e Q` | Strong termination |
-| `{ P } e { v => Q v }` | `P -∗ WP e { v => Q v }` | A single-use contract |
-| `TOTAL { P } e @ E { R }` | `P -∗ TWP e @ E { R }` | A single-use total contract |
-| `□ ∀ x, { P x } (f x) { v => Q x v }` | A boxed family of wands | A reusable callback |
+| `{ P } e { v => Q v }` | `□ (P -∗ WP e { v => Q v })` | A reusable contract |
+| `TOTAL { P } e @ E { R }` | `□ (P -∗ TWP e @ E { R })` | A reusable total contract |
+| `∀ x, { P x } (f x) { v => Q x v }` | A family of boxed wands | A reusable callback |
+| `P -∗ WP e { v => Q v }` | A spatial wand | A one-shot callback |
+| `ATOMIC ⟨ x => α x ⟩ e @ D ⟨ β x \| r x ⟩` | A wand from a client update to WP for every postcondition | A [logically atomic contract](LogicalAtomicity.md) |
 | `P ⊢ WP e { v => Q v }` | Lean proposition about entailment | An implementation theorem |
 | `inv N P` | A persistent invariant with body `P` | Shared protocols |
 | `own γ x` or `own γ o Φ` | Named ownership, with an optional family of assertion arguments | Linear or persistent according to the algebra |
@@ -176,6 +178,8 @@ For the empty context, take the continuation through `wp_value`. The caller keep
 
 A world fixes the language and state interpretation. It does not determine the pending specifications. Two values of `LogicFor w` can therefore give the same program two different safety judgments. Ordinary Lean instance search can pick the more recent of two such parameters. The [control case](../Tests/Modularity/Environment.lean) checks that behavior outside Carol's scope.
 
+`AssertionLogic A` collects the model laws used by Carol. In the standard model, testing a predicate on the resource core commutes with both quantifiers. Weakening follows from `emp` holding everywhere. The masked update supports a basic update at any fixed mask. Lean recovers these instances through the packed logic or the concrete model. A program operation such as sequencing instead depends on the chosen language. HeapLang supplies its implementation and evaluation rules once. A generic theorem about nested calls can require `[c.lang.HasSeq]` without strengthening WP.
+
 [Carol](../Noel/Carol/Logic.lean) uses one comparison for the two views. A packed `c : Logic` contributes `c.context : LogicFor c.world`. A request for `LogicFor w` only considers local environments with definitionally equal indices. A request for `Logic` has no index. A local binding may select an interpretation, provided the chosen instance agrees with that binding. Otherwise Carol requires an unambiguous choice. This prevents a direct packed instance from silently overriding a different indexed selection.
 
 * [WP, TWP and the triples](../Noel/Carol/Notation.lean) resolve their environment before reading the program and postcondition.
@@ -196,13 +200,13 @@ The following are illustrative specifications for a larger heap language. Symbol
 variable [c : Logic]
 
 abbrev Reader (read : Expr) (l : Loc) : Assertion :=
-  □ ∀ n, { l ↦ intV n } read { v => ⌜v = intV n⌝ ∗ l ↦ intV n }
+  ∀ n, { l ↦ intV n } read { v => ⌜v = intV n⌝ ∗ l ↦ intV n }
 
 abbrev UseOnce (k : Val → Expr) (ticket : Assertion) : Assertion :=
   ∀ x, { ticket } (k x) { v => ⌜v = x⌝ }
 
 abbrev Maker (make : Expr) (P : Val → Assertion) : Assertion :=
-  { emp } make { f => □ ∀ x, { P x } (app f x) { v => P v } }
+  { emp } make { f => ∀ x, { P x } (app f x) { v => P v } }
 ```
 
 `Reader` preserves the cell on each call. `UseOnce` consumes the input ticket. `Maker` returns a function with a reusable semantic contract, even if the code was created dynamically. No storage witness is required for any of these first-class postconditions.
@@ -255,7 +259,7 @@ Take a reference `r` containing a function. Let `clos(r)` be code that returns z
 Cell(r)  = r ↦ clos(r)
 I(r)     = Inv (callbackNamespace r) (Cell r)
 loaded(r,f) = ⌜f = clos(r)⌝ ∗ I(r)
-ReturnsZero(f)  = □ ∀ n, { emp } (app f (natV n)) { v => ⌜v = natV 0⌝ }
+ReturnsZero(f)  = ∀ n, { emp } (app f (natV n)) { v => ⌜v = natV 0⌝ }
 ```
 
 The cell body uses physical ownership. The load rule supplies equality with the stored closure. The private predicate `loaded` can in turn be installed using the persistence of the handle. The proof in Lean checks `Storable (loaded a f g) (loaded a f g)`. It makes no assertion about changing the witness of a stored existential to an arbitrary new one.

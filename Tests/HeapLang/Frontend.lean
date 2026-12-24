@@ -3,6 +3,16 @@ namespace Noel.HeapLang.Tests
 open Jingle.BI Jingle.Std Carol HeapLang
 open scoped Carol.Local
 variable [m : Model] [p : Program] [LogicFor (world p.code)] (a v u : Val) (q : Rat) (E : CoPset)
+
+/- The indexed environment recovers both calling and sequencing from
+HeapLang. Its two calls share the same contract and thread the resource. -/
+example (f x : Val) (P : Val → PropH) :
+    (∀ y, { P y } (f y) { r => P r }) ∗ P x ⊢ WP (f (f x)) { r => P r } := by
+  iintro ⟨#Hf,Hx⟩
+  wp_apply Hf using [Hx] as y Hy
+  iapply Hf
+  iexact Hy
+
 /-- info: a ↦ v ⊢ WP (Expr.load a) @ E { r => ⌜r = v⌝ ∗ a ↦ v } : Prop -/
 #guard_msgs in
 #check a ↦ v ⊢ WP (Expr.load a) @ E { r => ⌜r = v⌝ ∗ a ↦ v }

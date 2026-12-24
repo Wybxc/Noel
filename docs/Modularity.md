@@ -20,7 +20,7 @@ Calling copy on a node enters the implementation in one step. The body then maps
 ```lean
 abbrev Callback [c : Local.Logic] (f : Local.Val → Local.Expr)
     (g : Local.Val → Local.Val) (R : Local.Assertion) : Local.Assertion :=
-  □ ∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }
+  ∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }
 ```
 
 ```lean
@@ -29,7 +29,7 @@ abbrev MapSpec (m : MapOp) (w : World (lang ρ) A) : Prop :=
     Callback f g R ∗ R ⊢ WP (m f xs) { t => ⌜t = Val.node (xs.map g)⌝ ∗ R }
 ```
 
-[The provider](../Examples/HeapLang/Map/Provider.lean) recurses on the list spine. The first `wp_apply` passes `R` to the callback for the head. The second passes the returned `R` to the traversal of the tail. Only the boxed callback may be reused without being returned.
+[The provider](../Examples/HeapLang/Map/Provider.lean) recurses on the list spine. The first `wp_apply` passes `R` to the callback for the head. The second passes the returned `R` to the traversal of the tail. The provider retains the family of triples across both calls. Each call must return `R` for its successor.
 
 ```text
 □Hf : ∀ x, { R } (f x) { y => ⌜y = g x⌝ ∗ R }
@@ -72,7 +72,7 @@ The client chooses a payload that contains both linear data and a reusable contr
 
 ```lean
 abbrev payload [c : Local.Logic] (P : Local.Assertion) (e : Local.Expr) : Local.Assertion :=
-  P ∗ □ { P } e { P }
+  P ∗ { P } e { P }
 ```
 
 The [allocation rule](../Noel/Vault/Invariant.lean) can use the initial `P` to choose the representation. A boxed specification remains in a persistent converter. The data still belongs to the invariant until the holder acquires it.

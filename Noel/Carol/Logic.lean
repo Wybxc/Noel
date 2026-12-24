@@ -11,18 +11,22 @@ They do not change the assumptions of the WP construction. -/
 class AssertionLogic (A : Type) where
   [bi : Noel.BI A]
   [persist : Persistence A]
+  [basic : BasicUpdate A]
   [updates : MaskedUpdate A]
+  [basicToMasked : Jingle.BIUpdateFUpdate A]
   [affine : BIAffine A]
   [families : Jingle.BI.BIPersistentlyForall A]
+  [witnesses : Jingle.BI.BIPersistentlyExist A]
 
 namespace AssertionLogic
-attribute [instance_reducible] bi persist updates
-attribute [instance] bi persist updates affine families
+attribute [instance_reducible] bi persist basic updates
+attribute [instance] bi persist basic updates basicToMasked affine families witnesses
 
-/- A model that already exports the five instances needs no adapter.
+/- A model that already exports the individual instances needs no adapter.
 Prefer a supplied dictionary or the one carried by a local logic. -/
 instance (priority := low) ofInstances {A : Type} [Noel.BI A] [Persistence A]
-    [MaskedUpdate A] [BIAffine A] [Jingle.BI.BIPersistentlyForall A] : AssertionLogic A := {}
+    [BasicUpdate A] [MaskedUpdate A] [Jingle.BIUpdateFUpdate A] [BIAffine A]
+    [Jingle.BI.BIPersistentlyForall A] [Jingle.BI.BIPersistentlyExist A] : AssertionLogic A := {}
 end AssertionLogic
 
 /-- Select a program environment explicitly. Raw Canon hypotheses remain

@@ -26,6 +26,36 @@ theorem totalFramed (e : Expr) (R : Local.Assertion) :
   iapply twp_frame
   iframe
 
+/- The ordinary program environment supplies model laws once. Opening a
+boxed existential, splitting alternatives and using a basic update do
+not require any extra instance parameters on the client. -/
+example (R : Local.Assertion) :
+    (□ (∃ x, P x ∨ R)) ⊢ ∃ x, (□ P x ∨ □ R) := by
+  iintro #H
+  icases H with ⟨%x, H⟩
+  iexists x
+  icases H with (Hx | HR)
+  · ileft
+    imodintro
+    iexact Hx
+  · iright
+    imodintro
+    iexact HR
+
+example (x : Val) (E : CoPset) :
+    (|==> P x) ⊢ WP (c.lang.ofVal x) @ E { v => P v } := by
+  iintro H
+  imod H with H
+  wp_ret
+  iexact H
+
+/- The logic supplies no semantics for a missing program operation. -/
+example (e : Expr) (R : Local.Assertion) : WP e { R } ⊢ WP e { R } := by
+  fail_if_success have _ : c.lang.HasSeq := inferInstance
+  fail_if_success have _ : Local.Calls c.lang := inferInstance
+  iintro H
+  iexact H
+
 variable [c.lang.HasSeq]
 example (R : Local.Assertion) (x : Val) :
     Preserves f P ∗ P x ∗ R ⊢ WP (seq (f x) f) { y => P y } := by

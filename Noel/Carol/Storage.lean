@@ -19,9 +19,6 @@ scoped instance persistentSaved {R I : Type} [InG s R (Saved I)]
 
 open Jingle.ProofMode Jingle.BI
 
-scoped instance combineUpdates : Jingle.BIUpdateFUpdate (iProp s) :=
-  ⟨basic_to_shift⟩
-
 scoped instance invNamespace (N : Namespace) (P : iProp s) : IntoInv (inv N P) N := {}
 
 set_option synthInstance.checkSynthOrder false in

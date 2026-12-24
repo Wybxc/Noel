@@ -13,7 +13,7 @@ open Noel.Carol Noel.Carol.Local
 variable [c : Logic]
 
 abbrev Preserves (f : Val → Expr) (P : Val → Assertion) : Assertion :=
-  □ ∀ x, { P x } (f x) { y => P y }
+  ∀ x, { P x } (f x) { y => P y }
 
 def MakeCallback (make : Expr) (call : Val → Val → Expr)
     (P : Val → Assertion) : Assertion :=
@@ -27,9 +27,9 @@ example [c.lang.HasSeq] (f : Val → Expr) (P : Val → Assertion) (x : Val) :
   iexact Hy
 ```
 
-`Preserves f P` requires `P x` for each input `x`. If the call returns `y`, it provides `P y`. The box `□` lets the caller reuse the contract. The first result supplies the precondition for the second call. `MakeCallback` shows the same specification used as a result.
+`Preserves f P` requires `P x` for each input `x`. If the call returns `y`, it provides `P y`. A triple abbreviates `□ (P -∗ WP e { v => Q v })`. The `#` in `#Hf` retains the entire family of triples for both calls. The first result supplies the precondition for the second call. `MakeCallback` shows the same specification used as a result.
 
-The local instance `[c : Logic]` supplies the types `Expr`, `Val` and `Assertion`. For a language with sequential composition, `[c.lang.HasSeq]` justifies the evaluation order of `seq`. Ordinary contracts can be defined without this extra assumption. `abbrev` makes the contract transparent to proof mode. Use `def` when the client should work through lemmas.
+The local instance `[c : Logic]` supplies the types `Expr`, `Val` and `Assertion`. The two-call proof quantifies over all languages with sequential composition. Put `[c.lang.HasSeq]` on the theorem or once in a `variable` declaration for a section of such proofs. A single call on an input value needs no sequencing. `abbrev` makes the contract transparent to proof mode. Use `def` when the client should work through lemmas.
 
 After the first `wp_apply` the [checked proof state](../Tests/Display.lean) reads
 
@@ -52,7 +52,7 @@ import Noel.HeapLang
 open Noel Noel.HeapLang Noel.Carol
 open scoped Noel.Carol.Local
 
-variable {ρ : Code} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable {ρ : Code} {A : Type} [AssertionLogic A]
 variable (w : World (lang ρ) A) (f g x : Val) (P : Val → A)
 
 example [LogicFor w] :
@@ -64,7 +64,9 @@ example [LogicFor w] :
   iexact Hy
 ```
 
-The four program forms below select this syntax automatically. Use `program(…)` to construct a program separately. The extension handles nested unary calls. It installs no coercion on heap values. In a precondition, a pure fact, or an ordinary Lean definition, `f x` still requires a Lean function.
+The `lang ρ` in the type of `w` identifies HeapLang. Its [sequencing instance](../Noel/HeapLang/Semantics.lean) and [call instance](../Noel/HeapLang/Notation.lean) supply both operations automatically. The [two-call test](../Tests/HeapLang/Frontend.lean) needs only the usual HeapLang model, program and `[LogicFor (world p.code)]`. A language without sequencing remains usable for WP. It cannot acquire a genuine transition from a returned value to its continuation by typeclass search alone.
+
+WP, TWP and triples select this syntax automatically. Use `program(…)` to construct a program separately. The extension handles nested unary calls. It installs no coercion on heap values. In a precondition, a pure fact, or an ordinary Lean definition, `f x` still requires a Lean function.
 
 For `WP (h (g (f x))) @ E { r => P r }`, the contract chosen in `wp_apply` determines how much to do.
 
@@ -93,6 +95,8 @@ When a precondition is a named bundle of resources, `wp_apply` first tries to fr
 * Parenthesize compound programs, for example `(f x)`. The position accepts a single Lean term at maximum precedence.
 * Use `{ R }` for a fixed result assertion and `{ v => Q v }` to apply a result predicate. The latter also works when `Q v` is itself a contract.
 
+A `TOTAL` triple boxes the wand into TWP in the same way. To capture a spatial resource for a single call, write `P -∗ WP e { v => Q v }` directly and keep it in the spatial context. The [one-shot test](../Tests/Carol.lean) checks that the call consumes the wand.
+
 The triple is an assertion that can be passed to a client. Prefix it with `⊢` to state a Lean proposition about its validity. For example, this proof packages an implementation theorem as a contract with the same mask.
 
 ```lean
@@ -103,6 +107,7 @@ variable [c : Logic] (P : Assertion) (e : Expr) (E : CoPset) (Q : Val → Assert
 
 example (h : P ⊢ WP e @ E { v => Q v }) : ⊢ { P } e @ E { v => Q v } := by
   istart
+  imodintro
   iintro HP
   iapply h
   iexact HP
@@ -117,7 +122,7 @@ open Noel.Carol Noel.Carol.Local Jingle.Std
 variable [c : Logic] (E : CoPset) (P : Val → Assertion)
 
 abbrev TotalStep (f : Val → Expr) : Assertion :=
-  □ ∀ x, TOTAL { P x } (f x) @ E { y => P y }
+  ∀ x, TOTAL { P x } (f x) @ E { y => P y }
 
 example [c.lang.HasSeq] (f : Val → Expr) (x : Val) :
     TotalStep E P f ∗ P x ⊢ TWP (f (f x)) @ E { y => P y } := by
@@ -136,6 +141,12 @@ example (x : Val) :
 `wp_apply H using [H₁ H₂] as v pat` selects the contract and its spatial inputs. Use `[]` when only reusable hypotheses or `emp` are needed. Use `⟨%h, HR⟩` to unpack a returned pure fact and a resource. Each continuation keeps the goal's mode and mask. A different mask needs a justified mask change. A total contract also proves safety. Carol uses `twp_implies_wp` for that direction alone. Apply `wp_ret` to a value. It reduces the postcondition at that value so that the next tactic sees the returned resources.
 
 The [context rules](../Noel/Program/Rules.lean) for nested WP and TWP use checked bind theorems for both fixed points. The [program environment](ModularLibraries.md#uniform-partial-correctness) preserves the same goal and hypothesis display inside a recursive proof.
+
+## Logically atomic contracts
+
+The [counter](../Examples/HeapLang/Atomic/Interface.lean) exports `⊢ ATOMIC ⟨ n => value a n ⟩ (inc a) @ D ⟨ value a (n+1) | .nat (n+1) ⟩`. The binder `n` scopes over both assertions and the return value. Use `⟨ k => post n k | result n k ⟩` when the operation chooses a second abstract value at commit.
+
+An atomic triple has a spatial use. The [client proof](../Tests/HeapLang/Atomic.lean) consumes it with `iapply Hspec` and supplies one atomic update. A library theorem proving its validity can be instantiated again. The single mask reserves `D` for the implementation. The [two-mask form](LogicalAtomicity.md#atomic-contracts-as-assertions) names the outer and inner masks directly.
 
 ## Opening an invariant at an atomic operation
 
@@ -185,21 +196,25 @@ An arbitrary local recursive assumption may claim an atomic operation without pr
 
 ## Supplying the environment
 
-Use `[c : Logic]` if the language itself is abstract. When a library already knows its language and world `w`, declare `variable [LogicFor w]`. This is an ordinary instance parameter. The proof can immediately use the named premises and Carol tactics.
+Use `[c : Logic]` if the language itself is abstract. This supplies the BI, basic and masked updates, their interaction, weakening, and the laws for boxes over quantifiers. For example, `iintro #H` can retain an entire family of triples, and `imod` can use a basic update in a WP proof.
+
+A library abstract in the assertion type `A` can request `[AssertionLogic A]` once. [Carol](../Noel/Carol/Logic.lean) collects the individual instances exported by a concrete model. It does not supply a missing proof. The [regression tests](../Tests/Notation.lean) check that an arbitrary BI cannot silently acquire these laws.
+
+When a library already knows its language and world `w`, declare `variable [LogicFor w]`. This is an ordinary instance parameter. The proof can immediately use the named premises and Carol tactics.
 
 ```lean
 import Noel
 open Noel Noel.Carol Jingle.Std
 open scoped Noel.Carol.Local
 
-variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable {L : Language} {A : Type} [AssertionLogic A]
 variable (w : World L A)
 
 section
 variable [LogicFor w]
 
 abbrev Callback (e : L.Expr) (P : A) (E : CoPset) : A :=
-  □ { P } e @ E { P }
+  { P } e @ E { P }
 
 theorem applyCallback (e : L.Expr) (P : A) (E : CoPset) :
     Callback w e P E ∗ P ⊢ WP e @ E { P } := by
@@ -209,6 +224,7 @@ theorem applyCallback (e : L.Expr) (P : A) (E : CoPset) :
 
 example (e : L.Expr) (P : A) (h : P ⊢ WP e { P }) : ⊢ { P } e { P } := by
   istart
+  imodintro
   iintro HP
   iapply h
   iexact HP
@@ -237,7 +253,7 @@ import Noel
 open Noel Noel.Carol
 open scoped Noel.Carol.Local
 
-variable {L : Language} {A : Type} [Noel.BI A] [Persistence A] [MaskedUpdate A]
+variable {L : Language} {A : Type} [AssertionLogic A]
 variable (w u : World L A)
 
 abbrev Returns [h : LogicFor w] (e : L.Expr) (P : A) : A := WP e { P }
@@ -278,6 +294,7 @@ abbrev RunLoaded (a : Val) (n : Nat) : PropH :=
 theorem runLoaded (a : Val) (n : Nat) : ⊢ RunLoaded a n := by
   unfold RunLoaded
   istart
+  imodintro
   iintro Hread
   iapply (applyLoaded a n)
   iexact Hread
@@ -324,7 +341,7 @@ The [printer](../Noel/Carol/Display.lean) shows nested calls in program position
 
 | Looking for | Source |
 |---|---|
-| `WP`, `TWP`, triples, `TOTAL`, masks, result binders, `closed` | [Notation](../Noel/Carol/Notation.lean) |
+| `WP`, `TWP`, triples, `TOTAL`, `ATOMIC`, masks, result binders, `closed` | [Notation](../Noel/Carol/Notation.lean) |
 | `Logic`, `LogicFor`, `ofWorld`, `Val`, `Expr`, `Assertion`, environment selection | [Logic](../Noel/Carol/Logic.lean) |
 | Calls and composition in a program position | [Application](../Noel/Carol/Application.lean) |
 | Proof state and nested calls | [Display](../Noel/Carol/Display.lean) |

@@ -19,12 +19,14 @@ example (P : Nat → A) (i : Nat) : family P ⊢ P i ∨ P (i + 1) := by
 
 /- A plain BI continues to support assertion notation. The adapter
 cannot infer a missing law just by projecting it from itself. -/
-example [MaskedUpdate A] [Noel.BIAffine A] (P : A) : P ⊢ P := by
+variable [BasicUpdate A] [MaskedUpdate A] [Jingle.BIUpdateFUpdate A] [Jingle.BI.BIPersistentlyExist A]
+
+example [Noel.BIAffine A] (P : A) : P ⊢ P := by
   fail_if_success have _ : Jingle.BI.BIPersistentlyForall A := inferInstance
   fail_if_success have _ : AssertionLogic A := inferInstance
   exact BI.entails_refl
 
-example [MaskedUpdate A] [Jingle.BI.BIPersistentlyForall A] (P : A) : P ⊢ P := by
+example [Jingle.BI.BIPersistentlyForall A] (P : A) : P ⊢ P := by
   fail_if_success have _ : Noel.BIAffine A := inferInstance
   fail_if_success have _ : AssertionLogic A := inferInstance
   exact BI.entails_refl

@@ -30,7 +30,7 @@ The job package and the grant each hide an assertion. They share a key `k`. The 
 abbrev offer [c : Local.Logic] [Local.Calls c.lang]
     (names : Local.Assertion → Local.Assertion) (f : Local.Val)
     (Φ : Local.Val → Local.Val → Local.Assertion) : Local.Assertion :=
-  ∃ P, □ names P ∗ □ ∀ n, { P } (f n) { v => Φ n v ∗ P }
+  ∃ P, □ names P ∗ ∀ n, { P } (f n) { v => Φ n v ∗ P }
 ```
 
 ```lean

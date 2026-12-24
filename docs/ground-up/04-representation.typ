@@ -17,23 +17,30 @@ The *separating equivalence* of Iris @ibi expresses the availability of conversi
 $ (P wandboth S) eqdef (P wand S) and (S wand P). $
 Mutual entailment $P both S$ says that two assertions agree on every resource. A separating equivalence is itself an assertion. Its validity can depend on additional resources that enable the conversions. The persistent contract in the lock, for instance, justifies the wand from $d mapsto v$ to $P$. The wand still requires a separate input, so evidence that the conversion is possible gives no thread access to the cell on its own.
 
-#formal(<fig-storage>)[Supported representations and the initial invariant body.][
+#formal(<fig-storage>)[Representations of assertions and the resources needed for installation. In #rule-name[rep-binary], $∘$ ranges over $sep$, $and$, $or$ and $wand$. In #rule-name[rep-quant], $cal(Q)$ is either $forall$ or $exists$ over $NN$.][
   *Definitions*
   $ (P wandboth Q) eqdef (P wand Q) and (Q wand P) $
-  $ P med "is representable under support" med H quad "iff" quad store(P,H) $
-  *Consequences*
+  $ store(P,H) quad "iff" quad H tack.r exists c. med codec(P,c) $
   #named-rules(
-    ("exact", $(store(P,emp)) quad "iff" quad exists c. med den(c)=P$),
-    ("support", $store(always P,always P)$),
-    ("pack", $store(P,H) quad quad H tack.r P$, $H tack.r exists c. med codec(P,c) sep den(c)$),
+    [*Empty and persistent support*],
+    ("rep-exact", $store(P,emp) quad "iff" quad exists c. med den(c)=P$),
+    ("rep-box", $store(always P,always P)$),
+    [*Composition*],
+    ("rep-binary", $store(P,H) \ store(R,H)$, $store(P ∘ R,H)$),
+    ("rep-sep", $store(P,H_1) \ store(R,H_2)$, $store(P sep R,H_1 sep H_2)$),
+    ("rep-quant", $forall n. med store(P(n),H)$, $store((cal(Q) thin n. med P(n)),H)$),
+    [*Installation*],
+    ("rep-pack", $store(P,H) quad quad H tack.r P$, $H tack.r exists c. med codec(P,c) sep den(c)$),
   )
 ]
 
-Let $H$ describe the resources available when an invariant is established. We say that $P$ is *representable under support $H$* if
-$ store(P,H). $
-Thus $H$ must supply both a formula and a boxed separating equivalence between $P$ and its denotation. The box ensures that the conversion can be retained in the handle and reused whenever the invariant is opened or closed. The resources described by $H$ need not themselves be persistent, nor does the conversion make the resources supplied to either of its wands duplicable. Since the existential quantifier lies within the entailment, different resources satisfying $H$ may justify different formulas $c$. Once we have chosen a formula and recorded it in the table, the corresponding conversion must continue to work with that particular formula.
+Let $H$ describe what the installer has in hand. We say that $P$ is *representable under support $H$*, written $store(P,H)$, if
+$ H tack.r exists c. med codec(P,c). $
+The installer chooses a formula and supplies a persistent way to convert between $P$ and $den(c)$. The choice can depend on the resource satisfying $H$, since the existential lies to the right of the entailment. Once the formula is in the table, every opening and closing uses that same formula. The box lets us retain the conversion in the handle. We must still supply the input of the appropriate wand on each use.
 
-Exact representability is sufficient for representation under any support, since an exact formula requires no additional evidence. At the other extreme, #rule-name[support] in @fig-storage uses the formula for truth. Here $always Q$ can be represented by this formula under support $always Q$. The forward wand simply discards the contract, while the backward wand recovers it from the persistent evidence. We cannot use the same method to represent full ownership of the cell. The backward conversion would have to recover that ownership from the core of the installer's resource, which retains no full share. We cannot hide exclusive ownership in a duplicable handle.
+For example, $store(d mapsto v,emp)$ holds because a formula denotes $d mapsto v$ exactly. Yet the unit owns no share of the cell. To install this formula in an invariant, someone must also provide the cell.
+
+Exact representability is sufficient for representation under any support, since an exact formula requires no additional evidence. At the other extreme, #rule-name[rep-box] in @fig-storage uses the formula for truth. Here $always Q$ can be represented by this formula under support $always Q$. The forward wand simply discards the contract, while the backward wand recovers it from the persistent evidence. We cannot use the same method to represent full ownership of the cell. The backward conversion would have to recover that ownership from the core of the installer's resource, which retains no full share. We cannot hide exclusive ownership in a duplicable handle.
 
 This also explains a limitation of supported representations. Different persistent assertions can be represented by the very same formula for truth, each under its own support. The formula in isolation therefore need not identify the assertion it represents. For a lock this is harmless. We will see in @signatures why it matters for agreement on a saved proposition.
 
@@ -42,23 +49,25 @@ This also explains a limitation of supported representations. Different persiste
 For the lock we can take $H=P$. This choice might seem to use the cell twice. We have used $H$ to choose a representation and still have to supply the resources described by the formula. Asking the creator for $H sep H$ would make installation impossible whenever $H$ includes the full cell. Fortunately, the conversion extracted from $H$ is persistent, even when $H$ itself is not.
 
 #lemma[Packing the initial body][
-  If $store(P,H)$ and $H tack.r P$, then
-  $ H tack.r exists c. med codec(P,c) sep den(c). $
+  $ H tack.r exists c. med codec(P,c) sep den(c) $
+  holds if and only if $store(P,H)$ and $H tack.r P$.
 ]
 
-#proof Fix a resource satisfying $H$. Both premises hold on this same resource, giving us $P$ together with a formula $c$ and its persistent conversion in additive conjunction. By the core law $always S and P tack.r always S sep P$ from @assertions, we may separate the conversion from $P$ without dividing the resources needed to establish $P$. The conversion can itself be duplicated. We retain one copy and apply the forward wand of the other to $P$, obtaining $den(c)$ as required. #qed
+#proof For the forward direction, discard $den(c)$ to obtain $store(P,H)$. To obtain $P$ instead, apply the backward wand to $den(c)$. Both conclusions concern the same initial resource.
 
-A library can build representations of larger assertions from smaller ones. With common support $H$, we can combine codes for $P$ and $Q$ using $sep$, $and$, $or$ or $wand$. For separating conjunction, we may also combine separate supports as $H_1 sep H_2$. To see why the magic wand requires both directions of conversion, let $c$ and $d$ represent $P$ and $Q$, respectively. Suppose we hold $P wand Q$ and receive an input satisfying $den(c)$. We first apply the backward conversion to obtain $P$, then apply the wand to obtain $Q$, and finally apply the forward conversion to obtain $den(d)$. The resulting transformation establishes $den(c) wand den(d)$. Reversing the directions of both conversions proves the converse transformation.
+For the converse, #rule-name[rep-pack] in @fig-storage, fix a resource satisfying $H$. Both premises hold on this resource. We obtain $P$ in additive conjunction with a formula $c$ and its persistent conversion. By #rule-name[box-split], we may separate the conversion from $P$ without dividing the resources needed to establish $P$. Keep one copy of the conversion and apply the forward wand of a second copy to $P$. This yields $den(c)$ and completes the package. #qed
 
-A counter described by an existential assertion might be opened with witness $7$ and closed with witness $8$. A representation of the case for $7$ would not give us the conversion needed to close the invariant at $8$. For either natural-number quantifier, it suffices to have $store(P(n),H)$ for every $n$. At a resource satisfying $H$, we can choose a formula for each index. Since all the associated conversions hold at the core of the same resource, we can use them to convert in either direction for any index required by the quantified assertion. If the representations instead have individual supports $H(n)$, the assertion $forall n. med H(n)$ suffices for both binders. In general $exists n. med H(n)$ gives us only one of the conversions.
+A library can build representations of larger assertions from smaller ones. If $H$ provides both conversions, #rule-name[rep-binary] combines their codes using the corresponding connective. When two threads contribute separate resources, #rule-name[rep-sep] lets each supply its own support. Each conversion survives framing by the other thread's resources, so we can use both conversions under the combined support. To see why the magic wand requires both directions of conversion, let $c$ and $d$ represent $P$ and $Q$, respectively. Suppose we hold $P wand Q$ and receive an input satisfying $den(c)$. We first apply the backward conversion to obtain $P$, then apply the wand to obtain $Q$, and finally apply the forward conversion to obtain $den(d)$. The resulting transformation establishes $den(c) wand den(d)$. Reversing the directions of both conversions proves the converse transformation.
+
+A counter described by an existential assertion might be opened with witness $7$ and closed with witness $8$. A representation of the case for $7$ would not give us the conversion needed to close the invariant at $8$. The premise of #rule-name[rep-quant] asks for $store(P(n),H)$ for every $n$, for either natural-number quantifier. At a resource satisfying $H$, we can choose a formula for each index. Since all the associated conversions hold at the core of the same resource, we can use them to convert in either direction for any index required by the quantified assertion. If the representations instead have individual supports $H(n)$, the assertion $forall n. med H(n)$ suffices for both binders. In general $exists n. med H(n)$ gives us only one of the conversions.
 
 == Exact representations
 
-Suppose we need the formula to identify the assertion by itself. We can take the support to be $emp$, but the existential quantifier within the entailment still appears to permit the choice of formula to vary from one resource to another. It suffices to look at the choice made at the unit.
+Suppose we need the formula to identify the assertion by itself. We can take the support to be $emp$, but the existential quantifier within the entailment still appears to permit the choice of formula to vary from one resource to another. To prove #rule-name[rep-exact], it suffices to look at the choice made at the unit.
 
 #theorem[Empty support][
   In the model of upward-closed predicates on valid resources, an assertion has a representation with empty support if and only if it has an exact representation.
-  $ (tack.r exists c. med codec(P,c)) quad "iff" quad exists c. med den(c)=P. $
+  $ store(P,emp) quad "iff" quad exists c. med den(c)=P. $
 ]
 
 #proof Evaluate the entailment at the valid unit $eps$ to obtain a formula $c$ whose boxed conversion holds at $eps$. Every valid resource extends $eps$, so the same conversion holds everywhere. Eliminating the box gives both wands at $eps$. For any valid resource $r$ satisfying $P$, the identity $eps dot r = r$ allows us to supply $r$ to the forward wand and obtain $r ⊨ den(c)$. The backward wand yields the reverse inclusion, and extensionality gives $den(c) = P$. Conversely, if $den(c) = P$, both wands are identities that hold at every core and hence require no support. #qed

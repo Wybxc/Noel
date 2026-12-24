@@ -57,7 +57,7 @@
   ([$den(c)$], [Denotation of code $c$], [@representable]),
   ([$P wandboth Q$], [Separating equivalence $(P wand Q) and (Q wand P)$], [@storage]),
   ([$codec(P,c)$], [Persistent conversion between $P$ and $den(c)$], [@storage]),
-  ([$store(P,H)$], [Storage supported by $H$], [@storage]),
+  ([$store(P,H)$], [$H tack.r exists c. med codec(P,c)$], [@storage]),
   ([$gamma saved P$], [Proposition or family saved at $gamma$], [@receipts, @arities]),
 )
 
@@ -83,14 +83,16 @@
   ([$F(X)(q)$], [One-step condition with residual judgments in $X$], [@transformer]),
   ([$wp_msk e post(Phi)$], [Partial weakest precondition, $nu F$], [@transformer]),
   ([$twp_msk e post(Phi)$], [Total weakest precondition, $mu F$], [@transformer]),
-  ([$triple(P,e,Phi,msk)$], [Hoare triple $P wand wp_msk e post(Phi)$], [@callback]),
+  ([$triple(P,e,Phi,msk)$], [Hoare triple $always (P wand wp_msk e post(Phi))$], [@callback]),
+  ([$init(J,e,sigma,phi)$], [Initialization premise for safety or termination], [@adequacy]),
   ([$K[e]$], [Evaluation context filled by $e$], [@rules]),
   "Recursive specifications and atomicity",
   ([$B, G^* (B)$], [Proposed contracts and their proof closure], [@closure]),
   ([$wp_msk^hyps e post(Phi)$], [Open weakest precondition under $hyps$], [@hypotheses]),
   ([$au(x. med alpha,y. med beta,Q,msk,f: msf)$], [Abortable atomic update], [@updates]),
-  ([$atomic(x. med alpha,e,y. med beta,msk,inner: msf)$], [Logically atomic triple returning $y$], [@triples]),
+  ([$atomic(x. med alpha,e,y. med beta med bar.v med ret thin r,D)$], [Atomic triple reserving $D$ for the implementation], [@triples]),
+  ([$atomic(x. med alpha,e,y. med beta med bar.v med ret thin r,msk,inner: msf)$], [Atomic triple running at $msk$ with inner mask $msf$], [@triples]),
 )
 
 #v(6pt)
-An omitted program mask stands for $top$. @atomicity compares the explicit pair of masks with the single-mask convention in Iris @linear[§3.2].
+An omitted mask on $wp$, $twp$ or an ordinary triple stands for $top$. A single mask on an atomic triple follows Iris @linear[§3.2].

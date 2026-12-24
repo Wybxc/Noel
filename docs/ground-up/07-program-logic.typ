@@ -51,7 +51,7 @@ Each child starts with the full mask, independently of the mask at which its par
 
 == A common transformer for partial and total correctness <transformer>
 
-Fix $S$, $forkpost$ and a complete BI $A$ equipped with same-mask introduction and the update laws in @fig-masks. At each triple $q=(msk,e,Phi)$ of a mask, an expression and a postcondition, $F(X)(q)$ specifies what must be established about the present computation if its residuals and newly created threads may subsequently be justified by $X$. The state, mask and fork clauses follow Iris @iris[Fig. 14 and §7.3]. We need only the laws of fancy updates here. Their concrete interpretation will matter for adequacy.
+Fix $S$, $forkpost$ and a complete BI $A$ equipped with same-mask introduction and the update laws in @fig-masks. At each triple $q=(msk,e,Phi)$ of a mask, an expression and a postcondition, $F(X)(q)$ specifies what must be established about the present computation if its residuals and newly created threads may subsequently be justified by $X$. The state, mask and fork clauses follow Iris @iris[Fig. 14 and §7.3]. We fix the state interpretation $S$ throughout. The updates on either side of a step refer to the same world satisfaction assertion as in @fig-world. Neither the update nor the obligation for the successor introduces a later modality. We need only the laws of fancy updates here. Their concrete interpretation will matter for adequacy.
 
 #formal(<fig-step>)[The one-step transformer $F$ with state interpretation $S$ and fork postcondition $forkpost$. Here $red(e,sigma)$ means that a step is possible. The separating product over $fs$ counts repeated occurrences.][
   $ X, F(X) : mask times Expr times (Val -> A) -> A $
@@ -63,7 +63,8 @@ Fix $S$, $forkpost$ and a complete BI $A$ equipped with same-mask introduction a
     &quad fupd(emptyset,msk) paren.l S(sigma') sep X(msk,e',Phi) sep bigast_(a in fs) X(top,a,forkpost) paren.r paren.r $
   *Partial and total weakest preconditions*
   $ wp_msk e post(Phi) eqdef (nu F)(msk,e,Phi) quad quad twp_msk e post(Phi) eqdef (mu F)(msk,e,Phi) $
-  $ twp_msk e post(Phi) tack.r wp_msk e post(Phi) $
+  *Hoare triple*
+  $ triple(P,e,Phi,msk) eqdef always (P wand wp_msk e post(Phi)) $
 ]
 
 For a value $v$, the remaining obligation is to establish $Phi(v)$, possibly using a logical update that leaves the mask unchanged. For a non-value, we accept the state interpretation and perform an update from $msk$ to $emptyset$. This gives the proof an opportunity to open invariants before the physical step, setting aside any unused permissions for subsequent restoration. We must then establish reducibility and account for every possible transition. After each transition, the return update restores the original mask and the state interpretation for the new physical state. The remaining resources establish $X$ for the residual expression and for every occurrence of a newly spawned child. We make no commitment to the state in which any of these threads will next run.
@@ -72,25 +73,37 @@ All occurrences of $X$ in @fig-step are positive, since neither the antecedent o
 
 == Hoare triples <callback>
 
-The precondition $P$ supplied by a caller need only entail the weakest precondition. By internalizing this entailment as a magic wand, we obtain a specification that can itself be passed to a client as a logical resource.
-$ triple(P,e,Phi,msk) eqdef P wand wp_msk e post(Phi). $
-We omit the mask when it is $top$, and in a postcondition such as $post(v. med Q(v))$ the variable $v$ denotes the returned value.
+A procedure library typically proves $P tack.r wp_msk e post(Phi)$ once, and its clients invoke the procedure many times. Following Iris @iris[Fig. 14], we internalize the specification as a boxed wand (@fig-step). The law connecting the two forms is
+$ tack.r triple(P,e,Phi,msk) quad "iff" quad P tack.r wp_msk e post(Phi). $
+From left to right, use #rule-name[box-elim] and #rule-name[wand-elim]. Conversely, #rule-name[wand-intro] gives the wand at $emp$, and $emp$ is persistent, so #rule-name[box-intro] supplies the box. For total correctness we use $always (P wand twp_msk e post(Phi))$, written with the prefix `TOTAL` in Lean. We omit the mask when it is $top$. In a postcondition $post(v. med Q(v))$ the variable $v$ denotes the return value.
 
-To make a procedure specification reusable, we write $always triple(P,e,Phi)$, explicitly boxing the triple. Iris @iris[Fig. 14] includes the box in its triple notation. A boxed triple can be retained across arbitrarily many calls, but each application of its wand still requires the resources satisfying $P$.
+The distinction between a triple and its unboxed wand matters when the specification is itself an input. Suppose a client owns $d mapsto v$. It can use that ownership to provide a single read with no further input,
+$ d mapsto v tack.r emp wand wp load(d) post(r. med pure(r=v) sep d mapsto v). $
+The wand captures the cell. If the client could duplicate this promise, two reads could each return full ownership. A reusable read instead takes $d mapsto v$ as its precondition. A second call can then use the ownership returned by the first. This separation between a reusable contract and a spatial input will matter for callbacks in @recursion.
 
 == Common rules for partial and total weakest preconditions <rules>
 
-Both extremal fixed points satisfy the program rules in @fig-wp-rules, provided that we use the same judgment throughout each rule. Their derivations are given in @ordinary. Framing illustrates how an argument about a single step can yield a rule for both judgments.
+The order of the fixed points gives #rule-name[twp-wp] in @fig-wp-rules. The remaining rules apply to either fixed point. In particular, #rule-name[wp-unfold] lets us move in both directions between a closed judgment and the one-step condition. We give the derivations in @ordinary. Framing illustrates how an argument about a single step can yield a rule for both judgments.
 
-#formal(<fig-wp-rules>)[Use either $J=wp$ or $J=twp$ throughout each rule. In #rule-name[wp-pure] and #rule-name[wp-fork], the non-value $e$ has exactly the indicated transition in each state. In #rule-name[wp-bind], $K$ is an evaluation context. In #rule-name[wp-atomic], every step of the non-value $e$ returns a value in its own thread.][
+#formal(<fig-wp-rules>)[Closed weakest preconditions. The parameter $J$ stands for either $wp$ or $twp$ throughout a rule. In #rule-name[wp-pure] and #rule-name[wp-fork], the non-value $e$ has exactly the indicated transition in each state. The context $K$ lifts and reflects steps. In #rule-name[wp-atomic], every step of the non-value $e$ returns a value in its own thread.][
   #named-rules(
+    [*Closed judgments*],
+    ("twp-wp", $twp_msk e post(Phi) tack.r wp_msk e post(Phi)$),
+    ("wp-unfold", $J_msk thin e post(Phi) both F(J)(msk,e,Phi)$),
+    [*Values and logical updates*],
     ("wp-val", $J_msk thin v post(Phi) both fupd(msk) Phi(v)$),
+    ("wp-update", $fupd(msk) (J_msk thin e post(Phi)) tack.r J_msk thin e post(Phi)$),
+    [*State-preserving steps*],
     ("wp-pure", $forall sigma. med (e,sigma) step (e',sigma,[])$, $J_msk thin e' post(Phi) tack.r J_msk thin e post(Phi)$),
     ("wp-fork", $forall sigma. med (e,sigma) step (v,sigma,[a])$, $J_top thin a post(forkpost) tack.r J_msk thin e post(r. med pure(r=v))$),
+    [*Postconditions and sequencing*],
     ("wp-post-frame", $forall v. med Phi(v) sep R tack.r Psi(v)$, $J_msk thin e post(Phi) sep R tack.r J_msk thin e post(Psi)$),
     ("wp-wand", $J_msk thin e post(Phi) sep (forall v. med Phi(v) wand Psi(v)) tack.r J_msk thin e post(Psi)$),
+    ("wp-cut", $J_msk thin e post(Psi) sep (forall v. med Psi(v) wand J_msk thin K[v] post(Phi))
+       tack.r J_msk thin K[e] post(Phi)$),
     ("wp-bind", $J_msk thin e post(v. med J_msk thin K[v] post(Phi)) tack.r J_msk thin K[e] post(Phi)$),
-    ("wp-atomic", $e " is physically atomic"$, $fupd(msk,msf) (J_msf thin e post(v. med fupd(msf,msk) Phi(v))) tack.r J_msk thin e post(Phi)$),
+    [*Atomic steps*],
+    ("wp-atomic", $e med "is physically atomic"$, $fupd(msk,msf) (J_msf thin e post(v. med fupd(msf,msk) Phi(v))) tack.r J_msk thin e post(Phi)$),
   )
 ]
 
@@ -102,7 +115,9 @@ The order-theoretic argument in @frames lifts this preservation property to both
 
 *Sequencing.* Let $K$ be an evaluation context that maps non-values to non-values. It lifts steps of the expression in its hole while preserving state changes and spawned children, and every step of $K[e]$ for a non-value $e$ reflects back to a step of $e$. To establish the closed rule #rule-name[wp-bind], we use coinduction for $wp$ on an enlarged family and induction for $twp$ on a strengthened family. If the hole contains a value, unfolding the premise gives a same-mask update that can be composed into the continuation. Otherwise, lifting gives reducibility of the whole expression, and reflection allows each of its transitions to be accounted for by the premise about the hole. The continuation is attached only to the main residual, leaving the child obligations unchanged.
 
-In both cases we could unfold the judgment for the expression in the hole. A recursive contract that we have merely assumed does not yet give us this right. We will return to this distinction in @recursion.
+A caller often holds a specification of $e$ with a postcondition $Psi$ chosen independently of $K$. The caller supplies a wand that takes each $Psi(v)$ to the judgment for $K[v]$. Applying #rule-name[wp-wand] with this continuation and then #rule-name[wp-bind] gives #rule-name[wp-cut]. The continuation may own resources throughout the execution of $e$.
+
+In the derivation of the bind rule we could unfold the judgment for the expression in the hole. A recursive contract that we have merely assumed does not yet give us this right. We will return to this distinction in @recursion.
 
 *Primitive operations.* The transformer also gives a direct way to establish rules for individual instructions. Let $e$ be a non-value and suppose $S(sigma) sep R$ entails a pure guard $G(sigma)$ guaranteeing reducibility. If every transition from such a state returns a value $v$, spawns no children and satisfies
 $ S(sigma) sep R tack.r fupd(msk) (S(sigma') sep Phi(v)), $
@@ -122,18 +137,19 @@ The abstract laws of updates alone give us no witness of a valid resource. We wo
 $ fupd(msk,msf) P = W_msk wand upd (W_msf sep P). $
 By supplying world satisfaction and the permissions for the initial mask, we obtain a basic update. The semantics in @fig-bi provides a valid resource satisfying the result of this update, while retaining compatibility with the resources held in its frame.
 
-Both adequacy theorems start with the same initialization premise. For a main thread $e$, an initial state $sigma$, a program judgment $J$ and a result predicate $phi$, we require
-$ exists r. med Valid(r) and r ⊨ (W_top sep S(sigma) sep J_top thin e post(v. med pure(phi(v)))). $
+Both adequacy theorems start with a single valid resource that supplies world satisfaction at the full mask, the initial state interpretation and the main thread's closed specification. For a predicate $phi$ on results, write
+$ init(J,e,sigma,phi) quad "iff" quad exists r. med Valid(r) and
+    r ⊨ (W_top sep S(sigma) sep J_top thin e post(v. med pure(phi(v)))). $
 
 #theorem[Safety of the pool][
-  Under the initialization premise for $J=wp$, every thread in every configuration reachable from $([e],sigma)$ in finitely many pool steps is either a value or reducible in the current state. Whenever the head is a value $v$, we have $phi(v)$.
+  If $init(wp,e,sigma,phi)$ holds, every thread in every configuration reachable from $([e],sigma)$ in finitely many pool steps is either a value or reducible in the current state. Whenever the head is a value $v$, we have $phi(v)$.
 ]
 #proof Maintain a valid resource satisfying $W_top$, one state interpretation and a separating product of program judgments for all threads, with $forkpost$ as the postcondition of every thread except the head. For any selected non-value thread, supply $S(sigma)$ to its wand and frame the judgments for all other threads through both updates. The first update establishes reducibility. For any transition, the second restores $W_top$ and the state interpretation of the new state, together with judgments for the main residual of the selected thread and each of its newly spawned children. Induction on reachability therefore preserves the separating product of judgments. When the head of the pool is a value, unfolding its judgment establishes the required result predicate $phi(v)$. #qed
 
 Termination must account even for threads that have yet to be spawned. We express termination through *accessibility* under the pool transition relation. Accessibility is defined inductively, with a configuration accessible if all its immediate successors are accessible.
 
 #theorem[Strong termination][
-  Under the initialization premise for $J=twp$, the safety and result conclusions above hold, and $([e],sigma)$ is accessible under pool steps.
+  If $init(twp,e,sigma,phi)$ holds, the safety and result conclusions above hold, and $([e],sigma)$ is accessible under pool steps.
 ]
 #proof
 Safety follows from $mu F <= nu F$. For termination, we introduce a least fixed point $termpool$ on lists of threads annotated with their postconditions, requiring the proof to restore the shared state after every pool step. Its central property is the ability to combine two such obligations.

@@ -64,45 +64,53 @@ We can therefore recover $U$ on abort without a physical step. It remains to jus
 
 Different clients of the increment may seek different guarantees from its successful transition. One may want only a fact about the returned number, while another may use the transition to record its contribution to the counter in ghost state. By quantifying over the final postcondition, we can give the implementation one specification that accommodates both clients.
 
-#formal(<fig-triples>)[Logically atomic triples. Iris @linear[§3.2] uses masks $top without msk$ and $emptyset$ for the update. In Noel, $y$ is the logical output and $r(x,y)$ is the return value.][
-  *Iris*
-  $ atomic(arrow(x). med alpha,e,v. med beta,msk) eqdef
-  forall Phi. med au(arrow(x). med alpha,v. med beta,Phi(v),top without msk) wand wp e post(Phi) $
-  *Noel*
-  $ &atomic(x. med alpha(x),e,y. med beta(x,y) med bar.v med ret thin r(x,y),msk,inner: msf) \
-    &quad "iff" quad forall Q. med au(x. med alpha(x),y. med beta(x,y),Q(r(x,y)),msk,f: msf)
-       tack.r wp_msk e post(Q) $
+#formal(<fig-triples>)[Logically atomic triples. The logical result $y$ may differ from the return value $r(x,y)$. In the last rule $T$ stands for the same operation, assertions and return expression on both sides.][
+  *Permissions* $D$ *reserved for the implementation*
+  $ &atomic(x. med alpha(x),e,y. med beta(x,y) med bar.v med ret thin r(x,y),D) eqdef \
+    &quad forall Q. med au(x. med alpha(x),y. med beta(x,y),Q(r(x,y)),top without D,f: emptyset)
+       wand wp_top e post(Q) $
+  *Explicit opening from* $msk$ *to* $msf$
+  $ &atomic(x. med alpha(x),e,y. med beta(x,y) med bar.v med ret thin r(x,y),msk,inner: msf) eqdef \
+    &quad forall Q. med au(x. med alpha(x),y. med beta(x,y),Q(r(x,y)),msk,f: msf)
+       wand wp_msk e post(Q) $
+  #named-rules(
+    ("atomic-reserve", $T_(top,D) tack.r T_D$),
+  )
 ]
 
-The two pairs of angle brackets in @fig-triples delimit the abstract precondition and postcondition. In the one-mask presentation of Iris, the implementation reserves $msk$ for its own use. The client's atomic update uses the complement of this mask with inner mask $emptyset$, while the program itself runs at $top$. The Iris library also allows a separate return expression and private postconditions @iawp.
+The increment offers a useful way to read the first definition. The client chooses $Q$. At the successful comparison, the implementation receives ownership of the current counter value $n$, returns ownership of $n+1$ and obtains $Q(n+1)$. In the general case the logical output $y$ can reveal more than the program returns. A set operation might expose the new set to the proof while returning just a Boolean to the program.
 
-The judgment used in Noel makes both masks explicit. The program runs at the outer mask $msk$, and the client's update moves from $msk$ to $msf$ and back. We also distinguish the logical output $y$ from the actual return value $r(x,y)$. An operation on a set, for instance, can expose the updated set to the proof while returning only a Boolean to the program.
+*Which permissions are available.* The single mask $D$ follows the convention of Iris @linear[§3.2] @iawp. The operation runs at $top$ and reserves $D$ for its own use. The client can therefore open invariants in $top without D$ and must restore these permissions on either exit. The second definition lets us specify the opening directly. The operation runs at $msk$ and receives an update from $msk$ to $msf$ and back.
 
-There is a difference in where we can use these specifications. The Iris triple is an assertion built with a wand. In Noel the atomic *update* is an assertion, but the atomic *triple* is a family of entailments quantified over $Q$ in the metalogic. To place the triple itself under a box, in an invariant, or inside a procedure contract we would need to internalize it.
+Rule #rule-name[atomic-reserve] converts one kind of proof into the other. Suppose we have proved a triple with opening $top$ to $D$. A client of the single-mask triple provides an update from $top without D$ to $emptyset$. Frame $D$ around this opening and around each closing wand. The opening now goes from $top$ to $D$ and both exits return to $top$. On abort we recover the original update, so #rule-name[au-intro] justifies the construction for every retry. This explains why the implication holds even though the two protocols have different masks.
 
-For a client applying the Noel triple, it suffices to provide an atomic update for the desired postcondition $Q$. The client chooses an assertion $R$ that supplies the resources for one opening and can be restored on abort. By #rule-name[au-intro], establishing this single obligation with $Phi(x,y)=Q(r(x,y))$ suffices to justify subsequent openings. A client that already owns the abstract precondition can meet this obligation directly.
+*Using a contract as a resource.* The quantifier and wand in @fig-triples belong to the assertion logic. A client holding the triple $T$ can specialize it to $Q$ and supply the corresponding update by #rule-name[wand-elim]. This is #rule-name[atomic-elim] in @fig-atomic-clients. It spends the spatial contract. A library generally proves $tack.r T$, which lets any client obtain it again. Universal introduction and the wand adjunction identify this validity judgment with the familiar proof obligation for every client postcondition, as stated in #rule-name[atomic-valid].
 
-#prop[Direct ownership][
-  Suppose the Noel triple in @fig-triples holds and $msf subset.eq msk$. If $beta(x,y) tack.r Q(r(x,y))$ for every $y$ at a fixed $x$, then $alpha(x) tack.r wp_msk e post(Q)$.
+#formal(<fig-atomic-clients>)[Client rules for either triple $T$ in @fig-triples. Write $cal(M)$ for its execution mask, $msk,msf$ for the masks of its update $U_Q$, and $I$ for the invariant body.][
+  $ U_Q &eqdef au(x. med alpha(x),y. med beta(x,y),Q(r(x,y)),msk,f: msf) \
+    I &eqdef exists z. med alpha(h(z)) sep B(z) $
+  #named-rules(
+    ("atomic-valid", $(tack.r T) quad "iff" quad forall Q. med (U_Q tack.r wp_(cal(M)) e post(Q))$),
+    ("atomic-elim", $T sep U_Q tack.r wp_(cal(M)) e post(Q)$),
+    [*Direct ownership*],
+    ("atomic-seq", $tack.r T quad msf subset.eq msk quad forall y. med beta(x,y) tack.r Q(r(x,y))$,
+      $alpha(x) tack.r wp_(cal(M)) e post(Q)$),
+    [*Shared ownership*],
+    ("atomic-inv", $tack.r T quad ns^arrow.t subset.eq msk quad msf subset.eq rest \
+      forall z,y. med beta(h(z),y) sep B(z) sep C tack.r fupd(rest) (I sep Q(r(h(z),y)))$,
+      $inv(I,ns) sep C tack.r wp_(cal(M)) e post(Q)$),
+  )
 ]
-#proof
-Take $R = alpha(x)$. Reserving the permissions in the difference between the masks as in @invariants allows us to offer $alpha(x)$ while retaining the resources needed to restore $msk$. On abort we recover $R$ unchanged. On commit, the premise establishes the desired postcondition from the returned resources. #rule-name[au-intro] gives the required atomic update, to which we apply the triple.
-#qed
 
-When ownership is shared, the client may need additional private resources that are available only to the particular thread performing the operation. For the counter, a thread might hold a ticket that it will exchange on commit for evidence of its contribution. Keeping the ticket in a separate assertion $C$ allows the thread to retain it across every unsuccessful attempt. The following rule separates the part of the invariant body offered to the implementation from a remainder $B(z)$ that the client keeps in order to restore the invariant.
+To supply the update, a client chooses a resource $R$ that suffices for one opening and is returned on abort. The rule #rule-name[au-intro] takes care of repeated openings. We show two common choices for $R$.
 
-#prop[Shared ownership][
-  Suppose the Noel triple in @fig-triples holds. Let $I eqdef exists z. med alpha(h(z)) sep B(z)$ and $msf=rest$, with $ns^arrow.t subset.eq msk$. If for all $z,y$ we have
-  $ beta(h(z),y) sep B(z) sep C tack.r fupd(msf) (I sep Q(r(h(z),y))), $
-  then $inv(I,ns) sep C tack.r wp_msk e post(Q)$.
-]
-#proof
-Take $R = inv(I,ns) sep C$. Opening the invariant gives a witness $z$, allowing us to offer $alpha(h(z))$ while retaining $B(z)$, the closing wand and $C$. On abort, the returned resources allow us to reestablish $I$ with the same witness $z$. We close the invariant and retain $C$ unchanged, recovering $R$.
+*Direct ownership.* For #rule-name[atomic-seq], take $R=alpha(x)$. Reserve the difference between the masks as in @masks and offer $alpha(x)$ to the implementation. On abort it returns $R$ unchanged. On commit the premise establishes the desired postcondition from $beta(x,y)$. In either case the reserved permissions restore the outer mask.
 
-On commit, the premise supplies $I$, possibly with a different witness, together with the required postcondition. Closing the invariant restores the outer mask. The two cases establish the premise of #rule-name[au-intro], giving the client's atomic update and hence the desired program judgment.
-#qed
+*Shared ownership.* For #rule-name[atomic-inv], take $R=inv(I,ns) sep C$. Here $C$ is a private resource such as a ticket that a thread will spend only on commit. By #rule-name[inv-access] we obtain a witness $z$ and offer $alpha(h(z))$, retaining $B(z)$, the closing wand and $C$. The opening reaches $rest$. If the update requires a smaller inner mask $msf$, we set aside the difference and restore it before using either closing wand.
 
-Allocating the invariant requires a representation of $I$ as in @storage. The client needs no formula for $C$ or $Q$, and #rule-name[au-intro] puts no such requirement on $R$. The greatest fixed point defining the update lives in the full space of semantic assertions.
+On abort we receive $alpha(h(z))$ back. Together with $B(z)$ this restores the same witness of $I$. We close the invariant and retain $C$, recovering $R$. On commit the premise uses $beta(h(z),y)$, $B(z)$ and $C$ to give back $I$, possibly with a new witness, together with the postcondition for $r(h(z),y)$. Closing the invariant restores the outer mask. These are exactly the two branches of #rule-name[au-intro].
+
+A client may place $T$ in a larger assertion, for example as a precondition of another operation. Installing an invariant still requires a representation of its body as in @storage. Neither #rule-name[atomic-seq] nor #rule-name[atomic-inv] imposes a representation requirement on $Q$, and the latter allows arbitrary private resources $C$.
 
 == Verification of a compare-and-swap loop <cas-loop>
 
@@ -122,18 +130,18 @@ modify(a, op) =
 
 #theorem[One abstract transition][
   Suppose the call in @fig-cas takes a unique state-preserving step to the indicated body without spawning children and $op$ satisfies the equation above. Then the loop satisfies the following triple, with the singleton output binder omitted.
-  $ atomic(x. med a mapsto enc(x),modify(a,op),a mapsto enc(next(x)) med bar.v med ret thin out(x),msk,inner: msf). $
+  $ tack.r atomic(x. med a mapsto enc(x),modify(a,op),a mapsto enc(next(x)) med bar.v med ret thin out(x),msk,inner: msf). $
 ]
 #proof
-Fix $Q$ and write $U$ for the client's atomic update with continuation $Q(out(x))$. We propose a recursive specification with precondition $U$ and postcondition $Q$. The assumed call transition supplies the physical step into the body required by @groups, so we must verify the body under this proposed contract.
+By #rule-name[atomic-valid], fix $Q$ and write $U$ for the client's update with continuation $Q(out(x))$. We propose a recursive specification with precondition $U$ and postcondition $Q$. The assumed call transition supplies the physical step into the body required by @groups, so we must verify the body under this proposed contract.
 
-*The load.* Opening $U$ around the load yields $a mapsto enc(x_0)$ for some abstract state $x_0$. After reading the encoded value, we return the cell unchanged and abort, recovering $U$. The program retains the sampled machine value $o$ and uses it to compute both the replacement and its result. The proof need not retain the witness $x_0$. In fact, the Lean specification used for the load promises only to return $U$.
+*The load.* First prove a closed total specification of the load. By #rule-name[wp-atomic] we can use #rule-name[au-open] around this instruction. Opening $U$ yields $a mapsto enc(x_0)$ for some abstract state $x_0$. After #rule-name[heap-load] returns the encoded value, we return the cell unchanged and abort, recovering $U$. The program retains the sampled machine value $o$ and uses it to compute both the replacement and its result. The proof need not retain the witness $x_0$. In fact, the Lean specification used for the load promises only to return $U$.
 
-*The compare-and-swap.* Opening $U$ afresh around the $CAS$ yields $a mapsto enc(x)$ for the state at the time of the comparison. If $enc(x) != o$, the comparison leaves the cell unchanged. We abort and recover $U$, which is precisely the precondition required by the recursive specification available in the open proof.
+*The compare-and-swap.* Opening $U$ afresh around the $CAS$ yields $a mapsto enc(x)$ for the state at the time of the comparison. If $enc(x) != o$, #rule-name[heap-cas-fail] leaves the cell unchanged. We abort and recover $U$, which is precisely the precondition required by the recursive specification available in the open proof.
 
-If $enc(x) = o$, the instruction writes the first projection of $op(o)$. By the assumed equation at the current witness $x$, this value is $enc(next(x))$. We can therefore commit the atomic update with the modified cell and obtain $Q(out(x))$. The same equation identifies the second projection of $op(o)$ with $out(x)$, establishing the required postcondition for the return.
+If $enc(x) = o$, #rule-name[heap-cas-suc] writes the first projection of $op(o)$. By the assumed equation at the current witness $x$, this value is $enc(next(x))$. We can therefore commit the atomic update with the modified cell and obtain $Q(out(x))$. The same equation identifies the second projection of $op(o)$ with $out(x)$, establishing the required postcondition for the return.
 
-Both cases establish the open judgment for the body. Discharging the proposed specification by @groups yields the closed judgment with precondition $U$ and postcondition $Q$. Since $Q$ was arbitrary, this proves the logically atomic triple.
+Both the load and the comparison now have closed total specifications. Apply #rule-name[twp-wp] and #rule-name[open-known] to bring them into the body proof, and use #rule-name[open-cut] to sequence them. On failure the proposed recursive triple accepts $U$. On success we return the computed result. Rule #rule-name[rec-group] discharges the single recursive assumption, giving the closed entailment from $U$ to $wp_msk modify(a,op) post(Q)$. Since $Q$ was arbitrary, #rule-name[atomic-valid] establishes the triple.
 #qed
 
 The proof never infers $x=x_0$. Other threads may have changed the cell and restored its old value. Even without interference, distinct abstract states could have the same encoding. On success, $enc(x)=o$ lets us apply the equation for $op$ at the *current* witness.
@@ -142,12 +150,14 @@ At the failed comparison we used both coinduction arguments. The abort wand gave
 
 == Client guarantees for a counter and a single-cell stack <clients>
 
-The next two clients start from arbitrary finite heaps. In each, the parent runs concurrently with a child and never joins it. What matters to the parent's result is the order in which their operations commit.
+The counter and stack interfaces export the single-mask contract by #rule-name[atomic-reserve]. Both clients choose $D=emptyset$. The implementation needs no private invariants, so the whole mask is available to the client at each opening.
+
+Both programs start from arbitrary finite heaps. In each, the parent runs concurrently with a child and never joins it. What matters to the parent's result is the order in which their operations commit.
 
 *The counter.* Two threads increment a fresh counter initially set to $0$. The invariant relates the physical count $n$ to entries $x$ and $y$ in a ghost map, one for each thread. Each entry is $0$ or $1$, and the invariant requires $n=x+y$.
 
-Each thread holds a private ticket for its own entry, initially $0$. The ticket serves as $C$ in the shared ownership proposition. If the operation aborts, the ticket is retained and the ghost map is unchanged. On commit, the ticket establishes that the entry for the committing thread is still $0$, while the invariant ensures that the entry of the other thread is at most $1$. Updating the former to $1$ makes the new count $n+1$ either $1$ or $2$. If the main thread returns, its result is the value of the counter immediately after its own commit. The other thread may have incremented the counter again before that result is returned.
+Each thread holds a private ticket for its own entry, initially $0$. The ticket serves as $C$ in the premise of #rule-name[atomic-inv]. If the operation aborts, the ticket is retained and the ghost map is unchanged. On commit, the ticket establishes that the entry for the committing thread is still $0$, while the invariant ensures that the entry of the other thread is at most $1$. Updating the former to $1$ makes the new count $n+1$ either $1$ or $2$. If the main thread returns, its result is the value of the counter immediately after its own commit. The other thread may have incremented the counter again before that result is returned.
 
-*The stack.* A child pushes $v$ onto an initially empty stack, while the parent attempts to pop an element. This example needs only the heap bank and takes $C=emp$. The invariant quantifies over a length $n$, with $h(n)$ in the shared ownership proposition denoting the list of $n$ copies of $v$ and with $B(n)=emp$. The parent, if it returns, gets $unit$ for an empty list and $[v]$ otherwise.
+*The stack.* A child pushes $v$ onto an initially empty stack, while the parent attempts to pop an element. This example needs only the heap bank and takes $C=emp$. The invariant quantifies over a length $n$, with $h(n)$ in #rule-name[atomic-inv] denoting the list of $n$ copies of $v$ and with $B(n)=emp$. The parent, if it returns, gets $unit$ for an empty list and $[v]$ otherwise.
 
 The stack representation compares an entire immutable list as a single machine value. Pointer reuse and safe reclamation in a pointer-based implementation remain open. The two client theorems establish safety of the threads and constrain the main thread's return value. Linearizability in the sense of Herlihy and Wing @lin is a property of concurrent histories, relating invocations and responses, including pending calls, to legal sequential histories respecting real-time order. Establishing that relation from our logically atomic specifications would require an additional argument.

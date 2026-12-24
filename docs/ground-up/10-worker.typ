@@ -2,6 +2,11 @@
 #import "symbols.typ": *
 
 = A reentrant worker in HeapLang <linking>
+#let call = instr("call")
+#let closure = instr("closure")
+#let fork = instr("fork")
+#let row = logic("row")
+#let grant = logic("grant")
 #let alloc = instr("alloc")
 #let free = instr("free")
 #let write = instr("store")
@@ -12,7 +17,7 @@
 
 Two workers compete for a job. Whichever worker claims it must also acquire the resources the job requires. The producer would like to distribute access to the job and its specification independently, without revealing which resources it needs. There is one further complication. The job may call the worker back before returning.
 
-We use HeapLang, the small concurrent language of our Lean development. Locations are natural numbers, and values include $unit$, numbers, locations, closures and finite trees of values. A closure consists of a code label and a captured value. A call looks up the label, capture and argument in a code table. A successful lookup takes the machine into the body. A missing entry gets stuck. The language also provides sequencing, allocation at any absent address, load, store, free, compare-and-swap and fork. Compare-and-swap tests structural equality and returns the old value.
+We use HeapLang, the small concurrent language of our Lean development. Locations are natural numbers, and values include $unit$, numbers, locations, closures and finite trees of values. A closure consists of a code label and a captured value. A call looks up the label, capture and argument in a code table $rho$. A successful lookup takes the machine into the body. A missing entry gets stuck. The language also provides sequencing, allocation at any absent address, load, store, free, compare-and-swap and fork. Compare-and-swap tests structural equality and returns the old value.
 
 == Job acquisition and resource transfer <slot>
 
@@ -37,19 +42,19 @@ A worker opens the invariant for the compare-and-swap. In the occupied branch, t
 $ a mapsto unit sep P tack.r I sep P, quad quad a mapsto unit tack.r I sep emp. $
 The key point is that the invariant is closed again before we run any code supplied by the producer.
 
-Each worker holds the persistent handle $inv(I,ns)$. Suppose $ns^arrow.t subset.eq msk$ and write $msf=rest$. By the invariant access rule of @fig-inv-rules, a worker obtains
+Each worker holds the persistent handle $inv(I,ns)$. Suppose $ns^arrow.t subset.eq msk$ and write $msf=rest$. By #rule-name[inv-access] in @fig-inv-rules, a worker obtains
 $ inv(I,ns) tack.r fupd(msk,msf) (I sep (I wand fupd(msf,msk) emp)). $
-At the smaller mask the comparison has one of two specifications, with $r$ denoting the old contents.
-$ &triple(a mapsto f sep P,CAS(a,f,unit),r. med pure(r=f) sep a mapsto unit sep P,msf) \
-  &triple(a mapsto unit,CAS(a,f,unit),r. med pure(r=unit) sep a mapsto unit,msf) $
+At the smaller mask, #rule-name[heap-cas-suc] and #rule-name[heap-cas-fail] of @fig-heap give the following specifications. The return value $r$ is the old content of the cell.
+$ &tack.r triple(a mapsto f sep P,CAS(a,f,unit),r. med pure(r=f) sep a mapsto unit sep P,msf) \
+  &tack.r triple(a mapsto unit,CAS(a,f,unit),r. med pure(r=unit) sep a mapsto unit,msf) $
 In both cases we can give the empty branch of $I$ to the closing wand and restore $msk$. Since compare-and-swap is physically atomic, #rule-name[wp-atomic] of @fig-wp-rules combines the opening update, the instruction and the closing update into a single specification at the original mask. The callback itself may take arbitrarily many steps.
 
 As in XCAP's treatment of embedded code pointers @xcap, we can justify the indirect call using just the closure's contract. For a precondition $P$ and result family $Phi$, the producer supplies the reusable specification
-$ always forall x. med triple(P, f(x), y. med Phi(x,y) sep P). $
-Once a worker has successfully removed the closure, it specializes the contract to its own argument $x$ and applies the resulting wand.
-$ (always forall z. med triple(P,f(z),y. med Phi(z,y) sep P)) sep P
+$ forall x. med triple(P, f(x), y. med Phi(x,y) sep P). $
+Once a worker has successfully removed the closure, it specializes the contract to its own argument $x$, removes the box by #rule-name[box-elim] and supplies $P$ by #rule-name[wand-elim].
+$ (forall z. med triple(P,f(z),y. med Phi(z,y) sep P)) sep P
    tack.r wp f(x) post(y. med Phi(x,y) sep P). $
-Both workers can hold the boxed contract, even when $P$ describes exclusive ownership. Only the winner gets $P$ from the slot.
+Both workers can retain the family by #rule-name[box-forall], even when $P$ describes exclusive ownership. Only the winner gets $P$ from the slot.
 
 == Independently hidden callback preconditions <naming>
 
@@ -57,29 +62,33 @@ So far the worker has known that the slot supplies exactly the precondition requ
 $ exists P. med S(P) sep T(P,Phi). $
 This interface suffices for the worker. After unpacking the existential, it can reason about the two components independently, as long as it retains their common witness. At no point does it need to know the definition of $P$.
 
-#formal(<fig-worker>)[The name $gamma$ identifies the precondition hidden separately by the slot and the offer. The worker and its callback share an arbitrary set of hypotheses $hyps$. We write $wp$ for $wp^hyps$ throughout.][
-  *Shared state and callback*
-  $ shared eqdef pure(f != unit) sep exists P. med inv((a mapsto f sep (gamma saved P) sep P) or a mapsto unit,ns) $
-  $ offer(Phi) eqdef &exists P. med always (gamma saved P) sep \
-      &always forall x. med triple(P,f(x),y. med Phi(x,y) sep P) $
-  *Postcondition*
-  $ outcome(Phi,x,r) eqdef &pure(r = unit) or \
-    &(exists y. med pure(r=[y]) sep Phi(x,y) sep (exists Q. med (gamma saved Q) sep Q)) $
-  *Worker rule*
-  $ shared sep offer(Phi) tack.r wp run(a,f,x) post(r. med outcome(Phi,x,r)) $
+#formal(<fig-worker>)[The worker contract at a fixed address $a$, closure $f$ and name $gamma$. All triples and the final $wp$ use the same arbitrary hypothesis environment $hyps$.][
+  *Slot invariant and resource transferred on success*
+  $ row(P) &eqdef (a mapsto f sep (gamma saved P) sep P) or a mapsto unit \
+    grant &eqdef exists Q. med (gamma saved Q) sep Q $
+  *Independently distributed assertions*
+  $ shared &eqdef pure(f != unit) sep exists P. med inv(row(P),ns) \
+    offer(Phi) &eqdef exists P. med always (gamma saved P) sep \
+      &quad (forall x. med triple(P,f(x),y. med Phi(x,y) sep P)) $
+  *Worker postcondition*
+  $ outcome(Phi,x,r) eqdef pure(r = unit) or
+    (exists y. med pure(r=[y]) sep Phi(x,y) sep grant) $
+  #named-rules(
+    ("worker-run", $shared sep offer(Phi) tack.r wp^hyps run(a,f,x) post(r. med outcome(Phi,x,r))$),
+  )
 ]
 
 We would also like to distribute the slot handle before establishing the callback contract, or to offer different clients different guarantees $Phi$ for the same job without changing the slot. If the slot and the offer hide their assertions independently, the worker obtains resources satisfying some $Q$ while its callback contract expects some $P$. Knowing that both interfaces concern the closure $f$ does not establish equality of these assertions. One specification of $f$ might require a single cell and another might require an entire data structure.
 
-Here we use the saved propositions of @receipts. For an exactly representable $P$, the producer allocates a fresh ghost name $gamma$. It places one copy of $gamma saved P$ alongside the resources in the occupied branch and another in the callback offer.
+The producer connects the two interfaces using the saved propositions of @receipts. For an exactly representable $P$, #rule-name[saved-alloc] provides a fresh name $gamma$. By #rule-name[saved-persist], the producer can place one copy of $gamma saved P$ in the occupied branch and another in the callback offer.
 
-In @fig-worker, the producer chooses $P$ when allocating the invariant and hides this choice through an existential *outside* the invariant. The offer contains a separate existential. Establishing a stronger result guarantee $Phi$ requires proving a new offer, without having to modify the existing slot.
+In @fig-worker, the producer fixes $P$ when installing $row(P)$ and hides this choice through an existential *outside* the invariant. The offer contains a separate existential. Establishing a stronger result guarantee $Phi$ requires proving a new offer, without having to modify the existing slot.
 
-The same compare-and-swap argument now transfers the package $exists Q. med (gamma saved Q) sep Q$ to the successful worker. Unpacking both this package and the offer leaves the callback contract together with
+We prove #rule-name[worker-run] in two stages. The comparison argument of @slot transfers $grant$ to the successful worker. This part of the proof is closed. By #rule-name[open-known] the resulting specification is available under $hyps$, and #rule-name[open-cut] connects it to the branch that uses the returned value. Unpacking both this package and the offer leaves the callback contract together with
 $ always (gamma saved P) sep (gamma saved Q) sep Q. $
-Immediate agreement gives $P=Q$. The comparison supplied the resources. The equality now lets us use them to meet the callback's precondition.
+By #rule-name[saved-agree] we have $P=Q$, so #rule-name[eq-subst] identifies the transferred resource as the input required by the callback.
 
-After the invocation, the worker combines the returned $P$ with its saved proposition to rebuild the resource package in the successful outcome. On failure, it simply returns $unit$. The proof uses only the resource-transfer property of the slot and the agreement law for the common name. @mechanization reuses the proof for any slot providing this interface.
+The worker now invokes the callback under $hyps$. A second use of #rule-name[open-cut] supplies a continuation that packages the returned $P$ with its saved proposition to reestablish $grant$. On failure, it simply returns $unit$. The proof uses only the resource-transfer property of the slot and the agreement law for the common name. @mechanization reuses the proof for any slot providing this interface.
 
 == Mutual recursion between worker and callback <reentry>
 
@@ -104,26 +113,39 @@ In this particular program the nested call is predictable. Since the successful 
 
 We verify both bodies under an arbitrary hypothesis environment, indexing the recursive specifications of @groups by worker and job calls. We need only two closed laws for the memory operations. Reading the private cell preserves $P$, and the comparison on the slot either transfers the protected resources or leaves the worker without a job.
 
-*Worker verification.* Like the traversal in @traversal, the worker of @fig-worker accepts callbacks in the caller's hypothesis environment. To apply it, we must supply an offer describing the job in the current environment. We choose $P$ as the hidden precondition and obtain its saved proposition from $H$. The recursive job contract requires $H sep P$, whereas the requested offer has precondition $P$. Since $H$ is persistent, it can be retained within the boxed offer to supply the missing part of the job's precondition.
+*Worker verification.* The body premise of #rule-name[rec-group] supplies a family of triples for all worker and job calls. To apply #rule-name[worker-run] we need an offer in that very environment. Choose $P$ as its hidden precondition and take a copy of the saved proposition from $H$. The job triple takes $H sep P$ as input, while the triple inside the offer takes only $P$. We can supply the missing $H$ from the persistent context. In particular, the proof can introduce the box of each offered triple by #rule-name[box-intro] before it receives the private cell.
 
-The closed comparison rule is available in the open judgment. The job specification we use to construct the offer is still a hypothesis. Requiring a closed specification here would force us to finish the recursive proof before we could use the worker rule in that very proof.
+The comparison in the worker uses #rule-name[open-known]. The job contract comes from the recursive family. A rule demanding a completed job contract would force us to finish the recursive proof before we could apply the worker theorem in that proof.
 
-*Callback verification.* For a positive natural input, the recursive hypothesis and the sequencing argument of @closure justify the expression $1+job(n)$. In the other case, the load preserves $P$. The worker contract requires only $H$, so the job can retain $P$ as a frame around the nested call, discard the result of that call and return $x$.
+*Callback verification.* For $n+1$, #rule-name[open-cut] composes the proposed call on $n$ with the increment of its result. On other inputs, we use #rule-name[open-known] for the load. The worker requires only $H$, so #rule-name[open-frame] lets the job keep $P$ across the nested call. The job discards the worker's result and returns $x$ by #rule-name[open-return].
 
-*Discharge of assumptions.* The code-table lookup for each call with captured pair $[a,d]$ supplies the physical step into its body. Combining these steps with the two open body proofs establishes the premise of the recursive group rule from @groups, yielding both proposed contracts as closed theorems. As soon as the producer can supply the resources the job requires, it can install the invariant, even while both proofs are still in progress.
+*Discharge of assumptions.* Each code lookup for the captured pair $[a,d]$ gives a unique, state-preserving transition to the corresponding body with no new threads. This is the first premise of #rule-name[rec-group]. The body proofs give the second, so the two triples of @fig-jobs now hold in the closed logic. The slot installer needs the cell and its receipt, and never asks for a representation of a recursive specification.
 
 == Fractional heap ownership and memory rules <heap>
 
 The two memory rules used in @reentry follow from a resource algebra representing heap ownership and the physical transition rules of HeapLang. As in the generic heap library of Iris @genheap and its state interpretation @iris[§7.3], the algebra accounts for the agreement between the physical heap and the fragments held by individual threads.
 
-#formal(<fig-heap>)[HeapLang rules for $0 < q <= 1$. In #rule-name[twp-cas], $v'=u$ if $v=w$ and $v'=v$ otherwise.][
+#formal(<fig-heap>)[HeapLang rules for $J = wp$ or $J = twp$, with $0 < q <= 1$. A lookup $rho(k,z,x)=e$ enters the body $e$ of the closure with label $k$ and capture $z$. Spawned threads have postcondition $emp$.][
   #named-rules(
-    ("twp-alloc", $emp tack.r twp_msk alloc(v) post(a. med a mapsto v)$),
-    ("twp-load", $ell mapsto_q v tack.r twp_msk load(ell) post(r. med pure(r=v) sep ell mapsto_q v)$),
-    ("twp-store", $ell mapsto v tack.r twp_msk write(ell,u) post(r. med pure(r=unit) sep ell mapsto u)$),
-    ("twp-free", $ell mapsto v tack.r twp_msk free(ell) post(r. med pure(r=unit))$),
-    ("twp-cas", $ell mapsto v tack.r twp_msk CAS(ell,w,u) post(r. med pure(r=v) sep ell mapsto v')$),
-    ("twp-cas-fail", $v != w$, $ell mapsto_q v tack.r twp_msk CAS(ell,w,u) post(r. med pure(r=v) sep ell mapsto_q v)$),
+    [*Calls and threads*],
+    ("heap-call", $rho(k,z,x)=e$,
+      $J_msk thin e post(Phi) tack.r J_msk thin call(closure(k,z),x) post(Phi)$),
+    ("heap-fork", $J_top thin e post(v. med emp) sep Phi(unit)
+      tack.r J_msk thin fork(e) post(Phi)$),
+    [*Allocation, access and deallocation*],
+    ("heap-alloc", $(forall ell. med ell mapsto v wand Phi(ell))
+      tack.r J_msk thin alloc(v) post(Phi)$),
+    ("heap-load", $ell mapsto_q v sep (ell mapsto_q v wand Phi(v))
+      tack.r J_msk thin load(ell) post(Phi)$),
+    ("heap-store", $ell mapsto v sep (ell mapsto u wand Phi(unit))
+      tack.r J_msk thin write(ell,u) post(Phi)$),
+    ("heap-free", $ell mapsto v sep Phi(unit) tack.r J_msk thin free(ell) post(Phi)$),
+    [*Compare-and-swap*],
+    ("heap-cas-suc", $ell mapsto v sep (ell mapsto u wand Phi(v))
+      tack.r J_msk thin CAS(ell,v,u) post(Phi)$),
+    ("heap-cas-fail", $v != w$,
+      $ell mapsto_q v sep (ell mapsto_q v wand Phi(v))
+      tack.r J_msk thin CAS(ell,w,u) post(Phi)$),
   )
 ]
 
@@ -137,9 +159,11 @@ $ ell mapsto_(p+q) v both (ell mapsto_p v) sep (ell mapsto_q v), \
   (ell mapsto_p v) sep (ell mapsto_q u) tack.r pure(v=u and p+q <= 1). $
 Any positive share determines the value at the corresponding location in the authoritative heap. With a full share at $ell$, every compatible frame must lack positive shares at that location. Agreement excludes other values, and the upper bound of $1$ excludes further ownership of the same value. We can therefore update or delete the binding together with its fragment without violating compatibility with the frame. For allocation, the absence of the location from the authority already rules out any compatible shares at that location. These algebraic properties are independent of the execution semantics, so the same algebra can also serve as a ghost-state bank, as in @clients.
 
-Let $S(h)$ own the heap authority and set $forkpost(v)=emp$. For a non-location $ell$, define $ell mapsto_q v$ to be false. The algebraic properties above provide the frame-preserving updates required to lift the transitions of the primitive instructions using @rules. This gives the specifications in @fig-heap.
+Let $S(h)$ own the heap authority and set $forkpost(v)=emp$. For a non-location $ell$, define $ell mapsto_q v$ to be false. The algebraic properties above provide the frame-preserving updates required to lift the transitions of the primitive instructions using @rules. To obtain the form of the rules in @fig-heap, frame a continuation through each primitive specification by #rule-name[wp-post-frame]. For #rule-name[heap-load], the primitive load returns $r$ with $pure(r=v) sep (ell mapsto_q v)$. A continuation $ell mapsto_q v wand Phi(v)$ consumes the returned share to establish $Phi(r)$. For #rule-name[heap-store] the continuation receives ownership of the updated cell. Rule #rule-name[heap-free] consumes the cell outright. In #rule-name[heap-alloc] the continuation must work for every location the machine might choose.
 
-A comparison known to fail requires only a read share, as it cannot change the cell. The general compare-and-swap rule requires full ownership to account for the possibility of a successful write. Both branches of the slot invariant provide this ownership, justifying the two comparison specifications used in @slot.
+The continuation style follows Iris @iris[Fig. 13]. The code-table step gives #rule-name[heap-call] by #rule-name[wp-pure]. To derive #rule-name[heap-fork], give the child its program judgment by #rule-name[wp-fork] and frame $Phi(unit)$ for the parent. Both rules apply to either correctness judgment.
+
+A comparison known to fail needs only a read share. With full ownership, the general comparison of $v$ against $w$ leaves $ell mapsto u$ if $v=w$ and $ell mapsto v$ otherwise. Both #rule-name[heap-cas-suc] and #rule-name[heap-cas-fail] return the old value $v$. This explains how the two branches in @slot identify the winner.
 
 == Safety of both workers and the main thread's result <race>
 
@@ -159,13 +183,13 @@ race(x, v) =
 ]
 
 #proof
-We use a model containing a heap bank and an agreement bank for saved propositions. The allocations give full ownership of two distinct addresses. After storing the job closure $f$ at $a$, the producer holds $a mapsto f$ and $P=d mapsto v$. Since $P$ is exactly representable, @receipts lets the producer allocate a fresh name $gamma$ with $gamma saved P$.
+We use a model containing a heap bank and an agreement bank for saved propositions. Two uses of #rule-name[heap-alloc] give full ownership of distinct addresses. After storing the job closure $f$ at $a$, the producer holds $a mapsto f$ and $P=d mapsto v$. Since $store(P,emp)$ holds, #rule-name[saved-alloc] lets the producer allocate a fresh name $gamma$ with $gamma saved P$.
 
 The closure $f$ is distinct from $unit$, and the producer has all the resources required by the occupied branch.
 $ a mapsto f sep (gamma saved P) sep P. $
-The generic installer `Store.install` obtains exact representability of $P$ from the pure check in the saved proposition. Together with the formulas for the slot ownership and the saved proposition itself, this provides a representation of the occupied branch and hence of the invariant body. The installer allocates the invariant for the chosen $P$ and subsequently hides the witness, as in the outer existential of @fig-worker. We consider an alternative placement of this existential in @hidden.
+The installer `Store.install` first applies #rule-name[saved-exact] to obtain $store(P,emp)$. The saved assertion $gamma saved P$ has an exact formula of its own (@receipts). Composing these two representations with those for the slot contents gives $store(row(P),emp)$. Hence the row is representable under the occupied branch as well. That branch also entails $row(P)$, so #rule-name[inv-alloc] applies. The installer then hides the witness as in @fig-worker. We consider another placement of this existential in @hidden.
 
-Installation gives the producer $H$, which it shares between the main thread and its child. The child satisfies the fork postcondition $emp$ by weakening its worker postcondition. In the parent, the worker contract establishes $outcome(Phi,x,r)$. A failed attempt returns $r=unit$. A successful one returns $r=[y]$ with $y=x$, and we may discard the ownership returned by the job. Initialization as described in @invariants supplies the empty invariant table and the heap authority for $h$. The safety theorem of @adequacy now gives the stated result.
+Installation gives the producer $H$, which it shares between the main thread and its child. For #rule-name[heap-fork], the child satisfies the fork postcondition $emp$ by weakening its worker postcondition. In the parent, the worker contract establishes $outcome(Phi,x,r)$. A failed attempt returns $r=unit$. A successful one returns $r=[y]$ with $y=x$, and we may discard the ownership returned by the job. Take $phi(r)$ to mean $r=unit or r=[x]$. The empty invariant table and the heap authority for $h$ supply the initial resources (@invariants). With the closed program proof this gives $init(wp,race(x,v),h,phi)$. The safety theorem of @adequacy yields the result.
 #qed
 
 *Incompatibility of two success postconditions.* Suppose we retained both outcomes along with the producer's saved proposition. We could then prove
@@ -231,8 +255,9 @@ theorem tryRun_spec [LogicFor w] (Φ : Val → Val → A)
     iframe #
     iexists P
     iframe #
+    iintro %y
     imodintro
-    iintro %y HP
+    iintro HP
     wp_apply IH $$ %(Request.job y) using [HP] as v H
     iexact H
 ```),
@@ -243,7 +268,7 @@ In the first excerpt, `using [Hs]` supplies only the shared-slot handle to `b.ta
 
 In `invoke`, unpacking the offer and the transferred package, called `grant` in Lean, introduces the independent assertions `P` and `Q`. At this point the resource proof `Hdata` satisfies the latter, whereas the callback contract `Hjob` requires the former. The application of `b.agree` combines the two saved propositions under the common name. After `subst Q` identifies their assertions, `Hdata` can be supplied directly to `Hjob`. The final lines rebuild the resource package from the callback's postcondition.
 
-In the third excerpt, we construct the callback offer itself while proving the worker body under recursive assumptions. The persistent hypothesis `IH` supplies the proposed specifications of the recursive group. Having chosen the hidden assertion and provided its saved proposition, the proof introduces the wand for the callback contract, receiving its argument and the resource `HP`. The final `wp_apply` selects the job specification from `IH` and invokes it using this resource.
+In the third excerpt, we construct the callback offer itself while proving the worker body under recursive assumptions. The persistent hypothesis `IH` supplies the proposed specifications of the recursive group. Having chosen the hidden assertion and provided its saved proposition, the proof fixes the argument with `iintro %y`. At `imodintro` only persistent resources are needed. The subsequent `iintro HP` receives the resource required for this particular call. The final `wp_apply` selects the job specification from `IH` and invokes it using this resource.
 
 The parameter `[LogicFor w]` in `tryRun_spec` determines the hypothesis environment of @hypotheses both in the contract inside `offer` and in the concluding `WP`. Consequently, the worker proof does not need to know whether the supplied job contract has already been established or is pending discharge. Its caller selects a common environment for both judgments, with no instance defaulting silently to a closed judgment (@checking).
 
@@ -254,7 +279,7 @@ The parameter `[LogicFor w]` in `tryRun_spec` determines the hypothesis environm
 ]
 
 *The critical section.* The parent allocates a lock and a data cell, then forks a competitor. Within the critical section, each thread reads the cell, copies its contents and writes the copy back. For cell ownership $P$ and critical section $e$, the lock protects the assertion
-$ P sep always triple(P,e,P). $
+$ P sep triple(P,e,P). $
 Only $P$ is represented by the stored formula. The persistent conversion of @fig-storage supplies the contract upon acquisition. Running $e$ restores $P$, and the contract remains available for release. The proof of the critical section uses the HeapLang version of the traversal theorem of @traversal with the recursive copier as its callback.
 
 *Landin's knot.* The parent allocates a reference containing a closure that captures the reference itself. The closure returns zero on input zero. On input $n+1$, it reads the reference and invokes the stored closure on $next(n)$, for an arbitrary function $next : NN -> NN$. An invariant allows the proof to identify the closure obtained from the reference, and an open recursive specification justifies its invocation. If the procedure returns, its result is zero. In particular, choosing $next(n)=n+1$ causes divergence on positive inputs without violating the partial specification.

@@ -74,7 +74,8 @@
 // The internal BI equivalence is a pair of wands. It takes a resource.
 #let wandboth = math.class("relation", $#math.class("normal", $∗$)#h(-0.125em)#math.class("normal", $−$)#h(-0.125em)#math.class("normal", $∗$)$)
 #let codec(p,c) = $always (#p wandboth den(#c))$
-#let store(p,support) = $#support tack.r exists c. med codec(#p,c)$
+#let store = logic("Storable")
+#let init = logic("Init")
 // Saved propositions use the double points-to of Higher-Order Ghost State, §4.3.
 #let saved = math.class("relation", $⤇$)
 // Mulder and Krebbers, §3.2. The two-mask form exposes Noel's inner mask.

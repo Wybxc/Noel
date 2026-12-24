@@ -4,7 +4,7 @@
 #show: appendix
 = Guide to the formalization <declarations>
 
-These tables locate the main declarations in the library and examples at revision `3558109` of Noel @noel. For example, `Program.Step` under Noel refers to #box[`Noel/Program/Step.lean`]. The last column gives names to look up in the file, which may contain several namespaces.
+These tables locate the main declarations in the library and examples at revision `c86decb` of Noel @noel. For example, `Program.Step` under Noel refers to #box[`Noel/Program/Step.lean`]. The last column gives names to look up in the file, which may contain several namespaces.
 
 #let index(root, ..rows) = {
   set ref(supplement: none)
@@ -63,10 +63,13 @@ In the proof of strong termination, `poolT_append` combines the obligations for 
   ([@heap], "Ghost.Heap", "split, alloc, store, free"),
   ([@heap], "HeapLang.PrimitiveLaws", "load, cas, cas_fail"),
   ([@heap], "HeapLang.Adequacy", "safe, total"),
-  ([@mechanization], "Carol.Logic", "Logic, LogicFor"),
-  ([@updates], "Program.Atomic", "update, introduce"),
+  ([@mechanization], "Carol.Logic", "AssertionLogic, Logic, LogicFor"),
+  ([@callback], "Carol.Notation", "triple, totalTriple, atomicTriple"),
+  ([@updates], "Program.Atomic", "update, introduce, open_update"),
   ([@triples], "Program.Atomic", "Triple, Triple.sequential"),
-  ([@cas-loop], "HeapLang.Modify", "atomic"),
+  ([@triples], "Program.Atomic", "Triple.single, Triple.reserve"),
+  ([@triples], "Carol.Atomic", "Triple.invariant"),
+  ([@cas-loop], "HeapLang.Modify", "atomic, atomicSingle"),
   ([@questions-open], "Program.Progress", "WeakFair, response"),
 )
 
@@ -90,22 +93,22 @@ The theorem in @fig-lean takes the slot interface as a parameter. The proofs of 
 
 == Lean implementation, examples and validation <checking>
 
-*Proof environments.* The typeclass #box[`[LogicFor w]`] supplies the hypothesis environment of @hypotheses for fixed semantic parameters `w`. In @fig-lean the same instance governs the callback contract in `offer` and the conclusion. This lets the worker theorem accept a verified callback or one of the recursive procedures in @reentry. Libraries that also abstract over the language and model use `[c : Local.Logic]`.
+*Proof environments.* In @fig-lean, `[LogicFor w]` supplies one environment for the contract in `offer` and the final WP (@hypotheses). The worker accepts a verified callback or a member of the recursive group in @reentry. We write #box[`closed w =>`] to select completed WP for adequacy. There is no default. When the choice is ambiguous, a local instance fixes the environment for both elaboration and printing.
 
-To apply adequacy we select the closed judgment explicitly with #box[`closed w =>`]. There is no default closed instance. Local instances resolve ambiguities, and the diagnostics and pretty printer identify the selected environment. The kernel sees an ordinary parameter.
+Libraries abstract in the language and model use `[c : Local.Logic]`. Its `AssertionLogic` instance supplies weakening, both updates and the laws for quantifiers under the box. For example, #rule-name[box-forall] lets us keep the family of triples as `#IH`. For `f (f x)`, HeapLang also supplies `HasSeq`, including the step from a value into the continuation. A language-independent proof can request this capability explicitly.
 
-The proof mode Carol builds on Jingle @jingle and follows the Iris Proof Mode @ipm, MoSeL @mosel and Iris in Lean @irislean. The model and its soundness theorems are independent of this tactic layer.
+Carol builds on Jingle @jingle and follows the Iris Proof Mode @ipm, MoSeL @mosel and Iris in Lean @irislean. The soundness proofs are independent of these tactics.
 
-*Code tables and linking.* In @linked, labels $0$, $1$ and $2$ identify the recursive copier, the recursive reference and lock acquisition. The slot uses $3$ for the job and $4$ for the worker. In @clients, labels $5$, $6$ and $7$ identify increment, push and pop. An arbitrary table supplies the remaining labels. The stack needs only the heap bank. The counter also uses a ghost map to record contributions.
+*Linking.* In @linked, labels $0$ to $4$ denote the copier, recursive reference, lock acquisition, job and worker, respectively. In @clients, labels $5$ to $7$ denote increment, push and pop. Other entries are arbitrary. The stack uses only the heap bank. The counter also needs a ghost map for contributions.
 
-*Bounded execution tests.* Adequacy in @race observes the main thread's return value. To inspect both results, `Tests/Execution/Programs.lean` explores all scheduling choices up to a step bound, starting from an empty heap and allocating fresh addresses in order. For the slot race we take $n in \{0,1,2,4\}$, initial data $42$ and bounds of $32+2n$ steps.
+*Execution tests.* Adequacy in @race observes only the main result. To inspect both outcomes, `Tests/Execution/Programs.lean` explores all schedules up to $32+2n$ steps for $n in \{0,1,2,4\}$ with initial data $42$, starting from an empty heap and allocating addresses in order.
 
-All 19,751 schedules finish within these bounds. The parent wins in 3,511 and the child in 16,240. These counts describe branches of a finite search and carry no probabilistic interpretation. In every trace the tests check that only the winner reads the private cell. Replacing the comparison with a read that leaves the slot occupied admits two successes. Omitting the job entry from the code table causes the winning call to get stuck.
+All 19,751 schedules finish. The parent wins in 3,511 and the child in 16,240. These counts assign no probabilities. Only the winner reads the private cell in each trace. Replacing the comparison by a read admits two successes. Omitting the job entry makes the winning call get stuck.
 
-*Companion proofs.* The project workflow @noel replays the library, examples and tests through the Lean kernel and audits their transitive axiom dependencies. We check five companion files in `docs/ground-up/` separately.
+*Companion proofs.* CI @noel replays the library, examples and tests through the Lean kernel and audits their transitive axioms. We check six files in `docs/ground-up/` separately. In `BaseRules.lean`, the rules of @fig-base-rules have the same names with underscores in place of hyphens.
 
-`Correspondence.lean` checks the triples in @slot, the closing argument, the storage formulas, $F$, $wp^hyps$ and its empty case, and the atomic update rules. In `Hidden.lean`, `pin` proves the conversion in @hidden. The lemmas `storeOccupied` and `storeRow` derive the representations used by `installHidden` to allocate the alternative invariant.
+In `Correspondence.lean`, `packed` proves the packing equivalence and `validBoxWand` and `atomicAsAssertion` characterize validity of both kinds of triple. The file also checks $F$, $wp^hyps$, #rule-name[open-assume], both instances of #rule-name[wp-cut], the primitive rules in @fig-heap, the slot triples and both atomic update rules.
 
-In `Separation.lean` (@separation), `noCode` excludes every exact denotation, `supported` constructs a representation with persistent evidence and `install` allocates the invariant from $emp$.
+In `Hidden.lean`, `pin` proves the conversion in @hidden. The representations from `storeOccupied` and `storeRow` justify `installHidden`. In `Separation.lean` (@separation), `noCode` rules out an exact formula, `supported` supplies a representation and `install` allocates the invariant from $emp$.
 
-`Respect.lean` proves the equivalence in @respectfulness directly from the order-theoretic definition of weak respectfulness. In `Sequencing.lean`, `ordinaryFails` and `bindFailsSaturatedBound` give the two counterexamples on the same machine. The lemma `combinedBound` proves the bound for the full proof closure in every model.
+`Respect.lean` proves the equivalence in @respectfulness. In `Sequencing.lean`, `ordinaryFails` and `bindFailsSaturatedBound` give both counterexamples on one machine. The lemma `combinedBound` proves the bound for the full proof closure in every model.

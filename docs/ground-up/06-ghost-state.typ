@@ -59,17 +59,28 @@ Different formulas may denote the same assertion. If two modules chose their for
 $ (gamma saved P) eqdef pure(den(c_P)=P) and ghost(ag(c_P),gamma). $
 The pure conjunct ensures that a saved proposition can hold only if the chosen formula actually denotes the assertion, ruling out spurious matches involving the default. The equality depends only on the fixed denotation function and $P$, so we can express it by a pure leaf. The ownership conjunct is expressed by the new atom. Thus the assertion $gamma saved P$ has an exact formula for every $P$. If $P$ itself has none, the pure conjunct makes the assertion false. Its persistence follows from the fact that the agreement fragment $ag(c_P)$ is its own core.
 
+#formal(<fig-saved>)[Ghost allocation and saved propositions. The payload $g(gamma)$ may depend on the fresh name. In #rule-name[saved-alloc] the assertion $P$ is fixed before allocation.][
+  #named-rules(
+    ("ghost-alloc", $forall gamma. med Valid(g(gamma))$, $tack.r upd exists gamma. med ghost(g(gamma),gamma)$),
+    ("saved-alloc", $store(P,emp)$, $tack.r upd exists gamma. med gamma saved P$),
+    ("saved-persist", $gamma saved P tack.r always (gamma saved P)$),
+    ("saved-exact", $gamma saved P tack.r pure(store(P,emp))$),
+    ("saved-agree", $(gamma saved P) sep (gamma saved Q) tack.r pure(P=Q)$),
+  )
+]
+
 #prop[Saved propositions][
-  In this model, from $tack.r exists c. med codec(P,c)$ we obtain $tack.r upd exists gamma. med gamma saved P$. At any name $gamma$,
-  $ (gamma saved P) sep (gamma saved Q) tack.r pure(P=Q). $
+  The saved propositions of this model satisfy the rules in @fig-saved.
 ]
 #proof
-By the empty-support theorem of @storage, the allocation premise gives an exact representation of $P$. Our choice of $c_P$ therefore ensures $den(c_P)=P$. Applying the allocation lemma with the constant payload $ag(c_P)$ gives ownership of the corresponding agreement fragment at a fresh name, establishing the other conjunct of the saved proposition.
+For #rule-name[saved-alloc], the premise $store(P,emp)$ gives an exact representation by #rule-name[rep-exact]. Our choice of $c_P$ therefore ensures $den(c_P)=P$. Applying #rule-name[ghost-alloc] with the constant payload $ag(c_P)$ gives ownership of the corresponding agreement fragment at a fresh name, establishing the other conjunct of the saved proposition.
 
-For agreement, the two singleton fragments at $gamma$ can coexist only if $c_P=c_Q$. Their denotations are consequently equal, and the pure conjuncts identify these denotations with $P$ and $Q$, respectively. Hence $P=Q$.
+The two conjuncts also account for #rule-name[saved-persist] and #rule-name[saved-exact]. The pure equality survives taking the core, as does the agreement fragment. The equality supplies a witness $c_P$ for exact representability of $P$.
+
+For #rule-name[saved-agree], the two singleton fragments at $gamma$ can coexist only if $c_P=c_Q$. Their denotations are consequently equal, and the pure conjuncts identify these denotations with $P$ and $Q$, respectively. Hence $P=Q$.
 #qed
 
-The client of the two packages can now use agreement to eliminate the wand. The producer needs to find one exact representation when allocating the name. Neither client needs to see that representation.
+The client of the two packages can now use #rule-name[saved-agree] and #rule-name[eq-subst] to turn $Q wand R$ into $P wand R$ before applying it to $P$. The producer needs to find one exact representation when allocating the name. Neither client needs to see that representation.
 
 == Saved families of assertions <arities>
 

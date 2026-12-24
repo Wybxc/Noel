@@ -11,12 +11,15 @@ Suppose a thread opens the bit invariant and obtains ownership of the cell. If i
 
 Each row has a name $iota$, a positive integer. Following Iris @iris[§7.1], we group names in namespaces. A namespace $ns$ reserves an infinite set $ns^arrow.t$ of possible names, so a client can designate a namespace before the individual name is chosen. We write $msk$ and $msf$ for masks, $top$ for all names and $emptyset$ for none. For the moment, concentrate on a single name $iota$ in $msk$.
 
-The resource algebra $Res(U,C)$ contains an exclusive component $tableauth(t)$ recording the entire invariant table $t$. We call this component the *authority*. The claim $handle(iota,c)$ is a *fragment* that identifies one row. Like the agreement elements of @algebras, this fragment can be copied without changing its payload. Any authority compatible with it must record $c$ at $iota$.
+As in the construction of Iris @iris[Fig. 14], the state of the invariant table and the permissions to open its rows are themselves resources. The resource algebra $Res(U,C)$ contains an exclusive component $tableauth(t)$ recording the entire invariant table $t$. We call this component the *authority*. The claim $handle(iota,c)$ is a *fragment* that identifies one row. Like the agreement elements of @algebras, this fragment can be copied without changing its payload. Any authority compatible with it must record $c$ at $iota$.
 $ handle(iota,c) tack.r always handle(iota,c), quad
   tableauth(t) sep handle(iota,c) tack.r pure(t(iota)=c). $
 The table describes what to put back. We need a way to tell whether it has already been put back, without having to change the table or any of its outstanding fragments.
 
 #formal(<fig-world>)[World satisfaction and invariant handles. Opening a row leaves the table $t$ and the handle unchanged.][
+  *Invariant resources*
+  $ tableauth(t) quad handle(iota,c) quad t : NN_(>0) fmap C $
+  $ en(msk) quad msk subset.eq NN_(>0) quad quad ghost(D, gamma_(algebra("Dis"))) quad D subset.eq NN_(>0) med "finite" $
   *World satisfaction and the tokens for mask* $msk$
   $ W eqdef exists t. med tableauth(t) sep
     bigast_((iota,c) in t) (en(\{iota\}) or (dis(iota) sep den(c))) $
@@ -104,14 +107,14 @@ It remains to hide the formula. A client of $inv(P,ns)$ may have no way of knowi
   The assertion $inv(P,ns)$ satisfies #rule-name[inv-alloc], #rule-name[inv-persist] and #rule-name[inv-access] in @fig-inv-rules.
 ]
 #proof
-For #rule-name[inv-alloc], the packing lemma of @storage supplies a formula $c$, its persistent conversion $codec(P,c)$ and the resources satisfying $den(c)$. We allocate an entry for $c$ using these resources, retaining the conversion. Both the resulting handle and the conversion are persistent, so their separating conjunction can be packaged under an existential and boxed. For #rule-name[inv-persist], the handle in @fig-world already has the form $always A$. Thus the claim reduces to $always A tack.r always always A$, independently of whether the body $P$ is persistent.
+For #rule-name[inv-alloc], #rule-name[rep-pack] supplies a formula $c$, its persistent conversion $codec(P,c)$ and the resources satisfying $den(c)$. We allocate an entry for $c$ using these resources, retaining the conversion. Both the resulting handle and the conversion are persistent, so their separating conjunction can be packaged under an existential and boxed. The handle in @fig-world has the form $always Q$. Thus #rule-name[inv-persist] is the instance $always Q tack.r always always Q$ of #rule-name[box-idem] in @fig-base-rules. The body $P$ may describe exclusive ownership.
 
 For #rule-name[inv-access], unpack the handle to obtain $c$ and its conversion, and open the corresponding entry. One copy of the conversion turns the denotation $den(c)$ into the promised assertion $P$. We retain a second copy in the closing wand, allowing a returned resource satisfying $P$ to be converted back into $den(c)$ for the very same formula. The closing wand for the entry then restores the original mask.
 #qed
 
 Suppose the cell initially contains $0$ and a thread has the full mask $top$. Opening the invariant in namespace $ns$ transfers ownership of the cell to the caller and removes $ns^arrow.t$ from the mask. In the case where the caller receives $d mapsto 0$, it can use that ownership to write $1$ and return the *other* disjunct of $I$. Returning this assertion to the closing wand restores the full mask. A subsequent read may open the invariant afresh, as may another thread using a copy of its handle. @atomic-access will show how to justify the store itself.
 
-The nested invariants in @intro use disjoint namespaces $ns_1$ and $ns_2$. The inner invariant has handle $H=inv(I,ns_1)$ and uses the exact formula $c_"bit"$ for $I$. To install $K=inv(H,ns_2)$ we can use #rule-name[support] of @fig-storage, since $H$ is persistent. We record the formula for truth and retain $H$ in the conversion. Opening $K$ now gives us $H$ and leaves $ns_1$ available. A second application of #rule-name[inv-access] gives us $I$. After the read we return $I$ to the inner closing wand and $H$ to the outer one, restoring the original mask.
+The nested invariants in @intro use disjoint namespaces $ns_1$ and $ns_2$. The inner invariant has handle $H=inv(I,ns_1)$ and uses the exact formula $c_"bit"$ for $I$. To install $K=inv(H,ns_2)$ we can use #rule-name[rep-box] of @fig-storage, since $H$ is persistent. We record the formula for truth and retain $H$ in the conversion. Opening $K$ now gives us $H$ and leaves $ns_1$ available. A second application of #rule-name[inv-access] gives us $I$. After the read we return $I$ to the inner closing wand and $H$ to the outer one, restoring the original mask.
 
 In the example of @storage the conversion supplies the procedure specification even though the formula describes only the protected cell. To restore the invariant, the conversion accepts the protected assertion and extracts the resources described by the recorded formula. In each case the formula stays fixed even as the resources satisfying it change.
 

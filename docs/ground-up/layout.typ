@@ -107,12 +107,28 @@
   inset: (x: 0.33em, y: 0.38em),
   display(premises), grid.hline(stroke: 0.45pt), display(conclusion),
 )
-#let rule-name(name) = box(smallcaps(name))
+#let rule-tag(name, parens: true) = [
+  #box(smallcaps(if parens { "(" + name + ")" } else { name }))#label("rule-" + name)
+]
+#let rule-name(name) = box(link(label("rule-" + name.text), smallcaps(name)))
+// Short rules share a line. Keep the name with its derivation.
+#let law-row(..cells) = grid(
+  columns: (auto,) * cells.pos().len(), align: center + top,
+  column-gutter: 2.05em,
+  ..cells.pos().map(c => stack(
+    dir: ttb, spacing: 0.40em,
+    align(center, rule-tag(c.first(), parens: false)),
+    if c.len() == 2 { display(c.at(1)) } else { infer(c.at(1), c.at(2)) },
+  )),
+)
 #let named-rules(..rules) = grid(
   columns: (auto, auto), align: (center + horizon, right + horizon),
   column-gutter: 2.15em, row-gutter: 1.24em,
-  ..rules.pos().map(row => (
-    if row.len() == 2 { display(row.at(1)) } else { infer(row.at(1), row.at(2)) },
-    rule-name[(#row.first())],
-  )).flatten(),
+  ..rules.pos().map(row => {
+    if type(row) == content { return (grid.cell(colspan: 2, align: center, row),) }
+    (
+      if row.len() == 2 { display(row.at(1)) } else { infer(row.at(1), row.at(2)) },
+      rule-tag(row.first()),
+    )
+  }).flatten(),
 )

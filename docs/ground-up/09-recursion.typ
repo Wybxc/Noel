@@ -35,10 +35,6 @@ As with ordinary coinduction, the premise requires every proposed contract to me
     G^* (B) &eqdef mu X. med B or G(X) $
   *Open weakest precondition under* $hyps$
   $ wp_msk^hyps e post(Phi) eqdef G^* (hyps)(msk,e,Phi) $
-  *Compatibility condition on the rules* $G$
-  $ forall Y. quad G(Y) <= Y quad ==> quad G(Y and F(Y)) <= F(Y) $
-  *Discharging the contracts* $B$ *under this condition*
-  #infer($B <= F(G^* (B))$, $G^* (B) = nu F$)
 ]
 
 Notice what we are inducting on when we use the least fixed point in @fig-closure. For $twp$ it was the remaining computation of a program. For $G^* (B)$ it is the construction of a judgment from hypotheses by proof rules. The least family containing $B$ and closed under these rules may well contain specifications of programs that run forever.
@@ -51,12 +47,9 @@ In the addition example, take $K[a]=1+a$ and $Psi(y)=pure(y=n) sep P$. The hypot
 
 The other rules let us use a closed proof, perform a same-mask update, or apply $F$ once. All four rules are monotone in $X$. For sequencing, it is important that the intermediate postcondition $Psi$ is quantified over independently of $X$, so that the antecedent of the continuation wand does not change as $X$ grows. We can therefore define the open weakest precondition introduced in @hypotheses by the least fixed point in @fig-closure. It contains the hypotheses themselves and all the judgments generated from them by the four rules.
 
-For example, applying $F$ at a value gives the return rule. By taking the identity evaluation context in the sequencing rule and returning the value in its continuation, we obtain the following rule for changing an open postcondition.
-$ wp_msk^hyps e post(Phi) sep (forall v. med Phi(v) wand Psi(v))
-    tack.r wp_msk^hyps e post(Psi). $
-The first disjunct of $G$ also embeds any closed weakest precondition in the open judgment. Equality with the closed judgment under an empty environment will follow from the discharge principle.
+These clauses account for @fig-open-rules. The inclusion $B <= G^* (B)$ gives #rule-name[open-assume]. The four disjuncts of $G$ give #rule-name[open-known], #rule-name[open-update], #rule-name[open-cut] and #rule-name[open-step], respectively. At a value, #rule-name[open-step] and same-mask update introduction give #rule-name[open-return]. Taking the identity evaluation context in #rule-name[open-cut] and returning the value in its continuation gives #rule-name[open-wand]. For #rule-name[open-frame], a caller holding $R$ can provide the continuation $forall v. med Phi(v) wand (Phi(v) sep R)$. Equality with the closed judgment in the empty environment will follow from discharge.
 
-An open judgment cannot in general be unfolded in the way a closed weakest precondition can. The closure $C=G^* (B)$ satisfies $F(C) <= C$, since application of $F$ is one of its rules. The converse would require every judgment in $C$ to meet the one-step operational condition. Suppose, on the machine of @pure-programs, that $B$ assigns the precondition $tru$ to a stuck instruction. The corresponding open judgment is then $tru$, even though its one-step condition requires $fls$. To justify the proposed contracts, we must establish the missing inclusion $C <= F(C)$.
+The implication in #rule-name[open-step] goes in only one direction. The closure $C=G^* (B)$ satisfies $F(C) <= C$, since application of $F$ is one of its rules. The converse would require every judgment in $C$ to meet the one-step operational condition. Suppose, on the machine of @pure-programs, that $B$ assigns the precondition $tru$ to a stuck instruction. The corresponding open judgment is then $tru$, even though its one-step condition requires $fls$. To justify the proposed contracts, we must establish the missing inclusion $C <= F(C)$.
 
 == A compatibility criterion for proof rules <compatibility>
 
@@ -66,19 +59,31 @@ Let $Y$ be any family closed under $G$. At $q=(msk,e,Phi)$, the assertion $Y(q)$
 
 Sequencing shows why both properties are useful. The computation in the hole must satisfy the one-step condition, but the obligation placed on its continuation depends on whether the hole contains a value. If it does, the continuation $K[v]$ must immediately meet the one-step condition of the whole expression. If the hole takes a physical step, the continuation need only remain available as a judgment in $Y$, allowing us to combine it with the residual computation. With the meet, we can choose the appropriate projection once we know which case applies.
 
-We require the rules collectively to satisfy
-$ forall Y. quad G(Y) <= Y quad ==> quad G(Y and F(Y)) <= F(Y). $
+The compatibility condition in @fig-discharge requires that applying any proof rule to judgments that meet both requirements again yields a one-step proof.
+
+#formal(<fig-discharge>)[Discharge of cyclic proofs. The first rule applies to monotone $F,G$ satisfying the displayed condition. The second specializes to @fig-closure. All calls $f_i$ are non-values and have exactly the displayed transition in each state.][
+  *Compatibility of the proof rules*
+  $ forall Y. quad G(Y) <= Y quad ==> quad G(Y and F(Y)) <= F(Y) $
+  #named-rules(
+    ("rec-discharge", $B <= F(G^* (B))$, $G^* (B) <= nu F$),
+    [*Mutually recursive procedures at a common mask* $msk$],
+    ("rec-group", $forall i,sigma. med (f_i,sigma) step (b_i,sigma,[]) \
+      forall hyps,i. med (forall j. med always (P_j wand wp_msk^hyps f_j post(Phi_j))) sep P_i tack.r wp_msk^hyps b_i post(Phi_i)$,
+      $forall i. med P_i tack.r wp_msk f_i post(Phi_i)$),
+  )
+]
+
 Testing the property on $G$-closed families allows a rule to use the closure when reconstructing a residual judgment. It also lets us check each rule separately. A family closed under their pointwise join is closed under each rule individually, so the conclusions of the separate checks establish the desired bound for their join.
 
 Among the judgments of $C=G^* (B)$, those that already meet the one-step condition form $C and F(C)$. It suffices to show that this smaller family contains $B$ and is closed under $G$.
 
 #theorem[Coinduction up to proof closure][
-  Let $F$ and $G$ be monotone endomaps of a complete lattice. Suppose the pair satisfies the compatibility condition in @fig-closure. For any $B$, put $C=mu X. med B or G(X)$. If $B <= F(C)$, then $C <= nu F$. For the four rules in @fig-closure we have $C=nu F$.
+  Let $F$ and $G$ be monotone endomaps of a complete lattice. Suppose the pair satisfies the compatibility condition in @fig-discharge. For any $B$, put $C=mu X. med B or G(X)$. If $B <= F(C)$, then $C <= nu F$. For the four rules in @fig-closure we have $C=nu F$.
 ]
 #proof
 Put $D=C and F(C)$. Since $C$ contains $B$, the premise $B <= F(C)$ gives $B <= D$. By monotonicity, $G(D) <= G(C) <= C$, while compatibility at the closed family $C$ gives $G(D) <= F(C)$. Hence $D$ is closed under $G$.
 
-The minimality of $C$ forces $C <= D$, and consequently $C <= F(C)$. Coinduction gives $C <= nu F$. In the particular closure of @fig-closure, closed proofs are included by the first disjunct of $G$, so we also have $nu F <= G(C) <= C$ and hence equality.
+The minimality of $C$ forces $C <= D$, and consequently $C <= F(C)$. Coinduction gives $C <= nu F$, as asserted by #rule-name[rec-discharge]. In the particular closure of @fig-closure, closed proofs are included by the first disjunct of $G$, so we also have $nu F <= G(C) <= C$ and hence equality.
 #qed
 
 *Closed judgments, steps and updates.* For the rule admitting closed proofs, closure of $Y$ gives $nu F <= Y$. It follows from monotonicity of $F$ that $nu F=F(nu F) <= F(Y)$. The step rule similarly follows from $Y and F(Y) <= Y$ and monotonicity of $F$. For the update rule, project the one-step condition $F(Y)$ under the update. At a value, compose this update with the one establishing the postcondition. At a non-value, frame the state interpretation into the update and compose it with the initial update in the step clause. In both cases, the additional same-mask update is absorbed into the one-step condition.
@@ -98,16 +103,13 @@ These resources constitute an instance of $bind(Y)$ for $K[a']$. The closure pre
 
 == Discharge of mutually recursive specifications <groups>
 
-We can now complete the verification of the tree copier from @recursion. Each call to $copy$ takes a unique step into the traversal, leaves the physical state unchanged and spawns no children. The open judgment for the residual program was established in @fig-map. Thus $B <= F(G^* (B))$. Discharge establishes the entire family of contracts in $nu F$. In particular, for every tree $t$, we have
+We can now complete the verification of the tree copier from @recursion. Each call to $copy$ takes a unique step into the traversal, leaves the physical state unchanged and spawns no children. The open judgment for the residual program was established in @fig-map. Thus $B <= F(G^* (B))$. Rule #rule-name[rec-discharge] establishes the entire family of contracts in $nu F$. In particular, for every tree $t$, we have
 $ R tack.r wp copy(t) post(y. med pure(y=t) sep R). $
 The empty family of hypotheses also satisfies the premise of discharge, since it contains no contracts requiring justification. We thus obtain the equality for $hyps=bot$ claimed in @hypotheses, recovering the ordinary closed form of the traversal theorem.
 
-The general coinduction theorem requires only the inequality $B <= F(G^* (B))$. A simple call semantics lets us reduce this obligation to an open proof for each procedure body. Let $i$ range over all call instances of the members of a mutually recursive group, allowing different procedures to have different argument types. Suppose every call $f_i$ takes a unique, state-preserving step to its body $b_i$ without spawning children, and let the contracts use a common mask $msk$. A reusable body proof establishes the following entailment for every hypothesis environment $hyps$ and every index $i$.
-$ (always forall j. med P_j wand wp_msk^hyps f_j post(Phi_j)) sep P_i
-     tack.r wp_msk^hyps b_i post(Phi_i). $
-Within each body, the boxed premise provides the open specifications of all members of the group. The proof may apply these specifications whenever it can supply the required preconditions, or pass them to an independently verified higher-order library such as the traversal in @traversal.
+Rule #rule-name[rec-group] in @fig-discharge packages this argument for mutually recursive procedures. Let $i$ range over all call instances of the members of a group, allowing different procedures to have different argument types. The first premise accounts for the transition into each procedure body. The second checks the body with a family of reusable triples, one for every call in the group. Each triple refers to the same environment as the goal. A body may apply the triples directly or pass them to a separately proved library such as the traversal in @traversal.
 
-To justify the group, instantiate the body proofs with $hyps=B$. By the definition of the closure, $B <= G^* (B)$, so each of the proposed specifications holds in the chosen open judgment. Wand introduction, generalization and boxing establish the common premise without consuming $P_i$. Applying the body proof and using the assumed call transition from $f_i$ to $b_i$ then gives
+To justify the group, instantiate the body proofs with $hyps=B$. By the definition of the closure, $B <= G^* (B)$, so each of the proposed specifications holds in the chosen open judgment. For each $j$, wand introduction and boxing at $emp$ yield a reusable triple for $f_j$. Universal introduction then provides the common premise without consuming $P_i$. Applying the body proof and using the assumed call transition from $f_i$ to $b_i$ then gives
 $ P_i tack.r F(G^* (B))(q_i). $
 Collecting these entailments over all $i$ establishes $B <= F(G^* (B))$ by the equivalence in @closure. The theorem of @compatibility consequently yields the closed specification $P_i tack.r wp_msk f_i post(Phi_i)$ for each call in the group.
 

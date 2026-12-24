@@ -55,16 +55,83 @@ In particular, separating conjunction preserves arbitrary joins in either argume
 
 In general, $P and Q$ need not entail $P sep Q$. Both assertions might describe full ownership of the same cell. The situation is different when one assertion depends only on the core of the resource. The box $always P$ tests $P$ at the core. If $r ⊨ always P and Q$, then $abs(r) ⊨ always P$ by idempotence of the core. Since $abs(r) dot r=r$, we may use the core to establish the boxed assertion while retaining the whole resource for $Q$. We thus obtain
 $ always P and Q tack.r always P sep Q. $
-An assertion $P$ is *persistent* if $P tack.r always P$. For instance, $d mapsto 0$ holds at a resource consisting of just the full share of the cell, but its core contains no share at all. Full ownership therefore fails this test. Every boxed assertion passes it, since taking the core twice gives the same result as taking it once. Together with the law above, this explains how a thread can keep the handle of an invariant while returning ownership of the cell.
+An assertion $P$ is *persistent* if $P tack.r always P$. Consider a resource $r$ consisting of just the full share of the cell at $d$ with value $0$. Then $r ⊨ d mapsto 0$, but $abs(r)$ contains no share of the cell. Full ownership therefore fails this test. Every boxed assertion passes it, since taking the core twice gives the same result as taking it once. Together with the law above, this explains how a thread can keep the handle of an invariant while returning ownership of the cell.
 
 The *basic update* $upd P$ takes the frame condition of @fig-ra into the logic. For every compatible frame we can change the resources we own so as to establish $P$ while leaving the frame intact.
 
-#lemma[Basic updates][
-  We have $P tack.r upd P$, $upd (upd P) tack.r upd P$, and $upd P sep Q tack.r upd (P sep Q)$. Further, $a leadsto B$ implies
-  $ Own(a) tack.r upd exists b in B. med Own(b). $
+#formal(<fig-base-rules>)[Proof rules of the affine assertion model. Equality and validity are pure propositions.][
+  *Equality*
+  #law-row(
+    ("eq-refl", $tru tack.r pure(x=x)$),
+    ("eq-subst", $pure(x=y) tack.r (Phi(x) => Phi(y))$),
+  )
+  *Separation*
+  #law-row(
+    ("sep-unit", $emp sep P both P$),
+    ("sep-comm", $P sep Q tack.r Q sep P$),
+    ("sep-assoc", $(P sep Q) sep R tack.r P sep (Q sep R)$),
+  )
+  #law-row(
+    ("sep-mono", $P tack.r P' quad Q tack.r Q'$, $P sep Q tack.r P' sep Q'$),
+    ("wand-intro", $P sep Q tack.r R$, $P tack.r Q wand R$),
+    ("wand-elim", $P tack.r Q wand R$, $P sep Q tack.r R$),
+  )
+  *Ownership and validity*
+  #law-row(
+    ("own-op", $Own(a) sep Own(b) both Own(a dot b)$),
+    ("own-unit", $tru tack.r Own(eps)$),
+    ("own-core", $Own(a) tack.r always Own(abs(a))$),
+  )
+  #law-row(
+    ("own-valid", $Own(a) tack.r pure(Valid(a))$),
+    ("valid-op", $pure(Valid(a dot b)) tack.r pure(Valid(a))$),
+    ("valid-persist", $pure(Valid(a)) tack.r always pure(Valid(a))$),
+  )
+  *Basic updates*
+  #law-row(
+    ("upd-mono", $P tack.r Q$, $upd P tack.r upd Q$),
+    ("upd-intro", $P tack.r upd P$),
+    ("upd-trans", $upd upd P tack.r upd P$),
+  )
+  #law-row(
+    ("upd-frame", $Q sep upd P tack.r upd (Q sep P)$),
+    ("upd-own", $a leadsto B$, $Own(a) tack.r upd exists b in B. med Own(b)$),
+  )
+  *Persistence*
+  #law-row(
+    ("box-mono", $P tack.r Q$, $always P tack.r always Q$),
+    ("box-intro", $always P tack.r Q$, $always P tack.r always Q$),
+    ("box-idem", $always P tack.r always always P$),
+    ("box-elim", $always P tack.r P$),
+  )
+  #law-row(
+    ("box-split", $always P and Q tack.r always P sep Q$),
+    ("box-forall", $(forall x. med always P(x)) tack.r always forall x. med P(x)$),
+    ("box-exists", $always (exists x. med P(x)) tack.r exists x. med always P(x)$),
+  )
 ]
 
-#proof For the frame law, add the retained resource to the external frame before invoking the update. This forces the result to remain compatible with it. @ordinary gives the details and the other standard calculations. #qed
+== Proof rules for assertions <base-laws>
+
+Our basic judgment is entailment $P tack.r Q$. We use reflexivity, transitivity and the usual intuitionistic rules for the additive connectives and quantifiers. @fig-base-rules gives the rules for reasoning about resources, following Iris @iris[Fig. 11]. We interpret equality and validity as pure assertions. In particular, #rule-name[eq-subst] permits substitution even when $x$ and $y$ are themselves assertions.
+
+Suppose a thread owns $a$ and wishes to update it to $b$ while retaining the resources described by $Q$. Once we have shown $a leadsto b$ in the algebra, we can complete the proof entirely within the logic.
+$ Q sep Own(a) &tack.r Q sep upd Own(b) \
+              &tack.r upd (Q sep Own(b)). $
+The first entailment applies #rule-name[upd-own] to the singleton target $\{b\}$ under #rule-name[sep-mono]. The second uses #rule-name[upd-frame]. Transitivity gives the required update without inspecting any of the resources described by $Q$.
+
+#lemma[Rules of the base logic][
+  The entailments in @fig-base-rules hold under their stated premises for every resource algebra satisfying @fig-ra.
+]
+#proof
+The separation rules follow from the monoid laws and the adjunction in @assertions. For #rule-name[own-op], a valid resource extending $a dot b$ gives a split with parts $a$ and $b$, both valid. Conversely, parts extending $a$ and $b$ have a product extending $a dot b$. Monotonicity of the core gives #rule-name[own-core], and downward closure of validity gives #rule-name[own-valid].
+
+For #rule-name[upd-frame], include the resource satisfying $Q$ in the frame passed to the update. Restoring it gives $Q sep P$. For #rule-name[upd-own], every frame compatible with a resource extending $a$ is compatible with $a$ itself. The witness $b in B$ for that frame satisfies $Own(b)$. @ordinary gives the remaining update calculations.
+
+For #rule-name[box-forall], the premise gives $P(x)$ at the same core $abs(r)$ for every $x$. Thus $abs(r)$ satisfies $forall x. med P(x)$. For #rule-name[box-exists], the witness at $abs(r)$ serves as a witness for $exists x. med always P(x)$ at $r$. For #rule-name[box-intro], apply #rule-name[box-idem] and lift the premise by #rule-name[box-mono].
+#qed
+
+Taking $Q=always P$ in #rule-name[box-split] gives $always P tack.r always P sep always P$. To obtain the first copy, #rule-name[box-intro] requires a persistent context. If $tack.r P$, we have $tack.r always P$ since $emp$ is persistent. This lets a library distribute a proved specification to all its callers. Each caller must still supply any ownership that the specification demands.
 
 == Formula interpretation <representable>
 

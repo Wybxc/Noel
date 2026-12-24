@@ -25,17 +25,26 @@ From this directory, using Typst 0.15.1, run
 typst compile --font-path fonts --ignore-system-fonts --creation-timestamp 1797984000 main.typ noel-from-the-ground-up.pdf
 ```
 
-The source uses the serif and math fonts built into Typst. For code and declaration names, the local [CMU Typewriter Text Regular](fonts/cmuntt.otf) comes from [Computer Modern Unicode 0.7.0](https://ctan.org/pkg/cm-unicode) under the [SIL Open Font License 1.1](fonts/OFL.txt). The build needs no system font installation. The fixed timestamp makes the build reproducible with the same compiler. Compile `main.typ` for the cross-references and bibliography. The notation appendix belongs to that document. A local extract named `notation.pdf` is ignored by Git.
+The source uses the serif and math fonts built into Typst. For code and declaration names, the local [CMU Typewriter Text Regular](fonts/cmuntt.otf) comes from [Computer Modern Unicode 0.7.0](https://ctan.org/pkg/cm-unicode) under the [SIL Open Font License 1.1](fonts/OFL.txt). The build needs no system font installation. The fixed timestamp makes the build reproducible with the same compiler. Compile `main.typ` for the cross-references and bibliography. The notation appendix belongs to that document. Keep any standalone extract local to your writing environment.
 
 [Layout](layout.typ) controls page geometry, floats and the spacing of inference rules. [Symbols](symbols.typ) defines the mathematical alphabet and shared notation. Each figure lives beside the text that introduces it.
 
+## Finding a rule
+
+The names in the text link to the rules in the figures. The rules are grouped by the judgment they justify.
+
+* [Assertions](03-formulas.typ) cover separation, ownership, updates and persistence. [Representation](04-representation.typ), [invariants](05-invariants.typ) and [saved propositions](06-ghost-state.typ) explain which resources are needed for storage.
+* [Closed WP and TWP](07-program-logic.typ) admit unfolding in both directions. [Open WP](08-callbacks.typ) permits a step into the judgment. [Discharge](09-recursion.typ) explains when the reverse direction becomes available.
+* [HeapLang](10-worker.typ) derives rules for individual instructions from the language-independent logic. The [atomic client rules](11-atomicity.typ) describe both direct and shared ownership.
+
 ## Check the formalization
 
-The paper refers to [Noel at 3558109](https://github.com/Wybxc/Noel/tree/3558109fd9fd061d586edbe61f4d14a1f9281112) and its pinned dependency [Jingle at efa9217](https://github.com/Wybxc/Jingle/tree/efa9217abc0a561fed817b10137371bc76dccb14). The Lean library, examples and tests are covered by the [project checks](../ProofStatus.md). The declarations in the appendix are starting points for reading the proofs. Read each statement for its assumptions.
+The paper refers to [Noel at c86decb](https://github.com/Wybxc/Noel/tree/c86decb559b8b53569e328f434a4b8ebd1f15f5d) and its pinned dependency [Jingle at efa9217](https://github.com/Wybxc/Jingle/tree/efa9217abc0a561fed817b10137371bc76dccb14). The Lean library, examples and tests are covered by the [project checks](../ProofStatus.md). The declarations in the appendix are starting points for reading the proofs. Read each statement for its assumptions.
 
-Five Lean files accompany the article.
+Six Lean files accompany the article.
 
-* [Correspondence.lean](Correspondence.lean) derives the slot triples and checks the closing argument, storage formulas, one-step transformer, open weakest precondition and atomic update rules.
+* [BaseRules.lean](BaseRules.lean) proves each rule in the figure on the affine assertion model. Each Lean name replaces the hyphens in the printed rule name with underscores.
+* [Correspondence.lean](Correspondence.lean) derives the continuation forms of the HeapLang rules, both cut rules and the slot triples. It checks the packing equivalence, ordinary and atomic triple validity, the one-step transformer, open weakest preconditions and atomic updates.
 * [Hidden.lean](Hidden.lean) proves a variant of the slot invariant with the existential inside the occupied branch. The implemented [slot](../../Examples/HeapLang/Once/Store.lean) hides the witness outside the invariant.
 * [Separation.lean](Separation.lean) constructs the invariant in Appendix C.1 and rules out an exact formula for its body.
 * [Respect.lean](Respect.lean) proves the equivalence with the order-theoretic formulation of weak respectfulness.
@@ -45,6 +54,7 @@ Run the following checks from the repository root on a revision containing the a
 
 ```sh
 lake build --wfail Noel Examples
+lake env lean -DwarningAsError=true docs/ground-up/BaseRules.lean
 lake env lean -DwarningAsError=true docs/ground-up/Correspondence.lean
 lake env lean -DwarningAsError=true docs/ground-up/Hidden.lean
 lake env lean -DwarningAsError=true docs/ground-up/Separation.lean
